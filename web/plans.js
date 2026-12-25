@@ -395,6 +395,16 @@ export function rightsNote(plan) {
   return el('div', tone('error', 'alert'), el('div', null, el('div', 'bl-alert__title', 'Outside your Rights'), outside));
 }
 
+// Sode refuses a route with a protected level whole (guardPhase in take.go). So a plan whose every destination has one
+// sends nothing: planBlocked does not open its Confirm, and an open Confirm stops.
+const allHeld = (items, prot) => items.length > 0 && items.every((i) => prot.has(i));
+const taken = (plan) => plan.items.filter((i) => i.groups.length);
+
+// stopWords says why an open Confirm has nothing to send now, or ''. prot is planNow's. The Rights have their own words
+// (rightsNote).
+export const stopWords = (plan, prot) => (!plan.protect && allHeld(taken(plan), prot) ? `Nothing to ${planVerb(plan)}: each destination is protected.` : '');
+export const planStopped = (plan, prot) => !!rightsNote(plan) || !!stopWords(plan, prot);
+
 // prot: each protected item's protection, keyed by the item itself, so copies of the plan must
 // stay shallow. Blocks only when every destination is protected; otherwise those are refused
 // and the rest go.
@@ -413,7 +423,7 @@ export function planBlocked(plan) {
   if (plan.protect) return { block: null, prot };
   const outside = outsideOf(plan);
   if (outside) return { block: { kind: 'error', title: 'Outside your Rights', text: outside, topic: 'fixRights' }, prot };
-  const live = plan.items.filter((i) => i.groups.length);
+  const live = taken(plan);
   // A take sends each route to the router of its destination, with the source number of that router.
   const across = live.find(crosses);
   // Routes across routers open the Tie line picker for each (tieflow.js). A take with plain routes too then opens the
@@ -428,7 +438,7 @@ export function planBlocked(plan) {
   prot = protOf(live);
   const hit = live.filter((i) => prot.has(i));
   if (tie) return { block: null, prot, tie };
-  if (!hit.length || hit.length < live.length) return { block: null, prot };
+  if (!allHeld(live, prot)) return { block: null, prot };
   if (hit.length === 1) {
     const [i] = hit;
     const p = prot.get(i);

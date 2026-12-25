@@ -3654,7 +3654,7 @@ components:
         now: { type: array, items: { type: array, items: { type: integer }, minItems: 2, maxItems: 2 }, description: "[UI level, src] the router reported for the failed levels afterwards, -1 = nothing routed; absent when it gave no answer" }
         already: { type: array, items: { type: integer }, description: Levels that were already on src }
         late: { type: array, items: { type: integer }, description: Levels that were failed until the router confirmed them after the take gave up }
-        unsent: { type: array, items: { type: integer }, description: Levels never sent }
+        unsent: { type: array, items: { type: integer }, description: Levels never sent. `sendErr` or `err` says why }
         sendErr: { type: string, description: Why a level was not sent }
         cut: { type: boolean, description: "The router changed under the take, so its failed levels just got no answer" }
         undo: { type: integer, description: The id of the entry this one undid }

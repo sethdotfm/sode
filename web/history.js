@@ -434,21 +434,25 @@ export function stackBefore(e) {
   return g.length === 1 ? { src: g[0].src, text: tallyText(g[0].src, e.router) } : { src: null, text: `${g.length} sources` };
 }
 
-// [{levels, text}]: "still on X" (it ignored the take), "on X" (another route got there) or "no
-// answer" (it is not known if it switched; also an unsent level). Empty for a take that worked
-// and for entries recorded before this existed.
+// [{levels, text}]: "still on X" (it ignored the take), "on X" (another route got there) or "no answer" (it is not
+// known if it switched). With unsent, "not sent" and why. Empty for a take that worked and for entries recorded before
+// this existed.
 export function failureGroups(e) {
   if (e.ok || !e.failed?.length) return [];
   const now = new Map(e.now || []),
     prev = new Map(e.prev);
   const groups = new Map();
+  const unsent = new Set(e.unsent);
+  // sendErr is the link's error. A step that Sode refused has its whole reason in err (notSent in tietake.go).
+  const why = e.sendErr || (e.failed.every((u) => unsent.has(u)) ? (e.err || '').replace(/^not sent: /, '') : '');
+  const notSent = why ? `not sent: ${why}` : 'not sent';
   for (const u of [...e.failed].sort((a, b) => a - b)) {
     if (!routerData(e.router).levelBy.has(u)) continue;
-    const text = !now.has(u) ? 'no answer' : `${prev.get(u) === now.get(u) ? 'still on' : 'on'} ${tallyText(now.get(u), e.router)}`;
+    const text = unsent.has(u) ? notSent : !now.has(u) ? 'no answer' : `${prev.get(u) === now.get(u) ? 'still on' : 'on'} ${tallyText(now.get(u), e.router)}`;
     if (!groups.has(text)) groups.set(text, []);
     groups.get(text).push(u);
   }
-  return [...groups].map(([text, levels]) => ({ levels, text }));
+  return [...groups].map(([text, levels]) => (unsent.has(levels[0]) ? { levels, text, unsent: true } : { levels, text }));
 }
 
 // A known id (a failed take the server corrected) is replaced in place; a new one goes first.
