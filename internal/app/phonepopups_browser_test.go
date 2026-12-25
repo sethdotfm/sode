@@ -67,17 +67,17 @@ const phoneFault = `((root, mains) => {
 	return [...new Set(bad)].slice(0, 8).join('\n  ');
 })`
 
-type phoneView struct {
+type phoneDialogView struct {
 	w, h  int
 	scale string
 }
 
-func (v phoneView) String() string { return fmt.Sprintf("%dx%d-%s", v.w, v.h, v.scale) }
+func (v phoneDialogView) String() string { return fmt.Sprintf("%dx%d-%s", v.w, v.h, v.scale) }
 
-var phoneViews = []phoneView{{390, 844, "100"}, {390, 844, "130"}, {390, 844, "150"}, {320, 568, "100"}, {320, 568, "130"}, {320, 568, "150"}}
+var phoneDialogViews = []phoneDialogView{{390, 844, "100"}, {390, 844, "130"}, {390, 844, "150"}, {320, 568, "100"}, {320, 568, "130"}, {320, 568, "150"}}
 
-// phoneSize sets the screen and the Scale. The page keeps its state.
-func (b *tab) phoneSize(v phoneView) {
+// phoneDialogSize sets the screen and the Scale. The page keeps its state.
+func (b *tab) phoneDialogSize(v phoneDialogView) {
 	b.t.Helper()
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": v.w, "height": v.h, "deviceScaleFactor": 2, "mobile": true})
 	b.eval(`import('./device.js').then((m) => { m.setPref('scale', '` + v.scale + `'); return true; })`)
@@ -181,8 +181,8 @@ func phonePage(t *testing.T, protect bool) (*tab, *App, string) {
 	return b, a, srv.URL
 }
 
-// phoneType types one step of the composer and presses Next. Several names add each one before the last.
-func (b *tab) phoneType(step string, names ...string) {
+// phoneDialogType types one step of the composer and presses Next. Several names add each one before the last.
+func (b *tab) phoneDialogType(step string, names ...string) {
 	b.t.Helper()
 	for i, name := range names {
 		b.waitFor("a match for "+name, `(() => { const t = document.getElementById('m-`+step+`'); t.focus(); t.value = '`+name+`'; t.dispatchEvent(new Event('input', { bubbles: true })); return document.querySelectorAll('#m-matches [role=option]').length > 0; })()`)
@@ -223,8 +223,8 @@ func TestChromePhoneGridPopup(t *testing.T) {
 	const root = ".sode-gridpop__box"
 	mains := []string{"#panel-take", "#panel-clear", ".sode-gridpop__close"}
 	press := func(sel string) { b.eval(`document.querySelector('` + sel + `').click(); true`) }
-	for _, v := range phoneViews {
-		b.phoneSize(v)
+	for _, v := range phoneDialogViews {
+		b.phoneDialogSize(v)
 		b.phoneLook("grid-"+v.String(), root, mains...)
 		rows, want := int(b.eval(phoneRows).(float64)), map[string]int{"390x844-100": 11, "320x568-100": 6}[v.String()]
 		if rows < want {
@@ -253,7 +253,7 @@ func TestChromePhoneGridPopup(t *testing.T) {
 		press(".sode-gridpop .sode-gridpanel__lv")
 	}
 
-	b.phoneSize(phoneViews[0])
+	b.phoneDialogSize(phoneDialogViews[0])
 	press(".sode-gridpop__search")
 	b.eval(`(() => { const t = document.querySelector('#grid-pop [data-kind=dsts] input'); t.value = 'DSM'; t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
 	b.phoneLook("grid-search-typed", root, append(mains, "#grid-pop [data-kind=dsts] .sode-gridpanel__find-step")...)
@@ -261,7 +261,7 @@ func TestChromePhoneGridPopup(t *testing.T) {
 	press(".sode-gridpop__search")
 
 	// A finger picks the result while the keyboard is up: the parts that come back must not move the press.
-	b.phoneSize(phoneViews[5])
+	b.phoneDialogSize(phoneDialogViews[5])
 	press(".sode-gridpop__search")
 	b.eval(`document.querySelector('#grid-pop [data-kind=dsts] input').focus(); true`)
 	b.phoneKeyboard(253)
@@ -280,7 +280,7 @@ func TestChromePhoneGridPopup(t *testing.T) {
 	press("#panel-clear")
 	b.eval(`(() => { const t = document.querySelector('#grid-pop [data-kind=dsts] input'); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
 	press(".sode-gridpop__search")
-	b.phoneSize(phoneViews[0])
+	b.phoneDialogSize(phoneDialogViews[0])
 
 	// Two staged routes, by a finger. The first one moves no button.
 	gridShow(b, 1, 0)
@@ -298,8 +298,8 @@ func TestChromePhoneGridPopup(t *testing.T) {
 	}
 	still("a route is staged", func() { tap(b, gridXp(1, 0)) }, `!document.getElementById('panel-take').disabled`)
 	still("two routes are staged", func() { tap(b, gridXp(1, 2)) }, `document.getElementById('panel-take').textContent === 'Take 2'`)
-	for _, v := range phoneViews {
-		b.phoneSize(v)
+	for _, v := range phoneDialogViews {
+		b.phoneDialogSize(v)
 		b.phoneLook("grid-staged-"+v.String(), root, mains...)
 		if got := evalText(b, `document.querySelector('.sode-gridpop__foot .sode-gridpanel__chip').innerText`); got != "2 staged" {
 			t.Errorf("%s: the bar says %q", v, got)
@@ -309,16 +309,16 @@ func TestChromePhoneGridPopup(t *testing.T) {
 		b.phoneLook("grid-staged-888-"+v.String(), root, mains...)
 		b.eval(`(() => { const c = document.querySelector('.sode-gridpop__foot .sode-gridpanel__chip'); c.firstChild.data = '2 staged'; document.getElementById('panel-take').textContent = 'Take 2'; return true; })()`)
 	}
-	b.phoneSize(phoneViews[0])
+	b.phoneDialogSize(phoneDialogViews[0])
 	// A press on a destination with a Router lock: the refusal names who holds it, whole.
 	still("the refusal", func() { tap(b, gridXp(2, 1)) }, `document.querySelector('.sode-gridpop__note').innerText.includes('device 9')`)
-	for _, v := range []phoneView{phoneViews[0], phoneViews[3], phoneViews[5]} {
-		b.phoneSize(v)
+	for _, v := range []phoneDialogView{phoneDialogViews[0], phoneDialogViews[3], phoneDialogViews[5]} {
+		b.phoneDialogSize(v)
 		tap(b, gridXp(1, 1))
 		b.waitFor("the refusal", `document.querySelector('.sode-gridpop__note').innerText.includes('device 9')`)
 		b.phoneLook("grid-refused-"+v.String(), root, mains...)
 	}
-	b.phoneSize(phoneViews[0])
+	b.phoneDialogSize(phoneDialogViews[0])
 	b.eval(`import('./device.js').then((m) => { m.setPref('theme', 'light'); m.setPref('density', '1'); return true; })`)
 	b.phoneLook("grid-light-density-1", root, mains...)
 	press("#panel-take")
@@ -348,29 +348,29 @@ func TestChromePhoneTiePicker(t *testing.T) {
 	b, _, _ := phonePage(t, true)
 	mains := []string{"#tiepick-take", "#tiepick-cancel"}
 	const root = "#tiepick-dialog"
-	b.phoneType("src", "SATELLITE")
-	b.phoneType("dst", "TRUCK", "REPLAY 1", "REPLAY 2")
+	b.phoneDialogType("src", "SATELLITE")
+	b.phoneDialogType("dst", "TRUCK", "REPLAY 1", "REPLAY 2")
 	b.eval(`document.getElementById('m-go').click(); true`)
 	b.waitFor("the picker", `document.getElementById('tiepick')?.hidden === false && document.querySelectorAll('.sode-tiepick__choice').length === 7`)
 	b.waitFor("Review unlocks", `!document.getElementById('tiepick-take').disabled`)
-	look := func(what string, v phoneView, more ...string) {
+	look := func(what string, v phoneDialogView, more ...string) {
 		t.Helper()
 		b.phoneLook(what+"-"+v.String(), root, append(mains, more...)...)
 		if n := b.eval(`(() => { const e = document.querySelector('.sode-tiepick__body'); return e.scrollWidth - e.clientWidth; })()`).(float64); n > 1 {
 			t.Errorf("%s-%s scrolls %v px sideways", what, v, n)
 		}
 	}
-	for _, v := range phoneViews {
-		b.phoneSize(v)
+	for _, v := range phoneDialogViews {
+		b.phoneDialogSize(v)
 		b.eval(`document.querySelector('.sode-tiepick__body').scrollTop = 0; true`)
 		look("picker", v)
 		b.eval(`document.getElementById('tiepick-split').scrollIntoView({ block: 'center' }); true`)
 		look("picker-end", v, "#tiepick-oneoff", "#tiepick-split")
 	}
-	b.phoneSize(phoneViews[0])
+	b.phoneDialogSize(phoneDialogViews[0])
 
 	// A finger that starts on a tie line scrolls the steps.
-	b.phoneSize(phoneViews[3])
+	b.phoneDialogSize(phoneDialogViews[3])
 	b.eval(`document.querySelector('.sode-tiepick__body').scrollTop = 0; true`)
 	b.touchDrag(160, 300, 160, 120)
 	b.waitFor("a finger scrolls the steps", `document.querySelector('.sode-tiepick__body').scrollTop > 60`)
@@ -382,29 +382,29 @@ func TestChromePhoneTiePicker(t *testing.T) {
 	// Protect the tie line, the one with the long name too.
 	b.eval(`document.querySelectorAll('.sode-tiepick__choice')[1].click(); document.querySelector('.sode-tiepick__shield').click(); true`)
 	b.waitFor("Protect is on", `document.querySelector('.sode-tiepick__shield').getAttribute('aria-pressed') === 'true'`)
-	for _, v := range phoneViews {
-		b.phoneSize(v)
+	for _, v := range phoneDialogViews {
+		b.phoneDialogSize(v)
 		b.eval(`document.querySelector('.sode-tiepick__shield').scrollIntoView({ block: 'center' }); true`)
 		look("picker-protect", v, ".sode-tiepick__shield")
 	}
 
 	// Other route, with the keyboard up and with an answer that says no.
-	b.phoneSize(phoneViews[0])
+	b.phoneDialogSize(phoneDialogViews[0])
 	b.eval(`document.getElementById('tiepick-oneoff').click(); true`)
-	for _, v := range phoneViews {
-		b.phoneSize(v)
+	for _, v := range phoneDialogViews {
+		b.phoneDialogSize(v)
 		b.eval(`(() => { const f = document.getElementById('tiepick-oneoff-from'); f.blur(); f.focus(); return true; })()`)
 		b.phoneKeyboard(map[int]int{844: 336, 568: 253}[v.h])
 		look("picker-other-kbd", v, "#tiepick-oneoff-from")
 		b.phoneKeyboard(0)
 	}
-	b.phoneSize(phoneViews[0])
+	b.phoneDialogSize(phoneDialogViews[0])
 	b.eval(`document.getElementById('tiepick-oneoff-use').click(); true`)
 	b.waitFor("the form says why", `document.getElementById('tiepick-oneoff-why').textContent !== ''`)
 	b.eval(`document.getElementById('tiepick-oneoff-use').scrollIntoView({ block: 'center' }); true`)
-	look("picker-other-no", phoneViews[0], "#tiepick-oneoff-use")
+	look("picker-other-no", phoneDialogViews[0], "#tiepick-oneoff-use")
 	b.eval(`document.getElementById('tiepick-oneoff').click(); import('./device.js').then((m) => { m.setPref('theme', 'light'); return true; })`)
-	look("picker-light", phoneViews[0])
+	look("picker-light", phoneDialogViews[0])
 
 	// One tie line for each destination: three questions, then the confirm page with three routes.
 	b.eval(`import('./device.js').then((m) => { m.setPref('theme', 'dark'); return true; })`)
@@ -412,11 +412,11 @@ func TestChromePhoneTiePicker(t *testing.T) {
 	for i := range 3 {
 		b.waitFor("the question of one destination", `document.getElementById('tiepick').hidden === false && document.getElementById('tiepick-split').hidden && !document.getElementById('tiepick-take').disabled`)
 		if i == 0 {
-			for _, v := range phoneViews {
-				b.phoneSize(v)
+			for _, v := range phoneDialogViews {
+				b.phoneDialogSize(v)
 				look("picker-each", v)
 			}
-			b.phoneSize(phoneViews[0])
+			b.phoneDialogSize(phoneDialogViews[0])
 		}
 		b.eval(`document.getElementById('tiepick-take').click(); true`)
 		if i < 2 {
@@ -424,8 +424,8 @@ func TestChromePhoneTiePicker(t *testing.T) {
 		}
 	}
 	b.waitFor("the confirm page", `document.getElementById('tieconfirm')?.hidden === false && !document.getElementById('tieconfirm-take').disabled`)
-	for _, v := range phoneViews {
-		b.phoneSize(v)
+	for _, v := range phoneDialogViews {
+		b.phoneDialogSize(v)
 		b.eval(`document.querySelector('.sode-tieconfirm__body').scrollTop = 0; true`)
 		b.phoneLook("confirm-"+v.String(), "#tieconfirm-dialog", "#tieconfirm-take", "#tieconfirm-back", "#tieconfirm-cancel")
 		b.eval(`(() => { const e = document.querySelector('.sode-tieconfirm__body'); e.scrollTop = e.scrollHeight; return true; })()`)
@@ -452,61 +452,61 @@ func TestChromePhoneDialogs(t *testing.T) {
 		{"protect", mod("protectpick.js", "openProtectPick()"), "#protpick [role=dialog]", `document.querySelector('#protpick .bl-btn--outline').click()`, []string{"#protpick-go"}},
 		{"filters", `document.querySelector('.sode-m [data-filters]').click()`, "#filters-dialog", `document.getElementById('filters-dialog').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`, nil},
 	} {
-		b.phoneSize(phoneViews[0])
+		b.phoneDialogSize(phoneDialogViews[0])
 		run(c.open)
 		b.waitFor(c.what+" opens", `!!document.querySelector('`+c.root+`')?.offsetParent`)
-		for _, v := range phoneViews {
-			b.phoneSize(v)
+		for _, v := range phoneDialogViews {
+			b.phoneDialogSize(v)
 			b.phoneLook(c.what+"-"+v.String(), c.root, c.mains...)
 		}
 		run(c.shut)
 		b.waitFor(c.what+" closes", `!document.querySelector('`+c.root+`')?.offsetParent`)
 	}
 	// One preset: its routes, and the actions that the footer has on a large screen.
-	b.phoneSize(phoneViews[0])
+	b.phoneDialogSize(phoneDialogViews[0])
 	run(mod("presetdialog.js", "openPresets()"))
 	b.waitFor("the presets", `document.querySelectorAll('#presets-list [role=option]').length === 2 && !!document.getElementById('presets-list').offsetParent`)
 	run(`document.querySelector('#presets-list [role=option]').click()`)
 	b.waitFor("the preset", `!!document.getElementById('presets-name').offsetParent`)
-	for _, v := range phoneViews {
-		b.phoneSize(v)
+	for _, v := range phoneDialogViews {
+		b.phoneDialogSize(v)
 		run(`document.querySelector('#presets .bl-modal__body').scrollTop = 0`)
 		b.phoneLook("preset-"+v.String(), "#presets [role=dialog]", "#presets-take", "#presets-save", "#presets-close")
 		run(`document.getElementById('presets-delete').scrollIntoView({ block: 'center' })`)
 		b.phoneLook("preset-end-"+v.String(), "#presets [role=dialog]", "#presets-take", "#presets-delete")
 	}
-	b.phoneSize(phoneViews[0])
+	b.phoneDialogSize(phoneDialogViews[0])
 	run(`document.getElementById('presets-close').click()`)
 
 	// The Grid popup while it adds to a preset: Done is in the bar, with the count of its rows.
 	run(mod("presetadd.js", "presetAdd.start({ label: 'Evening show with every camera', rows: () => [], add: () => ({ ok: true, rows: 1, text: 'Added 1 row' }), onDone() {} })"))
 	run(`document.getElementById('m-grid').click()`)
 	b.waitFor("the grid", `!!document.querySelector('#grid-pop .sode-gridpanel__xp:not([hidden])')`)
-	for _, v := range phoneViews {
-		b.phoneSize(v)
+	for _, v := range phoneDialogViews {
+		b.phoneDialogSize(v)
 		b.phoneLook("grid-adding-"+v.String(), ".sode-gridpop__box", ".sode-gridpop__done", ".sode-gridpop__close")
 	}
 	run(`document.querySelector('.sode-gridpop__done').click()`)
 	b.waitFor("the grid closes", `!document.querySelector('.sode-gridpop__box').offsetParent`)
 
-	b.phoneSize(phoneViews[0])
+	b.phoneDialogSize(phoneDialogViews[0])
 	run(`document.querySelector('#m-routers .bl-status, #m-routers button').click()`)
 	b.eval(`new Promise((r) => setTimeout(() => r(true), 300))`)
-	for _, v := range phoneViews {
-		b.phoneSize(v)
+	for _, v := range phoneDialogViews {
+		b.phoneDialogSize(v)
 		b.phoneLook("routers-"+v.String(), ".sode-m__head > .sode-statusinfo")
 		if w := evalText(b, `[...document.querySelectorAll('.sode-m__head > .sode-statusinfo, .sode-m__head .sode-routerlist')].filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => n.className + ' ' + n.scrollWidth + '>' + n.clientWidth).join(', ')`); w != "" {
 			t.Errorf("%s: the router list is wider than its box: %s", v, w)
 		}
 	}
-	b.phoneSize(phoneViews[0])
+	b.phoneDialogSize(phoneDialogViews[0])
 	run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
-	b.phoneType("src", "SATELLITE")
-	b.phoneType("dst", "PGM")
+	b.phoneDialogType("src", "SATELLITE")
+	b.phoneDialogType("dst", "PGM")
 	run(`document.getElementById('m-save').click()`)
 	b.waitFor("Save as preset", `!!document.getElementById('preset-save-go')?.offsetParent || !!document.querySelector('#preset-save .sode-foot')?.offsetParent`)
-	for _, v := range phoneViews {
-		b.phoneSize(v)
+	for _, v := range phoneDialogViews {
+		b.phoneDialogSize(v)
 		b.phoneLook("presetsave-"+v.String(), "#preset-save [role=dialog]", "#preset-save-cancel", "#preset-save-go")
 		b.phoneKeyboard(map[int]int{844: 336, 568: 253}[v.h])
 		b.phoneLook("presetsave-kbd-"+v.String(), "#preset-save [role=dialog]", "#preset-save-cancel", "#preset-save-go")
@@ -524,8 +524,8 @@ func TestChromePhoneSignInPad(t *testing.T) {
 	b.eval(`document.getElementById('account-login').click(); true`)
 	b.waitFor("the pad", `!!document.querySelector('.sode-lock__key[data-key="1"]')?.offsetParent`)
 	b.padName("Ana")
-	for _, v := range phoneViews {
-		b.phoneSize(v)
+	for _, v := range phoneDialogViews {
+		b.phoneDialogSize(v)
 		b.phoneLook("pad-"+v.String(), ".sode-lock", `.sode-lock__key[data-key="1"]`, `.sode-lock__key[data-key="enter"]`)
 	}
 	b.check()
@@ -534,21 +534,21 @@ func TestChromePhoneSignInPad(t *testing.T) {
 // The states where the answer is no, and Protect with picks: the reason is whole and the main actions are in view.
 func TestChromePhoneRefusals(t *testing.T) {
 	b, a, _ := phonePage(t, true)
-	views := []phoneView{phoneViews[0], phoneViews[2], phoneViews[3], phoneViews[5]}
+	views := []phoneDialogView{phoneDialogViews[0], phoneDialogViews[2], phoneDialogViews[3], phoneDialogViews[5]}
 	each := func(what, root, show string, mains ...string) {
 		t.Helper()
 		for _, v := range views {
-			b.phoneSize(v)
+			b.phoneDialogSize(v)
 			b.eval(`document.querySelector('` + show + `').scrollIntoView({ block: 'center' }); true`)
 			b.phoneLook(what+"-"+v.String(), root, mains...)
 		}
-		b.phoneSize(phoneViews[0])
+		b.phoneDialogSize(phoneDialogViews[0])
 	}
 	settle := func() { b.eval(`new Promise((r) => setTimeout(() => r(true), 200))`) }
 
 	// No tie line goes from B to A.
-	b.phoneType("src", "TIE FROM A 3")
-	b.phoneType("dst", "PGM")
+	b.phoneDialogType("src", "TIE FROM A 3")
+	b.phoneDialogType("dst", "PGM")
 	b.eval(`document.getElementById('m-go').click(); true`)
 	b.waitFor("the picker says that no path is usable", `!!document.querySelector('#tiepick .bl-alert--error')?.offsetParent`)
 	if b.eval(`document.getElementById('tiepick-take').disabled`) != true {
@@ -560,8 +560,8 @@ func TestChromePhoneRefusals(t *testing.T) {
 	b.eval(`document.getElementById('m-cancel').click(); true`)
 
 	// Another user moves the tie line, and the page does not hear of it before its take.
-	b.phoneType("src", "SATELLITE")
-	b.phoneType("dst", "TRUCK")
+	b.phoneDialogType("src", "SATELLITE")
+	b.phoneDialogType("dst", "TRUCK")
 	b.eval(`document.getElementById('m-go').click(); true`)
 	b.waitFor("the picker", `document.getElementById('tiepick').hidden === false && document.querySelectorAll('.sode-tiepick__choice').length === 7 && !document.getElementById('tiepick-take').disabled`)
 	b.eval(`(() => {
@@ -617,10 +617,10 @@ func TestChromePhoneRefusals(t *testing.T) {
 	b.waitFor("the Confirm", `!document.getElementById('m-sheet').hidden`)
 	settle()
 	for _, v := range views {
-		b.phoneSize(v)
+		b.phoneDialogSize(v)
 		b.phoneLook("protect-confirm-"+v.String(), "#m-sheet", "#m-slide")
 	}
-	b.phoneSize(phoneViews[0])
+	b.phoneDialogSize(phoneDialogViews[0])
 	b.waitFor("the slider unlocks", `!document.getElementById('m-slide').classList.contains('sode__slide--locked')`)
 	b.waitFor("the Protect goes", `(() => { document.getElementById('m-slide-handle').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); return document.getElementById('m-sheet').hidden; })()`)
 	settle()
