@@ -302,7 +302,7 @@ func hiddenSection(id string) bool {
 	return !ok || !t.shown
 }
 
-// forReader: es with the values of Hidden sections taken out unless the reader is an
+// forReader: es without the values of Hidden sections and the addresses of browsers (browseraddr.go), unless the reader is an
 // Administrator. Rows that need no change are shared.
 func forReader(es []logstore.Sent, admin bool) []logstore.Sent {
 	if admin {
@@ -310,11 +310,15 @@ func forReader(es []logstore.Sent, admin bool) []logstore.Sent {
 	}
 	out, cloned := es, false
 	for i, e := range es {
-		if e.Save == nil {
+		if !adminOnly(e) {
 			continue
 		}
 		if !cloned {
 			out, cloned = slices.Clone(es), true
+		}
+		out[i] = hideBrowsers(e)
+		if e.Save == nil {
+			continue
 		}
 		s := *e.Save
 		s.Fields = slices.Clone(s.Fields)

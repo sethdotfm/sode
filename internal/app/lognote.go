@@ -64,14 +64,29 @@ func (a *App) refusedTry(c *client, by, why, user, note string, err error) {
 		s.tries[k] = f
 	}
 	f.n++
+	f.proxy = c.viaProxy
 	own := f.n <= triesLogged
 	if u, ok := a.r().cfg.FindUserByName(user); ok && !own && !slices.Contains(f.users, u.Name) {
 		f.users = append(f.users, u.Name)
 	}
 	s.mu.Unlock()
-	if own {
+	switch {
+	case !own:
+	case why == "userSignIn":
+		a.signInRow(by, "refused", note, err, c.ip, c.viaProxy)
+	default:
 		a.commandBy(by, why, "refused", note, err)
 	}
+}
+
+// signInRow is a userSignIn row. addr is the address of the browser, which forReader keeps for an Administrator.
+func (a *App) signInRow(by, result, note string, err error, addr string, proxy bool) {
+	e := event(kindCommand, "userSignIn", by, result)
+	e.Note, e.Addr, e.AddrProxy = note, addr, proxy
+	if err != nil {
+		e.Err = err.Error()
+	}
+	a.logEvent(e)
 }
 
 func (a *App) writeMoreTries(ip string, f *authFail) {
@@ -80,7 +95,11 @@ func (a *App) writeMoreTries(ip string, f *authFail) {
 		if len(f.users) > 0 {
 			note += ", for " + strings.Join(f.users, ", ")
 		}
-		a.commandBy(ip, "userSignIn", "refused", note, nil)
+		if ip == "other" {
+			a.commandBy(ip, "userSignIn", "refused", note, nil)
+			return
+		}
+		a.signInRow(ip, "refused", note, nil, ip, f.proxy)
 	}
 }
 

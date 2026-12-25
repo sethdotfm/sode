@@ -14,7 +14,8 @@ import (
 func TestLogFilesAreOwnerOnly(t *testing.T) {
 	dir := t.TempDir()
 	hist, sent, saves := filepath.Join(dir, "history.jsonl"), filepath.Join(dir, "sent.jsonl"), filepath.Join(dir, "saves.jsonl")
-	for _, p := range []string{hist, sent, saves} {
+	events := filepath.Join(dir, "sent.events.jsonl")
+	for _, p := range []string{hist, sent, events, saves} {
 		if err := os.WriteFile(p, nil, 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -38,7 +39,7 @@ func TestLogFilesAreOwnerOnly(t *testing.T) {
 	if err := sl.Append(&logstore.Sent{Time: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range []string{hist, sent, saves} {
+	for _, p := range []string{hist, sent, events, saves} {
 		fi, err := os.Stat(p)
 		if err != nil {
 			t.Fatal(err)
