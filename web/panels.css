@@ -1054,6 +1054,17 @@ body {
 .sode-ov__people > .sode-ov__group:first-child {
   margin-top: 0;
 }
+@media (max-width: 599.98px) {
+  .sode-ov__keymodes {
+    max-width: 100%;
+  }
+  .sode-ov__keymode {
+    flex: 0 1 auto;
+    height: auto;
+    min-width: 0;
+    white-space: normal;
+  }
+}
 /* Under Push: the line stays when a tick empties it. */
 .sode-ov__tabbody > [role="status"] {
   min-height: 1lh;

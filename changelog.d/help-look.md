@@ -1,0 +1,7 @@
+- Fixed: at 320 px and a large Scale, Export & Import, Push, Share, Filters and My API keys cut off their buttons. Their rows now wrap.
+- Fixed: in a narrow window, How to fix this covered the words of Not saved and History is not saved.
+- Fixed: the page "No panel here that you can use" drew its title over the Lock button and the user name.
+- Fixed: Sode drew the Lost link banner again at each try to connect. So a press on its link could do nothing.
+- Fixed: the Lost link banner was not in the middle of the window, and on a phone the word "lost" was over the router's address.
+- Fixed: Dismiss on a Broken banner was in the middle of the banner and not at its right end.
+- Changed: the Manual link of the panel editor opens the list of cell types. The manual's Keyboard page has F1 and the keys of the Presets dialog.
