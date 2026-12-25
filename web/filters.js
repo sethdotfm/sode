@@ -131,7 +131,7 @@ function buttonState() {
 function renderButtons() {
   const { text, count, on: lit, aria } = buttonState();
   for (const b of document.querySelectorAll('[data-filters]')) {
-    b.replaceChildren(text, ...(count ? [el('span', 'sode__filters-count', count)] : []));
+    b.replaceChildren(b.dataset.filters || text, ...(count ? [el('span', 'sode__filters-count', count)] : []));
     // Active filters are a value, so the kit's latched look (never the accent).
     b.classList.toggle('bl-btn--selected', lit);
     b.setAttribute('aria-label', aria);

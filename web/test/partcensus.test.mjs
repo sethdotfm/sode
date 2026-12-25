@@ -91,7 +91,6 @@ const LEVEL_ALLOW = {
   'desktop.css .sode__picker .sode__levels--odd > .sode__lpick:first-child height': 'the tall cell of an odd level count (O2)',
   'mobile.css .sode-m__picks .sode__lpick min-width': 'a phone pick is a touch target as wide as its column',
   'mobile.css .sode-m__picks .sode__lpick width': 'a phone pick is a touch target as wide as its column',
-  'mobile.css .sode-m__picks.sode__levels--odd > .sode__lpick:first-child height': 'the tall cell of an odd level count (O2)',
   'routers.css .sode__rchips .sode__slot min-width': 'a router level chip is as wide as the widest label of its row, so the columns line up',
   'routers.css .sode__rchips .sode__slot padding': 'a router level chip is as wide as the widest label of its row, so the columns line up',
   'routers.css .sode__rchips .sode__slot width': 'a router level chip is as wide as the widest label of its row, so the columns line up',

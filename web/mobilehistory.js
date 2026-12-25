@@ -1,14 +1,30 @@
-// The phone's History rows: swipe left to show Undo, right to show Redo (Retry for failed takes).
+// The phone's History rows. A tap opens a row: its levels, its changes and its actions. A swipe to the left shows Undo and
+// one to the right Redo (Retry for failed takes). The newest row shows Undo at all times.
 import { $, el, on, labelNode, toggle, routerData, commitLook } from './core.js';
 import { levelBar } from './levelview.js';
+import { levelWords } from './mobilenow.js';
+import { filterCount, activeStack } from './filterstore.js';
 import { viaWordMark } from './viaview.js';
 import { fmtTime } from './device.js';
-import { entryNote, undoneBadge, historyPager, statusNode, failedClass, groupLevels, groupRouter, stackBefore, routeNote, followNames } from './history.js';
+import {
+  searchActive,
+  entryNote,
+  undoneBadge,
+  historyPager,
+  statusNode,
+  failedClass,
+  groupLevels,
+  groupRouter,
+  stackBefore,
+  routeNote,
+  followNames,
+} from './history.js';
 import { layout } from './layout.js';
 import { endShow } from './routes.js';
 import { emptyNote } from './searchbox.js';
 import { rowView, disclosureAria, followersHead } from './historyrows.js';
 import { picking, isPicked, pickBox, bindPick, pickBar } from './historypick.js';
+import { planEmpty } from './plans.js';
 import { byLabel, disclosure, undoButton, againButton, putBackButtons, hopRows, arrivals, stackSteps, clickToToggle, pullToLoad } from './widgets.js';
 
 const REVEAL = 96;
@@ -38,59 +54,88 @@ export function mobileHistory({ sheetFor, pickSrc }) {
 
   const openGroups = new Set();
   const openFollowers = new Set();
-  const openChanges = new Set();
+  const openEntries = new Set();
 
   const undoBtn = (plan, label, text = 'Undo') => commitLook(undoButton(plan, label, sheetFor, { text, cls: 'bl-btn bl-btn--commit sode-m__undo' }), true);
   const redoBtn = (plan, label) => commitLook(againButton(plan, label, sheetFor, { cls: 'bl-btn bl-btn--commit sode-m__redo' }), true);
 
-  function historyRow(e) {
+  // The first line of a card: when, the levels in words, the status and the button that opens the card.
+  const topLine = (time, levels, status, key, disc) =>
+    el(
+      'div',
+      'sode-m__recent-top',
+      el('span', 'bl-num bl-text-muted sode__hist-time', fmtTime(time)),
+      el('span', 'bl-text-muted sode-m__recent-levels', levels),
+      el('span', 'sode-m__recent-status', status, ...(picking() ? [pickBox(key)] : []), disc),
+    );
+
+  // The actions of an open card. The Confirm sheet still asks before each one.
+  const actionRow = (acts) =>
+    el(
+      'div',
+      'sode-m__recent-acts',
+      undoButton(acts.undo.plan, acts.undo.label, sheetFor, { text: acts.undo.text, cls: 'bl-btn' }),
+      againButton(acts.again.plan, acts.again.label, sheetFor, { cls: 'bl-btn' }),
+      ...putBackButtons(acts.putBack, sheetFor, 'bl-btn'),
+    );
+  const quickUndo = (acts) =>
+    planEmpty(acts.undo.plan) || picking()
+      ? null
+      : undoButton(acts.undo.plan, acts.undo.label, sheetFor, { text: acts.undo.text, cls: 'bl-btn sode-m__recent-undo' });
+
+  function historyRow(e, newest = false) {
     const view = rowView({ e });
     const acts = view.actions(e);
     const undo = undoBtn(acts.undo.plan, acts.undo.label, acts.undo.text);
     const status = statusNode({ e });
     const retry = redoBtn(acts.again.plan, acts.again.label);
-    // A stacked row opens to its changes; a tie take opens to its hops (what each tie line carried before).
+    const open = openEntries.has(e.id) && !picking();
+    const detailId = `m-detail-${e.id}`;
+    // A stacked row also opens to its changes; a tie take to its hops (what each tie line carried before).
     const hops = !e.chain && e.hops?.length;
-    const open = (!!e.chain || !!hops) && openChanges.has(e.id);
-    const changesId = `m-changes-${e.id}`;
-    const disc =
-      (e.chain || hops) &&
-      disclosure(open, e.chain ? 'Changes' : 'Hops', changesId, () => {
-        toggle(openChanges, e.id);
-        renderHistory();
-      });
-    let changes = null;
+    const what = e.chain ? 'Changes' : hops ? 'Hops' : '';
+    const disc = disclosure(open, what, detailId, () => {
+      toggle(openEntries, e.id);
+      renderHistory();
+    });
+    disc.setAttribute('aria-label', `${what || 'Levels'} and actions of ${view.route(e).dst.label || 'this row'}`);
+    const levels = e.levels.filter((u) => routerData(e.router).levelBy.has(u));
+    let detail = null;
     if (open) {
-      changes = el('div', 'sode-m__changes', ...(e.chain ? stackSteps(e, { restore: sheetFor, pickSrc }) : hopRows(e)));
-      changes.id = changesId;
+      const steps = e.chain ? stackSteps(e, { restore: sheetFor, pickSrc }) : hops ? hopRows(e) : [];
+      detail = el(
+        'div',
+        'sode-m__detail',
+        levelBar(levels, e.router),
+        steps.length ? el('div', 'sode-m__changes', ...steps) : null,
+        e.follows ? el('div', 'bl-hint sode__hint', followNames(e)) : null,
+        actionRow(acts),
+      );
+      detail.id = detailId;
     }
     const face = el(
       'div',
       'bl-panel sode-m__recent-face' + failedClass({ e }),
+      topLine(e.time, levels.length ? levelWords(levels, e.router) : '', status, `e${e.id}`, disc),
       el(
         'div',
-        'sode-m__recent-top',
-        el('span', 'bl-num bl-text-muted sode__hist-time', fmtTime(e.time)),
-        el('span', 'sode-m__recent-status', status, ...(picking() ? [pickBox(`e${e.id}`)] : []), disc),
+        'sode-m__recent-main',
+        el(
+          'div',
+          'sode-m__recent-route',
+          ...(e.chain ? [el('span', 'bl-text-muted sode__hist-note', stackBefore(e).text), ' to '] : []),
+          ...routeNodes(view.route(e)),
+          entryNote(e),
+          undoneBadge(e.undone),
+          byLabel(e),
+        ),
+        newest && !open ? quickUndo(acts) : null,
       ),
-      el(
-        'div',
-        'sode-m__recent-route',
-        ...(e.chain ? [el('span', 'bl-text-muted sode__hist-note', stackBefore(e).text), ' to '] : []),
-        ...routeNodes(view.route(e)),
-        entryNote(e),
-        undoneBadge(e.undone),
-        byLabel(e),
-      ),
-      changes,
-      ...(picking() ? [] : putBackButtons(acts.putBack, sheetFor)),
-      e.follows && !open ? el('div', 'bl-hint sode__hint', followNames(e)) : null,
-      levelBar(
-        e.levels.filter((u) => routerData(e.router).levelBy.has(u)),
-        e.router,
-      ),
+      // A failed tie take that changed a tie line: Put back must not wait for a tap.
+      ...(picking() || open ? [] : putBackButtons(acts.putBack, sheetFor)),
+      detail,
     );
-    if (disc) clickToToggle(face, disc, '.sode-m__changes');
+    clickToToggle(face, disc, '.sode-m__detail');
     const row = el(
       'li',
       'sode-m__recent-row' + (arrived.entry(e) ? ' bl-enter' : '') + (isPicked(`e${e.id}`) ? ' sode-m__recent-row--picked' : ''),
@@ -103,8 +148,8 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     return row;
   }
 
-  // A Group: swipe to undo all. Open it to act on one take.
-  function groupRows(f) {
+  // A Group: open it for the actions on all of it and for each take.
+  function groupRows(f, newest = false) {
     const open = openGroups.has(f.group);
     const kidsId = `m-folder-${f.group}`;
     const view = rowView({ f });
@@ -117,21 +162,22 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     });
     disc.setAttribute('aria-label', disclosureAria(open, f.shown.length, view.noun));
     const title = routeNodes(view.route(f));
+    const levels = groupLevels(f);
 
     const face = el(
       'div',
       'bl-panel sode-m__recent-face' + failedClass({ f }),
+      topLine(f.entries[0].time, levels.length ? levelWords(levels, groupRouter(f)) : '', statusNode({ f }), `f${f.group}`, disc),
       el(
         'div',
-        'sode-m__recent-top',
-        el('span', 'bl-num bl-text-muted sode__hist-time', fmtTime(f.entries[0].time)),
-        el('span', 'sode-m__recent-status', statusNode({ f }), ...(picking() ? [pickBox(`f${f.group}`)] : []), disc),
+        'sode-m__recent-main',
+        el('div', 'sode-m__recent-route', ...title, undoneBadge(f.undone), byLabel(f)),
+        newest && !open ? quickUndo(acts) : null,
       ),
-      el('div', 'sode-m__recent-route', ...title, undoneBadge(f.undone), byLabel(f)),
-      ...(picking() ? [] : putBackButtons(acts.putBack, sheetFor)),
-      levelBar(groupLevels(f), groupRouter(f)),
+      ...(picking() || open ? [] : putBackButtons(acts.putBack, sheetFor)),
+      open && !picking() ? el('div', 'sode-m__detail', levelBar(levels, groupRouter(f)), actionRow(acts)) : null,
     );
-    clickToToggle(face, disc);
+    clickToToggle(face, disc, '.sode-m__detail');
     const row = el(
       'li',
       'sode-m__recent-row' + (arrived.group(f, open) ? ' bl-enter' : '') + (isPicked(`f${f.group}`) ? ' sode-m__recent-row--picked' : ''),
@@ -142,7 +188,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     row.dataset.key = `f${f.group}`;
     swipeable(row, face, !!retry);
     if (!open) return [row];
-    const kids = el('li', 'sode-m__recent-kids', el('ul', 'sode-m__recent-list', ...f.shown.map(historyRow), ...followerRows(f)));
+    const kids = el('li', 'sode-m__recent-kids', el('ul', 'sode-m__recent-list', ...f.shown.map((e) => historyRow(e)), ...followerRows(f)));
     kids.id = kidsId;
     return [row, kids];
   }
@@ -164,7 +210,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     clickToToggle(face, disc);
     const head = el('li', 'sode-m__recent-row', face);
     if (!open) return [head];
-    const kids = el('li', 'sode-m__recent-kids', el('ul', 'sode-m__recent-list', ...f.followers.map(historyRow)));
+    const kids = el('li', 'sode-m__recent-kids', el('ul', 'sode-m__recent-list', ...f.followers.map((e) => historyRow(e))));
     kids.id = kidsId;
     return [head, kids];
   }
@@ -239,9 +285,24 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     renderHistory();
   });
 
+  // The filters fold behind one button, which says in words that a filter is on.
+  const fold = $('m-filters');
+  fold.addEventListener('click', () => {
+    const open = $('m-filterbox').hidden;
+    $('m-filterbox').hidden = !open;
+    fold.setAttribute('aria-expanded', String(open));
+  });
+  function paintFold() {
+    const on = searchActive() || activeStack().length > 0 || filterCount() > 0;
+    fold.replaceChildren(on ? 'Filters on' : 'Filters');
+    fold.classList.toggle('bl-btn--selected', on);
+  }
+  for (const ev of ['search', 'filters', 'history', 'hello']) on(ev, paintFold);
+  paintFold();
+
   function renderHistory() {
     const rows = pager.list();
-    $('m-recent-list').replaceChildren(...rows.flatMap((r) => (r.f ? groupRows(r.f) : [historyRow(r.e)])));
+    $('m-recent-list').replaceChildren(...rows.flatMap((r, i) => (r.f ? groupRows(r.f, !i) : [historyRow(r.e, !i)])));
     $('m-recent-more').replaceChildren(...[emptyNote(rows, pager.fetching()), pager.button()].filter(Boolean));
   }
 

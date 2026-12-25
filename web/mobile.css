@@ -14,27 +14,54 @@
   right: 0;
   top: var(--vvt, 0);
 }
-/* The header wraps, so at a large Scale on a narrow screen the buttons go to a second row and no action is off the
-   screen (WCAG 1.4.10). The Server and Routers buttons hold their own room, so the gap is small. */
+/* Two rows: the name with the buttons, then the links. A lost link has room on its own row, so it moves no button. The
+   Density of a large Scale (mobiletyping.js) keeps both rows low. */
 .sode-m__head {
   align-items: center;
+  column-gap: var(--bl-space-2);
   height: auto;
-  padding-top: env(safe-area-inset-top);
+  min-height: 0;
+  padding-block: var(--bl-space-1);
+  padding-top: calc(env(safe-area-inset-top) + var(--bl-space-1));
   display: flex;
   flex: 0 0 auto;
   flex-wrap: wrap;
+  row-gap: 0;
+}
+.sode-m__links {
+  align-items: center;
+  display: flex;
+  flex: 1 0 100%;
   gap: var(--bl-space-2);
+  min-width: 0;
+  order: 1;
 }
 /* The kit's actions row, kept whole: the buttons go to the second row as one group. */
 .sode-m__head-actions {
   flex: none;
 }
+/* The name gives way first, and ends in an ellipsis. */
+.sode-m__user {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.sode-m__user > *,
+.sode-m__user .bl-menu-wrap > .bl-btn {
+  max-width: 100%;
+  min-width: 0;
+}
 /* The status keeps its size and its words (status always with text); the address gives way first. */
 .sode-m__head :is(.bl-status, .sode__conn-srv, .sode__conn-routers) {
   flex: none;
 }
+/* While a field has the focus, only the links stay (owner's exception for the phone, AGENTS.md). */
+.sode-m--typing .sode-m__head :is(.sode-m__mark, .sode-m__addr, .sode-m__user, .sode-m__head-actions) {
+  display: none;
+}
 /* A link that is not healthy leaves the address no room; the Lost link banner and the Router list name it. */
-.sode-m__head:has(.sode__state:not([data-state="ok"])) > .sode-m__addr {
+.sode-m__links:has(.sode__state:not([data-state="ok"])) > .sode-m__addr {
   display: none;
 }
 /* A zero basis, so a long address is cut with an ellipsis and never makes the header wrap. */
@@ -90,9 +117,44 @@
 .sode-m__down .sode__down-why {
   gap: var(--bl-space-3);
 }
+/* While a field has the focus, a failure is one line with its help link. The status row names it too. */
+.sode-m__degraded-brief,
+.sode-m--typing .sode-m__down > :not(.sode__down-head),
+.sode-m--typing .sode__down-rest,
+.sode-m--typing .sode__degraded > :is(.bl-icon, .sode__degraded-lines, .sode__degraded-show) {
+  display: none;
+}
+.sode-m--typing .sode-m__degraded-brief {
+  display: block;
+  flex: 1 1 0;
+}
+.sode-m--typing .sode__degraded {
+  align-items: center;
+  flex-wrap: nowrap;
+  padding-block: var(--bl-space-1);
+}
+.sode-m--typing .sode-m__down {
+  padding-block: var(--bl-space-1);
+}
+.sode-m--typing .sode__down-head {
+  flex-wrap: nowrap;
+}
+.sode-m--typing :is(.sode__down-head, .sode__degraded) > .sode-fix-link {
+  margin: 0;
+}
+/* A small phone has room for the picks or for the note, and the status row and the line over the picks have its words. */
+.sode-m--typing[data-short]:has(#m-bar[data-step="lvl"]) > :is(.sode-m__down, .sode__degraded) {
+  display: none;
+}
 .sode-m__result {
   flex: 0 0 auto;
   padding: var(--bl-space-3) var(--bl-space-5) 0;
+}
+/* The field and Next come first. */
+.sode-m--typing > .sode-m__result {
+  flex: 0 1000 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 .sode-m__result:empty {
   display: none;
@@ -117,7 +179,7 @@
   overflow-wrap: anywhere;
   overflow-y: auto;
 }
-.sode-m--typing .sode__unsaved {
+.sode-m--typing > :is(.sode__unsaved, .sode__notsaved, .sode__broken) {
   display: none;
 }
 .sode-m__thread {
@@ -132,21 +194,14 @@
   /* A banner above can make the thread scroll. Its controls then keep their place and width. */
   scrollbar-gutter: stable;
 }
-.sode-m__fill {
-  flex: 1 1 auto;
+.sode-m--typing .sode-m__thread {
+  padding-block: var(--bl-space-3);
 }
-.sode-m--typing .sode-m__fill {
+.sode-m--typing .sode__presets {
   display: none;
 }
-.sode-m--typing .sode-m__sum {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-.sode-m__compose {
-  display: flex;
-  flex-direction: column;
-  gap: var(--bl-space-4);
+.sode-m__compose:empty {
+  display: none;
 }
 .sode-m__sum {
   display: flex;
@@ -180,10 +235,40 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sode-m__card {
+/* Over the composer, out of the thread, so no scroll and no History row hides it. */
+.sode-m__now {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--bl-space-3) var(--bl-space-5);
+}
+.sode-m__now:empty {
+  display: none;
+}
+.sode-m__now-card {
+  align-items: flex-start;
   display: flex;
   flex-direction: column;
+  gap: var(--bl-space-2);
+}
+.sode-m__now-head {
+  align-items: center;
+  align-self: stretch;
+  display: flex;
   gap: var(--bl-space-3);
+  justify-content: space-between;
+}
+.sode-m__now-dst {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sode-m__now-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-1) var(--bl-space-3);
+  max-width: 100%;
 }
 
 .sode-m__recent {
@@ -235,8 +320,8 @@
 .sode-m__recent-face {
   display: flex;
   flex-direction: column;
-  gap: var(--bl-space-3);
-  padding: var(--bl-space-4) var(--bl-space-5);
+  gap: var(--bl-space-2);
+  padding: var(--bl-space-2) var(--bl-space-4) var(--bl-space-3);
   position: relative;
   touch-action: pan-y;
   transition: transform var(--bl-motion-normal) var(--bl-ease);
@@ -267,12 +352,58 @@
 .sode-m__recent-face * {
   touch-action: pan-y;
 }
-/* At a large Scale on a narrow phone, the status and Changes go under the time (WCAG 1.4.10). */
+/* At a large Scale on a narrow phone, the status goes under the time (WCAG 1.4.10). */
 .sode-m__recent-top {
   align-items: center;
+  column-gap: var(--bl-space-3);
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
+}
+.sode-m__recent-levels {
+  flex: 1 1 5rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sode-m__recent-main {
+  align-items: center;
+  display: flex;
+  gap: var(--bl-space-3);
+}
+.sode-m__recent-main > .sode-m__recent-route {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.sode-m__recent-undo {
+  flex: none;
+}
+.sode-m__detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bl-space-3);
+}
+.sode-m__recent-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-3);
+}
+.sode-m__filterbox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bl-space-3);
+}
+.sode-m__filterbox[hidden] {
+  display: none;
+}
+.sode-m__filtersets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-3);
+}
+/* Room for "Filters on". */
+.sode-m__filters {
+  min-width: 7rem;
 }
 
 /* The composer can shrink. The input bar cannot, so it stays above the keyboard. */
@@ -297,7 +428,7 @@
   left: 0;
   list-style: none;
   margin: 0;
-  max-height: min(calc(var(--bl-control-h-lg) * 1.4 * 5), 100%);
+  max-height: min(calc(var(--bl-control-h-lg) * 7), 100%);
   overflow-y: auto;
   overscroll-behavior: contain;
   position: absolute;
@@ -312,48 +443,99 @@
   cursor: pointer;
   display: flex;
   gap: var(--bl-space-5);
-  min-height: calc(var(--bl-control-h-lg) * 1.4);
+  min-height: var(--bl-control-h-lg);
   padding: 0 var(--bl-space-5);
+}
+[data-short] .sode-m__match {
+  min-height: var(--bl-control-h);
 }
 .sode-m__match {
   flex: 0 0 auto;
 }
 .sode-m__match > .sode__menu-add {
-  height: var(--bl-control-h-lg);
+  height: var(--bl-control-h);
   width: var(--bl-control-h-lg);
 }
-/* Select All stays beside the picks while the picks can get narrower. It goes under them only where the row has no room
-   for each column at its smallest width (a large Scale on a narrow phone), so it is not cut off at the screen edge
-   (WCAG 1.4.10). The picks start from no width (flex-basis 0), so their full width does not make the row wrap. */
-.sode-m__picker {
+/* In the room of the matches, which are none. */
+.sode-m__nomatch {
+  bottom: 0;
+  left: 0;
+  margin: 0;
+  padding: var(--bl-space-3) var(--bl-space-5);
+  position: absolute;
+  z-index: 1;
+}
+.sode-m__nomatch:empty {
+  display: none;
+}
+/* The route and what stops it, over the picks. The rows under it give way first. */
+.sode-m__pin {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--bl-space-1);
+  padding: var(--bl-space-3) var(--bl-space-5) 0;
+}
+.sode-m__pin[hidden] {
+  display: none;
+}
+.sode-m__pin-route {
   align-items: center;
   display: flex;
+  gap: var(--bl-space-2);
+}
+/* No basis and the text's width at most: two long names get half each, and a short one leaves its room to the other. */
+.bl-btn.sode-m__pin-end {
+  flex: 1 1 0;
+  max-width: max-content;
+  min-width: 0;
+}
+.sode-m__why {
+  min-height: 1lh;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sode-m__why[hidden] {
+  display: none;
+}
+.sode-m__picker {
+  display: flex;
   flex: 0 1 auto;
-  flex-wrap: wrap;
+  flex-direction: column;
   min-height: 0;
   overflow-y: auto;
   gap: var(--bl-space-3);
-  padding: var(--bl-space-3) var(--bl-space-5);
+  padding: var(--bl-space-3) var(--bl-space-5) 0;
 }
 .sode-m__picker[hidden] {
   display: none;
 }
+/* A touch target each: 44 px wide or more, in as many rows as that takes. */
 .sode-m__picks {
   --sode-level-size: var(--bl-control-h);
+  --sode-pick-w: max(44px, var(--bl-control-h));
   display: grid;
-  flex: 1 1 0;
-  min-width: min(100%, var(--sode-bar-cols) * var(--bl-space-7) + (var(--sode-bar-cols) - 1) * var(--bl-space-1));
   gap: var(--bl-space-1);
-  grid-template-columns: repeat(var(--sode-bar-cols), 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--sode-pick-w), 100%), 1fr));
 }
-/* A touch target: as high as a control, and as wide as its column. */
+/* With the keyboard up on a small phone, two rows, each pick 24 px wide or more. */
+[data-short] .sode-m__picks {
+  --sode-pick-w: max(24px, (100% - (var(--sode-bar-cols) - 1) * var(--bl-space-1)) / var(--sode-bar-cols) - 0.5px);
+}
 .sode-m__picks .sode__lpick {
   min-width: 0;
   width: auto;
 }
-.sode-m__picks.sode__levels--odd > .sode__lpick:first-child {
-  grid-row: span 2;
-  height: auto;
+.sode-m__ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2);
+}
+.sode-m__words {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--bl-space-2);
 }
 /* The buttons go under the box where the row has no room for both (a large Scale on a narrow phone), on each step alike. */
 .sode-m__bar {
@@ -371,6 +553,9 @@
   flex-wrap: wrap;
   gap: var(--bl-space-3);
 }
+[data-short] .sode-m__bar {
+  padding-block: var(--bl-space-2);
+}
 /* Last and Next have a row of their own under the step name and Cancel, so a source name can be read. Each has a fixed
    half of it, and the row keeps its height when it is empty, so no control moves with what the chips hold. */
 .sode-m__last {
@@ -386,17 +571,8 @@
   margin-left: auto;
   min-width: calc(var(--bl-control-h-lg) * 2.2);
 }
-.sode-m__ops {
-  display: flex;
-  flex: 1 0 100%;
-  gap: var(--bl-space-2);
-  margin-bottom: var(--bl-space-3);
-}
-.sode-m__ops[hidden] {
-  display: none;
-}
 .sode-m__key {
-  flex: 1 1 0;
+  flex: 1 1 auto;
 }
 .bl-input.sode-m__input[hidden] {
   display: none;
@@ -420,10 +596,7 @@
 .bl-btn.sode-m__go {
   flex: 0 1 auto;
   min-width: min-content;
-  width: calc(var(--bl-control-h) * 2.2);
-}
-.sode-m__nomatch[hidden] {
-  display: none;
+  width: calc(var(--bl-control-h) * 2);
 }
 
 .sode-m__scrim {
@@ -573,10 +746,42 @@
   margin-left: calc((var(--bl-space-5) + var(--bl-border-w)) * -1);
 }
 
-/* The Presets caption starts its row, so the chips and More follow it. */
+/* The caption and More on one row, then the chips: two columns, and three rows before the grid goes on to the side. A
+   preset is a main job on a phone, so its chip is a touch control and its name has the room of the key digit. */
+[data-layout="phone"] .sode__presets > .sode__sets {
+  display: contents;
+}
+[data-layout="phone"] .sode__presets {
+  margin: 0;
+}
 [data-layout="phone"] .sode__presets > .sode__label {
   margin-inline-end: auto;
 }
+[data-layout="phone"] .sode__presets .sode__chip-key {
+  display: none;
+}
+[data-layout="phone"] .sode__presets .sode__sets-run {
+  --sode-preset-w: max((100% - var(--bl-space-3)) / 2, 9rem);
+  display: grid;
+  flex: 1 0 100%;
+  gap: var(--bl-space-2) var(--bl-space-3);
+  grid-auto-columns: var(--sode-preset-w);
+  grid-auto-flow: column;
+  grid-template-rows: repeat(1, auto);
+  max-width: 100%;
+  order: 1;
+}
+[data-layout="phone"] .sode__presets .sode__sets-run:has(> :nth-child(3)) {
+  grid-template-rows: repeat(2, auto);
+}
+[data-layout="phone"] .sode__presets .sode__sets-run:has(> :nth-child(5)) {
+  grid-template-rows: repeat(3, auto);
+}
+/* The edge of the next column shows that there are more. */
+[data-layout="phone"] .sode__presets .sode__sets-run:has(> :nth-child(7)) {
+  --sode-preset-w: max((100% - var(--bl-space-3)) / 2 - 1rem, 9rem);
+}
+
 /* A level bar wraps to more rows where its columns do not fit (a large Scale on a narrow phone), so no level is cut.
    At most its own number of columns, so with room it keeps its two rows. */
 [data-layout="phone"] .sode__bar:not(.sode__bar--all) {

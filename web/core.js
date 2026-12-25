@@ -672,6 +672,11 @@ function publishDownHeight() {
   }
   document.documentElement.style.setProperty('--sode-down-h', `${h}px`);
 }
+// The phone shows only the head of "Lost link: …" while a field has the focus (mobile.css).
+function downTitle(title) {
+  const [head, ...rest] = title.split(': ');
+  return el('span', null, head, rest.length ? el('span', 'sode__down-rest', `: ${rest.join(': ')}`) : null);
+}
 // Redraw only when content changes: each redraw would re-announce the alert.
 export function renderDown(box, c, linkOf = () => null) {
   box.hidden = !c.down;
@@ -717,7 +722,7 @@ export function renderDown(box, c, linkOf = () => null) {
   );
   box.replaceChildren(
     ...[
-      el('div', 'sode__down-head', el('div', 'sode__down-title', icon('unplug', false), title), linkOf(c.down)),
+      el('div', 'sode__down-head', el('div', 'sode__down-title', icon('unplug', false), downTitle(title)), linkOf(c.down)),
       links &&
         el(
           'div',
