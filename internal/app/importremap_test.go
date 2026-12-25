@@ -195,3 +195,38 @@ func TestImportRemapMovesThisBrowser(t *testing.T) {
 		t.Fatalf("a router with no target: source %v, filter %v", s, f)
 	}
 }
+
+// A set of This browser that is left out does not move the choices of the sets after it.
+func TestImportRemapKeepsChoicesPastADroppedSet(t *testing.T) {
+	a, _, tok := importApp(t)
+	addRouter(t, a, "r2", "T", map[int]string{1: "CAM 1"}, nil)
+	uid := a.r().cfg.Routers[0].UID
+	set := func(router string) any {
+		return map[string]any{"name": "On " + router, "f": map[string]any{"router": router, "src": "24", "dst": ""}}
+	}
+	browser, _ := json.Marshal(map[string]any{"filterSets": []any{set("r2"), set(uid)}})
+	file := exported(t, a, tok, exportReq{Categories: []string{catRouters, catBrowser}, Browser: browser})
+	req := importReq{Mode: importAdd, Categories: []string{catBrowser}, Routers: map[string]string{"r2": ""}}
+	key := ""
+	for _, r := range postCheck(t, a, tok, file, req).Plan.Remap.Routers {
+		for _, s := range r.Sets {
+			if s.Name == "On "+uid {
+				key = s.Key
+			}
+		}
+	}
+	src := "41"
+	req.Filters = map[string]remapFilter{key: {Src: &src}}
+	rec := postApply(t, a, tok, file, req)
+	var out restoreResult
+	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &out) != nil {
+		t.Fatalf("apply: %d %s", rec.Code, rec.Body)
+	}
+	fs, _ := out.Browser["filterSets"].([]any)
+	if len(fs) != 1 {
+		t.Fatalf("filter sets %v", fs)
+	}
+	if f := fs[0].(map[string]any)["f"].(map[string]any); f["src"] != "41" {
+		t.Errorf("filter %v (key %q)", f, key)
+	}
+}

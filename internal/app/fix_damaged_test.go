@@ -25,9 +25,8 @@ func TestStartupSetsDamagedKeyAndTokenFilesAside(t *testing.T) {
 	a := userApp(t, false)
 	dir := filepath.Dir(a.cfgPath)
 	garbage := map[string][]byte{
-		"keys.json":       []byte(`[{"hash": "abc", broken`),
-		"keys-ended.json": []byte(`not json at all`),
-		"tokens.json":     []byte(`{"x": {`),
+		"keys.json":   []byte(`[{"hash": "abc", broken`),
+		"tokens.json": []byte(`{"x": {`),
 	}
 	for name, b := range garbage {
 		if err := os.WriteFile(filepath.Join(dir, name), b, 0o600); err != nil {

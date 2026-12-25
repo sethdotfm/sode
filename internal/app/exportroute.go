@@ -218,14 +218,14 @@ func (a *App) serveImportCheck(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/") {
 		r.Body = http.MaxBytesReader(w, r.Body, exportMaxUpload+exportReqMax+64<<10)
 		var ok bool
-		req, bundle, done, ok = a.readImportParts(w, r, a.stageImport)
+		req, bundle, done, ok = a.readImportParts(w, r, a.upload(w, r))
 		defer done()
 		if !ok {
 			return
 		}
 	} else {
 		var err error
-		bundle, done, err = a.stageImport(http.MaxBytesReader(w, r.Body, exportMaxUpload))
+		bundle, done, err = a.upload(w, r)(http.MaxBytesReader(w, r.Body, exportMaxUpload))
 		defer done()
 		if err != nil {
 			importFail(w, err)
@@ -357,14 +357,16 @@ func (a *App) stageDir() (_ string, done func(), _ error) {
 }
 
 func stageInto(dir string, body io.Reader) (*exportBundle, error) {
-	if err := saveUpload(dir, body); err != nil {
+	if err := saveUpload(dir, &roomReader{r: body, dir: dir}); err != nil {
 		return nil, err
 	}
 	fi, err := os.Stat(filepath.Join(dir, "upload.zip"))
 	if err != nil {
 		return nil, err
 	}
-	files, err := unpackUpload(dir, fullLimits(fi.Size()))
+	lim := fullLimits(fi.Size())
+	lim.room = dir
+	files, err := unpackUpload(dir, lim)
 	if err != nil {
 		return nil, err
 	}

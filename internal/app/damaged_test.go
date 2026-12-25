@@ -110,3 +110,85 @@ func TestSkippedRecordKeepsACopyOfTheFile(t *testing.T) {
 		t.Fatalf("the copy holds %q", got)
 	}
 }
+
+// A file that cannot be read can be whole, so it stays in its place and the start stops. Here a directory has its name.
+func TestUnreadableStoreFileStopsTheStart(t *testing.T) {
+	for _, name := range []string{"keys.json", "keys-ended.json", "tokens.json", "protects.json", "icons.yaml", "artdefaults.yaml",
+		"panelwatch.yaml", "followup.json", "panelsets/everyone.yaml", "names/tielines.changes.yaml"} {
+		t.Run(name, func(t *testing.T) {
+			a := userApp(t, false)
+			path := filepath.Join(filepath.Dir(a.cfgPath), filepath.FromSlash(name))
+			os.RemoveAll(path)
+			if err := os.MkdirAll(filepath.Join(path, "in"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			_, err := New(a.r().cfg, a.cfgPath, a.hist, nil, false)
+			if err == nil || !strings.Contains(err.Error(), path) {
+				t.Fatalf("New = %v, want an error that names %s", err, path)
+			}
+			if c := fixDamagedCopies(t, filepath.Dir(path), filepath.Base(path)); len(c) != 0 {
+				t.Errorf("set aside as %v", c)
+			}
+			if _, err := os.Stat(filepath.Join(path, "in")); err != nil {
+				t.Errorf("the file did not stay: %v", err)
+			}
+		})
+	}
+}
+
+func TestUnreadableCheckpointsStopAPush(t *testing.T) {
+	a := userApp(t, false)
+	p, err := a.panels.create(Panel{Name: "Desk", Rows: 1, Cols: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := a.panels.pushLayout(p.ID, layoutOf(p), "ana", "push", nil); err != nil {
+		t.Fatal(err)
+	}
+	path := a.panels.cpPath(p.ID)
+	whole := path + ".whole"
+	if err := os.Rename(path, whole); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(path, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	b := fixRestart(t, a, func(*config.Config) {})
+	if _, _, err := b.panels.pushLayout(p.ID, layoutOf(p), "ana", "push", nil); err == nil {
+		t.Error("a push went on without the checkpoints")
+	}
+	if c := fixDamagedCopies(t, b.panels.Dir(), p.ID+".checkpoints"); len(c) != 0 {
+		t.Fatalf("set aside as %v", c)
+	}
+	// The next try reads the file again.
+	os.Remove(path)
+	if err := os.Rename(whole, path); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := b.panels.pushLayout(p.ID, layoutOf(p), "ana", "push", nil); err != nil {
+		t.Fatal(err)
+	}
+	if cps, _ := b.panels.checkpoints(p.ID); len(cps) != 2 {
+		t.Fatalf("checkpoints: %+v", cps)
+	}
+}
+
+// keys-ended.json tells Sode which keys of keys.json ended, so the start needs all of it.
+func TestDamagedEndedKeysStopTheStart(t *testing.T) {
+	a := userApp(t, false)
+	path := filepath.Join(filepath.Dir(a.cfgPath), "keys-ended.json")
+	bad := `[{"hash":"ab"`
+	if err := os.WriteFile(path, []byte(bad), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := New(a.r().cfg, a.cfgPath, a.hist, nil, false)
+	if err == nil || !strings.Contains(err.Error(), path) {
+		t.Fatalf("New = %v, want an error that names %s", err, path)
+	}
+	if b, _ := os.ReadFile(path); string(b) != bad {
+		t.Errorf("the file holds %q", b)
+	}
+	if c := fixDamagedCopies(t, filepath.Dir(path), "keys-ended.json"); len(c) != 0 {
+		t.Errorf("set aside as %v", c)
+	}
+}

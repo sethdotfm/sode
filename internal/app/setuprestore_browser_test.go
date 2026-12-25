@@ -3,11 +3,15 @@ package app
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/web"
 )
 
@@ -135,4 +139,64 @@ func TestChromeSetupRestoreLeftByRedraw(t *testing.T) {
 	b.eval(`document.getElementById('setup-back').click(); true`)
 	b.waitFor("Back goes to Welcome", `document.getElementById('setup-title').textContent === 'Set up Sode'`)
 	checkButPinNeeded(b)
+}
+
+// The restore is complete, but some items are not written and this browser has no room. The page names each before it
+// opens Sode, and the scroll bar covers no text in a narrow window.
+func TestChromeSetupRestoreSaysWhatFailed(t *testing.T) {
+	b := startBrowser(t)
+	src, tok := exportApp(t)
+	var ids []string
+	for i := range 12 {
+		p := panelWithArt(t, src, fmt.Sprintf("Camera position %d of the outside broadcast truck", i), imgBytes("png", 1, 1))
+		ids = append(ids, p.ID)
+	}
+	mine, _ := json.Marshal(map[string]any{"presets": []config.Preset{{Name: "Mine", Items: []config.PresetItem{}}}})
+	req := backupReq(true)
+	req.Browser = mine
+	file := exported(t, src, tok, req)
+	a := setupApp(t)
+	for _, id := range ids {
+		// A directory in the panel file's place, so the store cannot write it.
+		if err := os.MkdirAll(filepath.Join(a.panels.Dir(), id+".yaml", "x"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { a.Run(ctx); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+	srv := httptest.NewServer(a.Handler(web.FS))
+	t.Cleanup(func() { srv.CloseClientConnections(); srv.Close() })
+
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 800, "deviceScaleFactor": 1, "mobile": false})
+	b.open(srv.URL + "/")
+	b.waitFor("Welcome", `document.getElementById('setup-title').textContent === 'Set up Sode'`)
+	b.waitFor("Restore from a backup", `!document.getElementById('setup-restore').hidden && !document.getElementById('setup-restore').disabled`)
+	b.eval(fmt.Sprintf(`(() => {
+		const set = Storage.prototype.setItem;
+		Storage.prototype.setItem = function (k, v) { if (k === 'sode-presets') throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); };
+		const u8 = Uint8Array.from(atob('%s'), (c) => c.charCodeAt(0));
+		const dt = new DataTransfer();
+		dt.items.add(new File([u8], 'backup.zip', { type: 'application/zip' }));
+		const inp = document.getElementById('setup-restore-file');
+		inp.files = dt.files;
+		inp.dispatchEvent(new Event('change'));
+		return true;
+	})()`, base64.StdEncoding.EncodeToString(file)))
+	b.waitFor("each panel with its reason", `[...document.querySelectorAll('#setup-body li')].filter((n) => /^Camera position \d+ .+: .+/.test(n.textContent)).length === 12`)
+	b.waitFor("how many", `/12 items were not written/.test(document.getElementById('setup-body').textContent)`)
+	b.waitFor("the storage of this browser", `/storage of this browser is full.*did not take: presets/.test(document.getElementById('setup-body').textContent)`)
+	b.waitFor("the scroll bar", `!!document.querySelector('#setup-body + .sode-bigscroll')?.offsetParent`)
+	b.shot("failed")
+	if cut := b.eval(`(() => {
+		const bar = document.querySelector('#setup-body + .sode-bigscroll').getBoundingClientRect().left;
+		const r = document.createRange();
+		return [...document.querySelectorAll('#setup-body p, #setup-body li')].filter((n) => { r.selectNodeContents(n); return [...r.getClientRects()].some((x) => x.right > bar + 0.5); }).length;
+	})()`); cut != float64(0) {
+		t.Errorf("the scroll bar covers the end of %v texts", cut)
+	}
+	b.eval(`document.getElementById('setup-next').click(); true`)
+	b.waitFor("Open Sode leaves the wizard", `!document.documentElement.hasAttribute('data-sode-setup') && document.getElementById('setup').hidden`)
+	b.check()
 }

@@ -18,23 +18,46 @@ import (
 // damagedFiles is what one store's load kept. New puts probs in the start row.
 type damagedFiles struct {
 	probs []string
+	stop  error // a file that could not be read, which stops the start
 }
 
 // read gives the file at path to parse. false: there is no file, or it is damaged and set aside. The store then starts
-// empty. what names the records.
+// empty. A file that cannot be read can be whole, as with wrong permissions or a disk fault. So it stays in its place,
+// and stop says why. what names the records.
 func (d *damagedFiles) read(path, prefix, what string, parse func([]byte) error) ([]byte, bool) {
 	b, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
 		return nil, false
 	}
-	if err == nil {
-		err = parse(b)
-	}
 	if err != nil {
+		d.cannotRead(err)
+		return nil, false
+	}
+	if err := parse(b); err != nil {
 		d.note(prefix, setAsideDamaged(path, what, b, err))
 		return nil, false
 	}
 	return b, true
+}
+
+// cannotRead keeps the first cause. err names the file.
+func (d *damagedFiles) cannotRead(err error) {
+	if d.stop == nil {
+		d.stop = fmt.Errorf("a data file cannot be read, and Sode did not change it: %w. Correct the cause, then start Sode again", err)
+	}
+}
+
+// need is read for a file that the store cannot do without: a damaged one stops the start too, and stays in its place.
+func (d *damagedFiles) need(path string, parse func([]byte) error) {
+	b, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return
+	}
+	if err != nil {
+		d.cannotRead(err)
+	} else if err := parse(b); err != nil && d.stop == nil {
+		d.stop = fmt.Errorf("the data file %s is damaged, and Sode did not change it: %w. Repair it, or put a good copy in its place, then start Sode again", path, err)
+	}
 }
 
 // keep copies a file from which the load skipped n records. A start with the same file makes no second copy.
@@ -75,11 +98,11 @@ func damagedName(path string) string {
 }
 
 // setAsideDamaged renames the file, so the next write cannot replace it and an administrator can repair it. It gives
-// the text for the log. b is what was read of the file, nil for nothing.
+// the text for the log. b is what is in the file.
 func setAsideDamaged(path, what string, b []byte, perr error) string {
 	aside := damagedName(path)
 	err := os.Rename(path, aside)
-	if err != nil && b != nil {
+	if err != nil {
 		err = config.AtomicWrite(aside, b)
 	}
 	if err != nil {

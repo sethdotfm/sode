@@ -163,7 +163,11 @@ func (a *App) apiCheckpointList(w http.ResponseWriter, r *http.Request, cl *apiC
 	if !ok {
 		return
 	}
-	cps, _ := a.panels.checkpoints(p.ID)
+	cps, err := a.panels.checkpoints(p.ID)
+	if err != nil {
+		apiFail(w, http.StatusInternalServerError, "internal", err.Error())
+		return
+	}
 	out := make([]map[string]any, 0, len(cps))
 	for i := len(cps) - 1; i >= 0; i-- {
 		out = append(out, checkpointOut(cps[i]))

@@ -1856,7 +1856,7 @@
 /* Room for one line of a warning or an error. At the page's end the bar is not stuck, so a note with no room of its own
    would push Exit and Save down under the pointer. */
 .sode__savebar-note {
-  min-height: 1.5rem;
+  min-height: 1.75rem;
 }
 /* The warning is two lines on a phone. */
 [data-layout="phone"] .sode__savebar-note {

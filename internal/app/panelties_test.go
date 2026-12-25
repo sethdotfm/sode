@@ -111,7 +111,7 @@ func TestPanelTiesStayWithThePanel(t *testing.T) {
 	}
 	// A checkpoint holds the layout only: a restore keeps the setting of now.
 	a.panels.Lock()
-	cps := a.panels.cpsLocked(dst)
+	cps, _ := a.panels.cpsLocked(dst)
 	a.panels.Unlock()
 	if len(cps) != 1 {
 		t.Fatalf("checkpoints %d", len(cps))

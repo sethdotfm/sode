@@ -5,6 +5,7 @@ import {
   groupRows,
   saveLabel,
   unsavedWords,
+  unfinishedLine,
   refusalNote,
   showValue,
   reconnects,
@@ -154,4 +155,12 @@ test('unsavedWords: the Exit warning names each section with changes and says wh
   assert.equal(unsavedWords(['Routers']), 'Routers has unsaved changes. Save, or press Discard and exit.');
   assert.equal(unsavedWords(['Routers', 'Locks']), 'Routers and Locks have unsaved changes. Save, or press Discard and exit.');
   assert.equal(unsavedWords(['Server', 'Routers', 'Locks']), 'Server, Routers and Locks have unsaved changes. Save, or press Discard and exit.');
+});
+
+test('a save that did not write each store says so in one line', () => {
+  for (const n of [0, 3]) {
+    assert.match(unfinishedLine(n), /not complete.*Communication Log/);
+    assert.ok(unfinishedLine(n).length <= 80, unfinishedLine(n));
+  }
+  assert.match(unfinishedLine(3), /^3 not saved/);
 });

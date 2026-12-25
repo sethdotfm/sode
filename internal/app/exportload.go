@@ -94,6 +94,8 @@ type stageLimits struct {
 	entries      int
 	// reads picks the entries to unpack; nil is all. The name of an entry that is not read is still checked.
 	reads func(name string) bool
+	// room, when set, is the directory whose volume must keep stageReserve free.
+	room string
 	// over, when set, is the 413 for a file over a size. Else the answer is a bad_file that names the entry.
 	over error
 }
@@ -158,11 +160,18 @@ func unpackEntry(f *zip.File, dst string, left int64, lim stageLimits) (int64, e
 	if err != nil {
 		return 0, err
 	}
-	n, err := io.Copy(out, io.LimitReader(rc, min(lim.entry, left)+1))
+	in := io.LimitReader(rc, min(lim.entry, left)+1)
+	if lim.room != "" {
+		in = &roomReader{r: in, dir: lim.room}
+	}
+	n, err := io.Copy(out, in)
 	if cerr := out.Close(); err == nil {
 		err = cerr
 	}
+	var full *exportErr
 	switch {
+	case errors.As(err, &full):
+		return n, full
 	case lim.over != nil && n > min(lim.entry, left):
 		return n, lim.over
 	case n > lim.entry:

@@ -143,6 +143,13 @@ export function unsavedWords(names) {
   return `${list} ${names.length === 1 ? 'has' : 'have'} unsaved changes. Save, or press Discard and exit.`;
 }
 
+// The fields are saved, but a store that follows them is not (unfinishedText in internal/app/followup.go). The note has
+// room for one line, and the row of the Communication Log has the whole text. refused: how many fields are not saved.
+export function unfinishedLine(refused) {
+  if (!refused) return 'Saved, but not complete. The Communication Log says what is left.';
+  return `${refused} not saved, and the rest is not complete. See the Communication Log.`;
+}
+
 export function saveLabel(save, keep) {
   if (!save) return 'Nothing to save';
   if (keep) return `Save ${save}, keep ${keep} unsaved`;

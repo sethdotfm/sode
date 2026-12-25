@@ -129,3 +129,105 @@ func TestSwapCountsOnlyWrittenPanels(t *testing.T) {
 		t.Fatalf("counted %d panels, err %v", n, err)
 	}
 }
+
+// blockPanel makes each write of the panel fail, also for root, until free.
+func blockPanel(t *testing.T, a *App, id string) (free func()) {
+	t.Helper()
+	file := filepath.Join(a.panels.Dir(), id+".yaml")
+	was, err := os.ReadFile(file)
+	if err := errors.Join(err, os.Remove(file), os.MkdirAll(filepath.Join(file, "x"), 0o700)); err != nil {
+		t.Fatal(err)
+	}
+	return func() {
+		if err := errors.Join(os.RemoveAll(file), os.WriteFile(file, was, 0o600)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func sharedWith(a *App, id string) string {
+	p, _ := a.panels.Get(id)
+	return strings.Join(p.Share.Users, ",")
+}
+
+// A panel stays shared with a removed user only until its next write. A new user can have the name after that write.
+func TestNewUserWithTheNameOfARemovedUser(t *testing.T) {
+	a, ana, _, p := followApp(t)
+	defer startLog(t, a)()
+	c := adminClient(t, a)
+	save := func(key string, v any) (string, error) {
+		res, _, unfinished, err := a.saveSettingsFields(c, map[string]fieldEdit{key: {Value: jsonOf(v), Version: fieldVersion(a.r().cfg, key)}}, nil, "", "")
+		if k, r := firstRefused(res); err == nil && k != "" {
+			t.Fatalf("%s: %+v", k, r)
+		}
+		return unfinished, err
+	}
+	free := blockPanel(t, a, p.ID)
+	if u, err := save("user/"+ana.ID+"/remove", map[string]string{}); err != nil || !strings.Contains(u, "panel sharing") {
+		t.Fatalf("remove: %q %v", u, err)
+	}
+	add := map[string]any{"name": "ana", "pin": "4321", "role": "standard"}
+	if _, err := save("user/new:1/add", add); err == nil || !strings.Contains(err.Error(), "ana") {
+		t.Errorf("a name that a panel still has: err %v", err)
+	}
+	free()
+	if _, err := save("user/new:2/add", add); err != nil {
+		t.Fatal(err)
+	}
+	if got := sharedWith(a, p.ID); got != "" {
+		t.Errorf("shared with %q", got)
+	}
+	// What is shared with the new user stays, also after a start.
+	if _, err := a.panels.followUsers(map[string]string{}, nil); err != nil {
+		t.Fatal(err)
+	}
+	q, _ := a.panels.Get(p.ID)
+	q.Share = PanelShare{Mode: panelShareNamed, Users: []string{"ana"}}
+	a.panels.Lock()
+	err := a.panels.writeLocked(&q)
+	a.panels.SetLocked(q.ID, q)
+	a.panels.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := sharedWith(fixRestart(t, a, func(*config.Config) {}), p.ID); got != "ana" {
+		t.Errorf("after a start: shared with %q", got)
+	}
+}
+
+// One save, or an edit of config.yaml, can remove a user and give the name to a new one.
+func TestStartTakesARemovedUserOutWhoseNameIsInUse(t *testing.T) {
+	a, ana, _, p := followApp(t)
+	next := a.r().cfg.Clone()
+	next.Users = append([]config.User(nil), next.Users...)
+	for i, u := range next.Users {
+		if u.ID == ana.ID {
+			next.Users[i].ID = "u-00000077"
+		}
+	}
+	a.followUps.begin(followUp{Users: usersFollowUp(a.r().cfg.Users, next.Users)})
+	b := fixRestart(t, a, func(c *config.Config) { c.Users = next.Users })
+	if got := sharedWith(b, p.ID); got != "" || len(b.followUps.open) != 0 {
+		t.Errorf("shared with %q, open %+v", got, b.followUps.open)
+	}
+}
+
+// Only the stores that did not follow stay in the note, so a later start does not change the others again.
+func TestNoteKeepsOnlyWhatIsLeft(t *testing.T) {
+	a, _, bo, _ := followApp(t)
+	names := a.names.path("r2")
+	if err := errors.Join(os.Remove(names), os.MkdirAll(filepath.Join(names, "x"), 0o700)); err != nil {
+		t.Fatal(err)
+	}
+	live := a.r().cfg.Clone()
+	var after []config.User
+	for _, u := range live.Users {
+		if u.ID != bo.ID {
+			after = append(after, u)
+		}
+	}
+	bad, left := a.follow(followUp{Routers: []string{"r2"}, Users: usersFollowUp(live.Users, after)}, live.Users, after)
+	if strings.Join(bad, ",") != "saved names" || len(left.Users) != 0 || len(left.Routers) != 1 {
+		t.Errorf("bad %v, left %+v", bad, left)
+	}
+}

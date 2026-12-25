@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"maps"
 	"path/filepath"
@@ -32,15 +33,14 @@ type followUps struct {
 	open []followUp
 }
 
-func loadFollowUps(cfgPath string) (*followUps, []string) {
-	s := &followUps{}
+func loadFollowUps(cfgPath string) (*followUps, damagedFiles) {
+	s, d := &followUps{}, damagedFiles{}
 	if cfgPath == "" {
-		return s, nil
+		return s, d
 	}
 	s.path = filepath.Join(filepath.Dir(cfgPath), "followup.json")
-	var d damagedFiles
 	d.read(s.path, "followups", "Changes to complete", func(b []byte) error { return json.Unmarshal(b, &s.open) })
-	return s, d.probs
+	return s, d
 }
 
 func (s *followUps) write() error {
@@ -65,41 +65,84 @@ func usersFollowUp(before, after []config.User) []followUser {
 	return out
 }
 
-// begin notes f before the commit. end(false) takes the note back, for a commit that failed or a change that is
-// complete.
-func (s *followUps) begin(f followUp) (end func(keep bool)) {
-	if len(f.Routers) == 0 && len(f.Users) == 0 && len(f.Owners) == 0 {
-		return func(bool) {}
+func (f followUp) empty() bool { return len(f.Routers) == 0 && len(f.Users) == 0 && len(f.Owners) == 0 }
+
+// begin notes f before the commit. end puts what is left in its place: nothing, for a commit that failed or a change
+// that is complete.
+func (s *followUps) begin(f followUp) (end func(left followUp)) {
+	if f.empty() {
+		return func(followUp) {}
 	}
 	s.open = append(s.open, f)
 	if err := s.write(); err != nil {
 		log.Printf("follow-up: not noted, so a stop of Sode now leaves the change half done: %v", err)
 	}
-	return func(keep bool) {
-		if keep {
-			return
-		}
+	return func(left followUp) {
 		s.open = s.open[:len(s.open)-1]
+		if !left.empty() {
+			s.open = append(s.open, left)
+		}
 		if err := s.write(); err != nil {
-			log.Printf("follow-up: the note of a complete change stays: %v", err)
+			log.Printf("follow-up: the note of the change was not brought up to date: %v", err)
 		}
 	}
 }
 
+// freeNames is for a name that next gives to another user. When an open note still has the old user, that user
+// leaves the panel sharing first. Panels are shared by name. Caller holds cfgMu, before its own begin.
+func (a *App) freeNames(live, next []config.User) error {
+	now, then := config.Config{Users: live}, config.Config{Users: next}
+	freed := false
+	for i, f := range a.followUps.open {
+		name := ""
+		for _, u := range f.Users {
+			x, ok := then.FindUserByName(u.Name)
+			if had, was := now.FindUserByName(u.Name); ok && x.ID != u.ID && (!was || had.ID != x.ID) {
+				name = x.Name
+			}
+		}
+		if name == "" {
+			continue
+		}
+		if err := a.panelsFollowUsers(f.before(), live); err != nil {
+			return fmt.Errorf("a panel is still shared with the user who had the name %q before, and Sode cannot write that panel. Use another name, or try again later", name)
+		}
+		a.followUps.open[i].Users, freed = nil, true
+	}
+	if !freed {
+		return nil
+	}
+	a.followUps.open = slices.DeleteFunc(a.followUps.open, followUp.empty)
+	if err := a.followUps.write(); err != nil {
+		return fmt.Errorf("followup.json cannot be written: %w", err)
+	}
+	return nil
+}
+
+func (f followUp) before() []config.User {
+	var out []config.User
+	for _, u := range f.Users {
+		out = append(out, config.User{ID: u.ID, Name: u.Name})
+	}
+	return out
+}
+
 // follow brings the stores in step with a saved config. It returns what was not all written, in the words of a
-// person. Caller holds cfgMu.
-func (a *App) follow(f followUp, before, after []config.User) []string {
-	bad := a.routersGoneStores(f.Routers)
+// person and as a note. Caller holds cfgMu.
+func (a *App) follow(f followUp, before, after []config.User) (bad []string, left followUp) {
+	if bad = a.routersGoneStores(f.Routers); len(bad) > 0 {
+		left.Routers = f.Routers
+	}
 	if n, err := a.panels.moveOwners(f.Owners); err != nil {
 		log.Printf("panels: new owner reached %d panels, then: %v", n, err)
-		bad = append(bad, "panel owners")
+		bad, left.Owners = append(bad, "panel owners"), f.Owners
 	} else if n > 0 {
 		log.Printf("panels: %d panels have a new owner", n)
 	}
 	if err := a.panelsFollowUsers(before, after); err != nil {
-		bad = append(bad, "panel sharing")
+		bad, left.Users = append(bad, "panel sharing"), f.Users
 	}
-	return slices.Compact(bad)
+	return slices.Compact(bad), left
 }
 
 // completeFollowUps runs at start, before any page. Caller holds no lock.
@@ -126,16 +169,17 @@ func (a *App) completeFollowUps() {
 				now.Owners[from] = cfg.Users[admin].ID
 			}
 		}
-		var before []config.User
-		for _, u := range f.Users {
-			// The name can belong to another user since then. What is shared with that name stays theirs.
-			if x, ok := cfg.FindUserByName(u.Name); !ok || x.ID == u.ID {
-				before = append(before, config.User{ID: u.ID, Name: u.Name})
-			}
+		// Two users who changed names in one save: a second run would change them back in the panels that are done.
+		before := slices.DeleteFunc(f.before(), func(u config.User) bool {
+			x, ok := cfg.FindUserByName(u.Name)
+			return ok && x.ID != u.ID && slices.ContainsFunc(f.Users, func(o followUser) bool { return o.ID == x.ID })
+		})
+		for _, u := range before {
+			now.Users = append(now.Users, followUser{u.ID, u.Name})
 		}
-		if bad := a.follow(now, before, cfg.Users); len(bad) > 0 {
+		if bad, rest := a.follow(now, before, cfg.Users); len(bad) > 0 {
 			log.Printf("follow-up: not completed: %s", strings.Join(bad, ", "))
-			left = append(left, f)
+			left = append(left, rest)
 			continue
 		}
 		log.Printf("follow-up: completed a change that was saved before this start")

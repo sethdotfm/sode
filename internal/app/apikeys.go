@@ -169,7 +169,8 @@ type keyStore struct {
 	damaged  damagedFiles
 }
 
-// A damaged file is set aside and the store starts empty, as for tokens.
+// A damaged keys.json is set aside and the store starts empty, as for tokens. keys.json can still have a key that only
+// keys-ended.json tells is ended, so that file must load.
 func loadKeys(cfgPath string) *keyStore {
 	s := &keyStore{}
 	if cfgPath == "" {
@@ -180,9 +181,7 @@ func loadKeys(cfgPath string) *keyStore {
 		s.recs = nil
 	}
 	var ended []endedKey
-	if _, ok := s.damaged.read(s.endedPath(), "api", "ended keys", func(b []byte) error { return json.Unmarshal(b, &ended) }); !ok {
-		ended = nil
-	}
+	s.damaged.need(s.endedPath(), func(b []byte) error { return json.Unmarshal(b, &ended) })
 	for _, e := range ended {
 		s.noteEndedMu(e)
 	}
