@@ -9,6 +9,8 @@ const TOUCH = { composer: 3, page: 0 }; // 0: the Density of the page
 
 // Under this height the keyboard is up on a small phone: two rows of narrow level picks, low match rows.
 const SHORT_PX = 460;
+// Under this one a second row of picks has no room beside controls of a large Scale.
+const TIGHT_PX = 350;
 
 // A keyboard closes some time after the press that ends the typing.
 const RETURN_MS = 700;
@@ -74,5 +76,9 @@ export function phoneTyping(view, modes) {
   };
   new MutationObserver(sized).observe(root, { attributes: true, attributeFilter: ['data-scale'] });
   sized();
-  new ResizeObserver(() => view.toggleAttribute('data-short', view.clientHeight > 0 && view.clientHeight < SHORT_PX)).observe(view);
+  new ResizeObserver(() => {
+    const h = view.clientHeight;
+    if (h > 0 && h < SHORT_PX) view.dataset.short = h < TIGHT_PX ? 'tight' : '';
+    else delete view.dataset.short;
+  }).observe(view);
 }

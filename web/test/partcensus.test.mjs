@@ -110,6 +110,7 @@ const SIZE_ALLOW = {
   'log.css .sode-log__table': "a Communication Log row is the kit's compact row: the swatch keeps a space above and below it",
   'mobile.css .sode-m__picks': 'a phone pick is a touch target, as high as a control',
   'mobile.css [data-short] .sode-m__picks': 'with the keyboard up on a small phone the picks are lower, so the first row shows',
+  'mobile.css [data-short="tight"] .sode-m__picks': 'at the largest Scale there, lower again, so the second row shows in part and the rest plainly scrolls',
 };
 test('one swatch size in sodeparts.css; another only on a SIZE_ALLOW container', () => {
   const sets = rules.filter(([, , d]) => d.some(([p]) => p === '--sode-level-size'));

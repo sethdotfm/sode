@@ -100,11 +100,6 @@
   max-height: 36%;
   overflow: hidden auto;
 }
-/* The result says it again with the same help link, and the composer needs the room. */
-.sode-m:has(> .sode-m__result:not(:empty)) > :is(.sode-m__down, .sode__degraded) {
-  flex-shrink: 1000;
-  min-height: 0;
-}
 /* Tighter on a phone, so the banner does not take the screen. */
 .sode-m__down .sode__down-map {
   gap: var(--bl-space-3) 0;
@@ -165,18 +160,43 @@
 .sode-m--typing[data-short]:has(#m-bar[data-step="lvl"]) > :is(.sode-m__down, .sode__degraded) {
   display: none;
 }
+/* Over the thread, so it moves no control when it comes and when it goes (phonenews.js gives its place). */
 .sode-m__result {
-  flex: 0 0 auto;
-  padding: var(--bl-space-3) var(--bl-space-5) 0;
-}
-/* The field and Next come first. */
-.sode-m--typing > .sode-m__result {
-  flex: 0 1000 auto;
-  min-height: 0;
+  bottom: var(--sode-m-result-bottom, 0);
+  left: 0;
+  max-height: var(--sode-m-result-max, 50%);
   overflow-y: auto;
+  padding: var(--bl-space-1) var(--bl-space-5);
+  position: absolute;
+  right: 0;
+  z-index: 3;
 }
-.sode-m__result:empty {
+/* A field with the focus leaves room for one line of words only. On the Levels step that is the line over the picks. */
+.sode-m__result:empty,
+.sode-m--typing > .sode-m__result,
+.sode-m:not(.sode-m--typing) > .sode-m__news,
+.sode-m--typing:has(#m-bar[data-step="lvl"]) > .sode-m__news,
+.sode-m__news[hidden] {
   display: none;
+}
+/* A take that worked is one line on a small phone, so it leaves Undo free. The History row has all its words. */
+@media (max-height: 699.98px) {
+  .sode-m__result .bl-alert--ok > .sode__banner-body {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sode-m__result .bl-alert--ok .sode__banner-title {
+    display: inline;
+    margin-inline-end: var(--bl-space-3);
+  }
+  .sode-m__result .bl-alert--ok .sode__banner-body * {
+    display: inline;
+  }
+}
+.sode-m__news {
+  flex: none;
+  padding-block: var(--bl-space-1);
 }
 
 /* Basis 0: the thread gets only what the composer leaves, so it gives up space first when the keyboard is up. */
@@ -429,7 +449,11 @@
 }
 /* Room for "Filters on". */
 .sode-m__filters {
-  min-width: 7rem;
+  min-width: 6rem;
+}
+/* The head keeps one row on a phone 390 px wide. */
+[data-scale="150"] .sode-m__filters {
+  min-width: 5.5rem;
 }
 
 /* The composer can shrink. The input bar cannot, so it stays above the keyboard. */
@@ -493,22 +517,28 @@
 .sode-m__pin[hidden] {
   display: none;
 }
+/* Two long names have a line each before a name is cut. */
 .sode-m__pin-route {
   align-items: center;
   display: flex;
-  gap: var(--bl-space-2);
+  flex-wrap: wrap;
+  gap: var(--bl-space-1) var(--bl-space-2);
 }
-/* No basis and the text's width at most: two long names get half each, and a short one leaves its room to the other. */
-.bl-btn.sode-m__pin-end {
-  flex: 1 1 0;
-  max-width: max-content;
+.sode-m__pin-to {
+  align-items: center;
+  display: flex;
+  gap: var(--bl-space-2);
+  max-width: 100%;
   min-width: 0;
 }
+.bl-btn.sode-m__pin-end {
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+}
+/* Two lines at all times, so what it says moves no pick. */
 .sode-m__why {
-  min-height: 1lh;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  height: 2lh;
 }
 .sode-m__why[hidden] {
   display: none;
@@ -541,9 +571,40 @@
 [data-short] .sode-m__picker {
   padding-top: var(--bl-space-1);
 }
+/* No room for a second line: two long names get half each, and a short one leaves its room to the other. */
+[data-short] .sode-m__pin-route {
+  flex-wrap: nowrap;
+}
+[data-short] :is(.sode-m__pin-to, .sode-m__pin-route > .sode-m__pin-end) {
+  flex: 1 1 0;
+  max-width: max-content;
+}
+/* The arrow takes no room from the destination. */
+[data-short] .sode-m__pin-to {
+  flex-basis: 1.5rem;
+}
+[data-short] .sode-m__why {
+  display: block;
+  height: 1lh;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 [data-short] .sode-m__picks {
   --sode-level-size: var(--bl-control-h-sm);
   --sode-pick-w: max(24px, (100% - (var(--sode-bar-cols) - 1) * var(--bl-space-1)) / var(--sode-bar-cols) - 0.5px);
+}
+/* The largest Scale on the smallest phone: lower picks, so the second row shows in part and the rest plainly scrolls. */
+[data-short="tight"] .sode-m__picks {
+  --sode-level-size: 1.2rem;
+}
+[data-short="tight"] :is(.sode-m__pin, .sode-m__picker, .sode-m__bar) {
+  padding-block: var(--bl-space-1);
+}
+[data-short="tight"] :is(.sode-m__pin, .sode-m__picker) {
+  padding-bottom: 0;
+}
+[data-short="tight"] :is(.sode-m__bar, .sode-m__bar-head) {
+  row-gap: var(--bl-space-1);
 }
 /* The Currently card needs the whole stage there, and the thread says no more than it does. */
 [data-short].sode-m--typing .sode-m__thread:has(~ .sode-m__now:not([hidden])) {
@@ -557,9 +618,6 @@
     padding-top: var(--bl-space-2);
   }
   .sode-m__picker {
-    padding-top: var(--bl-space-1);
-  }
-  .sode-m__result {
     padding-top: var(--bl-space-1);
   }
   .sode-m__bar {
@@ -862,4 +920,27 @@
 }
 [data-layout="phone"] .sode__search > .sode__hint {
   grid-column: 1 / -1;
+}
+/* A small phone at the largest Scale: one row of presets, and one History row shows. The rows say that they are History,
+   and the head has room for its two buttons only. */
+@media (max-width: 359.98px) and (max-height: 599.98px) {
+  [data-layout="phone"][data-scale="150"] .sode-m__thread {
+    gap: var(--bl-space-3);
+    padding-block: var(--bl-space-3);
+  }
+  [data-layout="phone"][data-scale="150"] .sode__presets {
+    row-gap: var(--bl-space-2);
+  }
+  [data-layout="phone"][data-scale="150"] .sode__presets .sode__sets-run.sode__sets-run {
+    grid-template-rows: repeat(1, auto);
+  }
+  [data-layout="phone"][data-scale="150"] #m-recent-head {
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    width: 1px;
+  }
+  [data-layout="phone"][data-scale="150"] #m-undo {
+    margin-inline-start: auto;
+  }
 }

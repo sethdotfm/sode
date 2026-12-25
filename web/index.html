@@ -836,9 +836,11 @@
       <span class="bl-grow">Not saved: SODE_CONFIG is not set. A restart loses settings and users.</span>
       <a class="bl-btn bl-btn--outline" data-notsaved-fix target="_blank" rel="noopener">How to fix this</a>
     </div>
-    <div class="sode-m__result" id="m-result" data-m-touch="page" aria-live="polite"></div>
+    <div class="sode-m__news" id="m-news" data-m-touch="page" hidden></div>
     <div class="bl-alert bl-alert--error sode__unsaved" data-history-unsaved role="status" hidden></div>
     <div class="bl-alert bl-alert--warn sode__broken" data-broken role="status" hidden></div>
+
+    <div class="sode-m__result" id="m-result" data-m-touch="page" aria-live="polite"></div>
 
     <div class="sode-m__stage">
     <div class="sode-m__thread" id="m-thread">
@@ -880,13 +882,12 @@
     <div class="bl-panel bl-panel--flush sode-m__composer" data-density="3" data-m-touch="composer">
       <div class="sode-m__pin" id="m-pin" hidden>
         <div class="sode-m__pin-route" id="m-pin-route"></div>
-        <div class="sode-m__why" id="m-why" aria-live="polite" hidden></div>
+        <div class="bl-clamp-2 sode-m__why" id="m-why" aria-live="polite" hidden></div>
       </div>
       <div class="sode-m__picker" id="m-picker" hidden>
         <div class="sode-m__picks" id="m-picks" role="group" aria-label="Pick levels"></div>
         <!-- Over the box: the composer grows up, so the boxes and Next or Go keep one place on each step. -->
         <div class="sode-m__ops">
-          <button type="button" class="bl-btn bl-btn--sm" id="m-all" tabindex="-1"><span>Select</span><span>All</span></button>
           <div class="sode-m__words" id="m-ops" role="group" aria-label="Level words">
             <button type="button" class="bl-btn bl-btn--sm sode-m__key" data-op="not" tabindex="-1">not</button>
             <button type="button" class="bl-btn bl-btn--sm sode-m__key" data-op="and" tabindex="-1">and</button>
@@ -901,7 +902,7 @@
             <label class="bl-label sode-m__step" id="m-step" for="m-src">Source</label>
             <span class="bl-hint sode-m__nomatch" id="m-nomatch" aria-live="polite"></span>
           </span>
-          <span class="sode-m__last" id="m-last"></span>
+          <span class="sode-m__last" id="m-last"><button type="button" class="bl-btn bl-btn--sm" id="m-all" tabindex="-1"><span>Select</span><span>All</span></button></span>
           <button type="button" class="bl-btn bl-btn--outline bl-btn--sm sode-m__cancel" id="m-cancel">Cancel</button>
         </div>
         <input id="m-src" class="bl-input sode-role sode-role--src sode-m__input" placeholder="Source" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
