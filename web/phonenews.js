@@ -9,7 +9,8 @@ const words = (n) => n?.textContent.trim() || '';
 
 // Most urgent first. Each is { kind, text } or null.
 const NEWS = [
-  () => S.result && !$('m-result').querySelector('.sode__banner--out') && { kind: S.result.kind, text: S.result.title },
+  // A take that worked is no news: the matches need the room.
+  () => ['error', 'warn'].includes(S.result?.kind) && !$('m-result').querySelector('.sode__banner--out') && { kind: S.result.kind, text: S.result.title },
   () => note('[data-history-unsaved]', 'error', '.bl-alert__title'),
   () => note('[data-notsaved]', 'warn', '.bl-grow'),
   () => note('[data-broken]', 'warn', '.bl-alert__title'),

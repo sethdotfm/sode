@@ -458,6 +458,7 @@ func TestChromeButtonsStayInPlaceMain(t *testing.T) {
 				return true;
 			})`)
 			p.waitFor("the Failed row", `!!document.querySelector('#history .sode__failed')`)
+			p.eval(`new Promise((r) => setTimeout(() => r(true), 1100))`) // a new row's buttons ignore an early press (rowguard.js)
 		}, "#patch-view", "#history .sode__failed", `!document.querySelector('#history .sode-role--failed')`},
 		{"Grid button", stillMain, ".sode__boxes", "#grid-open", stillGridShown},
 		{"Pick bar Add", stillPickBoxes, ".sode__pickbar", "#patch", `document.querySelector('.sode__pickbar-note').textContent !== ''`},
