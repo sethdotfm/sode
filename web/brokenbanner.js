@@ -31,7 +31,7 @@ function itemNode(it) {
   if (sw) acts.push(btn('bl-btn--sm', 'Swap…', () => emit('swapAt', sw)));
   if (canEdit(it)) acts.push(btn('bl-btn--sm', 'Edit', () => emit(it.kind === 'preset' ? 'editPresetAt' : 'editFilterSetAt', it)));
   if (it.kind === 'preset') acts.push(fixLink('fixPreset', it.name));
-  const x = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('x'));
+  const x = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__broken-x', icon('x'));
   x.type = 'button';
   x.setAttribute('aria-label', `Dismiss ${it.name}`);
   setTip(x, 'Dismiss');
