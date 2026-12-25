@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chord, mac, listStep, resultStep, addClick, browseStep, primary, modChord, undoKey, redoKey, ctrlChar, keyLabel, ariaKeys } from '../keys.js';
+import {
+  chord,
+  mac,
+  listStep,
+  resultStep,
+  addClick,
+  browseStep,
+  primary,
+  modChord,
+  undoKey,
+  redoKey,
+  ctrlChar,
+  keyLabel,
+  ariaKeys,
+  isLetter,
+} from '../keys.js';
 
 const k = (key, code, mods = {}) => ({ key, code, ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, ...mods });
 
@@ -146,4 +161,17 @@ test('Ctrl+? and Ctrl+, go by the typed character, so AZERTY (both on KeyM) keep
   assert.equal(ctrlChar(k(',', 'Comma', { metaKey: true }), ','), false);
   assert.equal(ctrlChar(k(',', 'Comma', { ctrlKey: true, altKey: true }), ','), false);
   assert.equal(ctrlChar(k('m', 'KeyM', { ctrlKey: true }), ','), false);
+});
+
+test('the letter of a Confirm goes by the letter, and by the place of the key on a layout with no Latin letters', () => {
+  assert.equal(isLetter(k('v', 'KeyV'), 'v'), true);
+  assert.equal(isLetter(k('V', 'KeyV', { shiftKey: true }), 'v'), true);
+  assert.equal(isLetter(k('м', 'KeyV'), 'v'), true, 'Cyrillic');
+  assert.equal(isLetter(k('ω', 'KeyV'), 'v'), true, 'Greek');
+  assert.equal(isLetter(k('м', 'KeyV'), 'b'), false);
+  // On a French layout the key at the place of Q types A.
+  assert.equal(isLetter(k('a', 'KeyQ'), 'a'), true);
+  assert.equal(isLetter(k('a', 'KeyQ'), 'q'), false);
+  assert.equal(isLetter(k('Enter', 'Enter'), 'e'), false);
+  assert.equal(isLetter({}, 'v'), false);
 });

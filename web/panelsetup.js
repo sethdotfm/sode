@@ -5,6 +5,7 @@ import { assignAddress } from './panelassignrules.js';
 import { instanceFrom } from './panellink.js';
 import { writeStr } from './store.js';
 import { DEVICE_KEY } from './panelkeepalive.js';
+import { limitFetch, READ_LIMIT_MS } from './fetchlimit.js';
 import { publicAskPath } from './panelbackrules.js';
 
 export function storedKey(id) {
@@ -26,7 +27,7 @@ export function forgetKey(id) {
 // A Public panel's short-lived key (internal/app/panelpublic.go), or '' when Sode says the panel is not Public. Any
 // other answer throws: a lockout or a lost link must not read as "no longer Public". Held in memory only.
 export async function askPublic(id, back = false) {
-  const res = await fetch(publicAskPath(id, back), { method: 'POST' });
+  const res = await limitFetch(fetch)(publicAskPath(id, back), { method: 'POST', limitMs: READ_LIMIT_MS });
   if (res.status === 200) return '';
   if (res.status !== 201) throw Object.assign(new Error('no Public key'), { status: res.status });
   return (await res.json()).key || '';

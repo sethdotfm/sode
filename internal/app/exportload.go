@@ -16,15 +16,22 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// Caps for an uploaded export file. Vars so tests can make them small. One entry can be as large as one
-// panel's or one store's artwork total.
+// Caps for an uploaded export file. Vars so tests can make them small. planExport refuses a file over one of them, so
+// each export that Sode makes also imports.
 var (
-	exportMaxUpload  int64 = 512 << 20
-	exportMaxEntries       = 20000
-	exportMaxEntry   int64 = panelArtTotal
-	// Images do not compress, so a real file unpacks to about its zip size; this stops a zip bomb.
-	exportMaxTotal int64 = 2 * exportMaxUpload
+	// All that the stores can hold: the artwork of every panel, the Icon library and Default artwork, and exportMaxTotal
+	// for the rest.
+	exportMaxUpload  int64 = panelMax*panelArtTotal + iconLibTotal + panelArtTotal + exportMaxTotal
+	exportMaxEntries       = 200_000
+	// One entry can be as large as one panel's or one store's artwork total.
+	exportMaxEntry int64 = panelArtTotal
+	// exportMaxTotal is what the entries can unpack to above the size of the zip. An export packs only its YAML, so this
+	// stops a zip bomb. An older Sode packed SVG images too, in a file of at most 512 MiB that unpacks to 1 GiB.
+	exportMaxTotal int64 = 1 << 30
 )
+
+// ownMaxEntries is for an own import, which every signed-in user has.
+const ownMaxEntries = 20_000
 
 // exportEntryRe is every entry name a file can hold: the fixed names, the retired names, and the art and names
 // directories. The directories use the stores' own id forms. Sode refuses anything else, such as "..", a backslash or
@@ -81,21 +88,37 @@ var exportLoaders = map[int]func(dir string) (*exportBundle, error){
 	1: loadExportV1,
 }
 
+// stageLimits caps what stageExport unpacks. The sizes hold while an entry streams, whatever the zip header says.
+type stageLimits struct {
+	entry, total int64
+	entries      int
+	// reads picks the entries to unpack; nil is all. The name of an entry that is not read is still checked.
+	reads func(name string) bool
+	// room, when set, is the directory whose volume must keep stageReserve free.
+	room string
+	// over, when set, is the 413 for a file over a size. Else the answer is a bad_file that names the entry.
+	over error
+}
+
+func fullLimits(zipSize int64) stageLimits {
+	return stageLimits{entry: exportMaxEntry, total: exportMaxTotal + zipSize, entries: exportMaxEntries}
+}
+
 // dir must exist and be empty.
-func stageExport(zipPath, dir string) error {
+func stageExport(zipPath, dir string, lim stageLimits) error {
 	zr, err := zip.OpenReader(zipPath)
 	if err != nil {
 		return badExport("the file is not a zip file")
 	}
 	defer zr.Close()
-	if len(zr.File) > exportMaxEntries {
-		return badExport("the file holds %d entries; an export holds at most %d", len(zr.File), exportMaxEntries)
+	if len(zr.File) > lim.entries {
+		return badExport("the file holds %d entries; an export holds at most %d", len(zr.File), lim.entries)
 	}
 	seen := map[string]bool{}
-	left := exportMaxTotal
+	left := lim.total
 	for _, f := range zr.File {
 		if !exportEntryRe.MatchString(f.Name) {
-			if err := newerFormat(zr.File); err != nil {
+			if err := newerFormat(zr.File, lim.entry); err != nil {
 				return err
 			}
 			return badExport("the file holds %q, which is not part of a Sode export", f.Name)
@@ -104,6 +127,9 @@ func stageExport(zipPath, dir string) error {
 			return badExport("the file holds %q twice", f.Name)
 		}
 		seen[f.Name] = true
+		if lim.reads != nil && !lim.reads(f.Name) {
+			continue
+		}
 		dst := filepath.Join(dir, filepath.FromSlash(f.Name))
 		if strings.HasSuffix(f.Name, "/") {
 			if err := os.MkdirAll(dst, 0o700); err != nil {
@@ -111,7 +137,7 @@ func stageExport(zipPath, dir string) error {
 			}
 			continue
 		}
-		n, err := unpackEntry(f, dst, left)
+		n, err := unpackEntry(f, dst, left, lim)
 		if err != nil {
 			return err
 		}
@@ -120,8 +146,8 @@ func stageExport(zipPath, dir string) error {
 	return nil
 }
 
-// unpackEntry reads at most exportMaxEntry bytes, and at most left, whatever the zip header says.
-func unpackEntry(f *zip.File, dst string, left int64) (int64, error) {
+// unpackEntry reads at most lim.entry bytes, and at most left, whatever the zip header says.
+func unpackEntry(f *zip.File, dst string, left int64, lim stageLimits) (int64, error) {
 	rc, err := f.Open()
 	if err != nil {
 		return 0, badExport("%s cannot be read: %v", f.Name, err)
@@ -134,15 +160,24 @@ func unpackEntry(f *zip.File, dst string, left int64) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	n, err := io.Copy(out, io.LimitReader(rc, min(exportMaxEntry, left)+1))
+	in := io.LimitReader(rc, min(lim.entry, left)+1)
+	if lim.room != "" {
+		in = &roomReader{r: in, dir: lim.room}
+	}
+	n, err := io.Copy(out, in)
 	if cerr := out.Close(); err == nil {
 		err = cerr
 	}
+	var full *exportErr
 	switch {
-	case n > exportMaxEntry:
-		return n, badExport("%s is over %d MiB", f.Name, exportMaxEntry>>20)
+	case errors.As(err, &full):
+		return n, full
+	case lim.over != nil && n > min(lim.entry, left):
+		return n, lim.over
+	case n > lim.entry:
+		return n, badExport("%s is over %d MiB", f.Name, lim.entry>>20)
 	case n > left:
-		return n, badExport("the file unpacks to over %d MiB", exportMaxTotal>>20)
+		return n, badExport("the file unpacks to over %d MiB", lim.total>>20)
 	case err != nil:
 		return n, badExport("%s cannot be read: %v", f.Name, err)
 	}
@@ -150,7 +185,7 @@ func unpackEntry(f *zip.File, dst string, left int64) (int64, error) {
 }
 
 // newerFormat: a newer Sode can add entry names, so its file answers newer_format, not bad_file.
-func newerFormat(files []*zip.File) error {
+func newerFormat(files []*zip.File, most int64) error {
 	i := slices.IndexFunc(files, func(f *zip.File) bool { return f.Name == "manifest.yaml" })
 	if i < 0 {
 		return nil
@@ -160,7 +195,7 @@ func newerFormat(files []*zip.File) error {
 		return nil
 	}
 	defer rc.Close()
-	b, _ := io.ReadAll(io.LimitReader(rc, exportMaxEntry))
+	b, _ := io.ReadAll(io.LimitReader(rc, most))
 	if v := manifestFormat(b); v > exportFormat {
 		return newerErr(v)
 	}

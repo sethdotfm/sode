@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -68,6 +69,7 @@ type SentLog struct {
 	next     int64
 	mem      []Sent
 	torn     bool // cur can hold part of a line past cur.size
+	total    atomic.Int64
 }
 
 func rotatedPath(path string) string {
@@ -123,6 +125,7 @@ func OpenSentLog(path string, capBytes int64) (*SentLog, error) {
 		cur.first = l.next
 	}
 	l.cur = cur
+	l.count()
 	log.Printf("sent log: %s, next seq %d", path, l.next)
 	return l, nil
 }
@@ -192,6 +195,7 @@ func openSegment(path string, current bool) (*segment, int64, error) {
 func (l *SentLog) Append(e *Sent) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	defer l.count()
 	e.Seq = l.next
 	if l.cur == nil {
 		l.next++
@@ -265,16 +269,19 @@ func (l *SentLog) Oldest() int64 {
 	return l.cur.first
 }
 
-func (l *SentLog) Total() int64 {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.cur == nil {
-		return int64(len(l.mem))
+// Total takes no lock, so it is safe under App.mu while Append waits for the disk.
+func (l *SentLog) Total() int64 { return l.total.Load() }
+
+// Caller holds mu.
+func (l *SentLog) count() {
+	switch {
+	case l.cur == nil:
+		l.total.Store(int64(len(l.mem)))
+	case l.old != nil:
+		l.total.Store(l.next - l.old.first)
+	default:
+		l.total.Store(l.next - l.cur.first)
 	}
-	if l.old != nil {
-		return l.next - l.old.first
-	}
-	return l.next - l.cur.first
 }
 
 // Each calls fn for every entry, oldest first, up to the newest one at the call. The files are

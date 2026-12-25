@@ -299,7 +299,8 @@ func TestAddImportBringsPanelArt(t *testing.T) {
 	}
 }
 
-// A panel image that is missing or not its stated type refuses the panel. The live artwork stays.
+// Over a live panel, an image that is missing or not its stated type refuses the panel. The live artwork stays.
+// A new panel comes without a missing image (TestExportSaysWhatItLeavesOut).
 func TestAddImportRefusesPanelWithBadArt(t *testing.T) {
 	a, c, tok := importApp(t)
 	p, err := a.panels.create(Panel{Name: "Desk", Owner: userID(t, a, "Ana"), Rows: 1, Cols: 1})

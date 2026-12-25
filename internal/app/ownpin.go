@@ -32,6 +32,16 @@ func (a *App) RemoveOwnPin(c *client, oldPin string) error {
 	return a.setOwnPin(c, oldPin, "", true)
 }
 
+// firstPinOpen: false for a user without a PIN while a page lock is on, on every page type. A PIN set on an open page
+// would open the locked one. An Administrator then sets it in Manage users.
+func firstPinOpen(cfg config.Config, u config.User) bool {
+	return u.HasPin() || !cfg.Locks.Any()
+}
+
+func errFirstPinLocked(u config.User) error {
+	return fmt.Errorf("%s has no PIN, and a page lock is on: an Administrator sets the first PIN in Manage users", u.Name)
+}
+
 func (a *App) setOwnPin(c *client, oldPin, newPin string, remove bool) error {
 	who := c.u.user.Load()
 	if who == nil {
@@ -48,6 +58,8 @@ func (a *App) setOwnPin(c *client, oldPin, newPin string, remove bool) error {
 	switch {
 	case u.AdminSetsFirstPin():
 		return errAdminSetsFirstPin(u)
+	case !remove && !firstPinOpen(cur, u):
+		return errFirstPinLocked(u)
 	case remove && !u.HasPin():
 		return errors.New("you have no PIN to remove")
 	case remove && u.Role != config.RoleStandard:
@@ -77,6 +89,9 @@ func (a *App) setOwnPin(c *client, oldPin, newPin string, remove bool) error {
 	defer a.cfgMu.Unlock()
 	if live, ok := a.r().cfg.FindUserByID(who.ID); !ok || live.Pin != u.Pin || live.Role != u.Role {
 		return errors.New("your user changed meanwhile; try again")
+	}
+	if !remove && !firstPinOpen(a.r().cfg, u) { // the lock can go on while the PIN is hashed
+		return errFirstPinLocked(u)
 	}
 	// actor: c stays signed in with the new hash. The commit sends a hello only when the PIN length changed, and its
 	// access sync locks the user's other connections again.

@@ -327,8 +327,8 @@ paths:
       summary: The most recent Group in History
       description: |
         Scope `history`. A Group is a take of several routes, so a caller can undo it by
-        calling `/history/{id}/undo` for each returned entry. A take of one route is not a
-        Group and is never returned here, and neither are External entries. The response is
+        calling `/history/{id}/undo` for each returned entry with no `tie`. An entry with `tie`
+        is a hop of a tie take, and its Undo is 409 `conflict`. A take of one route is not a Group and is never returned here, and neither are External entries. The response is
         the newest Group that has a route the caller can see, entries oldest id first. For a
         caller with hidden visibility, the entries are only the visible routes and `groupN` is
         absent. Sode skips a Group with no visible route and returns the next older one. 404
@@ -452,7 +452,8 @@ paths:
         The router names of the two ends are not in the answer; read them with `GET /names`.
         A caller with hidden visibility gets null for an end that it cannot see, and `changed` null
         when it cannot see `from`. A change to the ends of a tie line removes its `changed`.
-        `reserve` names the panel that Reserves the tie line, if one does.
+        `reserve` names the panel that Reserves the tie line, if one does. For a panel that the
+        caller cannot read, its `id` is blank and its `name` is `(not shared with you)`.
       parameters:
         - { $ref: "#/components/parameters/IfNoneMatch" }
       responses:
@@ -477,7 +478,7 @@ paths:
                           required: [id, name]
                           description: The panel that Reserves the tie line. Left out when no panel does.
                           properties:
-                            id: { type: string, description: The panel id }
+                            id: { type: string, description: "The panel id, blank for a panel that the caller cannot read" }
                             name: { type: string, description: The panel name }
                         changed:
                           type: string
@@ -584,7 +585,8 @@ paths:
         fails, Sode does not send the hops after it. Each hop makes its own History entry (with
         `tie`), and the take is one Group. The result of a route is the result of its last hop, with
         `hops`. Ties that make no path get 400 `bad_request`. A tie line that two routes of the take
-        need for two sources gets 409 `conflict`. A route on one router to the upstream destination
+        need for two sources gets 409 `conflict`. So do two routes that put different sources on one
+        destination level, with ties or without them. A route on one router to the upstream destination
         of a tie line that another route of the take goes through gets 409 `conflict`. A router down
         on the path gets 409 `no_path` or `tie_line_needed` with the paths that remain.
 
@@ -593,7 +595,7 @@ paths:
         the upstream destination of each tie line from its router and compares each tie line with
         `expect`. With `affected`, it also compares the Affected destinations of the path. A tie line
         that moved, or an Affected destination that the caller did not see, gives 409
-        `tie_line_changed`. Nothing goes to a router then. Its `routes` gives the path of each
+        `tie_line_changed`. So does a tie line that someone edited or removed while the take waited, or added on a destination of the take. Nothing goes to a router then. Its `routes` gives the path of each
         route across routers as it is now, with `changed` and `newAffected`. After the locks, Sode
         plans the take again from what it read. Thus a tie line that changed during the wait
         cannot make Sode skip a hop.
@@ -775,7 +777,8 @@ paths:
         when no level can be restored. The Undo of the destination entry of a tie take never
         switches a tie line back. If the Via chain after the Undo would differ from `viaPrev`,
         the answer is 409 `tie_line_changed`, and nothing is sent. Its message names what changed,
-        or the hop entry to put back first with `/history/{id}/putback`.
+        or the hop entry to put back first with `/history/{id}/putback`. The Undo of a hop entry (`tie`)
+        is 409 `conflict`: use putback, which checks what the tie line carries now.
       parameters:
         - { $ref: "#/components/parameters/EntryId" }
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -784,6 +787,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
@@ -867,8 +871,8 @@ paths:
       summary: Panels this key can use
       description: |
         Scope `panels`. The panels the caller owns, the ones shared with it by name or with
-        Everyone, and, for a Trusted user, every panel. A client also sees the panel it is the
-        API client of. `canEdit` is false for a panel the caller is allowed only to use.
+        Everyone, and, for a Trusted user, every panel. A panel's own key gets that panel only.
+        `canEdit` is false for a panel the caller is allowed only to use.
       responses:
         "200":
           description: Panels, by name
@@ -1302,7 +1306,7 @@ paths:
       summary: Templates this key can use
       description: |
         Scope `panels`. The Everyone templates, plus the caller's own Me templates for a user's
-        key. By name.
+        key. By name. A panel's own key gets none.
       responses:
         "200":
           description: Templates
@@ -1329,7 +1333,8 @@ paths:
         older `contents: true` still works and means both. `settings` are kept when sent, except
         `settings.fixedDests`, which is kept only with `dests`. Artwork ids are never kept, since artwork
         belongs to one panel. A name is unique within Everyone, or within one user's Me
-        templates, ignoring case (409 `conflict`); at most 200 templates exist.
+        templates, ignoring case (409 `conflict`). At most 200 templates exist, and
+        a user can save at most 50 of them.
 
         Scope `everyone` needs a Trusted user or an Administrator. Without one, the answer is 403
         `trusted_required`. Sode ignores `pin`. The body is at most 4 MB. A template carries every Page
@@ -1433,6 +1438,11 @@ paths:
         Only an Administrator widens a client past its creator, in Settings.
 
         A body with `cells` and no `pages` changes only Page 1's cells and keeps the other Pages.
+
+        Send the `rev` you read, and Sode refuses the save when the panel changed since (409
+        `conflict`, nothing stored). Then read the panel again and make your change on the new copy.
+        A body that asks for what is stored already is a 200, so you can send a save again after a
+        lost answer. A body with no `rev`, or with 0, always replaces the panel.
       requestBody:
         required: true
         content:
@@ -1448,6 +1458,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
@@ -1533,8 +1544,10 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/PushStopped" }
+        "409": { $ref: "#/components/responses/PushStopped" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/PushStopped" }
         default: { $ref: "#/components/responses/Error" }
   /panels/{id}/checkpoints:
     parameters:
@@ -1726,8 +1739,10 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/PushStopped" }
+        "409": { $ref: "#/components/responses/PushStopped" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/PushStopped" }
         default: { $ref: "#/components/responses/Error" }
   /panels/{id}/key:
     parameters:
@@ -1793,7 +1808,9 @@ paths:
         An assistant key gets 403 `assistant_key_refused`.
         Scope `panelsmanage`, owner or Trusted, a user's key. Ends the named instance's key, any
         pending setup link for it and its open streams. The panel, its API client and the other
-        instances stay. Revoking an instance that has none is a 204 too.
+        instances stay. Revoking an instance that has none is a 204 too. 500 `internal` means that the
+        key does not work now, but Sode could not save the change. The key can work again after a
+        restart. Sode tries to save again every 10 seconds.
       parameters:
         - { name: instance, in: query, required: true, schema: { type: string, maxLength: 40 }, description: "The instance's name, ignoring case" }
       responses:
@@ -1989,7 +2006,9 @@ paths:
         notice for the panel's watchers. It raises a second notice when it returns (see the
         `panelNotice` frame of the Sode socket in docs/api.md). Sode keeps devices in memory only
         and tells them apart by name, ignoring case. So two open panel pages that share a name are
-        one instance. A panel holds at most 100 devices (409 `conflict`). Deleting the panel, and
+        one instance. A panel holds at most 100 devices, and 50 more
+        for the pages of a Public panel (409 `conflict`). When those 50 are in use, a new page can
+        take the place of a lost device. It can also take one from the address that has the most. Deleting the panel, and
         making, rotating or revoking its key, forgets its devices without a notice. A blank or
         missing `device` is 400 `bad_request` while the panel's `askInstanceName` is on. With it
         off, a blank `device` is an unnamed instance and Sode names it by the caller's address.
@@ -2654,6 +2673,14 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
+    PushStopped:
+      description: |
+        An error, with the reason in `error.code`. A Push that stopped part way also has `pushed`, the
+        panels that it changed before, and `failed`, the panel where it stopped. The panels after that
+        one stay as they were. An error with no `failed` changed no panel.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/PushStopped" }
     TiePaths:
       description: |
         An error, with the reason in `error.code`. For 409 `tie_line_needed` and 409 `no_path`,
@@ -2733,7 +2760,7 @@ components:
               router: { type: string, description: "The UID of the router of the upstream destination" }
               dst: { type: integer, description: "The upstream destination of the tie line" }
               ok: { type: boolean }
-              error: { type: string }
+              error: { type: string, description: "Why it failed. With `ok` true, Sode could not save its record of the Protect on disk" }
               entry: { type: integer, description: "The History entry of the Protect, in the Group of the take" }
               still: { type: array, items: { type: integer }, description: "After a failure, the levels that Sode still holds" }
         skippedLevels: { type: array, items: { type: integer }, description: Undo only }
@@ -2906,7 +2933,8 @@ components:
       type: object
       description: |
         A panel as sent. Unknown fields are kept and returned, so a newer client's data survives.
-        `id`, `owner`, `client`, `art`, `rev` and `canEdit` are ignored here. `clientRights` is for a
+        `id`, `owner`, `client`, `art` and `canEdit` are ignored here. `rev` is read only by
+        `PUT /panels/{id}`: it is the copy that the change was made on. `clientRights` is for a
         panel with `acts: api`, `acts: both` or `acts: public`.
       required: [name]
       additionalProperties: true
@@ -3008,15 +3036,9 @@ components:
         clientRights:
           type: object
           description: |
-            Rights of the panel's API client. An unset list means everything, an empty one
-            nothing. Returned only to a caller who can edit the panel.
-          properties:
-            sources: { type: array, items: { $ref: "#/components/schemas/RightsRef" } }
-            dsts: { type: array, items: { $ref: "#/components/schemas/RightsRef" } }
-            levels: { $ref: "#/components/schemas/RightsLevels" }
-            presets: { type: array, items: { type: string }, description: Preset ids }
-            tieLines: { type: boolean, description: "The Use tie lines right: send a route across routers. Unset is on" }
-            visibility: { type: string, enum: [readonly, hidden] }
+            Rights of the panel's API client. Returned only to a caller who can edit the panel.
+          allOf:
+            - $ref: "#/components/schemas/Rights"
     PanelTemplateIn:
       type: object
       required: [name, scope]
@@ -3136,8 +3158,9 @@ components:
               type: integer
               minimum: 1
               description: |
-                Counts the panel's stored changes (a save, artwork, a Push). A panel page that is open
-                reads the panel every 5 seconds and updates itself when `rev` moves.
+                Counts the panel's stored changes (a save, a Push, a new user name in `share`). An artwork
+                upload or a new owner does not move it. A panel page that is open reads the panel every
+                5 seconds and updates itself when `rev` moves and what it draws changed.
             id: { type: string, pattern: "^p-[0-9a-f]{8}$" }
             owner: { type: string, description: The user who owns it }
             client: { type: string, description: The API client of a panel that acts as one }
@@ -3230,12 +3253,16 @@ components:
               description: |
                 The calling key's own Rights, so a panel page can refuse a route before arming
                 a take. Only on `GET /panels/{id}`. The server enforces them regardless.
-              properties:
-                sources: { type: array, items: { $ref: "#/components/schemas/RightsRef" } }
-                dsts: { type: array, items: { $ref: "#/components/schemas/RightsRef" } }
-                levels: { $ref: "#/components/schemas/RightsLevels" }
-                presets: { type: array, items: { type: string }, description: Preset ids }
-                visibility: { type: string, enum: [readonly, hidden] }
+              allOf:
+                - $ref: "#/components/schemas/Rights"
+    PushStopped:
+      allOf:
+        - { $ref: "#/components/schemas/Error" }
+        - { $ref: "#/components/schemas/PushResult" }
+        - type: object
+          required: [failed]
+          properties:
+            failed: { type: string, description: The panel where Sode stopped }
     PushResult:
       type: object
       required: [pushed]
@@ -3367,7 +3394,7 @@ components:
         now: { $ref: "#/components/schemas/TieChain" }
         protect: { type: string, description: "Who holds a Protect on the upstream end of the tie line: the Sode user or API client that set it, or the device of another system" }
         protectSince: { type: string, format: date-time, description: "When Sode set that Protect. Absent for another system's Protect, and when `dst` is null" }
-        reserve: { type: string, description: "The panel that Reserved the tie line" }
+        reserve: { type: string, description: "The panel that Reserved the tie line. It is `(not shared with you)` for a panel that the caller cannot read" }
         changed: { type: string, format: date-time, description: "The last change of the tie line. Absent when `dst` is null" }
         before: { type: boolean, description: "Sode started after `changed`, so the tie line can have changed again" }
     TiePath:
@@ -3427,7 +3454,7 @@ components:
               name: { type: string }
               from: { type: object, properties: { router: { type: string }, n: { type: integer } } }
               to: { type: object, properties: { router: { type: string }, n: { type: integer } } }
-        changed: { type: array, items: { $ref: "#/components/schemas/TieRef" }, description: "409 tie_line_changed only: each tie line that does not carry the source in expect" }
+        changed: { type: array, items: { $ref: "#/components/schemas/TieRef" }, description: "409 tie_line_changed only: each tie line that does not carry the source in expect, or that someone edited, removed or added during the wait" }
         newAffected: { type: array, items: { $ref: "#/components/schemas/TieEnd" }, description: "409 tie_line_changed only: each Affected destination that is not in affected" }
     RouteEnd:
       description: |
@@ -3494,7 +3521,7 @@ components:
         levels: { type: array, items: { type: integer }, description: Every level of the destination }
         failed: { type: array, items: { type: integer }, description: Levels the router did not confirm }
         still: { type: array, items: { type: integer }, description: "Levels that Sode still holds after a failed Protect (its rollback failed too) or a failed clear" }
-        error: { type: string }
+        error: { type: string, description: "Why it failed. With `ok` true, Sode could not save its record of the Protect on disk" }
         entry: { type: integer, description: The History entry id }
     Preset:
       type: object
@@ -3524,6 +3551,23 @@ components:
         router: { type: string, description: The router UID }
         n: { type: integer, description: "Sode's number, 0-based" }
         name: { type: string, description: The router's name for it when the item was saved }
+    Rights:
+      type: object
+      description: |
+        With `sources` and `allSourcesOn` both unset, every source is allowed. The same goes for `dsts` and
+        `allDstsOn`. Else the limit is for each router. A router with no entry in the list and no UID there
+        has no item allowed. That is also so for a router added later. Unset `presets` means every preset, and an
+        empty list means none.
+      properties:
+        sources: { type: array, items: { $ref: "#/components/schemas/RightsRef" } }
+        dsts: { type: array, items: { $ref: "#/components/schemas/RightsRef" } }
+        allSourcesOn: { type: array, items: { type: string }, description: "Router UIDs where every source is allowed, beside the list `sources`" }
+        allDstsOn: { type: array, items: { type: string }, description: "Router UIDs where every destination is allowed, beside the list `dsts`" }
+        levels: { $ref: "#/components/schemas/RightsLevels" }
+        presets: { type: array, items: { type: string }, description: Preset ids }
+        protect: { type: boolean, description: "The Protect right: set and free Sode's Protects on the destinations and levels that the Rights allow. Unset, the Role decides for a user and the Guest role for Guest. Unset is off for an API client" }
+        tieLines: { type: boolean, description: "The Use tie lines right: send a route across routers. Unset is on" }
+        visibility: { type: string, enum: [readonly, hidden] }
     RightsLevels:
       description: |
         Rights levels: UI levels from 1, under the UID of their router. A router the object does not name is not
@@ -3562,7 +3606,7 @@ components:
         time: { type: string, format: date-time }
         client: { type: string, description: "Who did it, a user, an API actor with key name, or an address" }
         actor: { $ref: "#/components/schemas/Actor" }
-        src: { type: integer }
+        src: { type: integer, description: "-1 = nothing routed: another system disconnected the levels" }
         srcName: { type: string }
         dst: { type: integer }
         dstName: { type: string }

@@ -1,0 +1,2 @@
+- Fixed: A Push that stops part way, as on a full disk, says where it stopped and which panels it changed. The Push dialog shows it, and the API error has `pushed` and `failed`.
+- Changed: The API error for a panel that could not be saved no longer names the file. The server log has the reason.

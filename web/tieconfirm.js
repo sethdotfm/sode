@@ -6,18 +6,20 @@
 
 import { el, on, icon, routerData, routerOfItem, commitLook, labelNode } from './core.js';
 import { focusBox } from './dialogkeys.js';
+import { NO_TAKE, onRouterChange, drawnAs, pinFoot, unpin, redrawBody } from './confirmlive.js';
 import { modal } from './modal.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
-import { keyLabel } from './keys.js';
+import { keyLabel, isLetter } from './keys.js';
 import { levelsPhrase } from './levelview.js';
-import { PREVIEW_DRAW, nowOf } from './plans.js';
+import { PREVIEW_DRAW, nowOf, rightsNote } from './plans.js';
+import { tieHeld } from './tieheld.js';
 import { previewNodes } from './preview.js';
 import { srcOf, dstOf, chainText, endChip, viaChip, hitsOf } from './tiepicker.js';
 import { tone } from './tones.js';
 
 let ui = null; // { root, dialog, count, body, back, cancel, take, trap }
-let cur = null; // { o, key, lock }
+let cur = null; // { o, text, key, lock }
 let lastKey = '';
 
 const prefix = (uid) => routerData(uid).prefix;
@@ -60,67 +62,104 @@ function onKey(e) {
   e.stopPropagation();
   if (e.key === 'Escape') return goBack();
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key.toLowerCase() === cur.key) sendTake();
+  if (isLetter(e, cur.key)) sendTake();
 }
 
 // reviewTake opens the page. o:
 //   picks: the pick of each tie route that goes (tieflow.js pickOf): { route, path, names, prot }.
+//   plan: the take's plan with the items that go, for the Rights.
 //   head: the words of the header, or ''.
 //   back(): open the last question again, or null when there is none. Then Esc cancels.
 //   onTake(): send the take. onClose(): a cancel.
 export function reviewTake(o) {
   if (!ui) build();
+  const n = o.picks.reduce((a, p) => a + p.names.length, 0);
+  ui.count.textContent = [o.head, `${n} ${n === 1 ? 'tie line' : 'tie lines'}`].filter(Boolean).join(': ');
+  ui.back.hidden = !o.back;
+  draw(o, planNodes(o));
+  ui.trap.show();
+  ui.body.scrollTop = 0;
+  focusBox(ui.dialog, { preventScroll: true });
+}
+
+// heldOf: the Protect that stops the route of a pick now (tieheld.js), or null.
+const heldOf = ({ route, path, names }) => tieHeld(dstOf(route.dst), route.levels, path, names);
+
+// A route that a Protect stops is a left-out row of the table, as in the take Confirm, and has no section of its own.
+function planNodes(o) {
+  const goes = o.picks.filter((p) => !heldOf(p));
+  return [rightsNote(o.plan), ...previewNodes(tiePreview(o.picks), PREVIEW_DRAW), ...goes.flatMap(routeNodes)].filter(Boolean);
+}
+
+// draw puts nodes and a new letter on the page and starts the lockout.
+function draw(o, nodes) {
   cur?.lock.cancel();
+  const text = drawnAs(nodes);
   const key = churnKey(lastKey);
   lastKey = key;
   // The letter is bold text in the sentence; its key cap is on the button, as in the take Confirm.
   const keyEl = el('strong', null, key.toUpperCase());
   const cap = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
-  const n = o.picks.reduce((a, p) => a + p.names.length, 0);
-  ui.count.textContent = [o.head, `${n} ${n === 1 ? 'tie line' : 'tie lines'}`].filter(Boolean).join(': ');
+  const stopped = !!rightsNote(o.plan);
   const hint = o.back ? 'Esc goes back to the tie lines and keeps your choices.' : 'Esc cancels.';
-  ui.body.replaceChildren(
-    ...previewNodes(tiePreview(o.picks), PREVIEW_DRAW),
-    ...o.picks.flatMap(routeNodes),
-    el('div', 'sode__prompt', 'Press ', keyEl, ' to take.', el('span', 'bl-hint sode__hint', hint)),
-  );
-  ui.back.hidden = !o.back;
+  ui.body.replaceChildren(...nodes, el('div', 'sode__prompt', ...(stopped ? [] : ['Press ', keyEl, ' to take.']), el('span', 'bl-hint sode__hint', hint)));
   ui.take.replaceChildren('Take ', cap);
   ui.take.setAttribute('aria-keyshortcuts', key.toUpperCase());
   ui.take.disabled = true;
   commitLook(ui.take, true);
   cur = {
     o,
+    text,
     key,
-    lock: lockout(() => {
-      cap.classList.remove('sode__key--locked');
-      ui.take.disabled = false;
-      commitLook(ui.take);
-    }),
+    lock: stopped
+      ? NO_TAKE
+      : lockout(() => {
+          cap.classList.remove('sode__key--locked');
+          ui.take.disabled = false;
+          commitLook(ui.take);
+        }),
   };
-  ui.trap.show();
-  ui.body.scrollTop = 0;
-  focusBox(ui.dialog, { preventScroll: true });
 }
+
+// The page shows each change of the router as the take Confirm does (keyconfirm.js): names, Currently and Protects. The server checks the tie
+// lines and the Affected destinations at the take (tie_line_changed). True when the page is drawn again.
+function changed() {
+  if (!cur) return false;
+  const { o, text } = cur;
+  const nodes = planNodes(o);
+  if (drawnAs(nodes) === text) return false;
+  const onTake = document.activeElement === ui.take;
+  pinFoot(ui.dialog);
+  const kept = redrawBody(ui.body, () => draw(o, nodes));
+  if (onTake || !kept) focusBox(ui.dialog, { preventScroll: true });
+  return true;
+}
+onRouterChange(changed);
 
 // The preview table (preview.js) above the tie line rows: each destination with what it has now and the typed source it
 // will show. The destination's own router names Currently, so a tie route never reads as already there.
 function tiePreview(picks) {
-  const routes = picks.map(({ route }) => {
+  const routes = [],
+    out = [];
+  for (const pick of picks) {
+    const { route } = pick;
     const src = srcOf(route.src);
     const dst = dstOf(route.dst);
     const uid = routerOfItem(dst);
     const levels = [...route.levels].sort((a, b) => a - b);
-    return {
-      dst,
-      key: `${uid} ${dst.n}`,
-      dstShow: labelNode(dst),
-      uid,
+    const row = { dst, key: `${uid} ${dst.n}`, dstShow: labelNode(dst), uid };
+    const held = heldOf(pick);
+    if (held) {
+      out.push({ ...row, levels, reason: held.text });
+      continue;
+    }
+    routes.push({
+      ...row,
       will: [{ id: `${routerOfItem(src)} ${src.n}`, levels, show: labelNode(src) }],
       now: nowOf(dst.n, levels, uid, true),
-    };
-  });
-  return { routes };
+    });
+  }
+  return { routes, out };
 }
 
 // routeNodes: one route as a chain of chips, then what its take changes, then each Reserved tie line by name.
@@ -170,6 +209,7 @@ function end() {
   const c = cur;
   c?.lock.cancel();
   cur = null;
+  unpin(ui.dialog);
   ui.trap.hide();
   return c;
 }
@@ -186,7 +226,7 @@ function close() {
 }
 
 function sendTake() {
-  if (!cur?.lock.ready()) return;
+  if (!cur?.lock.ready() || changed()) return;
   end().o.onTake();
 }
 

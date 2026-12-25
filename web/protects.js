@@ -372,11 +372,17 @@ function onResult(m) {
       return `${d?.label ?? r.dst}: ${r.admin ? ADMIN_WHY : r.err || 'refused'}.${still}`;
     });
   const n = rest.length - failed.length;
-  if (dsts.length === 1)
-    return failed.length ? say('error', fail, failed[0]) : say('done', on ? 'Protected' : 'Protect freed', `${dsts[0].dst.label}, every level`);
+  // The router did it, but the server could not save its record (protectDone in protect.go).
+  const warned = rest.find((r) => r.ok && r.warn);
+  if (dsts.length === 1) {
+    if (failed.length) return say('error', fail, failed[0]);
+    const done = on ? 'Protected' : 'Protect freed';
+    return warned ? say('warn', `${done}, not saved`, `${dsts[0].dst.label}: ${warned.warn}.`) : say('done', done, `${dsts[0].dst.label}, every level`);
+  }
   const head = on ? `${n} ${n === 1 ? 'destination' : 'destinations'} Protected` : `${n} Protects freed`;
-  if (!failed.length) return say('done', head, 'On every level.');
-  say(n ? 'warn' : 'error', `${head}, ${failed.length} failed`, failed.join(' '));
+  const notSaved = warned ? `${dstOf(warned)?.label ?? warned.dst}: ${warned.warn}.` : '';
+  if (!failed.length) return warned ? say('warn', `${head}, not saved`, notSaved) : say('done', head, 'On every level.');
+  say(n ? 'warn' : 'error', `${head}, ${failed.length} failed`, [...failed, notSaved].filter(Boolean).join(' '));
 }
 
 // Another Sode user's Protects: one Approval frees every one of rows, each with its own undo.

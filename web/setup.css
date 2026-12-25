@@ -53,6 +53,11 @@
 .sode-setup__body {
   padding-top: var(--bl-space-5);
 }
+/* The kit's padding is narrower than the big scroll bar, so the bar took the end of a long line. The phone layout has
+   native bars. */
+:root:not([data-layout="phone"]) .sode-setup__body {
+  padding-inline-end: calc(var(--sode-bigscroll-w) + var(--bl-space-2));
+}
 /* The Access step: a smaller gap above its table. */
 .sode-setup__body:has(> .sode-setup__sheet:first-child) {
   padding-top: var(--bl-space-3);

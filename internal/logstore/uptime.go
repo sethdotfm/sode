@@ -1,7 +1,6 @@
 package logstore
 
 import (
-	"bufio"
 	"context"
 	"encoding/json"
 	"log"
@@ -60,11 +59,12 @@ type uptimeLine struct {
 
 // Uptime: router link history for /log: state changes and per-minute bad-message counts.
 // JSONL at path plus path.alive, a stamp rewritten each minute so time Sode was not running
-// shows as down. No path = memory only. Nothing waits on disk except Run, Stop, Clear, Router and SetRouter, so the other
-// methods are safe under App.mu.
+// shows as down. No path = memory only. Only State, Note, Range, Record and Snapshot are
+// safe under App.mu: the others wait on disk.
 type Uptime struct {
 	mu    sync.Mutex
-	path  string
+	path  string // changes under fileMu and mu
+	base  string // the SODE_UPTIME path, for the own file of another router (OpenFor); "" for that file itself
 	now   func() time.Time
 	trans []UptimeTrans
 	mins  []UptimeMinute // completed minutes with problems, oldest first
@@ -72,6 +72,9 @@ type Uptime struct {
 	pend  []byte // lines not yet in the file
 	size  int    // bytes
 	cap   int
+
+	fileMu sync.Mutex // held for a whole write, before mu
+	stale  bool       // the last write failed; under fileMu
 }
 
 func OpenUptime(path string) (*Uptime, error) {
@@ -86,30 +89,19 @@ func openUptimeCap(path string, now func() time.Time, capBytes int) (*Uptime, er
 	u := &Uptime{path: path, now: now, cap: capBytes}
 	t := now()
 	if path != "" {
-		f, err := os.Open(path)
-		if err != nil && !os.IsNotExist(err) {
+		if _, err := readLines("uptime", path, func(line []byte) bool {
+			var l uptimeLine
+			if json.Unmarshal(line, &l) != nil || (l.S == "" && l.M == 0) {
+				return false
+			}
+			if l.S != "" {
+				u.trans = append(u.trans, UptimeTrans{l.T, l.S})
+			} else {
+				u.mins = append(u.mins, UptimeMinute{l.M, l.Bad, l.Slow})
+			}
+			return true
+		}); err != nil {
 			return nil, err
-		}
-		if err == nil {
-			sc := bufio.NewScanner(f)
-			sc.Buffer(make([]byte, 0, 1<<16), 1<<20)
-			bad := 0
-			for sc.Scan() {
-				var l uptimeLine
-				if json.Unmarshal(sc.Bytes(), &l) != nil || (l.S == "" && l.M == 0) {
-					bad++
-					continue
-				}
-				if l.S != "" {
-					u.trans = append(u.trans, UptimeTrans{l.T, l.S})
-				} else {
-					u.mins = append(u.mins, UptimeMinute{l.M, l.Bad, l.Slow})
-				}
-			}
-			f.Close()
-			if bad > 0 {
-				log.Printf("uptime: skipped %d damaged lines in %s", bad, path)
-			}
 		}
 	}
 	sort.SliceStable(u.trans, func(i, j int) bool { return u.trans[i].T < u.trans[j].T })
@@ -141,6 +133,9 @@ func alivePath(path string) string { return path + ".alive" }
 // routerPath: the UID of the router that the uptime file is about (App.SetUptime).
 func routerPath(path string) string { return path + ".router" }
 
+// ownPath is the uptime file of a router that the SODE_UPTIME file is not about.
+func ownPath(path, uid string) string { return path + ".uid-" + uid }
+
 // Router is the UID of the router that the file is about, from SetRouter. It is "" with no file, or with a file that
 // an older release wrote.
 func (u *Uptime) Router() string {
@@ -151,15 +146,82 @@ func (u *Uptime) Router() string {
 	return strings.TrimSpace(string(b))
 }
 
-// SetRouter records uid as the router that the file is about. It writes a small file, and does nothing with no file.
-// The one call with App.mu held is App.renameFirstMu, when a restore gives the first router a new UID.
+// OpenFor opens the uptime of another router, in its own file beside the file of u. It is in memory when u is.
+func (u *Uptime) OpenFor(uid string) (*Uptime, error) {
+	if u.path == "" || uid == "" || strings.ContainsAny(uid, `/\.`) {
+		return openUptimeCap("", u.now, u.cap)
+	}
+	o, err := openUptimeCap(ownPath(u.path, uid), u.now, u.cap)
+	if err != nil {
+		return nil, err
+	}
+	o.base = u.path
+	return o, nil
+}
+
+// TakeOver gives the file to router uid, since Sode no longer has the router that it was about. The record is that of
+// uid's own file, or empty.
+func (u *Uptime) TakeOver(uid string) {
+	if _, err := os.Stat(ownPath(u.path, uid)); err != nil {
+		u.Clear()
+		return
+	}
+	o, err := u.OpenFor(uid)
+	if err != nil {
+		log.Printf("uptime: %v", err)
+		u.Clear()
+		return
+	}
+	u.mu.Lock()
+	u.trans, u.mins, u.cur, u.pend = o.trans, o.mins, o.cur, nil
+	b := u.lines()
+	u.size = len(b)
+	u.mu.Unlock()
+	if err := config.AtomicWrite(u.path, b); err != nil {
+		log.Printf("uptime: %v", err)
+		return
+	}
+	o.Remove()
+}
+
+// SetRouter records uid as the router that the file is about, and does nothing with no file. A file of its own gets
+// the name of uid.
 func (u *Uptime) SetRouter(uid string) {
+	u.fileMu.Lock()
+	defer u.fileMu.Unlock()
 	if u.path == "" {
 		return
 	}
-	if err := config.AtomicWrite(routerPath(u.path), []byte(uid+"\n")); err != nil {
-		log.Printf("uptime: %v", err)
+	if u.base == "" {
+		if err := config.AtomicWrite(routerPath(u.path), []byte(uid+"\n")); err != nil {
+			log.Printf("uptime: %v", err)
+		}
+		return
 	}
+	next := ownPath(u.base, uid)
+	if err := os.Rename(u.path, next); err != nil && !os.IsNotExist(err) { // no file yet: the next write makes it
+		log.Printf("uptime: %v", err)
+		return // the record goes on in the file that has it
+	}
+	os.Rename(alivePath(u.path), alivePath(next))
+	u.mu.Lock()
+	u.path = next
+	u.mu.Unlock()
+}
+
+// Remove deletes the own file of a router that Sode no longer has, and writes no more. The SODE_UPTIME file stays: at the
+// next start it goes to the first router (TakeOver).
+func (u *Uptime) Remove() {
+	u.fileMu.Lock()
+	defer u.fileMu.Unlock()
+	if u.base == "" {
+		return
+	}
+	os.Remove(u.path)
+	os.Remove(alivePath(u.path))
+	u.mu.Lock()
+	u.path = ""
+	u.mu.Unlock()
 }
 
 // Snapshot is a copy of what u holds: every state change, the completed minutes with a count, and the minute in
@@ -247,6 +309,11 @@ func (u *Uptime) lines() []byte {
 }
 
 func (u *Uptime) writeAlive() {
+	u.fileMu.Lock()
+	defer u.fileMu.Unlock()
+	if u.path == "" {
+		return
+	}
 	if err := config.AtomicWrite(alivePath(u.path), []byte(u.now().UTC().Format(time.RFC3339Nano))); err != nil {
 		log.Printf("uptime: %v", err)
 	}
@@ -306,29 +373,36 @@ func (u *Uptime) roll(force bool) {
 	u.cur = UptimeMinute{M: m}
 }
 
+// flush writes what is new. After a failed write, the next flush writes the whole file. The failed one can have left
+// part of a line, and its own lines are not in the file.
 func (u *Uptime) flush(final ...bool) {
+	u.fileMu.Lock()
+	defer u.fileMu.Unlock()
 	u.mu.Lock()
 	u.roll(len(final) > 0 && final[0])
 	b := u.pend
 	u.pend = nil
-	if len(b) == 0 || u.path == "" {
+	if u.path == "" || (len(b) == 0 && !u.stale) {
 		u.mu.Unlock()
 		return
 	}
 	u.size += len(b)
-	if u.size > u.cap { // disk is written outside mu, so State and Note never wait on it
+	whole := u.stale || u.size > u.cap
+	if whole { // disk is written outside mu, so State and Note never wait on it
 		u.prune(u.now())
-		all := u.lines()
-		u.mu.Unlock()
-		if err := config.AtomicWrite(u.path, all); err != nil {
-			log.Printf("uptime: not saved: %v", err)
-		}
-		return
+		b = u.lines()
 	}
 	u.mu.Unlock()
-	if err := appendFile(u.path, b); err != nil {
+	var err error
+	if whole {
+		err = config.AtomicWrite(u.path, b)
+	} else {
+		err = appendFile(u.path, b)
+	}
+	if err != nil && !u.stale {
 		log.Printf("uptime: not saved: %v", err)
 	}
+	u.stale = err != nil
 }
 
 func (u *Uptime) Stop() {
@@ -346,7 +420,7 @@ func (u *Uptime) Run(ctx context.Context) {
 			return
 		case <-tick.C:
 			u.flush()
-			if u.path != "" && u.now().Sub(alive) >= time.Minute {
+			if u.now().Sub(alive) >= time.Minute {
 				u.writeAlive()
 				alive = u.now()
 			}

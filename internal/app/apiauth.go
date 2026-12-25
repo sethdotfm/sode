@@ -27,6 +27,7 @@ var userKeyScopes = slices.DeleteFunc(slices.Clone(config.AllScopes), func(s str
 type authFail struct {
 	start time.Time
 	n     int
+	users []string // refusedTry only: the users of the tries with no row of their own
 }
 
 type rateWin struct {
@@ -39,6 +40,7 @@ type apiState struct {
 	mu       sync.Mutex
 	fails    map[string]*authFail
 	ended    map[string]*authFail // answers to ended keys, apart from fails
+	tries    map[string]*authFail // refused sign-in and Step in tries per address (lognote.go)
 	outside  map[outsideUse]*authFail
 	rate     map[string]*rateWin
 	inflight int
@@ -124,8 +126,8 @@ func (a *App) apiAuth(w http.ResponseWriter, r *http.Request) (*apiCtx, bool) {
 		apiFail(w, http.StatusUnauthorized, "invalid_key", "this key is not valid")
 		return nil, false
 	}
-	if c, ok := cfg.FindAPIClient(k.Owner.Name); ok && k.Owner.Kind == actorClient && !networkAllowed(c.Networks, ip) {
-		a.refuseNetwork(w, ip, c.Name, now) // the key is valid, so this is not a failed attempt
+	if !keyNetworkOK(cfg, k.Owner, ip) {
+		a.refuseNetwork(w, ip, k.Owner.Name, now) // the key is valid, so this is not a failed attempt
 		return nil, false
 	}
 	cl.Actor.Via = via
@@ -358,6 +360,12 @@ func (a *App) flushAuthFails(now time.Time) {
 		if now.Sub(f.start) >= apiWindow {
 			a.writeEndedUse(ip, f)
 			delete(s.ended, ip)
+		}
+	}
+	for ip, f := range s.tries {
+		if now.Sub(f.start) >= apiWindow {
+			a.writeMoreTries(ip, f)
+			delete(s.tries, ip)
 		}
 	}
 	for k, f := range s.outside {

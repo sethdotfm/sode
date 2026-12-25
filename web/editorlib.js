@@ -6,6 +6,7 @@ import { sessionFetch, jsonCall } from './sessionkey.js';
 import { prepareArt } from './artcompress.js';
 import { artImage } from './panelview.js';
 import { churnKey, lockoutMs } from './lockrules.js';
+import { isLetter } from './keys.js';
 import { libNameOf, libNameProblem, libDeleteText, libRescanText, pickerSections, LIB_TYPES } from './iconlibrules.js';
 
 const send = jsonCall(sessionFetch, { down: 'Sode did not answer, so the icon was not uploaded.', failed: (s) => `The icon was not uploaded (${s}).` });
@@ -86,7 +87,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
   confirmBox.addEventListener('keydown', (e) => {
     if (!confirming || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') cancelAsk();
-    else if (e.key.toLowerCase() === confirming.key || (S.cfg?.confirmEnter && e.key === 'Enter')) confirming.go();
+    else if (isLetter(e, confirming.key) || (S.cfg?.confirmEnter && e.key === 'Enter')) confirming.go();
     else return;
     e.preventDefault();
     e.stopPropagation();

@@ -1,0 +1,1 @@
+- Fixed: The History row of a take with several routes names the destinations of their own router. Before, with two or more routers, a click on "2 destinations" added the destinations of the first router. The same number on two routers now counts as two.

@@ -9,8 +9,9 @@ import (
 func (a *App) flush() {
 	var save, check []func()
 	defer func() { // runs after mu is released: no disk work under mu
+		// In a queue, so a disk that does not answer does not stop the tick.
 		for _, s := range save {
-			s()
+			a.disk.Do(s)
 		}
 		if len(check) == 0 {
 			return
@@ -55,7 +56,7 @@ func (a *App) flush() {
 		a.pendSent = nil
 	}
 	save, check = a.namesTickMu()
-	if ties := a.r().cfg.TieLines; a.tieChanges.dirtyNow() {
+	if ties := a.r().cfg.TieLines; a.tieChanges.due() {
 		save = append(save, func() { a.tieChanges.write(ties) })
 	}
 }

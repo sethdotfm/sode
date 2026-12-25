@@ -48,6 +48,19 @@ test('the block survives its text form', () => {
   assert.deepEqual(readBlock(blockText(b)), b);
 });
 
+test('a copied cell keeps its router, and a Preset cell keeps its preset id', () => {
+  const cells = [
+    { r: 1, c: 1, rs: 1, cs: 1, kind: 'source', router: 'b1c2d3e4f5a60718', n: 5, name: 'CAM 5' },
+    { r: 1, c: 2, rs: 1, cs: 1, kind: 'preset', scope: 'everyone', id: 'c1c2d3e4f5a60718', name: 'News' },
+  ];
+  const b = copyBlock(pick(grid(cells), 1, 1, 1, 2), 'p-1');
+  assert.deepEqual(readBlock(blockText(b)).cells, cells);
+  const bad = (over) => readBlock(JSON.stringify({ ...b, cells: [{ ...b.cells[0], ...over }] }));
+  assert.equal(bad({ router: 7 }), null);
+  assert.equal(bad({ router: 'x'.repeat(65) }), null);
+  assert.equal(bad({ id: '<b>' }), null);
+});
+
 test('anything but a Sode block of this version reads as null', () => {
   const good = { sode: CLIP_MARK, version: CLIP_VERSION, panel: '', rows: 1, cols: 2, cells: [{ r: 1, c: 1, rs: 1, cs: 1, kind: 'take' }] };
   const bad = [

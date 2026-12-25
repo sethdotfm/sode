@@ -24,7 +24,7 @@ import { NAME_MAX } from './exportfmt.js';
 import { scopeLabel, scopeOptions, presetScope } from './scopes.js';
 import { carryNames, newPresetId } from './presetref.js';
 import { presetRef } from './presetref.js';
-import { stripOrder, keyOfRef, moveOnStrip, addToStrip, movedTo } from './presetorder.js';
+import { stripOrder, keyOfRef, moveOnStrip, addToStrip, movedTo, NO_PLACE } from './presetorder.js';
 import { stripList } from './striplist.js';
 import { statusBadge, presetStatus } from './brokenview.js';
 import { inboxUser } from './inbox.js';
@@ -49,6 +49,7 @@ import {
   saved,
   rankPresets,
 } from './presetstore.js';
+import { STORAGE_FULL } from './store.js';
 import { guardNext } from './pressguard.js';
 
 const UNSAVED = 'Unsaved changes. Do it again to discard them, or Save.';
@@ -85,7 +86,10 @@ const strip = stripList({
     if (r) pickRow(r);
     if (search.offsetParent && !dialog.contains(document.activeElement)) search.focus({ preventScroll: true });
   },
-  move: (from, to) => moveOnStrip(from, to),
+  move: (from, to) =>
+    moveOnStrip(from, to).then((r) => {
+      if (!r.ok && open) setNote(r.err, true);
+    }),
 });
 
 // The selected preset.
@@ -212,6 +216,7 @@ const { saveIn, removeIn } = scopeWriter({
   listOf: (scope) => presetsIn(scope).map(saved),
   same: (a, b) => a.toLowerCase() === b.toLowerCase(),
   dropLocal: deleteLocalPreset,
+  setNote,
 });
 
 let open = false,
@@ -496,15 +501,18 @@ function saveHere(b, moving) {
     removeIn(from, was, finish);
   };
   const finish = () => {
-    if (moving) movedTo(presetRef(from, id), presetRef(to, id));
-    if (fresh) addToStrip(presetRef(to, id));
+    const place = moving ? movedTo(presetRef(from, id), presetRef(to, id)) : fresh ? addToStrip(presetRef(to, id)) : null;
     dirty = false;
     const now = presetsIn(to).find((s) => s.id === id) || findPreset(to, b.s.name);
     if (now && cur?.id === id) load(now);
     setNote(`Saved for ${scopeLabel(to)}.`);
+    // The preset is saved, so only its place on the strip can fail now.
+    place?.then((r) => {
+      if (!r.ok && open && cur?.id === id) setNote(`Saved for ${scopeLabel(to)}. ${NO_PLACE}`, true);
+    });
   };
   if (to === 'local') {
-    saveLocalPreset(b.s, moving ? '' : cur.old);
+    if (!saveLocalPreset(b.s, moving ? '' : cur.old)) return setNote(STORAGE_FULL, true);
     return landed();
   }
   saveIn(to, b.next, landed);
@@ -538,7 +546,7 @@ function duplicate() {
     setNote(`Saved a copy for ${scopeLabel(dest)}: ${name}.`);
   };
   if (dest === 'local') {
-    saveLocalPreset(b.s);
+    if (!saveLocalPreset(b.s)) return setNote(STORAGE_FULL, true);
     return landed();
   }
   saveIn(dest, b.next, landed);

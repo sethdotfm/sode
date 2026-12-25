@@ -4,13 +4,17 @@
 import { $, el, on, commitLook } from './core.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
-import { focusBox } from './dialogkeys.js';
+import { isLetter } from './keys.js';
+import { focusBox, trapTab } from './dialogkeys.js';
+import { NO_TAKE, onRouterChange, drawnAs, pinFoot, unpin, redrawBody } from './confirmlive.js';
 
 // verb(plan) is the word for the title and button; summary(plan, { prot, spaceHint }) the body nodes; prompt(key, plan)
 // the foot's nodes. spaceHint: the
 // undo's follows box says Space ticks it. enter(): Enter also confirms. cfg(): settings with confirmLockoutMs, else
 // S.cfg. viaKeys: answered from the keyboard. refocus: a close puts focus back where it was. onOpen(body) runs after the
-// body is drawn.
+// body is drawn. now(plan), if given, reads the names of the plan again and gives its prot of now. With it the open
+// confirm shows each change of the router (confirmlive.js). polled: the page polls and has no router events, so it calls
+// refresh() after each read. stopped(plan): Take stays off.
 // The open confirm, which a Lock closes.
 let shown = null;
 on('locking', () => shown?.close());
@@ -18,6 +22,20 @@ on('locking', () => shown?.close());
 export const closeOpenConfirm = () => shown?.close();
 // The Grid popup leaves its keys to an open confirm.
 export const confirmShown = () => shown != null;
+
+// The keys that the browser does in the open confirm: Tab, Enter and Space on a focused button, and the scroll keys in the
+// table. A held Enter would press a button many times, so it is not one of them.
+const SCROLL = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End'];
+function browserKey(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return false;
+  if (e.key === 'Tab') {
+    trapTab($('confirm-dialog'), e);
+    return true;
+  }
+  const on = (sel) => !!e.target?.closest?.(`#confirm ${sel}`);
+  if (SCROLL.includes(e.key)) return on('.sode-preview__scroll');
+  return (e.key === ' ' || (e.key === 'Enter' && !e.repeat)) && on('button');
+}
 
 export function keyConfirm({
   prompt,
@@ -30,8 +48,11 @@ export function keyConfirm({
   onTake,
   onClose,
   onOpen,
+  now = null,
+  polled = false,
+  stopped = () => false,
 }) {
-  let cur = null; // { plan, prot, key, lock }
+  let cur = null; // { plan, prot, text, key, lock }
   let lastKey = '';
   let back = null; // what had focus before the dialog opened
 
@@ -43,46 +64,73 @@ export function keyConfirm({
     const a = document.activeElement;
     const inside = !a || a === document.body || $('confirm').contains(a);
     $('confirm').hidden = true;
+    if (now) unpin($('confirm-dialog'));
     // A hidden dialog drops focus to body; the caller's onTake or onClose can still move it.
     if (refocus && inside && back?.isConnected) back.focus({ preventScroll: true });
     back = null;
     return c;
   }
 
+  // draw puts nodes and a new letter in the dialog and starts the lockout.
+  function draw(plan, prot, nodes) {
+    cur?.lock.cancel(); // one replaced: its lockout must not unlock this one
+    const text = now && drawnAs(nodes);
+    const key = churnKey(lastKey);
+    lastKey = key;
+    // The letter is bold text in the sentence; its key cap is on the button.
+    const keyEl = el('strong', null, key.toUpperCase());
+    const cap = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
+    const verb = verbOf(plan);
+    $('confirm-title').textContent = `Confirm ${verb}`;
+    $('confirm-body').replaceChildren(...nodes, el('div', 'sode__prompt', ...(stopped(plan) ? ['Esc to cancel.'] : prompt(keyEl, plan))));
+    onOpen?.($('confirm-body'));
+    $('confirm-ok').replaceChildren(`${verb[0].toUpperCase()}${verb.slice(1)} `, cap);
+    $('confirm-ok').setAttribute('aria-keyshortcuts', key.toUpperCase());
+    $('confirm-ok').disabled = true;
+    commitLook($('confirm-ok'));
+    cur = {
+      plan,
+      prot,
+      text,
+      key,
+      lock: stopped(plan)
+        ? NO_TAKE
+        : lockout(() => {
+            cap.classList.remove('sode__key--locked');
+            $('confirm-ok').disabled = false;
+            commitLook($('confirm-ok'));
+          }, cfg()),
+    };
+  }
+
+  // True when what the confirm shows changed, so it is drawn again.
+  function changed() {
+    if (!cur || !now) return false;
+    const { plan } = cur;
+    const prot = now(plan);
+    const nodes = summary(plan, { prot, spaceHint });
+    if (drawnAs(nodes) === cur.text) return false;
+    const onTakeButton = document.activeElement === $('confirm-ok');
+    pinFoot($('confirm-dialog'));
+    const kept = redrawBody($('confirm-body'), () => draw(plan, prot, nodes));
+    if (onTakeButton || !kept) focusBox($('confirm-dialog'));
+    return true;
+  }
+  if (now && !polled) onRouterChange(changed);
+
   const api = {
     isOpen: () => cur != null,
+    refresh: changed,
 
     open(plan, prot) {
-      cur?.lock.cancel(); // one replaced: its lockout must not unlock this one
       const a = document.activeElement;
       if (!cur && a && a !== document.body && !$('confirm').contains(a)) back = a;
-      const key = churnKey(lastKey);
-      lastKey = key;
-      // The letter is bold text in the sentence; its key cap is on the button.
-      const keyEl = el('strong', null, key.toUpperCase());
-      const cap = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
-      const verb = verbOf(plan);
-      $('confirm-title').textContent = `Confirm ${verb}`;
-      $('confirm-body').replaceChildren(...summary(plan, { prot, spaceHint }), el('div', 'sode__prompt', ...prompt(keyEl, plan)));
-      onOpen?.($('confirm-body'));
-      $('confirm-ok').replaceChildren(`${verb[0].toUpperCase()}${verb.slice(1)} `, cap);
-      $('confirm-ok').setAttribute('aria-keyshortcuts', key.toUpperCase());
-      $('confirm-ok').disabled = true;
-      commitLook($('confirm-ok'));
+      if (now) prot = now(plan);
+      draw(plan, prot, summary(plan, { prot, spaceHint }));
       $('confirm').hidden = false;
       shown = api;
       // The dialog takes the keys (the letter, Enter, Esc).
       focusBox($('confirm-dialog'));
-      cur = {
-        plan,
-        prot,
-        key,
-        lock: lockout(() => {
-          cap.classList.remove('sode__key--locked');
-          $('confirm-ok').disabled = false;
-          commitLook($('confirm-ok'));
-        }, cfg()),
-      };
     },
 
     close(viaKeys = false) {
@@ -91,14 +139,15 @@ export function keyConfirm({
     },
 
     take(viaKeys = false) {
-      if (!cur?.lock.ready()) return;
+      if (!cur?.lock.ready() || changed()) return;
       const c = end();
       onTake(c.plan, viaKeys, c.prot);
     },
 
     key(e) {
-      e.preventDefault();
       e.stopPropagation();
+      if (cur && browserKey(e)) return;
+      e.preventDefault();
       if (!cur) return;
       if (e.key === 'Escape') return api.close(true);
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -106,7 +155,7 @@ export function keyConfirm({
         $('confirm-body').querySelector('.sode__plan-extra input')?.click();
         return;
       }
-      if (e.key.toLowerCase() === cur.key || (e.key === 'Enter' && enter())) api.take(true);
+      if (isLetter(e, cur.key) || (e.key === 'Enter' && enter())) api.take(true);
     },
   };
 

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -343,6 +344,10 @@ func (a *App) apiHistoryAction(verb string, w http.ResponseWriter, r *http.Reque
 		if e.Protect != "" {
 			return nil, problem(http.StatusConflict, "conflict", "entry %d is a Protect: use POST or DELETE /protected/%d", id, e.Dst)
 		}
+		if e.Tie != "" {
+			// Only a put-back checks that the tie line still carries what the take set (tieputback.go).
+			return nil, problem(http.StatusConflict, "conflict", "entry %d is a hop of a tie take. %s its destination entry, or put the tie line back with POST /history/%d/putback", id, strings.ToUpper(verb[:1])+verb[1:], id)
+		}
 		rt := a.r()
 		if verb == "undo" {
 			if raw, _ := a.hist.Get(id); raw.Origin != nil {
@@ -357,8 +362,6 @@ func (a *App) apiHistoryAction(verb string, w http.ResponseWriter, r *http.Reque
 			return p, nil
 		}
 		switch {
-		case e.Tie != "":
-			return nil, problem(http.StatusConflict, "conflict", "entry %d is a hop of a tie take; %s its destination entry, or put the tie line back", id, verb)
 		case verb == "retry" && e.Origin != nil:
 			return a.planTieRetry(rt, cl, cl.Rights, a.view(cl), e)
 		case verb == "redo" && e.Origin != nil && e.OK:
@@ -497,6 +500,11 @@ func (a *App) apiTakeExec(w http.ResponseWriter, cl *apiCtx, body []byte, build 
 	// Rights first, so a refused take holds no slot and logs no `sent` row.
 	if msg := a.rightsPass(rt, c, plan.Items); msg != "" {
 		return problem(http.StatusForbidden, "outside_rights", "%s", msg).answer(), true
+	}
+	// planTieTake checks the routes of a tie take.
+	if msg := twoSources(rt, plan.Items, a.undoMatches); msg != "" {
+		a.takeEvent(cl, why, "refused", "conflict", errors.New(msg))
+		return problem(http.StatusConflict, "conflict", "%s", msg).answer(), true
 	}
 	// A page's tieTake is a page take: the take cap is for API callers.
 	if cl.page == nil {

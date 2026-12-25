@@ -38,7 +38,8 @@ type remapNames struct {
 }
 
 // remapSet is a file filter set on the router. Key is the key in importReq.Filters: the owner's file user id
-// ("" for a shared set), "/" and the name.
+// ("" for a shared set, browserUser for This browser), "/" and the set's id. A set of This browser can have no id, so its place in the file is
+// in the key (browserSetKey).
 type remapSet struct {
 	Key  string `json:"key"`
 	Name string `json:"name"`
@@ -379,7 +380,6 @@ func (p *importPlanner) planRemap() {
 		}
 	})
 	routerKeys(p.b, func(_, uid string) (string, bool) { return p.routers.to(uid) })
-	p.dropBrowser()
 	p.eachFileSet(func(key string, s *config.FilterSet) {
 		to, ok := p.routers.to(s.Router)
 		if !ok || to == s.Router && byRouter[s.Router] == nil {
@@ -396,8 +396,15 @@ func (p *importPlanner) planRemap() {
 			}
 		}
 	})
+	p.dropBrowser() // last: browserSetKey goes by the place in the file
 }
 
+// browserUser is the owner in the key of This browser's filter sets. No user id has this form.
+const browserUser = "browser"
+
+func browserSetKey(i int) string { return browserUser + "/" + strconv.Itoa(i) }
+
+// eachFileSet calls fn on every filter set of the file. key is the key in importReq.Filters.
 func (p *importPlanner) eachFileSet(fn func(key string, s *config.FilterSet)) {
 	for i := range p.b.FilterSets {
 		fn("/"+p.b.FilterSets[i].ID, &p.b.FilterSets[i])
@@ -408,11 +415,32 @@ func (p *importPlanner) eachFileSet(fn func(key string, s *config.FilterSet)) {
 			fn(u.ID+"/"+u.Profile.FilterSets[j].ID, &u.Profile.FilterSets[j])
 		}
 	}
+	// The page writes these itself (web/browserapply.js). f is the filter (normFilter in web/filterstore.js).
+	list, _ := p.b.Browser["filterSets"].([]any)
+	for i, x := range list {
+		m, _ := x.(map[string]any)
+		f, ok := m["f"].(map[string]any)
+		if !ok {
+			continue
+		}
+		var s config.FilterSet
+		s.Name, _ = m["name"].(string)
+		for k, v := range map[string]*string{"router": &s.Router, "src": &s.Src, "dst": &s.Dst} {
+			*v, _ = f[k].(string)
+		}
+		was := s
+		fn(browserSetKey(i), &s)
+		for k, v := range map[string][2]string{"router": {was.Router, s.Router}, "src": {was.Src, s.Src}, "dst": {was.Dst, s.Dst}} {
+			if v[0] != v[1] {
+				f[k] = v[1]
+			}
+		}
+	}
 }
 
 func (p *importPlanner) remapSets(uid string) []remapSet {
 	var out []remapSet
-	owner := map[string]string{}
+	owner := map[string]string{browserUser: "This browser"}
 	for _, u := range p.b.Users {
 		owner[u.ID] = u.Name
 	}

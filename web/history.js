@@ -3,7 +3,7 @@
 
 import { el, S, on, onFirst, onMsg, emit, wsSend, srcItem, dstItem, tallyText, routerData, loadingLook, setTip } from './core.js';
 import { levelText, levelsPhrase, oneLevel } from './levelview.js';
-import { filterFn } from './filter.js';
+import { parseFilter, compileFilter } from './filter.js';
 import { filterAllows } from './filterstore.js';
 import { pref } from './device.js';
 import { entryChip, protectFoldOpts } from './protectrules.js';
@@ -18,18 +18,28 @@ import { forgetSteps } from './stepback.js';
 
 // Quick search above History. It reads back through the whole log. It ignores the filters unless this browser's setting says otherwise. Not kept.
 
-let query = { src: '', dst: '' };
+// query: for each side the typed text and the picked items. An entry has to match one of them.
+const side = (text, picks) => ({ text: String(text ?? '').trim(), picks: picks || [] });
+const asks = (q) => !!(q.text || q.picks.length);
+let query = { src: side(), dst: side() };
 const anything = () => true;
 let searchSrc = anything,
   searchDst = anything;
 
-export const searchActive = () => !!(query.src.trim() || query.dst.trim());
+export const searchActive = () => asks(query.src) || asks(query.dst);
+// A pick is its number on its own router. Text that does not parse gives null, and the last good search stays.
+function matcher({ text, picks }) {
+  const p = parseFilter(text);
+  if (!p.rules) return null;
+  return compileFilter([...picks.map((it) => ({ kind: 'num', a: Number(it.num), router: it.router })), ...p.rules], { fuzzy: true });
+}
+// next: { src, dst } the typed text, { srcPicks, dstPicks } the picked items.
 export function setSearch(next) {
   const was = searchActive();
-  query = { src: String(next.src ?? ''), dst: String(next.dst ?? '') };
+  query = { src: side(next.src, next.srcPicks), dst: side(next.dst, next.dstPicks) };
   if (was && !searchActive()) trimHist();
-  searchSrc = filterFn(query.src, { fuzzy: true }) || searchSrc;
-  searchDst = filterFn(query.dst, { fuzzy: true }) || searchDst;
+  searchSrc = matcher(query.src) || searchSrc;
+  searchDst = matcher(query.dst) || searchDst;
   emit('search');
   emit('history');
 }
@@ -58,8 +68,10 @@ function trimHist() {
 function found(e) {
   // Each end shows the number of its own router.
   const either = (fn, end, now, then) => {
-    const n = end.n + routerData(end.router).off;
-    return fn(n, now) || (!!then && then !== now && fn(n, then));
+    const { off, uid } = routerData(end.router);
+    const n = end.n + off;
+    const at = end.router || uid;
+    return fn(n, now, at) || (!!then && then !== now && fn(n, then, at));
   };
   const hit = (x) => {
     const ends = typedEnds(x);
@@ -69,7 +81,7 @@ function found(e) {
     const srcHit = x.protect ? searchSrc(-1, entryChip(x).text) : either(searchSrc, src, srcItem(src.n, src.name, src.router).name, src.name);
     return srcHit && either(searchDst, dst, dstItem(dst.n, dst.name, dst.router).name, dst.name);
   };
-  const byPreset = !!e.preset && searchActive() && (!query.src.trim() || searchSrc(-1, e.preset)) && (!query.dst.trim() || searchDst(-1, e.preset));
+  const byPreset = !!e.preset && searchActive() && (!asks(query.src) || searchSrc(-1, e.preset)) && (!asks(query.dst) || searchDst(-1, e.preset));
   return hit(e) || byPreset || !!e.follows?.some(hit);
 }
 
@@ -174,7 +186,8 @@ function buildRows(list) {
     return { e, orig, span: [t, t], attached: attached.has(orig), shows: !attached.has(orig) && entryShows(e) };
   });
   const stacked = mergeRuns(items, {
-    lane: (r) => r.e.dst,
+    // A number on another router is another destination.
+    lane: (r) => `${r.e.router || ''} ${r.e.dst}`,
     // Found and announced do not mix; a tie row stacks only with a row through the same tie lines.
     key: (r) => (stacks(r.e) ? `${r.e.levels.join(',')}${r.e.found ? ' found' : ''}${stackVia(r.e)}` : ''),
     gapMs: gap,
@@ -313,13 +326,18 @@ export const groupRowEntries = (f) => {
 };
 export const groupPartial = (f) => !!f.shown && f.shown.length < groupRowEntries(f).length;
 
-// The router of a Group whose entries are all on one router, else blank (the first router).
+// The router that the levels bar of a Group shows: the one with the most levels, the first of equals. A router with one
+// level always takes the whole signal, so its bar would say nothing about the other routes.
 export const groupRouter = (f) => {
-  const r = f.entries[0]?.router || '';
-  return f.entries.every((e) => (e.router || '') === r) ? r : '';
+  const count = (e) => routerData(e.router || '').levels.length;
+  return f.entries.reduce((best, e) => (count(e) > count(best) ? e : best), f.entries[0])?.router || '';
 };
-export const groupLevels = (f) =>
-  [...new Set(f.entries.flatMap((e) => e.levels))].filter((u) => routerData(groupRouter(f)).levelBy.has(u)).sort((a, b) => a - b);
+// That router's own levels only: level 3 of another router is another level.
+export const groupLevels = (f) => {
+  const r = groupRouter(f);
+  const on = new Set(f.entries.filter((e) => (e.router || '') === r).flatMap((e) => e.levels));
+  return [...on].filter((u) => routerData(r).levelBy.has(u)).sort((a, b) => a - b);
+};
 
 export function groupIds(f) {
   const ids = f.entries.map((e) => e.id);
@@ -479,7 +497,7 @@ export function entryNote(e) {
   if (e.late?.length) parts.push(`${levelsPhrase(e.late, e.router)} confirmed late`);
   const why = failureGroups(e);
   if (why.length) parts.push(why.map((g) => `${levelsPhrase(g.levels, e.router)} ${g.text}`).join('; '));
-  else if (!e.ok && !e.ext && e.err) parts.push(e.err);
+  else if ((!e.ok || e.protect) && !e.ext && e.err) parts.push(e.err); // a Protect that worked can say that its record is not saved
   return parts.length ? el('span', 'bl-text-muted sode__hist-note', ` (${parts.join('; ')})`) : null;
 }
 

@@ -63,10 +63,21 @@ async function postRechecked(path, b, around) {
   }
 }
 
-// Resolves { name, size } of the saved zip. path: api/own/export for My user's own items.
+// The server cuts the connection when it cannot complete the file (serveExport), and the browser then says only
+// "network error".
+export async function wholeFile(res) {
+  try {
+    return await res.blob();
+  } catch {
+    throw new Error('The download stopped before its end. Try again. The Communication Log can say why.');
+  }
+}
+
+// Resolves { name, size, leftOut } of the saved zip. leftOut: what the file does not hold (leftOutHeader in
+// internal/app/exportroute.go), or ''. path: api/own/export for My user's own items.
 export async function downloadZip(b, path = 'api/export', around = null) {
   const res = await postRechecked(path, b, around);
-  const blob = await res.blob();
+  const blob = await wholeFile(res);
   const a = el('a');
   a.href = URL.createObjectURL(blob);
   a.download = fileNameOf(res.headers.get('Content-Disposition'), new Date().toISOString().slice(0, 10));
@@ -74,7 +85,7 @@ export async function downloadZip(b, path = 'api/export', around = null) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 0);
-  return { name: a.download, size: blob.size };
+  return { name: a.download, size: blob.size, leftOut: decodeURIComponent(res.headers.get('X-Sode-Left-Out') || '') };
 }
 
 export async function downloadBackup(around = null) {

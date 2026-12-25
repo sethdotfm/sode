@@ -7,6 +7,7 @@ import { modal } from './modal.js';
 import { askRecheck } from './recheck.js';
 import { groupRows, saveLabel } from './savereviewrules.js';
 import { saveStopsLabel, endsSomething, NO_RETURN } from './interruptionrules.js';
+import { savedText } from './exportrules.js';
 import { offersBackup, lastBackupText } from './backuprules.js';
 import { downloadBackup, lastBackup } from './exportcalls.js';
 import { tone } from './tones.js';
@@ -89,7 +90,8 @@ function backupBlock(toExport) {
     status.classList.remove('sode__error-text');
     try {
       const got = await downloadBackup({ hide: () => ui.dlg.hide(), show: () => ui.dlg.show() });
-      status.textContent = `Saved ${got.name}.`;
+      status.textContent = savedText(got);
+      status.classList.toggle('sode__error-text', !!got.leftOut);
       last.textContent = lastBackupText(lastBackup(), Date.now());
     } catch (e) {
       status.textContent = e.message;

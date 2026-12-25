@@ -57,6 +57,7 @@ type apiStream struct {
 	send   chan []byte
 	detail bool   // the caller has the log scope: status frames carry address and err
 	panel  bool   // the key is a panel's own: its instances share it, so the caps differ
+	public bool   // the key is a Public page's: its streams have an address cap of their own
 	keyID  string // "" for a keyless Guest call
 	ip     string
 	owner  keyOwner           // who the key acts as, re-read on every config commit
@@ -124,16 +125,22 @@ func (a *App) apiStreamServe(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 	// One lock covers the register (after the caps) and the snapshots, so no change arrives before them.
 	// The register comes before the upgrade, which keeps the caps exact in a burst.
 	a.mu.Lock()
+	// refreshStreams does not see a stream that is not registered, so a list saved since the auth is checked here.
+	if cl.Key != nil && !keyNetworkOK(a.r().cfg, st.owner, st.ip) {
+		a.mu.Unlock()
+		a.refuseNetwork(w, cl.IP, st.owner.Name, time.Now())
+		return
+	}
 	if a.streams == nil {
 		a.streams = map[*apiStream]struct{}{}
 	}
-	st.panel = cl.Panel != ""
+	st.panel, st.public = cl.Panel != "", publicKeyID(cl) != ""
 	perKey, perAddr := 0, 0
 	for o := range a.streams {
 		if st.keyID != "" && o.keyID == st.keyID {
 			perKey++
 		}
-		if o.ip == st.ip && o.panel == st.panel {
+		if o.ip == st.ip && o.panel == st.panel && o.public == st.public {
 			perAddr++
 		}
 	}
@@ -142,7 +149,7 @@ func (a *App) apiStreamServe(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 	keyMax, addrMax := apiStreamMaxPerKey, apiStreamMaxPerAddr
 	if st.panel {
 		addrMax = apiStreamMaxPanelPerAddr
-		if publicKeyID(cl) == "" { // a Public page holds a key of its own
+		if !st.public { // a Public page holds a key of its own
 			keyMax = apiStreamMaxPerPanelKey
 		}
 	}
@@ -296,9 +303,8 @@ func (a *App) endStreams(keys []apiKey, why string) {
 	}
 }
 
-// A changed view applies immediately. A stream ends when its caller lost the keyless API, a scope it uses or its log
-// detail.
-// Caller holds mu.
+// A changed view applies immediately. A stream ends when its caller lost the keyless API, a scope it uses, its log
+// detail or its place in the allowed networks. Caller holds mu.
 func (a *App) refreshStreams(cfg config.Config) {
 	for st := range a.streams {
 		if st.ended != "" {
@@ -312,6 +318,9 @@ func (a *App) refreshStreams(cfg config.Config) {
 		case st.keyID != "":
 			if cl = a.resolveKey(cfg, apiKey{Owner: st.owner}, ""); cl == nil {
 				continue // pruneKeys ends it
+			}
+			if !keyNetworkOK(cfg, st.owner, st.ip) {
+				why = "its address is outside the allowed networks"
 			}
 		}
 		if why == "" {

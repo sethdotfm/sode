@@ -1544,14 +1544,6 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__head[data-empty] {
   visibility: hidden;
 }
-/* A take confirm's route line (gridpanelconfirm.js takeRows): words, led by a level bar only when the lines' levels
-   differ. */
-.sode-gridpanel__plan-row {
-  align-items: center;
-  display: flex;
-  gap: var(--bl-space-4);
-}
-
 /* Below 60rem (960 px at Scale 100, 1440 px at Scale 150) the controls row does not fit: the deck stacks into one
    column, with Clear and Take side by side at its end, so every control stays in the window down to 320 px at Scale
    150. The picks take as many whole columns as fit. The message box grows with its banner here (no size containment),

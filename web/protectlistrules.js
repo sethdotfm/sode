@@ -158,8 +158,11 @@ export function freeResult(m, prefixOf, at = new Date()) {
 
 const why = (err) => (err || 'refused').trim().replace(/\.+$/, '');
 
-// The words of a row's result after Free in the row. ok: the row's Free Protect worked. err: why not.
-export const rowResult = (ok, err) => (ok ? { ok: true, text: 'Protect freed' } : { ok: false, text: `Not freed: ${why(err)}.` });
+// The words of a row's result after Free in the row. ok: the row's Free Protect worked. err: why not, or with ok, what
+// the server could not save.
+export const rowResult = (ok, err) =>
+  ok ? { ok: true, text: err ? `Protect freed. ${why(err)}.` : 'Protect freed' } : { ok: false, text: `Not freed: ${why(err)}.` };
 
 // The status line under the list after a Free in the row.
-export const rowStatus = (ok, label, err) => (ok ? `Protect freed: ${label}, every level.` : `Free Protect failed: ${label}: ${why(err)}.`);
+export const rowStatus = (ok, label, err) =>
+  ok ? `Protect freed: ${label}, every level.${err ? ` ${why(err)}.` : ''}` : `Free Protect failed: ${label}: ${why(err)}.`;

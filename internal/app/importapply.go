@@ -23,6 +23,8 @@ type importResult struct {
 	Plan importPlan `json:"plan"`
 	// Failed: panels the store did not write after the config was saved, by file key.
 	Failed map[string]string `json:"failed,omitempty"`
+	// Unfinished: as in settingsSaveResult.
+	Unfinished string `json:"unfinished,omitempty"`
 }
 
 func importFail(w http.ResponseWriter, err error) {
@@ -90,20 +92,23 @@ func (a *App) liveNameSet() liveNameSet {
 	return out
 }
 
-func (a *App) readImportParts(w http.ResponseWriter, r *http.Request) (importReq, *exportBundle, func(), bool) {
+// stageFunc stages a file part. done is never nil.
+type stageFunc func(io.Reader) (_ *exportBundle, done func(), _ error)
+
+func (a *App) readImportParts(w http.ResponseWriter, r *http.Request, stage stageFunc) (importReq, *exportBundle, func(), bool) {
 	var req importReq
 	b, done, ok := a.readPlanAndFile(w, r, &req, func() error {
 		if req.Mode != importAdd && req.Mode != importReplace {
 			return errors.New(`mode must be "add" or "replace"`)
 		}
 		return checkRouterTargets(req, a.r().cfg)
-	})
+	}, stage)
 	return req, b, done, ok
 }
 
 // readPlanAndFile decodes the "plan" part into plan and stages the "file" part. The plan must come first, so the
 // file streams to the staging directory after check passes. A check error answers 400, or an exportErr its own status.
-func (a *App) readPlanAndFile(w http.ResponseWriter, r *http.Request, plan any, check func() error) (*exportBundle, func(), bool) {
+func (a *App) readPlanAndFile(w http.ResponseWriter, r *http.Request, plan any, check func() error, stage stageFunc) (*exportBundle, func(), bool) {
 	none := func() {}
 	mr, err := r.MultipartReader()
 	if err != nil {
@@ -133,7 +138,7 @@ func (a *App) readPlanAndFile(w http.ResponseWriter, r *http.Request, plan any, 
 		apiFail(w, http.StatusBadRequest, "bad_request", "the second part must be the file")
 		return nil, none, false
 	}
-	b, done, err := a.stageImport(part)
+	b, done, err := stage(part)
 	if err != nil {
 		done()
 		importFail(w, err)
@@ -147,7 +152,7 @@ func (a *App) serveImportApply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, exportMaxUpload+exportReqMax+64<<10)
-	req, b, done, ok := a.readImportParts(w, r)
+	req, b, done, ok := a.readImportParts(w, r, a.upload(w, r))
 	defer done()
 	if !ok {
 		return
@@ -174,12 +179,25 @@ func (a *App) serveImportApply(w http.ResponseWriter, r *http.Request) {
 		apiFail(w, http.StatusConflict, "refused", err.Error())
 		return
 	}
-	apiJSON(w, res)
+	// The page writes This browser itself, with the references and filters as the person's choices moved them.
+	out := restoreResult{importResult: res}
+	if c := res.Plan.Categories[catBrowser]; c != nil && len(c.Items) > 0 {
+		out.Browser = b.Browser
+	}
+	apiJSON(w, out)
 }
 
 // writeImport commits the plan, then writes the stores outside the config. more, when set, also runs in the
 // commit. Caller holds cfgMu.
 func (a *App) writeImport(p *importPlanner, act Actor, mode string, live config.Config, more func(*config.Config), note string) (importResult, error) {
+	after := followUp{Owners: p.removedOwners()}
+	if slices.Contains(p.written, "users") {
+		after.Users = usersFollowUp(live.Users, p.next.Users)
+		if err := a.freeNames(live.Users, p.next.Users); err != nil {
+			return importResult{}, err
+		}
+	}
+	end := a.followUps.begin(after)
 	if len(p.written) > 0 || more != nil {
 		fields := configFieldsByYAML()
 		err := a.commit(func(cur *config.Config) error {
@@ -196,6 +214,7 @@ func (a *App) writeImport(p *importPlanner, act Actor, mode string, live config.
 			return nil
 		}, commitOpts{})
 		if err != nil {
+			end(followUp{})
 			return importResult{}, err
 		}
 	}
@@ -205,15 +224,16 @@ func (a *App) writeImport(p *importPlanner, act Actor, mode string, live config.
 	a.writeImportArtwork(p, failed)
 	a.writeImportPanels(p, failed)
 	a.writeImportPanelExtras(p, failed)
-	a.moveRemovedUsersPanels(p)
+	left, rest := a.follow(after, live.Users, now.Users)
+	end(rest)
+	unfinished := unfinishedText(left, false)
 	if len(failed) == 0 {
 		failed = nil
 	}
 	a.auditRequireHTTPS(act, live.RequireHTTPS, now.RequireHTTPS)
 	a.auditAPISettings(act, live, now)
-	a.panelsFollowUsers(live.Users, now.Users)
-	a.recordImport(act, mode, &p.plan, failed, note)
-	return importResult{Plan: p.plan, Failed: failed}, nil
+	a.recordImport(act, mode, &p.plan, failed, joinNotes(note, unfinished))
+	return importResult{Plan: p.plan, Failed: failed, Unfinished: unfinished}, nil
 }
 
 // Each panel is its own file, so one failed write leaves the others.

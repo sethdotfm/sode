@@ -73,6 +73,17 @@ func TestGroupLastHiddenShowsVisibleRoutesOnly(t *testing.T) {
 	}
 }
 
+// A long History with no Group is not read to its end.
+func TestGroupLastStopsInALongHistory(t *testing.T) {
+	a, _ := apiTestApp(t, nil)
+	key := botKey(t, a)
+	grpAdd(a, "far", 2, logstore.Entry{Src: 1, Dst: 2, Levels: []int{1}})
+	for range lastGroupScan {
+		a.hist.Append(&logstore.Entry{Src: 1, Dst: 2, Levels: []int{1}, Ext: true})
+	}
+	wantErr(t, apiDo(a, "GET", "/api/v1/history/groups/last", key, nil), 404, "not_found")
+}
+
 func TestGroupLastNeedsHistoryScope(t *testing.T) {
 	a, _ := apiTestApp(t, nil)
 	key := apiTestKey(t, a, keyOwner{Kind: actorClient, Name: "NamesBot"}, "n", time.Time{})

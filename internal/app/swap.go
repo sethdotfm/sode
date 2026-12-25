@@ -257,7 +257,16 @@ func (sw *swapper) onPanel(p *Panel, cfg config.Config, mine string, pick func(i
 }
 
 func (sw *swapper) panels(s *panelStore, cfg config.Config, mine string, pick func(id string) bool, hit swapHit) error {
-	return s.rewrite(func(p *Panel) bool { return sw.onPanel(p, cfg, mine, pick, hit) })
+	// hit counts a panel only after its write.
+	var on []swapItem
+	return s.rewriteEach(func(p *Panel) bool {
+		on = on[:0]
+		return sw.onPanel(p, cfg, mine, pick, func(it swapItem) { on = append(on, it) })
+	}, func() {
+		for _, it := range on {
+			hit(it)
+		}
+	})
 }
 
 var errSwapSide = errors.New("swap: side is source or destination")
@@ -388,21 +397,22 @@ func (a *App) swapCtx(live config.Config, edits map[string]fieldEdit) (*saveCtx,
 }
 
 // The Swap already ran on config. write false only counts, for a Request approval card.
-func (a *App) swapPanelsField(x *saveCtx, edits map[string]fieldEdit, now config.Config, write bool) logstore.SavedField {
+func (a *App) swapPanelsField(x *saveCtx, edits map[string]fieldEdit, now config.Config, write bool) (logstore.SavedField, error) {
 	req, _ := decodeJSON[swapReq](edits[swapKey].Value)
 	pick := pickOf(req.Items)
 	n := swapCounts{}
 	maps.Copy(n, x.swapped)
 	if write {
-		if err := x.swap.panels(a.panels, now, "", pick, n.add); err != nil {
+		err := x.swap.panels(a.panels, now, "", pick, n.add)
+		if err != nil {
 			log.Printf("swap: panels not all written: %v", err)
 		}
-		return x.swap.field(n)
+		return x.swap.field(n), err
 	}
 	for _, p := range a.panels.list() {
 		x.swap.onPanel(&p, now, "", pick, n.add)
 	}
-	return x.swap.field(n)
+	return x.swap.field(n), nil
 }
 
 type swapListResult struct {
@@ -437,12 +447,13 @@ func (a *App) swapList(c *client, req swapReq) ([]swapItem, error) {
 
 // Like other My user changes it writes no Settings saves row.
 func (a *App) swapMine(c *client, req swapReq) (int, error) {
-	mine := c.userID()
-	if mine == "" {
-		return 0, errNoSuchUser
-	}
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
+	u, err := a.ownUser(c) // under cfgMu, so no save comes between the check and the change
+	if err != nil {
+		return 0, err
+	}
+	mine := u.ID
 	sw, err := a.newSwapper(a.r().cfg, req)
 	if err != nil {
 		return 0, err

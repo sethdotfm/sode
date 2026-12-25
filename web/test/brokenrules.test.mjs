@@ -17,6 +17,7 @@ import {
   replaceRows,
 } from '../brokenrules.js';
 
+const by1 = () => 1;
 const dst = (n, name) => ({ kind: 'destination', ref: { router: 'R', n, name } });
 const src = (n, name) => ({ kind: 'source', ref: { router: 'R', n, name } });
 const preset = (extra = {}) => ({
@@ -44,9 +45,9 @@ test('a filter set mark counts while its number or exact term is still in the te
   const mark = { kind: 'destination', ref: { router: 'R', n: -1, name: 'MON 23' } };
   const num = { kind: 'source', ref: { router: 'R', n: 12 } };
   const set = (src, dst) => ({ scope: 'global', name: 'Desk', f: { src, dst }, broken: [mark, num] });
-  assert.equal(filterSetMarks(set('13', '"MON 23", MON'), 1).broken.length, 2);
-  assert.equal(filterSetMarks(set('14', '"MON 24"'), 1).broken.length, 0);
-  assert.equal(filterSetMarks(set('13', '!"MON 23"'), 1).broken.length, 1, 'a negated term never breaks');
+  assert.equal(filterSetMarks(set('13', '"MON 23", MON'), by1).broken.length, 2);
+  assert.equal(filterSetMarks(set('14', '"MON 24"'), by1).broken.length, 0);
+  assert.equal(filterSetMarks(set('13', '!"MON 23"'), by1).broken.length, 1, 'a negated term never breaks');
 });
 
 test('left out lines name the part and why', () => {
@@ -58,7 +59,7 @@ test('left out lines name the part and why', () => {
         { kind: 'destination', ref: { router: 'R', n: -1, name: 'MON 9' } },
         { kind: 'router', ref: { router: 'X' } },
       ],
-      1,
+      by1,
     ),
     [
       'Destination 23 MON 23: not on the router now',
@@ -102,11 +103,11 @@ test('a panel cell takes the status of the mark on its number', () => {
 test('Replace term swaps the Broken term and keeps the rest', () => {
   const name = { kind: 'source', ref: { router: 'R', n: -1, name: 'CAM 3' }, now: 'CAM C' };
   const num = { kind: 'source', ref: { router: 'R', n: 12 } };
-  assert.equal(replaceTerm('"CAM 3", PIP, !"CAM 3"', name, 1, 'CAM C'), '"CAM C", PIP, !"CAM 3"');
-  assert.equal(replaceTerm('13, 20-30', num, 1, '15'), '15, 20-30');
-  assert.equal(replaceTerm('13', num, 1, 'CAM 9'), '"CAM 9"');
-  assert.equal(replaceTerm('14', num, 1, '15'), '14', 'no such term: unchanged');
-  assert.deepEqual(replaceRows({ f: { src: '"CAM 3"', dst: '' }, broken: [name] }, 1), [{ side: 'src', mark: name, term: '"CAM 3"', now: 'CAM C' }]);
+  assert.equal(replaceTerm('"CAM 3", PIP, !"CAM 3"', name, by1, 'CAM C'), '"CAM C", PIP, !"CAM 3"');
+  assert.equal(replaceTerm('13, 20-30', num, by1, '15'), '15, 20-30');
+  assert.equal(replaceTerm('13', num, by1, 'CAM 9'), '"CAM 9"');
+  assert.equal(replaceTerm('14', num, by1, '15'), '14', 'no such term: unchanged');
+  assert.deepEqual(replaceRows({ f: { src: '"CAM 3"', dst: '' }, broken: [name] }, by1), [{ side: 'src', mark: name, term: '"CAM 3"', now: 'CAM C' }]);
 });
 
 test('Name moved alone never shows the banner', () => {
@@ -124,12 +125,13 @@ test('This browser: a stored name now at another number is Name moved; a gone ex
     ]),
     dst: new Map([[22, 'MON 23']]),
   };
+  const byR = new Map([['R', names]]);
   const p = { scope: 'local', id: 'l1', name: 'Mine', items: [{ src: 0, dsts: [22], levels: [], router: 'R', srcName: 'CAM 1', dstNames: { 22: 'MON 23' } }] };
-  assert.deepEqual(localPresetMarks(p, names, 'R'), { broken: [], moved: [src(0, 'CAM 1')] });
+  assert.deepEqual(localPresetMarks(p, byR, 'R'), { broken: [], moved: [src(0, 'CAM 1')] });
   const renamed = { ...p, items: [{ ...p.items[0], srcName: 'CAM 0' }] };
-  assert.deepEqual(localPresetMarks(renamed, names, 'R').moved, [], 'a plain rename is no mark');
+  assert.deepEqual(localPresetMarks(renamed, byR, 'R').moved, [], 'a plain rename is no mark');
   const set = { scope: 'local', name: 'Mine', f: { src: '"CAM 1", "CAM 7"', dst: '' } };
-  assert.deepEqual(localFilterMarks(set, names, 'R').broken, [{ kind: 'source', ref: { router: 'R', n: -1, name: 'CAM 7' } }]);
+  assert.deepEqual(localFilterMarks(set, byR).broken, [{ kind: 'source', ref: { router: 'R', n: -1, name: 'CAM 7' } }]);
 });
 
 test('counts are asked only by a Role the server answers', () => {
@@ -146,5 +148,51 @@ test('a tie mark counts while a route stores that tie line', () => {
   const far = { src: 0, dsts: [3], levels: [], router: 'R', dstRouter: 'B', ties: ['t1'], srcName: '', dstNames: {} };
   assert.deepEqual(presetMarks(preset({ items: [far], broken: [tie] })).broken, [tie]);
   assert.deepEqual(presetMarks(preset({ broken: [tie] })).broken, [], 'no route stores t1');
-  assert.deepEqual(leftOutLines([tie], 1), ['A tie line of a route across routers: not in Sode']);
+  assert.deepEqual(leftOutLines([tie], by1), ['A tie line of a route across routers: not in Sode']);
+});
+
+test('two routers with the same numbers: a mark counts for the item and the numbers of its own router', () => {
+  const item = { src: 0, dsts: [22], levels: [1], router: 'S', dstNames: {} };
+  assert.deepEqual(presetMarks(preset({ items: [item], broken: [dst(22, 'MON 23'), { kind: 'level', ref: { router: 'R', n: 1 } }] })).broken, []);
+  const onS = { kind: 'destination', ref: { router: 'S', n: 22, name: 'WALL' } };
+  assert.deepEqual(presetMarks(preset({ items: [item], broken: [onS] })).broken, [onS]);
+  const offsetOf = (uid) => (uid === 'S' ? 0 : 1);
+  const num = { kind: 'source', ref: { router: 'S', n: 12 }, now: '' };
+  const set = { f: { router: 'S', src: '12', dst: '' }, broken: [num] };
+  assert.equal(filterSetMarks(set, offsetOf).broken.length, 1);
+  assert.equal(replaceTerm('12', num, offsetOf, '15'), '15');
+  assert.deepEqual(leftOutLines([num], offsetOf), ['Source 12: not on the router now']);
+});
+
+test('This browser: an item is checked against the names of its own router', () => {
+  const one = (...l) => ({ src: new Map(l), dst: new Map(l) });
+  const names = new Map([
+    ['R', one([0, 'CAM 1'], [4, 'CAM 2'])],
+    ['S', one([0, 'VTR 2'], [4, 'VTR 1'])],
+  ]);
+  const p = { items: [{ src: 0, dsts: [], levels: [], router: 'S', srcName: 'VTR 1' }] };
+  assert.deepEqual(localPresetMarks(p, names, 'R').moved, [{ kind: 'source', ref: { router: 'S', n: 0, name: 'VTR 1' } }]);
+  const broken = (f) => localFilterMarks({ f }, names).broken.map((m) => [m.ref.router, m.ref.name]);
+  assert.deepEqual(broken({ src: '"VTR 1", "CAM 9"' }), [['', 'CAM 9']], 'a name on any router is not broken');
+  assert.deepEqual(broken({ router: 'S', src: '"CAM 1"' }), [['S', 'CAM 1']]);
+  names.set('S', one());
+  assert.deepEqual(broken({ src: '"CAM 9"' }), [], 'router S has no names yet');
+});
+
+test('a route across routers: its source is checked on one router and its destinations on the other', () => {
+  const item = { src: 4, dsts: [4], levels: [1], router: 'R', dstRouter: 'S', srcName: 'CAM 5', dstNames: { 4: 'MON 5' } };
+  const mark = (kind, router) => ({ kind, ref: { router, n: 4, name: 'X' } });
+  const kept = (...marks) => presetMarks(preset({ items: [item], broken: marks })).broken.map((m) => `${m.kind} ${m.ref.router}`);
+  assert.deepEqual(kept(mark('source', 'R'), mark('source', 'S'), mark('destination', 'R'), mark('destination', 'S')), ['source R', 'destination S']);
+  const level = (router) => ({ kind: 'level', ref: { router, n: 1 } });
+  assert.deepEqual(kept(level('R'), level('S'), level('T')), ['level R', 'level S']);
+  const side = (...l) => new Map(l);
+  const names = new Map([
+    ['R', { src: side([4, 'VTR'], [9, 'CAM 5']), dst: side([4, 'OTHER'], [8, 'MON 5']) }],
+    ['S', { src: side([4, 'OTHER'], [7, 'CAM 5']), dst: side([4, 'WALL'], [6, 'MON 5']) }],
+  ]);
+  const moved = () => localPresetMarks({ items: [item] }, names, 'R').moved.map((m) => `${m.kind} ${m.ref.router}`);
+  assert.deepEqual(moved(), ['source R', 'destination S']);
+  names.get('S').dst.set(4, 'MON 5');
+  assert.deepEqual(moved(), ['source R']);
 });

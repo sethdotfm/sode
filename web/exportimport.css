@@ -1,10 +1,19 @@
 /* Export & Import (exportdialog.js, ownexport.js). */
 :is(.sode__xi, .sode__xi-own) .bl-modal__footer {
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--bl-space-3);
 }
+/* A row of its own with room for the longest note, so a result never moves the buttons under it. */
 :is(.sode__xi, .sode__xi-own) .bl-modal__footer > .sode__hint {
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 100%;
+  height: 3lh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+/* The phone shows only a message, so it has no result to keep room for. */
+[data-layout="phone"] :is(.sode__xi, .sode__xi-own) .bl-modal__footer > .sode__hint {
+  height: auto;
 }
 .sode__xi-acts {
   display: flex;

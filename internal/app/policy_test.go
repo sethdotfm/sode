@@ -173,3 +173,31 @@ func TestClearHistoryNeedsBoth(t *testing.T) {
 		t.Fatalf("both: %v", err)
 	}
 }
+
+// docs/agents/users-locks.md lists the messages of each Role. Each one that it names has that Role in the table.
+func TestPolicyRolesMatchTheDoc(t *testing.T) {
+	b, err := os.ReadFile("../../docs/agents/users-locks.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := 0
+	for head, role := range map[string]string{"  - `roleAnyone`:": roleAnyone, "  - Standard user, ": config.RoleStandard, "  - Trusted user: ": config.RoleTrusted, "  - Administrator: ": config.RoleAdministrator} {
+		_, line, ok := strings.Cut(string(b), "\n"+head)
+		if !ok {
+			t.Errorf("no line %q", head)
+			continue
+		}
+		line, _, _ = strings.Cut(line, "\n")
+		for i, name := range strings.Split(line, "`") {
+			if r, ok := policy[name]; ok && i%2 == 1 {
+				seen++
+				if r.role != role {
+					t.Errorf("the doc lists %s under %q, the table has %q", name, role, r.role)
+				}
+			}
+		}
+	}
+	if seen < 20 {
+		t.Errorf("only %d messages found in the doc", seen)
+	}
+}

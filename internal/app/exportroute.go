@@ -5,8 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
+	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -118,7 +121,7 @@ var catWords = map[string]string{catSettings: "Settings", catRouters: "Routers",
 	catBrowser: "This browser", catProfile: "Profile"}
 
 // exportNote names what an export holds, each category once, never an item or a value.
-func exportNote(req exportReq, size int) string {
+func exportNote(req exportReq, size int64) string {
 	var parts []string
 	for _, c := range req.Categories {
 		word := catWords[c]
@@ -135,6 +138,10 @@ func exportNote(req exportReq, size int) string {
 	return strings.Join(parts, ", ")
 }
 
+// leftOutHeader is on an export that has not each image: the text for the person, percent-encoded
+// (web/exportcalls.js).
+const leftOutHeader = "X-Sode-Left-Out"
+
 func (a *App) serveExport(w http.ResponseWriter, r *http.Request) {
 	req, ok := a.readExportReq(w, r, "export")
 	if !ok {
@@ -148,14 +155,28 @@ func (a *App) serveExport(w http.ResponseWriter, r *http.Request) {
 		apiFail(w, http.StatusForbidden, "recheck", recheckErr{}.Error())
 		return
 	}
-	b, err := a.buildExport(req)
+	plan, err := a.planExport(req)
+	var size int64
+	if err == nil {
+		size, err = plan.size()
+	}
 	if err != nil {
 		a.commandBy(by, "export", "error", exportNote(req, 0), err)
 		apiFail(w, http.StatusBadRequest, "bad_request", err.Error())
 		return
 	}
-	a.commandBy(by, "export", "ok", exportNote(req, len(b)), nil)
-	writeExportZip(w, b)
+	note := exportNote(req, size)
+	if n := len(plan.leftOut); n > 0 {
+		note += fmt.Sprintf(", %d %s Sode cannot read left out", n, plural(n, "image", "images"))
+		log.Printf("export: images that Sode cannot read: %s", strings.Join(plan.leftOut, ", "))
+		w.Header().Set(leftOutHeader, url.PathEscape(plan.leftOutText()))
+	}
+	a.commandBy(by, "export", "ok", note, nil)
+	exportHeaders(w, size)
+	if err := plan.write(w); err != nil {
+		a.commandBy(by, "export", "error", exportNote(req, 0), fmt.Errorf("the download stopped: %w", err))
+		panic(http.ErrAbortHandler) // a cut connection, so the browser never saves half a backup
+	}
 }
 
 type importCheck struct {
@@ -197,14 +218,14 @@ func (a *App) serveImportCheck(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/") {
 		r.Body = http.MaxBytesReader(w, r.Body, exportMaxUpload+exportReqMax+64<<10)
 		var ok bool
-		req, bundle, done, ok = a.readImportParts(w, r)
+		req, bundle, done, ok = a.readImportParts(w, r, a.upload(w, r))
 		defer done()
 		if !ok {
 			return
 		}
 	} else {
 		var err error
-		bundle, done, err = a.stageImport(http.MaxBytesReader(w, r.Body, exportMaxUpload))
+		bundle, done, err = a.upload(w, r)(http.MaxBytesReader(w, r.Body, exportMaxUpload))
 		defer done()
 		if err != nil {
 			importFail(w, err)
@@ -270,14 +291,14 @@ func sizeImport(plan *importPlan, b *exportBundle) {
 	for _, c := range b.APIClients {
 		put(catAPIClients, c.Name, c, 0)
 	}
-	for _, p := range b.Panels.Panels {
-		art := 0
-		for name, path := range b.Art {
-			if fi, err := os.Stat(path); err == nil && strings.HasPrefix(name, "art/panels/"+p.ID+"/") {
-				art += int(fi.Size())
-			}
+	artOf := map[string]int{} // by the entry's directory
+	for name, file := range b.Art {
+		if fi, err := os.Stat(file); err == nil {
+			artOf[path.Dir(name)] += int(fi.Size())
 		}
-		put(catPanels, p.ID, p, art)
+	}
+	for _, p := range b.Panels.Panels {
+		put(catPanels, p.ID, p, artOf["art/panels/"+p.ID])
 	}
 	for _, t := range b.Panels.Templates {
 		put(catPanels, t.ID, t, 0)
@@ -313,39 +334,63 @@ func sizeImport(plan *importPlan, b *exportBundle) {
 
 // stageImport keeps the directory, where the bundle's Art files are, until done.
 func (a *App) stageImport(body io.Reader) (_ *exportBundle, done func(), _ error) {
-	done = func() {}
-	parent := a.stagesDir()
-	if err := os.MkdirAll(parent, 0o700); err != nil {
-		return nil, done, err
-	}
-	dir, err := os.MkdirTemp(parent, "import-")
+	dir, done, err := a.stageDir()
 	if err != nil {
 		return nil, done, err
 	}
-	done = func() { os.RemoveAll(dir) }
 	b, err := stageInto(dir, body)
 	return b, done, err
 }
 
+// stageDir makes a staging directory, which done removes.
+func (a *App) stageDir() (_ string, done func(), _ error) {
+	done = func() {}
+	parent := a.stagesDir()
+	if err := os.MkdirAll(parent, 0o700); err != nil {
+		return "", done, err
+	}
+	dir, err := os.MkdirTemp(parent, "import-")
+	if err != nil {
+		return "", done, err
+	}
+	return dir, func() { os.RemoveAll(dir) }, nil
+}
+
 func stageInto(dir string, body io.Reader) (*exportBundle, error) {
+	if err := saveUpload(dir, &roomReader{r: body, dir: dir}); err != nil {
+		return nil, err
+	}
+	fi, err := os.Stat(filepath.Join(dir, "upload.zip"))
+	if err != nil {
+		return nil, err
+	}
+	lim := fullLimits(fi.Size())
+	lim.room = dir
+	files, err := unpackUpload(dir, lim)
+	if err != nil {
+		return nil, err
+	}
+	return loadExport(files)
+}
+
+func saveUpload(dir string, body io.Reader) error {
 	zipPath := filepath.Join(dir, "upload.zip")
 	f, err := os.Create(zipPath)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	_, err = io.Copy(f, body)
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
-	if err != nil {
-		return nil, err
-	}
+	return err
+}
+
+// unpackUpload gives the directory that holds the entries.
+func unpackUpload(dir string, lim stageLimits) (string, error) {
 	files := filepath.Join(dir, "files")
 	if err := os.Mkdir(files, 0o700); err != nil {
-		return nil, err
+		return "", err
 	}
-	if err := stageExport(zipPath, files); err != nil {
-		return nil, err
-	}
-	return loadExport(files)
+	return files, stageExport(filepath.Join(dir, "upload.zip"), files, lim)
 }

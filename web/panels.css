@@ -989,6 +989,17 @@ body {
 .sode-ov__tabbody > .sode-ov__sub {
   margin-top: var(--bl-space-4);
 }
+/* The Push dialog's answer: one height, so it moves no button. A long one scrolls. */
+.sode-ov__answer + .sode-ov__close {
+  align-self: center;
+}
+.sode-ov__answer {
+  flex: 1 1 0;
+  height: 3lh;
+  margin: 0;
+  min-width: 0;
+  overflow-y: auto;
+}
 /* Over the kit's .bl-tabpanel.active { display: block }, which is more specific and hid the gaps above. */
 .bl-tabpanel.active:is(.sode-ov__sharebody, .sode-ov__tabbody, .sode-ov__keytab, .sode-side__tab) {
   display: flex;
@@ -1005,6 +1016,10 @@ body {
 }
 .sode-ed__state > * {
   grid-area: 1 / 1;
+}
+/* Room for Retry save, so the toolbar holds still when a save fails. */
+#ed-save {
+  min-width: 6rem;
 }
 /* A hidden copy of the longest state holds the slot's width, so the toolbar never re-wraps when the state changes.
    Keep in step with paintToolbar() in editortoolbar.js. */
@@ -1166,6 +1181,24 @@ body {
 
 .sode-tpl__row > .bl-btn:first-of-type {
   margin-left: auto;
+}
+/* Room for Confirm delete, so the armed button does not move. */
+.sode-tpl__delete {
+  flex: none;
+  min-width: 8.5rem;
+}
+/* The name has a line of its own on a phone, where it would get some 60 px beside the buttons. The editor has no phone
+   layout, so this reads the width. */
+@media (max-width: 48rem) {
+  .sode-tpl__row {
+    flex-wrap: wrap;
+  }
+  .sode-tpl__name {
+    flex: 1 0 100%;
+  }
+  .sode-tpl__row > .sode__hint {
+    flex: 1 1 0;
+  }
 }
 .sode-tpl__field {
   display: flex;
@@ -1893,6 +1926,10 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-7);
+}
+.sode-side__router {
+  margin: 0;
+  min-width: 0;
 }
 /* Bootstrap's legend is a large float; Show reads as the other labels of the form. */
 #ed-cell-show > legend {

@@ -15,7 +15,6 @@ import {
   boxSearch,
   sameEnd,
   dstItem,
-  srcItem,
   labelNode,
   routerOfItem,
   routerData,
@@ -41,6 +40,7 @@ import { savePreset, paintSaveButton } from './presetsave.js';
 import { combobox, feeding } from './widgets.js';
 import { mobileHistory, closeSwipes } from './mobilehistory.js';
 import { mobileConfirm } from './mobileconfirm.js';
+import { picksNow, endNow, sayGone } from './picknow.js';
 import { tone } from './tones.js';
 
 const STEPS = ['src', 'dst', 'lvl'];
@@ -253,6 +253,15 @@ function addDst(it, plus = false) {
   if (!plus || !matches.drop((d) => M.dsts.some((x) => sameEnd(x, d)))) matches.close();
 }
 
+// As desktop.js readPicks: each pick shows the name that its router has now.
+function readPicks() {
+  const { src, dsts, gone } = picksNow(M.sel.src, M.dsts);
+  M.sel.src = src;
+  M.dsts = dsts;
+  if (lastAdd) lastAdd = endNow('dst', lastAdd);
+  sayGone(gone);
+}
+
 function editDst(i) {
   lastAdd = null;
   const [it] = M.dsts.splice(i, 1);
@@ -294,9 +303,9 @@ function renderLast() {
   );
 }
 
-function pickSrc(n) {
+function pickSrc(it) {
   closeSwipes();
-  choose(srcItem(n));
+  choose(it);
   setStep(M.dsts.length ? 'lvl' : 'dst');
 }
 
@@ -582,13 +591,15 @@ on('hello', () => {
   hist.pager.reset();
   lvlAt = lvlRouter();
   lvl.reset();
+  readPicks();
   setStep(M.step, false);
   hist.renderHistory();
 });
 // The thread and History are hidden on the other layouts, so only the phone layout draws them. onLayout draws them when it comes back.
 const phone = () => layout() === 'phone';
 on('names', () => {
-  matches.refresh();
+  readPicks();
+  matches.refresh(true);
   if (phone()) renderThread();
 });
 on('tally', () => phone() && renderThread());

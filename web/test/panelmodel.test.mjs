@@ -4,6 +4,7 @@ import {
   createState,
   pressDestination,
   pressSource,
+  pressPreset,
   unstage,
   clear,
   armed,
@@ -22,6 +23,7 @@ import {
   RESULT_MS,
   ERROR_MS,
 } from '../panelmodel.js';
+import { envFrom } from '../panelrules.js';
 
 const tally = (rows) => new Map(Object.entries(rows).map(([d, ls]) => [Number(d), new Map(Object.entries(ls).map(([l, s]) => [Number(l), s]))]));
 const env = (over = {}) => ({ levels: [1, 2], tally: tally({ 0: { 1: 5, 2: 5 }, 1: { 1: 6, 2: 7 } }), protectedDsts: new Set(), ...over });
@@ -366,4 +368,16 @@ test('a failed Result stays, with its words, until the next press on that destin
   assert.equal(resultOf(startTake(st, e).state, 1, late), null);
   const bare = finishTake(createState(), { results: [{ dst: 2, src: 5, result: 'failed' }] }, T0);
   assert.equal(resultShown(bare, 2, late).text, 'Failed');
+});
+
+test('a preset route with blank levels takes the Default levels, unless the cell or the panel names levels', () => {
+  const levels = [1, 2, 3, 4].map((level) => ({ level }));
+  const presets = { presets: [{ scope: 'everyone', id: 'p', name: 'News', items: [{ src: 5, dsts: [0], levels: [] }] }] };
+  const cell = { kind: 'preset', scope: 'everyone', id: 'p', name: 'News' };
+  const at = (tally, c = cell, settings = {}) =>
+    pressPreset(createState(settings), c, envFrom({ router: 'aaa', levels, routes: [], ...tally }, {}, presets), T0).staged.map((x) => x.levels);
+  assert.deepEqual(at({ defaultLevels: '1-2' }), [[1, 2]]);
+  assert.deepEqual(at({ defaultLevels: '' }), [[1, 2, 3, 4]]);
+  assert.deepEqual(at({ defaultLevels: '1-2' }, { ...cell, levels: [3] }), [[3]]);
+  assert.deepEqual(at({ defaultLevels: '1-2' }, cell, { levels: { aaa: [2, 3] } }), [[2, 3]]);
 });

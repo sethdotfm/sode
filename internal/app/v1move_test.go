@@ -98,7 +98,8 @@ func TestV1DataStartsFresh(t *testing.T) {
 }
 
 func TestV2DataStays(t *testing.T) {
-	for name, body := range map[string]string{"v2": "format: 2\nrouters: [{address: 10.0.0.5:8910}]\n", "none": "", "comments": "# x\n", "braces": "{}\n"} {
+	for name, body := range map[string]string{"v2": "format: 2\nrouters: [{address: 10.0.0.5:8910}]\n",
+		"v2 without format": "routers: [{address: 10.0.0.5:8910}]\n", "none": "", "comments": "# x\n", "braces": "{}\n"} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
 			names := []string{"tokens.json", "history.jsonl"}

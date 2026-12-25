@@ -1,0 +1,1 @@
+- Fixed: A held Esc is one Esc. It closes the Confirm and keeps the patch boxes, and in Settings it stops at the unsaved changes warning.

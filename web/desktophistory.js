@@ -150,7 +150,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
             ]
           : [
               el('div', 'bl-label sode__label', view.detail(e, dst, groups)),
-              ...groups.map((g) => srcRow(g.levels, tallyText(g.src, e.router), g.src, (n) => useEnd('src', srcItem(n, '', e.router)), e.router)),
+              ...groups.map((g) => srcRow(g.levels, tallyText(g.src, e.router), g.src, (n) => useRowSrc(srcItem(n, '', e.router)), e.router)),
               ...hopRows(e),
             ]),
         ...failureRows(e),
@@ -248,9 +248,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     select(k, it);
     focusBox(k === 'src' ? boxes.dst.input : boxes.src.input);
   }
-  function useRowSrc(n) {
-    useEnd('src', srcItem(n));
-  }
+  const useRowSrc = (it) => useEnd('src', it);
   const useRowDst = (it) => useEnd('dst', it);
 
   function groupRow(f) {

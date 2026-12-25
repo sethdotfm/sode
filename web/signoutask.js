@@ -6,6 +6,7 @@ import { btn } from './formbits.js';
 import { modal } from './modal.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
+import { isLetter } from './keys.js';
 import { focusBox } from './dialogkeys.js';
 
 let dlg = null;
@@ -36,7 +37,7 @@ function build() {
   });
   dlg.root.addEventListener('keydown', (e) => {
     if (!cur || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key.toLowerCase() !== cur.key && !(e.key === 'Enter' && S.cfg?.confirmEnter && !e.target.closest?.('button'))) return;
+    if (!isLetter(e, cur.key) && !(e.key === 'Enter' && S.cfg?.confirmEnter && !e.target.closest?.('button'))) return;
     e.preventDefault();
     if (cur.lock.ready()) cur.go();
   });

@@ -74,6 +74,7 @@ export const S = {
   installUid: '', // from the hello; Item links name it
   noAdministrator: false, // users and no Administrator: the page shows the recovery banner
   notSaved: false,
+  historyUnsaved: null, // { n, err } while the History file does not take entries (historyunsaved.js)
   setup: null, // setupwizard.js
   levelDefaults: [],
   wsState: 'connecting',
@@ -319,6 +320,7 @@ export const off = () => routerData('').off;
 // An item of a router that the hello does not list keeps that UID in router and shows no prefix.
 export function item(n, name, uid = '') {
   const rt = otherRouter(uid);
+  if (n < 0) return { n, name: '', num: 'nothing', lname: '', label: 'nothing', ...(uid && { router: uid }) }; // nothing routed
   const gone = !routerKnown(uid);
   const num = String(n + (rt ? rt.off : off()));
   const prefix = rt ? rt.prefix : many() && !gone ? S.routers[0].prefix : '';
@@ -431,6 +433,7 @@ export function wsSend(m) {
 
 // One message and its answer of type resultT, matched by id. msg keeps its literal t at the call site: the policy
 // test reads the types from the source. With no link, or when the socket closes first, it answers { ok: false, err }.
+// sent marks the second case: the server can still run the message, so its result is not known.
 const waiting = new Map();
 const asked = new Set();
 let askSeq = 0;
@@ -450,7 +453,7 @@ export function request(resultT, msg) {
   });
 }
 on('wsclose', () => {
-  for (const done of waiting.values()) done({ ok: false, err: LINK_DOWN });
+  for (const done of waiting.values()) done({ ok: false, err: LINK_DOWN, sent: true });
   waiting.clear();
 });
 
@@ -478,6 +481,7 @@ function handle(m) {
       S.userNames = S.users.map((u) => u.name);
       S.noAdministrator = !!m.noAdministrator;
       S.notSaved = !!m.notSaved;
+      S.historyUnsaved = m.historyUnsaved || null;
       S.setup = m.setup || null;
       S.levelDefaults = m.levelDefaults || [];
       setRouters(m.routers || []);
@@ -858,10 +862,11 @@ export function search(list, q, n = 8) {
 // box (a routerData UID). Other text searches the names of every router; on a tie, def comes first. keep drops items.
 // An edited label of a pick ("A.23 cam", from "A.23 Cam 1") searches its router for the number and the rest ("23 cam").
 // A prefix or router title before a name (B.cam, B cam, Truck cam) searches that router first, then every router.
-export function boxSearch(kind, text, { def = '', n = 8, keep = () => true } = {}) {
+// For the History search, more(uid) adds items to a router's list, and every makes a bare number search every router.
+export function boxSearch(kind, text, { def = '', n = 8, keep = () => true, more = () => [], every = false } = {}) {
   const q = text.trim().toLowerCase();
   if (!q) return [];
-  const listOf = (rt) => (kind === 'src' ? rt.srcs : rt.dsts).filter(keep);
+  const listOf = (rt) => [...(kind === 'src' ? rt.srcs : rt.dsts), ...more(rt.uid)].filter(keep);
   const lp = labelPrefix(text, prefixes());
   const p = lp ? { ...lp, text: lp.text.toLowerCase() } : prefixOf(text);
   if (lp || typedPrefix(text, prefixes())) {
@@ -881,7 +886,7 @@ export function boxSearch(kind, text, { def = '', n = 8, keep = () => true } = {
     const seen = new Set(first.map((x) => x[1]));
     return best([...first, ...everyRouter(listOf, q, def).filter((x) => !seen.has(x[1]))], n);
   }
-  if (/^\d+$/.test(q) || !many()) return search(listOf(routerData(def)), text, n);
+  if ((/^\d+$/.test(q) && !every) || !many()) return search(listOf(routerData(def)), text, n);
   return best(everyRouter(listOf, q, def), n);
 }
 // The matches of q on every router; def ranks first on a tie.

@@ -262,6 +262,13 @@
 .sode__allword-ghost {
   visibility: hidden;
 }
+/* laterHint (rightsrouters.js): one place for all its lines, as high as the longest. */
+.sode__later {
+  display: grid;
+}
+.sode__later > * {
+  grid-area: 1 / 1;
+}
 .sode__picker .sode__levels--odd > .sode__pick:first-child {
   align-self: stretch;
   grid-row: span 2;
@@ -400,6 +407,16 @@
 #confirm > .bl-modal {
   max-height: calc(100vh - 12vh - var(--sode-down-h, 0px) - var(--bl-space-8));
   min-width: 0;
+}
+/* The router changed what the open Confirm shows (confirmlive.js pinFoot): its lower edge and its width stay, so no
+   button moves. A longer plan grows up, then scrolls. */
+:is(#confirm, #tieconfirm) > [role="dialog"][data-pinned] {
+  bottom: var(--sode-pin);
+  inset-inline: 0;
+  margin-inline: auto;
+  max-height: calc(100% - var(--sode-pin) - var(--bl-space-5));
+  position: absolute;
+  width: var(--sode-pin-w);
 }
 #confirm .bl-modal__footer {
   align-items: center;
@@ -586,7 +603,9 @@
 .bl-btn > .sode__key {
   font-size: var(--bl-text-xl);
   margin-left: var(--bl-space-2);
+  min-width: 2em;
   padding: 0 var(--bl-space-3);
+  text-align: center;
 }
 .bl-btn > .sode__key:not(.sode__key--locked) {
   background: var(--bl-text-on-commit);
@@ -1442,6 +1461,12 @@
 .sode__notsaved[hidden] {
   display: none;
 }
+.sode__unsaved {
+  align-self: stretch;
+}
+.sode__unsaved[hidden] {
+  display: none;
+}
 .sode__broken {
   align-self: stretch;
   display: flex;
@@ -1544,6 +1569,14 @@
 }
 .sode__notsaved .bl-btn {
   white-space: nowrap;
+}
+/* On a phone the button goes under the text, so the text has the width of the screen. */
+[data-layout="phone"] .sode__notsaved {
+  flex-wrap: wrap;
+}
+[data-layout="phone"] .sode__notsaved > span {
+  flex-basis: 0;
+  min-width: 60%;
 }
 .sode__lock-help > p {
   margin: 0 0 var(--bl-space-3);
@@ -1823,7 +1856,7 @@
 /* Room for one line of a warning or an error. At the page's end the bar is not stuck, so a note with no room of its own
    would push Exit and Save down under the pointer. */
 .sode__savebar-note {
-  min-height: 1.5rem;
+  min-height: 1.75rem;
 }
 /* The warning is two lines on a phone. */
 [data-layout="phone"] .sode__savebar-note {

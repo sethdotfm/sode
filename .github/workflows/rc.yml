@@ -1,7 +1,7 @@
 # A tag vX.Y.Z-rc.N on main (or a release/X.Y branch) builds the release
-# candidate: tests, image, scan, then provenance and a cosign signature LAST,
-# so a signed image has passed everything. promote.yml only accepts a signed
-# one. See RELEASING.md.
+# candidate: tests, image, scan, provenance, then a cosign signature after all
+# of them, so a signed image has passed everything. The tag `rc`
+# moves to it last. promote.yml only accepts a signed one. See RELEASING.md.
 name: rc
 
 on:
@@ -73,9 +73,8 @@ jobs:
           push: true
           provenance: false
           build-args: COMMIT=${{ github.sha }}
-          tags: |
-            ${{ env.IMAGE }}:${{ steps.ver.outputs.version }}
-            ${{ env.IMAGE }}:rc
+          # Not `rc`: people follow it, so it moves only after the signature.
+          tags: ${{ env.IMAGE }}:${{ steps.ver.outputs.version }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
@@ -98,7 +97,7 @@ jobs:
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-      - name: Sign last, so a signature means every step above passed
+      - name: Sign after every check, so a signature means every step above passed
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
         run: cosign sign --yes "$IMAGE@$DIGEST"
@@ -110,6 +109,29 @@ jobs:
           set -euo pipefail
           base="${GITHUB_REF_NAME%-rc.*}"; base="${base#v}"
           awk -v h="## Beta $base" 'index($0,h)==1{p=1;next} p&&/^## /{exit} p' CHANGELOG.md > notes.md
-          printf '\nImage: `%s:%s`\nDigest: `%s`\n\nA release candidate: tested, not yet promoted. Pull `%s:rc` to try it.\n' \
-            "$IMAGE" "${GITHUB_REF_NAME#v}" "$DIGEST" "$IMAGE" >> notes.md
+          printf '\nImage: `%s:%s`\nDigest: `%s`\n\nA release candidate: tested, not yet promoted. Pull `%s:%s` to try it.\n' \
+            "$IMAGE" "${GITHUB_REF_NAME#v}" "$DIGEST" "$IMAGE" "${GITHUB_REF_NAME#v}" >> notes.md
           gh release create "$GITHUB_REF_NAME" --prerelease --verify-tag --title "Beta ${GITHUB_REF_NAME#v}" --notes-file notes.md
+      # Last, so a registry error here leaves a complete candidate, with its pre-release. Forward only, as promote.yml's
+      # moving tags: a 1.4.9 candidate cut after 1.5.0-rc.4 leaves `rc` where it is. It compares with the image that
+      # `rc` names now, not with the git tags: a tag can be there for a candidate that failed.
+      - name: Move rc to this candidate
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          new="${GITHUB_REF_NAME#v}"
+          if image=$(docker buildx imagetools inspect "$IMAGE:rc" --format '{{json .Image}}' 2>inspect.err); then
+            held=$(jq -r '[.. | objects | .["org.opencontainers.image.version"]? // empty] | first // ""' <<<"$image")
+            [[ "$held" =~ ^[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]] \
+              || { echo "::error::cannot read which candidate $IMAGE:rc is ('$held'); rc did not move"; exit 1; }
+            if [[ "$(printf '%s\n%s\n' "$held" "$new" | sort -V | tail -1)" != "$new" ]]; then
+              echo "rc stays at $held, which is higher than $new"
+              exit 0
+            fi
+          elif ! grep -q 'not found' inspect.err; then
+            cat inspect.err
+            echo "::error::cannot read $IMAGE:rc; rc did not move"
+            exit 1
+          fi
+          docker buildx imagetools create -t "$IMAGE:rc" "$IMAGE@$DIGEST"

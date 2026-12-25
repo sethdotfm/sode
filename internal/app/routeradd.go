@@ -168,6 +168,9 @@ func dropRouter(c *config.Config, uid string) {
 	for _, r := range everyRights(c) {
 		*r = r.Clone()
 		gone.Rights(r)
+		// A list stays when its last entry goes: with no list, every item would be allowed.
+		isGone := func(u string) bool { return u == uid }
+		r.AllSourcesOn, r.AllDstsOn = slices.DeleteFunc(r.AllSourcesOn, isGone), slices.DeleteFunc(r.AllDstsOn, isGone)
 		delete(r.Levels, uid)
 		if len(r.Levels) == 0 {
 			r.Levels = nil
@@ -303,22 +306,27 @@ func routerGonePanel(p *Panel, uid string) bool {
 }
 
 // routersGoneStores runs after a save or a restore that removed routers: panels, Default artwork, the saved names
-// table and Sode's Protect records.
-func (a *App) routersGoneStores(uids []string) {
+// table and Sode's Protect records. It returns what was not all written.
+func (a *App) routersGoneStores(uids []string) (bad []string) {
 	for _, uid := range uids {
 		if err := a.protects.dropRouter(uid); err != nil {
 			log.Printf("routers: Protect records of the removed router not removed: %v", err)
+			bad = append(bad, "Protect records")
 		}
 		if err := a.panels.rewrite(func(p *Panel) bool { return routerGonePanel(p, uid) }); err != nil {
 			log.Printf("routers: panels not all marked for the removed router: %v", err)
+			bad = append(bad, "Broken marks of panels")
 		}
 		if err := a.artDefaults.dropRouter(uid); err != nil {
 			log.Printf("routers: Default artwork of the removed router not cleared: %v", err)
+			bad = append(bad, "Default artwork")
 		}
 		if err := a.names.remove(uid); err != nil {
 			log.Printf("routers: names table of the removed router not removed: %v", err)
+			bad = append(bad, "saved names")
 		}
 	}
+	return bad
 }
 
 // routerUse: one item that a router delete breaks. ID is the swapItem id.

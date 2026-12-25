@@ -165,7 +165,8 @@ func (a *App) askChanges(fields map[string]fieldEdit, role string) ([]logstore.S
 	next.Normalize()
 	saved := a.savedFields(live, next, keys, x)
 	if slices.Contains(keys, swapKey) {
-		saved = append(saved, a.swapPanelsField(x, fields, next, false))
+		f, _ := a.swapPanelsField(x, fields, next, false)
+		saved = append(saved, f)
 	}
 	return saved, interruptionTexts(a.interruptions(live, next))
 }

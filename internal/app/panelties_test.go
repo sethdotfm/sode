@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -110,7 +111,7 @@ func TestPanelTiesStayWithThePanel(t *testing.T) {
 	}
 	// A checkpoint holds the layout only: a restore keeps the setting of now.
 	a.panels.Lock()
-	cps := a.panels.cpsLocked(dst)
+	cps, _ := a.panels.cpsLocked(dst)
 	a.panels.Unlock()
 	if len(cps) != 1 {
 		t.Fatalf("checkpoints %d", len(cps))
@@ -227,4 +228,34 @@ func TestPanelTiesReservedRefusals(t *testing.T) {
 	a.firstUnit().router.protect[10] = map[int]protHold{1: {dev: 99, kind: swp08.KindProtect}}
 	a.mu.Unlock()
 	try(ends(uidA, "b2b2b2b2", 4, 2), "TIE 3 is protected by device 99")
+}
+
+// A caller hears that a tie line is Reserved, but it gets the name only of a panel that it can read.
+func TestReservedTieLineNamesOnlyAReadablePanel(t *testing.T) {
+	a, _, _, _ := panelTieApp(t, nil)
+	ada, ana := userKey(t, a, "Ada"), userKey(t, a, "Ana")
+	uidA := a.r().cfg.Routers[0].UID
+	id := makePanel(t, a, ada, tiePanel("Lobby", `{"mode":"reserved","reserved":["t2"]}`))
+
+	answers := func(key string) map[string]*httptest.ResponseRecorder {
+		return map[string]*httptest.ResponseRecorder{
+			"tie lines":  apiSend(a, "GET", "/api/v1/tielines", key, ""),
+			"plan":       apiPost(a, "/api/v1/takes", key, ends(uidA, "b2b2b2b2", 4, 2), nil),
+			"panel save": apiSend(a, "POST", "/api/v1/panels", key, tiePanel("Studio", `{"mode":"reserved","reserved":["t2"]}`)),
+			"as a panel": apiPost(a, "/api/v1/takes", key, tieRoutes(uidA, [2]int{4, 2}), panelHdr(id)),
+		}
+	}
+	for what, rec := range answers(ada) {
+		if !strings.Contains(rec.Body.String(), "Lobby") {
+			t.Errorf("%s: the owner gets no name: %s", what, rec.Body)
+		}
+	}
+	for what, rec := range answers(ana) {
+		if strings.Contains(rec.Body.String(), "Lobby") {
+			t.Errorf("%s names the panel: %s", what, rec.Body)
+		}
+		if what != "as a panel" && (!strings.Contains(rec.Body.String(), unsharedPanel) || strings.Contains(rec.Body.String(), id)) {
+			t.Errorf("%s: %s", what, rec.Body)
+		}
+	}
 }

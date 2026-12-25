@@ -385,6 +385,44 @@ func TestFirstPinRefusedOnLogPageUnderMainLock(t *testing.T) {
 	}
 }
 
+// The Panel pages lock is off, so Cy signs in on a panel page. Under the main page lock no page
+// type asks for a first PIN or sets one. An Administrator sets it.
+func TestFirstPinRefusedOnPanelPageUnderMainLock(t *testing.T) {
+	a, _ := noPinApp(t)
+	cfg := a.r().cfg.Clone()
+	cfg.Locks.Main, cfg.Locks.Log, cfg.Locks.Panel = true, false, false
+	for i := range cfg.Users {
+		if cfg.Users[i].Name == "Cy" {
+			cfg.Users[i].PinNeeded = true
+		}
+	}
+	if err := a.ApplyConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	c := &client{ip: "10.0.0.5"}
+	next := registerAll(a, c)
+	a.Hi(c, "panel", "")
+	if err := a.UserUnlockAs(c, "Cy", ""); err != nil {
+		t.Fatal(err)
+	}
+	if ls := mrLast(next(), "lockState"); ls == nil || ls["user"] != "Cy" || ls["pinNeeded"] == true {
+		t.Fatalf("lockState %v, want Cy signed in and not asked for a PIN", ls)
+	}
+	err := a.UserSetPin(c, "", "5678")
+	if err == nil || !strings.Contains(err.Error(), "Manage users") {
+		t.Fatalf("first PIN from a panel page under the main page lock: %v", err)
+	}
+	if u, _ := a.r().cfg.FindUserByName("Cy"); u.HasPin() {
+		t.Fatal("Cy has a PIN")
+	}
+	mustSave(t, a, adminClient(t, a), map[string]any{ukey(a, "Cy", "pin"): "5678"})
+	m := &client{ip: "10.0.0.6"}
+	registerAll(a, m)
+	if err := a.UserUnlockAs(m, "Cy", "5678"); err != nil {
+		t.Fatalf("the PIN that an Administrator set: %v", err)
+	}
+}
+
 func TestInboxNotSentOnLogPageUnderMainLock(t *testing.T) {
 	a, c := noPinOnLogPage(t)
 	a.mu.Lock()
@@ -410,5 +448,28 @@ func TestProfileNotSentOrSavedOnLogPageUnderMainLock(t *testing.T) {
 	}
 	if err := a.BrowserCopy(c, profileReq{Prefs: map[string]string{"theme": "dark"}}); err == nil {
 		t.Error("browser copy saved from the Log page under the main page lock")
+	}
+}
+
+// The page that Cy is on has no lock, but a PIN set there would open the locked page.
+func TestFirstPinRefusedWhileAnotherPageIsLocked(t *testing.T) {
+	for name, locks := range map[string]config.Locks{"log": {Log: true}, "panel": {Panel: true}} {
+		t.Run(name, func(t *testing.T) {
+			a, _ := noPinApp(t)
+			cfg := a.r().cfg.Clone()
+			cfg.Locks = locks
+			if err := a.ApplyConfig(cfg); err != nil {
+				t.Fatal(err)
+			}
+			c := &client{ip: "10.0.0.5"}
+			registerAll(a, c)
+			a.Hi(c, "main", "")
+			if err := a.UserUnlockAs(c, "Cy", ""); err != nil {
+				t.Fatal(err)
+			}
+			if err := a.UserSetPin(c, "", "5678"); err == nil || !strings.Contains(err.Error(), "Manage users") {
+				t.Fatalf("first PIN with the %s lock on: %v", name, err)
+			}
+		})
 	}
 }

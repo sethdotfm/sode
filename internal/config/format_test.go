@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestV2ConfigLoadsUnchanged(t *testing.T) {
@@ -63,6 +64,13 @@ func TestIsV1(t *testing.T) {
 		"comments": {"# Sode settings\n", false},
 		"empty":    {"\n", false},
 		"braces":   {"{}\n", false},
+		// A v2 file that lost its format line, or has it with a wrong name.
+		"routers":     {"routers: [{address: a:1}]\n", false},
+		"install uid": {"installUid: abc\nconfirmEnter: true\n", false},
+		"by hand":     {"users: []\nlocks: {main: true}\n", false},
+		"own keys":    {"myNote: x\n", false},
+		"v1 by hand":  {"levels: 4\nlocks: {main: true}\n", true},
+		"wrong case":  {"Format: 2\nrouters: [{address: a:1}]\n", false},
 	} {
 		p := filepath.Join(dir, strings.ReplaceAll(name, " ", "-")+".yaml")
 		if name != "missing" {
@@ -202,5 +210,44 @@ users:
 	}
 	if b, _ := os.ReadFile(p); strings.Contains(string(b), "bookmarks") {
 		t.Fatalf("a write carries the removed lists:\n%s", b)
+	}
+}
+
+// v1 never wrote routers or installUid, so this is no v1 file. The error says what to add.
+func TestV2ConfigWithoutFormatStopsTheStart(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.yaml")
+	c := Defaults()
+	c.Normalize()
+	if err := Save(p, c); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(p)
+	cut := strings.Replace(string(b), "format: 2\n", "", 1)
+	if err := os.WriteFile(p, []byte(cut), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, _, err := Load(p)
+	if !errors.Is(err, ErrNoFormat) || !strings.Contains(err.Error(), "format: 2") || !strings.Contains(err.Error(), p) {
+		t.Fatalf("Load = %v", err)
+	}
+	if got, _ := os.ReadFile(p); string(got) != cut {
+		t.Fatal("Load changed the file")
+	}
+}
+
+// Load says why such a file does not load, so the backup before it is quiet.
+func TestBackupUnknownLeavesAFileThatDoesNotParse(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(p, []byte("users: []\nlocks: {main: true}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := BackupUnknown(p, time.Now()); err != nil {
+		t.Errorf("BackupUnknown = %v", err)
+	}
+	if _, _, err := Load(p); !errors.Is(err, ErrNoFormat) {
+		t.Errorf("Load = %v", err)
+	}
+	if m, _ := filepath.Glob(p + ".*"); len(m) != 0 {
+		t.Errorf("copies %v", m)
 	}
 }

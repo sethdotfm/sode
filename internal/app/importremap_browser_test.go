@@ -3,8 +3,11 @@ package app
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -59,12 +62,17 @@ func TestChromeImportRemap(t *testing.T) {
 			{Name: "Open", Items: []config.PresetItem{{Src: cfg.SourceRef(simSrc+2, "Nowhere 9"), Dsts: d}}},
 		}
 	})
-	zip, err := a.buildExport(exportReq{Categories: []string{catPresets}})
+	desk := panelWithArt(t, a, "Desk", imgBytes("png", 1, 1))
+	mine, _ := json.Marshal(map[string]any{"presets": []config.Preset{{Name: "Mine", Items: a.r().cfg.Presets[1].Items}}})
+	zip, err := a.buildExport(exportReq{Categories: []string{catPresets, catPanels, catBrowser}, Browser: mine})
 	if err != nil {
 		t.Fatal(err)
 	}
 	file := otherRouter(t, a, zip)
 	lifeCommit(t, a, func(cfg *config.Config) { cfg.Presets = nil })
+	if _, err := a.panels.delete(desk.ID); err != nil {
+		t.Fatal(err)
+	}
 	off := a.r().cfg.Routers[0].NumberOffset
 
 	b.open(srv.URL + "/#settings")
@@ -95,12 +103,22 @@ func TestChromeImportRemap(t *testing.T) {
 	b.eval(`document.getElementById('xi-review').click(); true`)
 	b.waitFor("review counts the pair", `/1 moved automatically, 1 chosen by hand, 0 skipped/.test(document.querySelector('.sode__xi-pairs')?.textContent || '')`)
 	b.shot("review")
+	// A directory in the panel file's place, so the store cannot write it.
+	if err := os.MkdirAll(filepath.Join(a.panels.Dir(), desk.ID+".yaml", "x"), 0o700); err != nil {
+		t.Fatal(err)
+	}
 	b.eval(`document.getElementById('xi-import').click(); true`)
 	b.waitFor("imported", `/^Imported/.test(document.querySelector('.sode__xi .bl-alert')?.textContent || '')`)
 	show, _ := presetNamed(t, a, "Show")
 	open, _ := presetNamed(t, a, "Open")
 	if len(show.Items) == 0 || show.Items[0].Src.N != moved || len(open.Items) == 0 || open.Items[0].Src.N != simSrc+3 || len(show.Broken)+len(open.Broken) != 0 {
 		t.Fatalf("Show %+v, Open %+v", show, open)
+	}
+	b.waitFor("the item that was not written, with its reason", `/1 item was not written/.test(document.querySelector('.sode__xi .bl-alert').textContent) &&
+		/^Desk: .+/.test(document.querySelector('.sode__xi .bl-alert + ul li')?.textContent || '')`)
+	b.shot("done")
+	if n := b.eval(`JSON.parse(localStorage.getItem('sode-presets') || '[]').find((p) => p.name === 'Mine')?.items[0].src.n ?? -1`); n != float64(simSrc+3) {
+		t.Errorf("This browser's preset has source %v, want the chosen %d", n, simSrc+3)
 	}
 	b.check()
 }

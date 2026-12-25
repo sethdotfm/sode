@@ -75,6 +75,8 @@ type protectDstReply struct {
 	OK    bool   `json:"ok"`
 	Err   string `json:"err,omitempty"`
 	Entry *int   `json:"entry,omitempty"`
+	// Warn: the router did it, but Sode's record is not on disk (protectDone).
+	Warn string `json:"warn,omitempty"`
 	// Still: the levels Sode still holds after a failed Protect or Free Protect.
 	Still []int `json:"still,omitempty"`
 	// Admin: the Protect is another Sode user's; the page asks an Approval. Recheck and Approval as in opResult.
@@ -100,7 +102,9 @@ func protectReplyOf(dst int, o protectOutcome) protectDstReply {
 	if o.Entry != nil {
 		e := o.Entry.ID
 		m.Entry, m.Still = &e, o.Entry.Still
-		if !o.Entry.OK {
+		if o.Entry.OK {
+			m.Warn = o.Entry.Err
+		} else {
 			m.OK, m.Err = false, o.Entry.Err
 		}
 	}

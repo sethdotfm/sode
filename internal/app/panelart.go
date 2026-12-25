@@ -41,7 +41,7 @@ func (s *panelStore) addArt(id string, data []byte, typ string) (PanelArt, bool,
 		return PanelArt{}, true, err
 	}
 	p.Art = append(slices.Clone(p.Art), art)
-	if err := s.writeLocked(&p); err != nil {
+	if err := s.writeQuietLocked(&p); err != nil {
 		return PanelArt{}, true, err
 	}
 	s.SetLocked(id, p)
@@ -75,7 +75,7 @@ func (s *panelStore) delArt(id, art string) (bool, error) {
 		return false, nil
 	}
 	p.Art = slices.Delete(slices.Clone(p.Art), i, i+1)
-	if err := s.writeLocked(&p); err != nil {
+	if err := s.writeQuietLocked(&p); err != nil {
 		return true, err
 	}
 	s.SetLocked(id, p)
@@ -125,7 +125,7 @@ func (s *panelStore) putArtAs(id string, art PanelArt, data []byte) bool {
 		return false
 	}
 	p.Art = append(slices.Clone(p.Art), art)
-	if s.writeLocked(&p) != nil {
+	if s.writeQuietLocked(&p) != nil {
 		return false
 	}
 	s.SetLocked(id, p)

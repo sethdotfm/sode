@@ -8,6 +8,7 @@ import { cellStatus, STATUS_TEXT } from './brokenrules.js';
 import {
   sourceState,
   destinationState,
+  pendingRoutes,
   presetState,
   currentOfDestination,
   currentSource,
@@ -227,7 +228,7 @@ function paintDestination(b, cell, { st, env, names, now }) {
   b.dataset.result = shown?.result || '';
   const cur = currentOfDestination(st, env, cell);
   const under = env.protectedDsts.has(cell.n) ? 'Protected' : cur >= 0 ? names.source(cur) : '';
-  const staged = st.staged.find((x) => x.dst === cell.n);
+  const staged = pendingRoutes(st).find((x) => x.dst === cell.n);
   const kids = [name, el('small', 'sode-panel__text', under)];
   if (staged) kids.push(el('small', 'sode-panel__staged sode-panel__text', el('span', 'sode-panel__arrow', '→ '), names.source(staged.src)));
   if (failed) kids.push(failed);

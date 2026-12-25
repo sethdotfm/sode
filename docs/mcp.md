@@ -15,7 +15,7 @@ An AI app, such as Claude, can connect to Sode and work as you. MCP (Model Conte
 
 **It never gets more than you have.** It has your Rights, and it cannot see what is hidden from you.
 
-**"Never" is a rule in Sode, not only for the assistant.** The key cannot do these things on the [REST API](api.md) either. But there the key can do more than the tools, such as push a layout to other panels. It can also make a key for a panel, and that key can take, also when Assistant takes is off. So keep it as safe as a password.
+**"Never" is a rule in Sode, not only for the assistant.** The key cannot do these things on the [REST API](api.md) either. But there the key can do more than the tools, such as push a layout to other panels. With permission to take, it can also make a key for a panel, and that key can take. So keep it as safe as a password.
 
 ## How permission works
 
@@ -33,7 +33,7 @@ A take from the assistant needs all of these:
 
 **Tie lines have one more check.** It applies to a take, a preset and an Undo that change a tie line, also when the route is on one router. Sode first gives the assistant every destination that will change, and sends nothing. It goes only when the assistant sends that answer back, and only if nothing changed in between. When Sode cannot see all that will change, it says so. One case gets no warning: a destination that feeds only an Other route.
 
-**A panel can take, also when the assistant cannot.** An assistant can make a Public panel. Anyone with the link can then take on that panel, with no sign-in. To prevent this, an Administrator turns off Settings > Access > Panels > **Public panels allowed**.
+**A Public panel needs the same permission.** An assistant that cannot take makes only panels that people sign in to. You can then make the panel Public in the panel editor. With permission to take, the assistant can make a Public panel itself. Anyone with the link can then take on that panel, with no sign-in. To prevent this, an Administrator turns off Settings > Access > Panels > **Public panels allowed**.
 
 ## Install
 
@@ -87,6 +87,6 @@ For better results in Claude, also add the skill in [assistant/sode-studio](../a
 | It cannot connect | Make sure that the key is an assistant key, is not revoked, and is newer than your last PIN change. |
 | It says that it cannot take | Do all three steps in "How permission works". |
 | A panel link starts with `localhost` | Give the assistant the address that phones use to reach Sode. |
-| It cannot make a Public panel | Ask an Administrator about **Public panels allowed**. |
+| It cannot make a Public panel | Do all three steps in "How permission works", or make the panel Public in the panel editor. If that does not work, ask an Administrator about **Public panels allowed**. |
 
 For the tools and their arguments, see [MCP in docs/api.md](api.md#mcp).

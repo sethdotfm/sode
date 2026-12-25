@@ -27,12 +27,14 @@ const (
 	templateMe       = "me"
 	templateEveryone = "everyone"
 	templateMax      = 200
+	templateUserMax  = 50 // of templateMax, Me and Everyone together, so one user leaves room for the others
 	templateNameMax  = 60
 )
 
 var (
 	tplIDRe        = regexp.MustCompile(`^t-[0-9a-f]{8}$`)
 	errTemplateCap = &panelClientFail{http.StatusConflict, "conflict", "too many templates"}
+	errTemplateOwn = &panelClientFail{http.StatusConflict, "conflict", fmt.Sprintf("you already have %d templates, the most a user can have: delete one first", templateUserMax)}
 	errTemplateDup = &panelClientFail{http.StatusConflict, "conflict", "there is already a template with that name"}
 
 	// contentKeys are what fills a cell after its type is set. A template leaves them out unless
@@ -198,10 +200,17 @@ func sameBucket(a, b Template) bool {
 
 func (s *templateStore) create(t Template) (Template, error) {
 	vet := func(t Template) error {
+		mine := 0
 		for _, o := range s.AllLocked() {
+			if o.Owner == t.Owner {
+				mine++
+			}
 			if sameBucket(o, t) && strings.EqualFold(o.Name, t.Name) {
 				return errTemplateDup
 			}
+		}
+		if mine >= templateUserMax {
+			return errTemplateOwn
 		}
 		return nil
 	}
@@ -234,8 +243,12 @@ func init() {
 }
 
 // templateReach: a Me template is its owner's; an Everyone template is for every caller to
-// use, and the owner or a Trusted user change it. Trusted is read live from the config.
+// use, and the owner or a Trusted user change it. Trusted is read live from the config. A panel's key uses none: its
+// page runs one panel.
 func (a *App) templateReach(cl *apiCtx, t Template) (read, edit bool) {
+	if cl.Panel != "" {
+		return false, false
+	}
 	trusted := cl.Actor.Kind == actorUser && a.trusted(cl.Actor.User)
 	own := cl.Actor.Kind == actorUser && cl.Actor.User != "" && t.Owner == cl.Actor.User
 	if t.Scope == templateMe {
@@ -246,6 +259,8 @@ func (a *App) templateReach(cl *apiCtx, t Template) (read, edit bool) {
 
 func (a *App) templateOut(cl *apiCtx, t Template) map[string]any {
 	_, edit := a.templateReach(cl, t)
+	lay := a.view(cl).hideNames(panelLayout{Pages: t.Pages, Settings: t.Settings})
+	t.Pages, t.Settings = lay.Pages, lay.Settings
 	b, _ := json.Marshal(t)
 	m := map[string]any{}
 	json.Unmarshal(b, &m)

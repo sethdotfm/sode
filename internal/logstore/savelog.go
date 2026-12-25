@@ -2,7 +2,9 @@ package logstore
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
+	"io"
 	"log"
 	"os"
 	"sort"
@@ -79,6 +81,7 @@ type SaveLog struct {
 	sizes    []int  // line length of each row
 	size     int
 	next     int64
+	torn     bool // a failed append can have left part of a line, so the next write is the whole file
 }
 
 func OpenSaveLog(path string) (*SaveLog, error) { return openSaveLog(path, time.Now, keepBytes) }
@@ -88,33 +91,61 @@ func openSaveLog(path string, now func() time.Time, capBytes int) (*SaveLog, err
 	if path == "" {
 		return l, nil
 	}
-	f, err := os.Open(path)
-	if err != nil && !os.IsNotExist(err) {
+	mend, err := readLines("settings saves", path, func(line []byte) bool {
+		var e Sent
+		if json.Unmarshal(line, &e) != nil || e.Kind != KindSettings {
+			return false
+		}
+		l.push(e, len(line)+1)
+		return true
+	})
+	if err != nil {
 		return nil, err
 	}
-	bad := 0
-	if err == nil {
-		sc := bufio.NewScanner(f)
-		sc.Buffer(make([]byte, 0, 1<<16), 1<<22)
-		for sc.Scan() {
-			var e Sent
-			if json.Unmarshal(sc.Bytes(), &e) != nil || e.Kind != KindSettings {
-				bad++
-				continue
-			}
-			l.push(e, len(sc.Bytes())+1)
-		}
-		f.Close()
-		if bad > 0 {
-			log.Printf("settings saves: skipped %d damaged lines in %s", bad, path)
-		}
-	}
-	if l.prune() || bad > 0 {
+	if l.prune() || mend {
 		if err := l.rewrite(); err != nil {
 			return nil, err
 		}
 	}
 	return l, nil
+}
+
+// readLines gives each line of path to add, with no size limit. add answers false for a damaged line. mend: the caller
+// must write the file again, without the damaged lines. A file that cannot be read to its end moves aside whole. Thus
+// that write cannot take out rows that were not read. A missing file has no lines.
+func readLines(what, path string, add func(line []byte) bool) (mend bool, err error) {
+	f, err := os.Open(path)
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	defer f.Close()
+	r := bufio.NewReader(f)
+	bad := 0
+	for {
+		line, err := r.ReadBytes('\n')
+		whole := err == nil
+		if err != nil && err != io.EOF {
+			aside := path + ".bad-" + time.Now().Format("20060102-150405")
+			log.Printf("%s: %s cannot be read to its end (%v); moved to %s", what, path, err, aside)
+			return true, os.Rename(path, aside)
+		}
+		if line = bytes.TrimSuffix(line, []byte("\n")); len(line) > 0 || whole {
+			mend = mend || !whole // the next append would go on in the same line
+			if !add(line) {
+				bad++
+			}
+		}
+		if !whole {
+			break
+		}
+	}
+	if bad > 0 {
+		log.Printf("%s: skipped %d damaged lines in %s", what, bad, path)
+	}
+	return mend || bad > 0, nil
 }
 
 func (l *SaveLog) push(e Sent, n int) {
@@ -176,11 +207,12 @@ func (l *SaveLog) Append(e *Sent) error {
 		l.prune()
 		return nil
 	}
-	if l.prune() {
+	if l.prune() || l.torn {
 		err = l.rewrite()
 	} else {
 		err = appendFile(l.path, line)
 	}
+	l.torn = err != nil
 	if err != nil { // not saved, so not shown: the id goes to the next row
 		n := len(l.rows) - 1
 		l.size -= l.sizes[n]

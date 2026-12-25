@@ -31,7 +31,7 @@ import { sourceJump, holderJump, jumpText } from './gridpaneljump.js';
 import { stageUndo, leaveUndo, afterUndo, undoText } from './gridpanelundo.js';
 import { createFind, typed, currentMatch, stepMatch, switchMode, clearFind, stepBox } from './gridpanelfind.js';
 import { findBoxes } from './gridpanelfindbox.js';
-import { planOf } from './gridpanelplan.js';
+import { planOf, livePlan } from './gridpanelplan.js';
 import { gridConfirm } from './gridpanelconfirm.js';
 import { buildGridPanel } from './gridpanelview.js';
 import { pinsOf } from './gridpanelwindow.js';
@@ -349,7 +349,7 @@ export function gridBody(ctx, first) {
     render();
     let failed = null;
     try {
-      const reply = await (undo ? ctx.post(`api/v1/panels/${ctx.id}/undo`, { id: undoId }) : ctx.post('api/v1/takes', { routes, plan: plan.tie }));
+      const reply = await (undo ? ctx.post(`api/v1/panels/${ctx.id}/undo`, { id: undoId }, routes) : ctx.post('api/v1/takes', { routes, plan: plan.tie }));
       const bad = (reply?.results || []).filter((r) => !r.ok);
       const n = (reply?.results || routes).length;
       note = bad.length
@@ -422,6 +422,7 @@ export function gridBody(ctx, first) {
       ? gridConfirm({
           tally: () => tally,
           settings: () => panel.confirm,
+          live: (plan) => livePlan(plan, world(), names, tally),
           onTake: (plan) => (plan.replace ? takeUndo(plan.next) : send(plan)),
           onClose: () => {
             st = cancelConfirm(st);
@@ -448,8 +449,7 @@ export function gridBody(ctx, first) {
     st = keepLive(st, world());
     const routes = confirmRoutes(st);
     if (routes && !ask) return send({ routes, left: leftOutText(was, names) });
-    if (routes)
-      openTake({ ...planOf(routes, names, tally), routes, warnings: was.map((r) => leftOutLine(r, names)), out: was.map((r) => leftOutPart(r, names)) });
+    if (routes) openTake({ ...planOf(routes, names, tally), routes, stage: st, was });
     else if (was.length) note = noteOf(leftOutText(was, names));
     render();
   }
@@ -467,7 +467,7 @@ export function gridBody(ctx, first) {
       return render();
     }
     if (stopped || st.staged !== was || st.busy || confirm.isOpen()) return;
-    confirm.open({ ...plan, tie, also: affectedLines(tie) });
+    confirm.open({ ...plan, tie, tieFor: JSON.stringify(plan.routes), also: affectedLines(tie) });
     render();
   }
 
@@ -870,6 +870,7 @@ export function gridBody(ctx, first) {
       box.sync();
       // The axes come from the panel and the names, not the tally.
       if (renamed) rebuild();
+      confirm?.refresh();
     },
     // The first names read failed: numbers, not blank labels.
     noNames() {
@@ -877,6 +878,7 @@ export function gridBody(ctx, first) {
       dirty = true;
       drawn = null;
       rebuild();
+      confirm?.refresh();
     },
     pending: () => ({ staged: st.staged.length > 0, busy: st.busy }),
     apply(p) {
@@ -928,6 +930,7 @@ export function gridBody(ctx, first) {
       dataOf = null;
       box.sync();
       rebuild();
+      confirm?.refresh();
       render();
     },
     stop() {

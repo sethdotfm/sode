@@ -15,12 +15,14 @@ import {
   routerData,
   isDefaultRouter,
   routerOfItem,
+  sameEnd,
   routerKnown,
   itemsKnown,
   LINK_DOWN,
 } from './core.js';
 import { protectedText } from './protectrules.js';
 import { protectSummary, sendProtect, holdsAt, holdBadge } from './protects.js';
+import { tieHeld } from './tieheld.js';
 import { levelText, oneLevel, levelBar, parseLevels, levelLabel } from './levelview.js';
 import { allowed, planOutside } from './rightsrules.js';
 import { bySource, srcRow, routeRow } from './routes.js';
@@ -202,7 +204,10 @@ export function presetPlan(preset, defaults) {
 // that race.
 function withFollows(plan, follows) {
   const oldest = new Map();
-  for (const f of follows) if (!oldest.has(f.dst) || f.id < oldest.get(f.dst).id) oldest.set(f.dst, f);
+  for (const f of follows) {
+    const key = `${f.router || ''} ${f.dst}`;
+    if (!oldest.has(key) || f.id < oldest.get(key).id) oldest.set(key, f);
+  }
   return oldest.size ? { ...plan, extra: { items: [...oldest.values()].map(undoItem), on: false } } : plan;
 }
 export const restorePlan = (then, at) => ({ verb: 'undo', items: [undoItem(then)], at });
@@ -263,6 +268,10 @@ function capped(list, n = 3) {
   return list.length <= n ? list.join('; ') : `${list.slice(0, n).join('; ')}; and ${list.length - n} more`;
 }
 
+// uniqueEnds: each source or destination one time. A number on two routers is two ends.
+const uniqueEnds = (its) => [...new Map(its.map((it) => [`${routerOfItem(it)} ${it.n}`, it])).values()];
+const countEnds = (its) => uniqueEnds(its).length;
+
 function takeResult(m) {
   const b = takes.get(m.id);
   if (!b) return;
@@ -271,7 +280,7 @@ function takeResult(m) {
   b.results.push({ ...b.byId.get(m.id), ok: m.ok, err: m.err, entry: m.entry, already: m.already || [] });
   if (b.results.length < b.byId.size) return;
   const undo = b.verb === 'undo';
-  const dsts = new Set(b.results.map((r) => r.dst.n)).size;
+  const dsts = countEnds(b.results.map((r) => r.dst));
   const failed = b.results.filter((r) => !r.ok);
   if (!failed.length) {
     const many = dsts > 1 ? ` ${dsts} destinations` : '';
@@ -339,11 +348,56 @@ function refreshResult() {
 }
 on('history', refreshResult);
 
+const crosses = (i) => i.groups.some((g) => routerOfItem(g.src) !== routerOfItem(i.dst));
+
+// The Protects of items. A route across routers has its own once its tie lines are chosen (keptItems, tietakerules.js).
+function protOf(items) {
+  const prot = new Map();
+  for (const i of items) {
+    if (!i.groups.length) continue;
+    const levels = i.groups.flatMap((g) => g.levels);
+    if (crosses(i)) {
+      const held = i.path && tieHeld(i.dst, levels, i.path, i.names);
+      if (held) prot.set(i, held);
+      continue;
+    }
+    const p = holdsAt(i.dst.n, levels, routerOfItem(i.dst));
+    if (p.levels.length) prot.set(i, p);
+  }
+  return prot;
+}
+
+// planNow reads the ends of an open Confirm's plan again (keyconfirm.js now), so it shows the names of now. It gives the
+// plan's prot of now. It changes the items in place: copies of the plan and prot share them. The numbers, levels and
+// routers stay, so the plan sends the same.
+export function planNow(plan) {
+  const src = (it) => srcItem(it.n, it.name, routerOfItem(it));
+  const dst = (it) => dstItem(it.n, it.name, routerOfItem(it));
+  for (const i of [...plan.items, ...(plan.extra?.items || [])]) {
+    i.dst = dst(i.dst);
+    for (const g of i.groups) g.src = src(g.src);
+  }
+  for (const d of plan.protect?.dsts || []) d.dst = dst(d.dst);
+  // A new node each time: the one before is in the page.
+  for (const o of plan.out || []) if (o.dst) o.dstShow = labelNode((o.dst = dst(o.dst)));
+  return protOf(plan.items);
+}
+
+const outsideOf = (plan) => planOutside(S.myRights, plan, off(), levelLabel, rightsRouter);
+
+// rightsNote is the words of planBlocked for a plan that Rights stop now, or null. An open Confirm shows them, since the
+// Rights can change after it opened. Its Take is then off (confirmlive.js NO_TAKE).
+export function rightsNote(plan) {
+  const outside = !plan.protect && outsideOf(plan);
+  if (!outside) return null;
+  return el('div', tone('error', 'alert'), el('div', null, el('div', 'bl-alert__title', 'Outside your Rights'), outside));
+}
+
 // prot: each protected item's protection, keyed by the item itself, so copies of the plan must
 // stay shallow. Blocks only when every destination is protected; otherwise those are refused
 // and the rest go.
 export function planBlocked(plan) {
-  const prot = new Map();
+  let prot = new Map();
   // An item of a router that the page no longer has must not go to the first router (routerOfItem).
   const gone = plan.items.find((i) => !itemsKnown(i.dst, ...i.groups.map((g) => g.src)));
   if (gone) return { block: { kind: 'error', title: 'Router not in Sode', text: `${gone.dst.label}: its router is not in Sode now.` }, prot };
@@ -355,11 +409,10 @@ export function planBlocked(plan) {
     return { block: { kind: 'error', title: 'Not connected', text }, prot };
   }
   if (plan.protect) return { block: null, prot };
-  const outside = planOutside(S.myRights, plan, off(), levelLabel, rightsRouter);
+  const outside = outsideOf(plan);
   if (outside) return { block: { kind: 'error', title: 'Outside your Rights', text: outside }, prot };
   const live = plan.items.filter((i) => i.groups.length);
   // A take sends each route to the router of its destination, with the source number of that router.
-  const crosses = (i) => i.groups.some((g) => routerOfItem(g.src) !== routerOfItem(i.dst));
   const across = live.find(crosses);
   // Routes across routers open the Tie line picker for each (tieflow.js). A take with plain routes too then opens the
   // confirm. An item across routers has one route; undo, retry and put-back items go another way.
@@ -367,15 +420,7 @@ export function planBlocked(plan) {
   if (across && !tie) {
     return { block: { kind: 'error', title: 'Route across routers', text: `${across.dst.label}: a route across routers needs a tie line.` }, prot };
   }
-  for (const i of live) {
-    if (tie && crosses(i)) continue;
-    const p = holdsAt(
-      i.dst.n,
-      i.groups.flatMap((g) => g.levels),
-      routerOfItem(i.dst),
-    );
-    if (p.levels.length) prot.set(i, p);
-  }
+  prot = protOf(live);
   const hit = live.filter((i) => prot.has(i));
   if (tie) return { block: null, prot, tie };
   if (!hit.length || hit.length < live.length) return { block: null, prot };
@@ -405,21 +450,31 @@ function notLinked(plan) {
   return null;
 }
 
+// The source that the take of History entry e asked for. A tie take keeps it as its origin, on the router of that source.
+const takenSrc = (e) => (e.origin ? srcItem(e.origin.n, e.origin.name || '', e.origin.router) : srcItem(e.src, e.srcName, e.router));
+
 function planQuestion(plan) {
   const to = destPart(plan.items.map((i) => i.dst));
-  const uniq = (its) => [...new Map(its.map((it) => [it.n, it])).values()];
   if (plan.at) {
-    return el('div', null, 'Go back to ', strong(labelNode(srcItem(plan.at.src, plan.at.srcName))), ' on ', ...to, `, as at ${fmtClock(plan.at.time)}?`);
+    return el(
+      'div',
+      null,
+      'Go back to ',
+      strong(labelNode(srcItem(plan.at.src, plan.at.srcName, plan.at.router))),
+      ' on ',
+      ...to,
+      `, as at ${fmtClock(plan.at.time)}?`,
+    );
   }
   const stack = plan.items.length === 1 && plan.items[0].undo?.chain;
   if (stack) {
     return el('div', null, `Undo ${stack.length} changes on `, ...to, `, back to before ${fmtClock(stack[stack.length - 1].time)}?`);
   }
   if (plan.verb === 'undo') {
-    const srcs = uniq(plan.items.map((i) => srcItem(i.undo.src, i.undo.srcName)));
+    const srcs = uniqueEnds(plan.items.map((i) => takenSrc(i.undo)));
     return el('div', null, 'Undo the take of ', srcs.length === 1 ? strong(labelNode(srcs[0])) : `${srcs.length} sources`, ' to ', ...to, '?');
   }
-  const srcs = uniq(plan.items.flatMap((i) => i.groups.map((g) => g.src)));
+  const srcs = uniqueEnds(plan.items.flatMap((i) => i.groups.map((g) => g.src)));
   // A mixed plan names the destinations in the order the preview shows them (takePreview): the boxes' destinations first.
   const boxed = (i) => i.groups.some((g) => !g.staged);
   const order = plan.mixed ? [...plan.items.filter(boxed), ...plan.items.filter((i) => !boxed(i))] : plan.items;
@@ -517,7 +572,7 @@ export function takePreview(plan, prot = new Map()) {
     const key = `${uid} ${i.dst.n}`;
     const p = prot.get(i);
     const held = new Set(p?.levels || []);
-    if (p) out.push({ dst: i.dst, key, dstShow: labelNode(i.dst), levels: p.levels, uid, reason: protectedText(p) });
+    if (p) out.push({ dst: i.dst, key, dstShow: labelNode(i.dst), levels: p.levels, uid, reason: p.text || protectedText(p) });
     const will = i.groups
       .map((g) => ({
         id: `${routerOfItem(g.src)} ${g.src.n}`,
@@ -556,10 +611,11 @@ export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) 
   const title = plan.title ? el('div', 'bl-label sode__label', plan.title) : null;
   // A take shows the preview table, which lists what it leaves out; an undo keeps its own items and notes.
   if (plan.verb !== 'undo')
-    return [title, planQuestion(plan), ...previewNodes(takePreview(plan, prot), PREVIEW_DRAW), extraBox(plan, spaceHint)].filter(Boolean);
+    return [rightsNote(plan), title, planQuestion(plan), ...previewNodes(takePreview(plan, prot), PREVIEW_DRAW), extraBox(plan, spaceHint)].filter(Boolean);
   // Restore goes back past newer changes on purpose; other undos warn.
   const since = !plan.at;
   const head = [
+    rightsNote(plan),
     title,
     plan.warnings?.length
       ? el(
@@ -637,7 +693,7 @@ export function lastFromPlan(p) {
   const { src, levels } = gs[0].g;
   const sorted = (l) => [...l].sort((x, y) => x - y);
   const lv = sorted(levels);
-  if (p.verb === 'redo' && !gs.every(({ g }) => g.src.n === src.n && sameList(sorted(g.levels), lv))) return null;
+  if (p.verb === 'redo' && !gs.every(({ g }) => sameEnd(g.src, src) && sameList(sorted(g.levels), lv))) return null;
   const last = { src: [src.n, src.name], dsts: gs.map(({ dst }) => [dst.n, dst.name]), levels: lv };
   // Last names its router, the first router too, so a reorder of the routers cannot move it. A route across routers
   // (Tie line picker) also names the router of its destinations; Last keeps the typed ends, not the hops.
@@ -687,11 +743,11 @@ let run = { src: null, dsts: null };
 export function nextTake(state) {
   const t = lastTake();
   if (!t) return null;
-  const src = run.src && state?.src?.n === run.src.n ? run.src : t.src;
-  const base = run.dsts && state && run.dsts.every((d) => state.dsts.some((x) => x.n === d.n)) ? run.dsts : t.dsts;
-  const rt = routerData(routerOfItem(t.src));
-  const dsts = base.map((d) => nextOf(d, rt.dstBy));
-  return { src: nextOf(src, rt.srcBy), dsts: dsts.every(Boolean) ? dsts : [], levels: [] };
+  const src = run.src && sameEnd(state?.src, run.src) ? run.src : t.src;
+  const base = run.dsts && state && run.dsts.every((d) => state.dsts.some((x) => sameEnd(x, d))) ? run.dsts : t.dsts;
+  // Each end steps on its own router: a take through a tie line has its destinations on another one.
+  const dsts = base.map((d) => nextOf(d, routerData(routerOfItem(d)).dstBy));
+  return { src: nextOf(src, routerData(routerOfItem(src)).srcBy), dsts: dsts.every(Boolean) ? dsts : [], levels: [] };
 }
 
 export function usedNext(k, t) {
@@ -755,8 +811,11 @@ export function lastChip(t, state) {
   // Levels are those of the destinations' router (lastTake).
   const uid = routerOfItem(t.dsts[0]);
   return {
-    src: t.src && !(state.src && state.src.n === t.src.n) && [labelNode(t.src)],
-    dst: !t.dsts.every((d) => state.dsts.some((x) => x.n === d.n)) && [labelNode(t.dsts[t.dsts.length - 1]), t.dsts.length > 1 ? ` +${t.dsts.length - 1}` : ''],
+    src: t.src && !sameEnd(state.src, t.src) && [labelNode(t.src)],
+    dst: !t.dsts.every((d) => state.dsts.some((x) => sameEnd(x, d))) && [
+      labelNode(t.dsts[t.dsts.length - 1]),
+      t.dsts.length > 1 ? ` +${t.dsts.length - 1}` : '',
+    ],
     lvl: t.levels.length > 0 && !sameList(state.levels, t.levels) && !sameList(t.levels, parseLevels('', false, uid) || []) && [levelText(t.levels, uid)],
     lvlBar: t.levels.length > 0 ? { levels: t.levels, uid } : null,
   };
@@ -814,9 +873,9 @@ export function sendTakes(p) {
   p.onSent?.();
   noteLast(p);
   const list = [...take.byId.values()];
-  const dsts = new Set(list.map((t) => t.dst.n)).size;
+  const dsts = countEnds(list.map((t) => t.dst));
   const text =
-    dsts > 1 && new Set(list.map((t) => t.g.src.n)).size === 1
+    dsts > 1 && countEnds(list.map((t) => t.g.src)) === 1
       ? `${list[0].g.src.label} → ${dsts} destinations (${routeLevels(list[0].g.levels, routerOfItem(list[0].dst))})`
       : capped(list.map((t) => routeText(t)));
   showResult('info', VERBS[p.verb].busy, text);
@@ -836,8 +895,10 @@ export const rightsOff = (kind, end) => !allowed(S.myRights, kind, end.n, rights
 onMyRights(applyMyRights);
 
 onMsg('takeResult', takeResult);
+// The socket closed before the answer. The server still runs the take. Also for a tieTake (tieflow.js).
+export const takeAnswerLost = () => showResult('warn', 'Connection lost', 'Take sent, Result unknown. Check History.');
 on('wsclose', () => {
   if (!takes.size) return;
   takes.clear();
-  showResult('warn', 'Connection lost', 'Take sent, Result unknown. Check History.');
+  takeAnswerLost();
 });

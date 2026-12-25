@@ -8,7 +8,8 @@ import { pageCells } from './panelpages.js';
 import { fullKey } from './panellink.js';
 import { PAGE_NAMES } from './slugrules.js';
 import { itemPlain } from './presetref.js';
-import { levelsOn } from './routerlevels.js';
+import { parseLevelsIn } from './levels.js';
+import { allowed } from './rightsrules.js';
 import { numText, routerN, placeOf } from './routerids.js';
 import { routerName } from './routerlinkrules.js';
 import { acrossOffText } from './paneltierules.js';
@@ -38,7 +39,7 @@ export const PRESET_SCOPES = ['everyone', 'me'];
 export const presetKey = (scope, name) => `${scope}:${name}`;
 // The preset's name now: the cell's id wins, so a renamed preset is still found. A cell with no id keeps its own name.
 export const presetName = (env, cell) => (cell.id && env.presetNames?.get(presetKey(cell.scope, cell.id))) || cell.name;
-const hasPreset = (c) => PRESET_SCOPES.includes(c.scope) && typeof c.name === 'string' && c.name !== '';
+const hasPreset = (c) => PRESET_SCOPES.includes(c.scope) && typeof c.name === 'string' && (c.name !== '' || !!c.id);
 // A target whose Page was deleted still counts, so the panel page can draw it greyed (panelnav.js goToState).
 const hasTarget = (c) => typeof c.page === 'string' && c.page !== '';
 
@@ -76,12 +77,11 @@ export function sessionNote(step, err = '') {
 
 // rights is the caller's own Rights from GET /panels/<id>: an unset list allows everything, an empty one nothing.
 // Keep in step with config.Rights and outsideRights (internal/app/rights.go).
-// List entries are router references {router, n, name} (refN in rightsrules.js); presets are ids.
+// One rule for every page (allowed in rightsrules.js). Sources and destinations here are item numbers (rightsIn).
 // router: for 'levels', the UID of the router the level is on (envFrom's env.router).
-export const rightsAllow = (rights, list, v, router) => {
-  const l = list === 'levels' ? levelsOn(rights?.levels, router) : rights?.[list];
-  return !Array.isArray(l) || l.some((x) => (x && typeof x === 'object' ? x.n : x) === v);
-};
+export const rightsAllow = allowed;
+
+const defaultsOf = (t) => parseLevelsIn('', { levels: t.levels || [], numbering: t.levelNumbering, defaultLevels: t.defaultLevels || '' }) || [];
 
 // ties: the panel's tie line setting is Reserved (tiesOn in paneltierules.js), or the main page's Grid popup is the
 // caller (crossOk). Then a press can stage a route across routers.
@@ -100,8 +100,10 @@ export function envFrom(tally, protectedReply, presetsReply = {}, rights = null,
     // router: the UID Rights levels and the panel's level subset name these levels by.
     router: tally.router || '',
     levels: (tally.levels || []).map((l) => l.level),
+    // The router's Default levels, for a preset route with blank levels.
+    defaults: defaultsOf(tally),
     // With two or more routers, each router's { router, levels } by place (mergeTally); envAt reads it.
-    places: (tally.byPlace || []).map((t) => t && { router: t.router, levels: (t.levels || []).map((l) => l.level) }),
+    places: (tally.byPlace || []).map((t) => t && { router: t.router, levels: (t.levels || []).map((l) => l.level), defaults: defaultsOf(t) }),
     tally: rows,
     // dst → Map(level → Via row): the routes that a tie line feeds (viarules.js).
     via,
@@ -122,7 +124,7 @@ export function envFrom(tally, protectedReply, presetsReply = {}, rights = null,
 export function envAt(env, place) {
   if (!place) return env;
   const p = env.places?.[place];
-  return { ...env, router: p?.router || '', levels: p?.levels || [] };
+  return { ...env, router: p?.router || '', levels: p?.levels || [], defaults: p?.defaults || [] };
 }
 
 // The names to show when the first read of them failed: numbers.
@@ -149,7 +151,7 @@ export function namesFrom(reply) {
     goToPage: 'Go to Page',
     nextPage: 'Next Page',
     previousPage: 'Previous Page',
-    preset: (c) => c.name,
+    preset: (c) => c.name || 'Preset', // hidden Rights leave the name out
   };
   const of = (cell) => {
     if (cell.caption) return cell.caption;
@@ -216,7 +218,13 @@ export const drawnCells = (panel, i = 0) => {
   return fixedDestsOf(panel).length ? cells.filter((c) => c.kind !== 'destination') : cells;
 };
 
+// unsent: the failure also ended a press that waited for its turn (panelqueue.js).
 export function errorText(err, names) {
+  const text = whyText(err, names);
+  return err?.unsent ? [text && (/[.?!]$/.test(text) ? text : `${text}.`), 'The last press was not sent.'].filter(Boolean).join(' ') : text;
+}
+
+function whyText(err, names) {
   switch (err?.code) {
     case 'nothing-to-undo':
       return 'Nothing to undo';

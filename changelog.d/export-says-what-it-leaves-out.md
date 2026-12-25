@@ -1,0 +1,2 @@
+- An export now says when it leaves out an image that Sode cannot read, and names the panel, the icon or the Default artwork. The import of such a file brings the rest of a new panel, where it refused the panel before.
+- When an export stops before its end, the page now says so and says what to do. Before, it showed only a network error.

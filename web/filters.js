@@ -1,7 +1,7 @@
 // History's Filters dialog, for both layouts. The filter applies while you type. filterstore.js keeps it per browser.
 
-import { $, el, S, on, nameProblem, setTip, commitLook, showSlot } from './core.js';
-import { readStr, writeStr } from './store.js';
+import { $, el, S, on, nameProblem, setTip, commitLook, showSlot, whyTip } from './core.js';
+import { readStr, writeStr, STORAGE_FULL } from './store.js';
 import {
   filterState,
   setFilter,
@@ -30,6 +30,8 @@ import { browserFilters, profileFilters } from './editortargets.js';
 import { FILTER_DEFAULT, normFilter, snapshot, restore } from './filterstore.js';
 import { trapDialog, labeled } from './widgets.js';
 import { editor } from './filtereditor.js';
+import { hiddenRouterChoice } from './settingsrules.js';
+import { routerName } from './routerlinkrules.js';
 import { statusBadge, setStatus } from './brokenview.js';
 import { STATUS_TEXT } from './brokenrules.js';
 import { replaceBox } from './filterreplace.js';
@@ -58,8 +60,39 @@ let target = browser;
 const curF = () => target.filter();
 const putF = (next) => target.put(next);
 
-const edOpts = { read: curF, write: putF, mode: () => mode };
+// The filter keeps a router only with both sides good for it. So a filter never has number terms for a router that is
+// not the picked one. An unchanged write would still clear a stack of sets (filterstore.js setFilter).
+const routerIn = $('flt-router');
+function storeEds() {
+  const f = curF();
+  const moved = (f.router || '') !== routerIn.value;
+  if (moved && edsError()) return;
+  const next = { ...f, router: routerIn.value };
+  for (const k of ['src', 'dst']) if (!eds[k].error()) next[k] = eds[k].text();
+  if (moved || next.src !== f.src || next.dst !== f.dst) putF(next);
+}
+const edOpts = { store: storeEds, router: () => routerIn.value, mode: () => mode };
 const eds = { src: editor('src', edOpts), dst: editor('dst', edOpts) };
+// Why the filter shown cannot be saved, '' when it can.
+const edsError = () =>
+  [
+    ['Sources', eds.src.error()],
+    ['Destinations', eds.dst.error()],
+  ]
+    .filter(([, err]) => err)
+    .map(([side, err]) => `${side}: ${err}`)
+    .join(' ');
+// The select shows with two or more routers, as the one beside Hidden destinations in History.
+function fillRouter(value) {
+  const { opts, hidden } = hiddenRouterChoice(value, S.routers, routerName);
+  routerIn.replaceChildren(...opts.map((o) => new Option(o.text, o.value)));
+  routerIn.value = value;
+  $('flt-router-wrap').hidden = hidden;
+}
+function recheckEds() {
+  eds.src.recheck();
+  eds.dst.recheck();
+}
 
 function renderMode() {
   $('flt-visual').setAttribute('aria-pressed', String(mode === 'visual'));
@@ -217,13 +250,11 @@ const tgtSaver = profileSaver({
   setNote: tNoteSet,
   isOpen: () => filtersOpen() && !!target.edit,
   failTitle: 'Filter set not saved',
-  render: () => {
-    tSave.disabled = tgtSaver.busy();
-    commitLook(tSave);
-  },
+  render: () => paintSave(),
 });
 
 function saveTarget() {
+  if (tSave.disabled) return;
   flushEds();
   const { err, list } = target.build(tName.value.trim());
   if (err) {
@@ -278,8 +309,13 @@ for (const k of ['sode', 'ext', 'hidden']) {
     renderShow();
   });
 }
+routerIn.addEventListener('change', () => {
+  recheckEds();
+  storeEds();
+});
 function loadDialog(f) {
   renderShow();
+  fillRouter(f.router || '');
   eds.src.load(f.src);
   eds.dst.load(f.dst);
   replace.paint();
@@ -312,7 +348,11 @@ let moveTo = null;
 let targetStart = '';
 function paintSave() {
   const a = activeSet();
-  $('flt-save').classList.toggle('bl-btn--commit', !!a && a.scope !== 'all' && !!(a.edited || nameDirty || moveTo));
+  const why = edsError();
+  $('flt-save').disabled = $('flt-set-name-ok').disabled = !!why;
+  tSave.disabled = !!why || tgtSaver.busy();
+  for (const b of [$('flt-save'), $('flt-set-name-ok'), tSave]) whyTip(b, why);
+  $('flt-save').classList.toggle('bl-btn--commit', !why && !!a && a.scope !== 'all' && !!(a.edited || nameDirty || moveTo));
   commitLook(tSave, !target.own && (JSON.stringify(curF()) !== targetStart || tName.value.trim() !== target.name));
 }
 root.addEventListener('input', () => queueMicrotask(paintSave));
@@ -399,6 +439,7 @@ const { saveIn, removeIn } = scopeWriter({
   keyOf: (s) => s.id,
   same: (a, b) => a === b,
   dropLocal: deleteLocalSet,
+  setNote,
 });
 // fn maps the scope's sets as { id, name, f }; the result goes out in wire shape. The page makes a new set's id, so the
 // active set can name it before the save lands.
@@ -469,10 +510,10 @@ function saveSet(done = () => {}) {
     const to = moveTo,
       from = a.scope;
     if (to === 'user' && !profileName()) return setNote('Sign in to save to Me.', true);
+    if (to === 'local' && !saveLocalSet(name, a.id)) return setNote(STORAGE_FULL, true);
     nameDirty = false;
     moveTo = null;
     if (to === 'local') {
-      saveLocalSet(name, a.id);
       return removeSet(from, a.id, done);
     }
     const f = filterState();
@@ -486,8 +527,8 @@ function saveSet(done = () => {}) {
     );
   }
   if (a.scope === 'local') {
+    if (!saveLocalSet(name, a.id)) return setNote(STORAGE_FULL, true);
     nameDirty = false;
-    saveLocalSet(name, a.id);
     landed();
     return done();
   }
@@ -543,6 +584,7 @@ function closeName() {
   $('flt-set-saveas').focus();
 }
 function saveName() {
+  if ($('flt-set-name-ok').disabled) return;
   const f = $('flt-set-name');
   const name = f.value.trim().slice(0, 32);
   const scope = $('flt-set-scope').value;
@@ -554,11 +596,12 @@ function saveName() {
   const err = nameProblem(name, [], { noun: 'filter set', old: '', reserved: 'all' });
   if (err) return bad(err);
   flushEds();
-  closeName();
   if (scope === 'local') {
-    saveLocalSet(name);
+    if (!saveLocalSet(name)) return setNote(STORAGE_FULL, true);
+    closeName();
     return landed();
   }
+  closeName();
   const fNow = filterState();
   if (scope === 'user' && !profileName()) return setNote('Sign in to save to Me.', true);
   // Save as… over a taken name keeps that set's id, as for a preset.
@@ -606,8 +649,9 @@ on('hello', () => {
   renderButtons();
   if (filtersOpen()) {
     renderShow();
-    eds.src.preview();
-    eds.dst.preview();
+    fillRouter(routerIn.value);
+    recheckEds();
+    paintSave();
   }
 });
 on('names', () => {

@@ -29,18 +29,24 @@ const NUMBER_MAX = 0xffff;
 const LEVEL_MAX = 256;
 const NAME_MAX = 200;
 const PAGE_ID = /^[A-Za-z0-9_-]{1,16}$/;
+// A router UID or a preset id. The server makes 16 hex digits (config.RandomHexID); a config file can hold other ids.
+const REF_ID = /^[A-Za-z0-9_-]{0,64}$/;
+const refId = (v) => typeof v === 'string' && REF_ID.test(v);
 const str = (max) => (v) => typeof v === 'string' && v.length <= max;
+// Keep in step with mcpCellKeys in internal/app/mcppanels.go (TestCellKeysMatchTheClipboard).
 const CELL_FIELDS = {
   r: posInt,
   c: posInt,
   rs: posInt,
   cs: posInt,
   kind: (v) => KINDS.includes(v),
+  router: refId,
   n: (v) => Number.isInteger(v) && v >= 0 && v <= NUMBER_MAX,
   levels: (v) => Array.isArray(v) && v.length <= LEVEL_MAX && v.every((l) => Number.isInteger(l) && l >= 1 && l <= LEVEL_MAX),
   caption: str(CAPTION_MAX),
   scope: (v) => PRESET_SCOPES.includes(v),
   name: str(NAME_MAX),
+  id: refId,
   page: (v) => v === '' || (typeof v === 'string' && PAGE_ID.test(v)),
   show: (v, kind) => Array.isArray(v) && v.every((x, i) => SHOW_PARTS[kind]?.includes(x) && v.indexOf(x) === i),
   art: (v) => !!artOf({ art: v }),

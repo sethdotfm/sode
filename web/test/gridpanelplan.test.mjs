@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planOf, currentlyOf } from '../gridpanelplan.js';
-import { namesFrom } from '../panelrules.js';
+import { planOf, currentlyOf, livePlan } from '../gridpanelplan.js';
+import { namesFrom, envFrom } from '../panelrules.js';
 import { namesReply } from './gridpanelfixture.mjs';
 
 const names = namesFrom(namesReply());
@@ -83,4 +83,53 @@ test('Currently covers the levels of every source the destination takes, once ea
     ],
   };
   assert.deepEqual(currentlyOf(item, tally, names), [{ src: 2, srcName: 'VT 1', srcLabel: { num: '3', name: 'VT 1' }, levels: [1, 2] }]);
+});
+
+const liveWorld = (tally, prot = {}) => ({ env: envFrom(tally, prot), rights: null, names: namesReply() });
+const liveTally = (src) => ({ router: 'aaa', levels: [{ level: 1 }], routes: [0, 1].map((dst) => ({ dst, level: 1, src })) });
+const openPlan = (over = {}) => ({
+  stage: { mode: 'take', staged: [0, 1].map((dst) => ({ src: 2, dst, level: 1 })) },
+  was: [],
+  items: [],
+  ...over,
+});
+
+test('an open Confirm shows Currently and Protects of now, and sends only what it shows', () => {
+  const plan = openPlan();
+  livePlan(plan, liveWorld(liveTally(0)), names, liveTally(0));
+  assert.deepEqual(
+    plan.items.map((i) => i.now[0].src),
+    [0, 0],
+  );
+  livePlan(plan, liveWorld(liveTally(1), { protected: [{ dst: 0 }] }), names, liveTally(1));
+  assert.deepEqual(
+    plan.items.map((i) => [i.dst, i.now[0].src]),
+    [[1, 1]],
+  );
+  assert.deepEqual(
+    plan.routes.map((r) => r.dst),
+    [1],
+  );
+  assert.equal(plan.out[0].reason, 'VT 1: Protected');
+  livePlan(plan, liveWorld(liveTally(1), { protected: [{ dst: 0 }, { dst: 1 }] }), names, liveTally(1));
+  assert.deepEqual(plan.routes, []);
+});
+
+test('tie lines planned for other routes stop the take', () => {
+  const plan = openPlan({ tie: {} });
+  const first = openPlan();
+  livePlan(first, liveWorld(liveTally(0)), names, liveTally(0));
+  plan.tieFor = JSON.stringify(first.routes);
+  livePlan(plan, liveWorld(liveTally(0)), names, liveTally(0));
+  assert.equal(plan.moved, false);
+  livePlan(plan, liveWorld(liveTally(0), { protected: [{ dst: 0 }] }), names, liveTally(0));
+  assert.equal(plan.moved, true);
+});
+
+test('an open Undo keeps its routes', () => {
+  const routes = [{ src: 2, dst: 0, levels: [1] }];
+  const plan = { verb: 'undo', undoId: 4, routes, items: [] };
+  livePlan(plan, liveWorld(liveTally(1), { protected: [{ dst: 0 }] }), names, liveTally(1));
+  assert.equal(plan.routes, routes);
+  assert.equal(plan.items[0].now[0].src, 1);
 });

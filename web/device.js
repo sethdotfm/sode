@@ -17,7 +17,6 @@ let applied = resolveAll();
 
 export const pref = (name) => applied[name];
 export const ownPref = (name) => own(name, stored(name));
-export const globalPref = (name) => resolve(name, null, null, globals);
 export const defaultPref = (name) => resolve(name, null, mineMap, globals);
 export const myPref = (name) => mine(name, mineMap);
 
@@ -35,9 +34,11 @@ on('access', (a) => {
 });
 
 // '' or unknown goes back to Everyone's default.
+// false: the storage did not take it (store.js).
 export function setPref(name, v) {
-  writeStr(PREFS[name].key, own(name, v) ? v : null);
+  const ok = writeStr(PREFS[name].key, own(name, v) ? v : null);
   applyPrefs();
+  return ok;
 }
 
 function setGlobals(d) {

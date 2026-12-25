@@ -114,7 +114,7 @@ func (a *App) presetTake(rt *runtime, cl *apiCtx, body []byte, p config.Preset) 
 // through its stored tie lines as Sode has it now. A hop gives what its tie line carries now, whether the take changes it, the
 // last change, and a Protect or Reserve. A route whose stored tie lines make no path now has no path and the reason.
 func (a *App) presetTieProblem(rt *runtime, v apiView, routes []tieRoute, pt *panelTies) *apiProblem {
-	reserves := reserveNames(a.tieReserves())
+	reserves := reserveNames(a.tieReservesFor(v))
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	in := a.tieInput(rt)

@@ -30,6 +30,7 @@ import { uptimeBars, roveBars } from './uptimebars.js';
 import { lockState } from './lock.js';
 import { lockCovers } from './lockrules.js';
 import './inboxdialog.js';
+import './historyunsaved.js';
 import { showApprovalCards } from './approvalcards.js';
 import './palette.js';
 import './homekey.js';
@@ -78,8 +79,6 @@ function syncUrl() {
   history.replaceState(history.state, '', `${location.pathname}?${q}${location.hash}`);
 }
 
-const off = () => routerData('').off;
-
 // Kept only in the address (logurl.js), not in the saved filter. A range far back means reading the log back to it,
 // and that must not happen on every open.
 const range = { from: null, to: null };
@@ -88,7 +87,7 @@ const range = { from: null, to: null };
 // The Routers chips count only with two or more routers, and only for routers that are still there.
 const pickedRouters = () => (S.routers.length > 1 ? filter.routers.filter((u) => S.routers.some((r) => r.uid === u)) : []);
 const pageFilter = () => ({ ...filter, routers: pickedRouters(), from: range.from, to: range.to });
-const passes = (e) => logPasses(e, pageFilter(), off(), { src: srcOk, dst: dstOk });
+const passes = (e) => logPasses(e, pageFilter(), routerData(e.router).off, { src: srcOk, dst: dstOk });
 
 function initFilters() {
   const box = $('log-kinds');
@@ -329,7 +328,8 @@ const EVENT_RESULT = {
 
 function outcome(e) {
   if (isEvent(e)) {
-    const [tone, text] = e.kind === 'server' && e.err ? ['warn', 'Started with a problem'] : EVENT_RESULT[e.result] || ['idle', e.result];
+    const [tone, text] =
+      e.kind === 'server' && e.result === 'start' && e.err ? ['warn', 'Started with a problem'] : EVENT_RESULT[e.result] || ['idle', e.result];
     const s = statusText(tone, linkResult(text, e, S.routers));
     if (e.err) setTip(s, e.err);
     return s;

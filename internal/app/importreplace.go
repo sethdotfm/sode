@@ -253,16 +253,14 @@ func (a *App) writeImportRemovals(p *importPlanner, failed map[string]string) {
 	}
 }
 
-// As removing a user in Settings does.
-func (a *App) moveRemovedUsersPanels(p *importPlanner) {
-	if len(p.removed.users) == 0 || p.actor == "" {
-		return
+// removedOwners: the panels of the users that the import removes go to the importing Administrator.
+func (p *importPlanner) removedOwners() map[string]string {
+	if p.actor == "" {
+		return nil
 	}
 	to := map[string]string{}
 	for id := range p.removed.users {
 		to[id] = p.actor
 	}
-	if n, err := a.panels.moveOwners(to); err != nil {
-		log.Printf("import: moved %d panels of removed users, then: %v", n, err)
-	}
+	return to
 }

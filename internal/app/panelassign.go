@@ -272,6 +272,7 @@ func (a *App) apiPanelAssign(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 	}
 	made, err := a.keys.replaceInstance(owner, as, false, time.Now())
 	a.cfgMu.Unlock()
+	a.endStreams(made.gone, "key rotated")
 	if errors.Is(err, errKeyCap) {
 		capFail(w, to.Name)
 		return

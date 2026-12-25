@@ -24,6 +24,7 @@ import {
   critical,
   sectionOfKey,
   unsavedWords,
+  unfinishedLine,
 } from './savereviewrules.js';
 import { routerDisplay, listKey } from './routerlistrules.js';
 import { saveSources, sourceOf } from './savesources.js';
@@ -368,6 +369,7 @@ function settled(m, p) {
     return;
   }
   done(saved);
+  if (m.unfinished && isOpen()) showSaveErr(unfinishedLine(refused.size));
   if (approve.length && isOpen()) {
     const who = approvalWho(approve.map(sectionOfKey));
     askApproval('Saving these changes', who, (ap, answer) => sendFields(approve, p.sent, true, ap, answer), requestFor(approve, p.sent));

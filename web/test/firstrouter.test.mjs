@@ -184,3 +184,12 @@ test('every item has the UID of its router; routerOfItem gives it as it is', () 
   assert.equal(dstItem(9, '', 'zzz').prefix, undefined, 'an item of an unknown router shows no prefix');
   assert.equal(a.prefix, 'A', 'with two routers, an item of the default router shows its prefix');
 });
+
+test('an import names a missing item with the number of its own router', async () => {
+  const { missingList } = await import('../transfertree.js');
+  const [first, second] = S.routers;
+  routerData(first.uid).off = 1;
+  routerData(second.uid).off = 101;
+  const at = (router) => ({ kind: 'source', ref: { router, n: 4, name: 'VT 7' } });
+  assert.equal(missingList([at(first.uid), at(second.uid)]), 'source VT 7 (5), source VT 7 (105)');
+});

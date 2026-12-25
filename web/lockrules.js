@@ -27,11 +27,6 @@ export function actorUser(client, names) {
   return client && names?.includes(client) ? client : '';
 }
 
-export function groupActor(entries, users) {
-  const who = new Set(entries.map((e) => actorUser(e.client, users)));
-  return who.size === 1 ? [...who][0] : '';
-}
-
 // browserOf: the original user or the address, for a take made while stepped in.
 export function byText(x, users) {
   const list = x.entries || [x];

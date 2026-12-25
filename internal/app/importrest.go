@@ -2,6 +2,7 @@ package app
 
 import (
 	"cmp"
+	"fmt"
 	"log"
 	"maps"
 	"os"
@@ -81,6 +82,11 @@ func (p *importPlanner) relib(l panelLayout) panelLayout {
 	if len(p.icons) == 0 {
 		return l
 	}
+	return mapArt(l, p.libTo)
+}
+
+// mapArt is l with to of each Icon A and Icon B. "" takes the icon off.
+func mapArt(l panelLayout, to func(string) string) panelLayout {
 	if l.Pages != nil {
 		pages := make([]PanelPage, len(l.Pages))
 		for i, g := range l.Pages {
@@ -90,7 +96,7 @@ func (p *importPlanner) relib(l panelLayout) panelLayout {
 				c = maps.Clone(c)
 				for _, k := range []string{"art", "artB"} {
 					if s, ok := c[k].(string); ok {
-						if s = p.libTo(s); s == "" {
+						if s = to(s); s == "" {
 							delete(c, k)
 						} else {
 							c[k] = s
@@ -107,7 +113,7 @@ func (p *importPlanner) relib(l panelLayout) panelLayout {
 			out := **e
 			out.Items = slices.Clone(out.Items)
 			for i := range out.Items {
-				out.Items[i].Art, out.Items[i].ArtB = p.libTo(out.Items[i].Art), p.libTo(out.Items[i].ArtB)
+				out.Items[i].Art, out.Items[i].ArtB = to(out.Items[i].Art), to(out.Items[i].ArtB)
 			}
 			*e = &out
 		}
@@ -482,8 +488,14 @@ func (p *importPlanner) planPanels(cand *config.Config, cat *importCat) error {
 			it.Refused = err.Error()
 		} else if fp.Acts == panelActsPublic && !cand.PublicPanels {
 			it.Refused = errPublicOff.Error()
-		} else if slices.ContainsFunc(fp.Art, func(art PanelArt) bool { _, ok := p.panelArt(fileID, art); return !ok }) {
-			it.Refused = "an artwork image is not in the file or is not the image its type says"
+		} else {
+			// Over a live panel the live artwork stays, so nothing is dropped there.
+			if i < 0 {
+				it.Note = p.dropLostArt(&fp, fileID)
+			}
+			if slices.ContainsFunc(fp.Art, func(art PanelArt) bool { _, ok := p.panelArt(fileID, art); return !ok }) {
+				it.Refused = "an artwork image is not in the file or is not the image its type says"
+			}
 		}
 		if it.Refused != "" {
 			cat.Items = append(cat.Items, it)
@@ -516,7 +528,7 @@ func (p *importPlanner) planPanels(cand *config.Config, cat *importCat) error {
 				fp.Slug = ""
 			}
 			if actsHasClient(fp.Acts) {
-				it.Note = "needs a new key link"
+				it.Note = strings.TrimPrefix(it.Note+"; needs a new key link", "; ")
 			}
 			adds++
 			p.panels = append(p.panels, plannedPanel{P: fp, FileID: fileID, Cps: cps})
@@ -527,6 +539,29 @@ func (p *importPlanner) planPanels(cand *config.Config, cat *importCat) error {
 		return errPanelCap
 	}
 	return nil
+}
+
+// dropLostArt takes off fp each image that the file does not hold, and the Icon A and Icon B that name it. An export leaves out an image that Sode could not read, and the rest of the panel is good.
+func (p *importPlanner) dropLostArt(fp *Panel, fileID string) string {
+	lost := map[string]bool{}
+	fp.Art = slices.DeleteFunc(slices.Clone(fp.Art), func(art PanelArt) bool {
+		if _, ok := p.b.Art["art/panels/"+fileID+"/"+art.ID+"."+artExt[art.Type]]; !ok {
+			lost[art.ID] = true
+		}
+		return lost[art.ID]
+	})
+	n := len(lost)
+	if n == 0 {
+		return ""
+	}
+	l := mapArt(layoutOf(*fp), func(s string) string {
+		if lost[s] {
+			return ""
+		}
+		return s
+	})
+	fp.Pages, fp.Sources, fp.Destinations = l.Pages, l.Sources, l.Destinations
+	return fmt.Sprintf("%d artwork %s in the file, so the panel comes without %s", n, plural(n, "image is not", "images are not"), plural(n, "it", "them"))
 }
 
 // shareNames maps the user names a panel is shared with through the users this import maps. A name from

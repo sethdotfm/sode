@@ -1,10 +1,11 @@
 // History's quick search boxes (kept in step across layouts) and the note under an empty list.
 
-import { el, S, on, search, item, labelNode, routerData, icon } from './core.js';
+import { el, S, on, boxSearch, item, labelNode, routerData, routerKnown, sameEnd, icon } from './core.js';
 import { histRows, setSearch, searchActive, searchRespectsFilters } from './history.js';
 import { parseFilter } from './filter.js';
 import { pickSet, activeStack } from './filterstore.js';
 import { combobox } from './widgets.js';
+import { typedEnds } from './tiehistoryrules.js';
 
 // An empty list in a search: Sode still reads older History, or found nothing.
 export function emptyNote(rows, fetching) {
@@ -43,34 +44,36 @@ export function emptyNote(rows, fetching) {
 const looksLikeExpr = (t) => /[,!/"']/.test(t) || /^\s*\d+\s*(-|\s(thru|through|to)\s)\s*\d+\s*$/i.test(t) || /^\s*not\s+['"/\d]/i.test(t);
 const MENU = 50;
 
-// The router's items plus differing names history logged for them (another router, or renamed).
-// Built once per names/history change.
-const candCache = { src: null, dst: null };
-function candidates(k) {
-  const live = k === 'src' ? routerData('').srcs : routerData('').dsts;
-  const stamp = [live, S.hist, S.hist.length];
-  const c = candCache[k];
-  if (c && c.stamp.every((x, i) => x === stamp[i])) return c.list;
-  const list = buildCandidates(k, live);
-  candCache[k] = { stamp, list };
-  return list;
+// What History logged beside the items of each router: another name (renamed) or a router that Sode does not have now.
+// A Map of router UID to items; an unknown router's items go with the first router's. Built once per names/history change.
+const loggedCache = { src: null, dst: null };
+function logged(k) {
+  const lists = S.routers.map((r) => routerData(r.uid)[k === 'src' ? 'srcs' : 'dsts']);
+  const stamp = [S.hist, S.hist.length, ...lists];
+  const c = loggedCache[k];
+  if (c && c.stamp.length === stamp.length && c.stamp.every((x, i) => x === stamp[i])) return c.by;
+  const by = buildLogged(k);
+  loggedCache[k] = { stamp, by };
+  return by;
 }
-function buildCandidates(k, live) {
-  const by = k === 'src' ? routerData('').srcBy : routerData('').dstBy;
-  const seen = new Set(live.map((i) => `${i.n}\u0000${i.name}`));
-  const extra = [];
+function buildLogged(k) {
+  const by = new Map();
+  const seen = new Set();
   for (const e of S.hist) {
-    for (const x of [e, ...(e.follows || [])]) {
-      const n = x[k],
-        name = k === 'src' ? x.srcName : x.dstName;
-      const key = `${n}\u0000${name || ''}`;
-      // A Protect entry has no source (-1), so nothing to pick.
-      if (n < 0 || seen.has(key) || (by.has(n) && !name)) continue;
-      seen.add(key);
-      extra.push(item(n, name || ''));
-    }
+    const end = typedEnds(e)?.[k];
+    // A Protect entry has no source (-1), so nothing to pick.
+    if (!end || end.n < 0) continue;
+    const uid = end.router || routerData('').uid;
+    const key = `${uid}\u0000${end.n}\u0000${end.name}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const known = routerKnown(uid);
+    const now = known && routerData(uid)[k === 'src' ? 'srcBy' : 'dstBy'].get(end.n);
+    if (now && (!end.name || now.name === end.name)) continue;
+    const home = known ? uid : routerData('').uid;
+    by.set(home, [...(by.get(home) || []), item(end.n, end.name, uid)]);
   }
-  return extra.length ? [...live, ...extra] : live;
+  return by;
 }
 
 const searchBoxes = [...document.querySelectorAll('[data-search]')];
@@ -81,12 +84,8 @@ function menuOf(f) {
   return f.parentElement.querySelector('.sode__menu');
 }
 
-function boxQuery(k) {
-  const st = sb[k];
-  const expr = looksLikeExpr(st.text) ? st.text.trim() : '';
-  return [...st.picks.map((it) => it.num), expr].filter(Boolean).join(', ');
-}
-const applySearch = () => setSearch({ src: boxQuery('src'), dst: boxQuery('dst') });
+const exprOf = (k) => (looksLikeExpr(sb[k].text) ? sb[k].text : '');
+const applySearch = () => setSearch({ src: exprOf('src'), dst: exprOf('dst'), srcPicks: [...sb.src.picks], dstPicks: [...sb.dst.picks] });
 
 function clearSearch() {
   for (const k of ['src', 'dst']) Object.assign(sb[k], { picks: [], text: '' });
@@ -97,7 +96,7 @@ function clearSearch() {
 
 function pick(k, f, cb, it) {
   const st = sb[k];
-  if (!st.picks.some((p) => p.n === it.n)) st.picks.push(it);
+  if (!st.picks.some((p) => sameEnd(p, it))) st.picks.push(it);
   st.text = '';
   f.value = '';
   cb.close();
@@ -120,7 +119,7 @@ for (const b of searchBoxes) {
     const f = b.querySelector(`[data-search-${k}]`);
     f.before(el('span', 'sode__search-chips'));
     const cb = combobox(f, menuOf(f), {
-      source: (t) => (!t.trim() || looksLikeExpr(t) ? [] : search(candidates(k), t, MENU)),
+      source: (t) => (!t.trim() || looksLikeExpr(t) ? [] : boxSearch(k, t, { n: MENU, more: (uid) => logged(k).get(uid) || [], every: true })),
       onPick: (it) => pick(k, f, cb, it),
     });
     lists.push(cb);

@@ -12,6 +12,13 @@ export function chord(e) {
   return `${e.ctrlKey ? 'ctrl+' : ''}${e.altKey ? 'alt+' : ''}${e.shiftKey ? 'shift+' : ''}${e.metaKey ? 'meta+' : ''}${keyName(e)}`;
 }
 
+// The letter of a Confirm, by the key's own letter. A layout with no Latin letters (Greek, Cyrillic) has none that can
+// match, so there the place of the key counts.
+export function isLetter(e, letter) {
+  const key = e.key || '';
+  return /^\p{Script=Latin}$/u.test(key) ? key.toLowerCase() === letter : e.code === `Key${letter.toUpperCase()}`;
+}
+
 // The primary modifier: Ctrl, or Cmd on a Mac, never both. The Windows key is not one.
 export const primary = (e, isMac = mac) => (e.ctrlKey && !e.metaKey) || (isMac && e.metaKey && !e.ctrlKey);
 

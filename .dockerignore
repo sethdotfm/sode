@@ -1,0 +1,11 @@
+# Send only what the image build reads. Everything else (.git, worktrees, docs, local data and env files) would
+# slow the build and end the layer cache.
+*
+!go.mod
+!go.sum
+!cmd
+!internal
+!web
+**/*_test.go
+**/testdata
+web/test

@@ -7,7 +7,6 @@ import {
   fillName,
   upsert,
   without,
-  wireNumber,
   otherRouter,
   movedLines,
   removeQuestion,
@@ -70,14 +69,6 @@ test('upsert adds a new tie line and edits one in place by its id', () => {
     without(list, 'x').map((t) => t.id),
     ['y'],
   );
-});
-
-test('wireNumber takes off the router number offset', () => {
-  assert.equal(wireNumber('1', 1), 0);
-  assert.equal(wireNumber(' 40 ', 0), 40);
-  assert.ok(Number.isNaN(wireNumber('4a', 1)));
-  assert.ok(Number.isNaN(wireNumber('', 1)));
-  assert.ok(Number.isNaN(wireNumber('-2', 0)));
 });
 
 test('otherRouter offers the first router that is not the upstream one', () => {

@@ -1,0 +1,1 @@
+- Fixed: On a panel, a preset route with blank levels takes the Default levels of the router, as on the main page. Before, it took every level. Levels that the Preset cell or the panel names still come first.

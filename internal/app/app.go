@@ -7,6 +7,8 @@ import (
 	"log"
 	"maps"
 	"net/http"
+	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -22,6 +24,8 @@ import (
 // stays; clients get a new hello, since the address is in it.
 // Fields from mu down to sessionsAt are guarded by mu, as are the fields of each router unit.
 type App struct {
+	followUps *followUps // guarded by cfgMu
+	damaged   []string   // the store files that New found damaged, for the start row
 	// mcpMux: the /api/v1 routes that MCP tools call (mcp.go apiMux).
 	mcpOnce sync.Once
 	mcpMux  http.Handler
@@ -112,6 +116,11 @@ type App struct {
 	wsMax      int
 	wsFullWarn sync.Once
 
+	uptime *logstore.Uptime // the SODE_UPTIME file; nil before SetUptime. Fixed after that.
+
+	disk    config.WriteQueue // the saves of flush
+	unsaved historyUnsaved    // what the pages know of tellUnsaved. Guarded by App.mu.
+
 	histGen atomic.Int64 // counts the changes in History that the pages were told of (hello)
 
 	histBurst, histRate int // History entries a connection pages at once, and a second after (historyPaced); tests lower them
@@ -119,6 +128,9 @@ type App struct {
 	allowedHosts []string // SetAllowedHosts; set before Handler serves, read only after
 
 	apiS apiState // apiauth.go
+
+	ownImports ownImportSlots // ownimport.go
+	stageSlot  chan struct{}  // stagelimits.go; one import or restore of Settings at a time
 
 	streams map[*apiStream]struct{} // apistream.go, guarded by mu
 
@@ -227,6 +239,7 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 		now:        time.Now,
 		idleEvery:  defaultIdleEvery,
 	}
+	a.stageSlot = make(chan struct{}, 1)
 	a.userPins, a.pinFirstWait, a.recheckFor = map[string]*pinPool{}, pinFirstWait, recheckFor
 	a.addrPins, a.ownPins = map[string]*pinPool{}, map[string]*pinPool{}
 	a.wsOpen, a.wsPerAddr, a.wsMax = map[string]int{}, wsPerAddrMax, wsTotalMax
@@ -234,13 +247,11 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 	a.setupCodes = &pinPool{what: "setup code", forget: pinMaxWait, wait: func(n int) time.Duration { return doubling(a.pinFirstWait, pinMaxWait, n) }}
 	a.asks, a.approvalWait = map[*client]*approvalRequest{}, defaultApprovalWait
 	a.tokens = loadTokens(cfgPath) // read here, so no request reads the file under mu
-	a.tokens.prune(cfg)
 	a.keys = loadKeys(cfgPath)
 	a.panels = panels
 	a.templates = loadTemplates(cfgPath)
 	a.artDefaults = loadArtDefaults(cfgPath)
 	a.icons = loadIconLib(cfgPath)
-	a.rescanIcons(sodeActor)
 	a.mon = loadPanelMon(cfgPath)
 	a.inbox, a.inboxTTL = loadInbox(cfgPath), inboxTTL
 	a.protects = loadProtects(cfgPath)
@@ -253,6 +264,18 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 	a.routers.Store(&units)
 	a.names = newNamesStore(cfgPath)
 	a.tieChanges = loadTieChanges(cfgPath)
+	var followed damagedFiles
+	a.followUps, followed = loadFollowUps(cfgPath)
+	for _, d := range []damagedFiles{a.tokens.damaged, a.keys.damaged, a.panels.sets.damaged, a.artDefaults.damaged,
+		a.icons.damaged, a.mon.damaged, a.protects.damaged, a.tieChanges.damaged, followed} {
+		if d.stop != nil {
+			return nil, d.stop
+		}
+		a.damaged = append(a.damaged, d.probs...)
+	}
+	// From here on Sode can write the stores.
+	a.tokens.prune(cfg)
+	a.rescanIcons(sodeActor)
 	a.sweepStages()
 	for _, u := range a.units() {
 		if t, ok := a.names.load(u.uid()); ok {
@@ -270,9 +293,11 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 	a.debug = debug
 	// An entry from before entries named their router: the one resolver gives its router at each read.
 	a.hist.SetOldRouter(func() string { uid, _ := routerUIDOf(a.r().cfg, ""); return uid })
+	a.hist.OnDrop(a.historyDropped)
 	for _, u := range a.units() {
 		a.link(u, r, debug)
 	}
+	a.completeFollowUps()
 	return a, nil
 }
 
@@ -283,8 +308,12 @@ func (a *App) r() *runtime { return a.rt.Load() }
 // The router link, logSent and uptime run on their own context, so the writes in flight at the end can still use them.
 func (a *App) Run(ctx context.Context) {
 	start := event(kindServer, "", "", "start")
-	start.Note = "Sode " + BuildLabel()        // which release made the rows after it
-	start.Err = a.r().cfg.UnknownKeysProblem() // Err files it under Problems
+	start.Note = "Sode " + BuildLabel() // which release made the rows after it
+	probs := slices.Clone(a.damaged)
+	if p := a.r().cfg.UnknownKeysProblem(); p != "" {
+		probs = append(probs, p)
+	}
+	start.Err = strings.Join(probs, "; ") // Err files it under Problems
 	a.logEvent(start)
 	link, cut := context.WithCancel(context.WithoutCancel(ctx))
 	a.lateQ = make(chan lateJob, 64)
@@ -297,10 +326,13 @@ func (a *App) Run(ctx context.Context) {
 	a.mu.Unlock()
 	wg.Add(1)
 	go func() { defer wg.Done(); a.logSent(link) }()
+	var stopAt time.Time
 	defer func() {
 		cut()
 		wg.Wait()
 		a.unitRuns.Wait()
+		// What the drain left of drainLimit, and a second at least. main waits a little longer than both.
+		a.hist.Flush(max(a.drainLimit-time.Since(stopAt), time.Second))
 		for _, u := range a.units() {
 			u.up.Stop()
 		}
@@ -315,6 +347,7 @@ func (a *App) Run(ctx context.Context) {
 		select {
 		case <-stopping:
 			stopping = nil
+			stopAt = time.Now()
 			drained = a.writes.close()
 			lt := time.NewTimer(a.drainLimit)
 			defer lt.Stop()
@@ -376,6 +409,7 @@ func (a *App) periodic() {
 	a.monSweep()
 	a.flushAuthFails(time.Now())
 	a.apiS.idemSweep(time.Now())
+	a.tellUnsaved()
 	for _, u := range names {
 		a.refreshNames(u)
 	}
@@ -385,20 +419,39 @@ func (a *App) periodic() {
 }
 
 // SetUptime gives the uptime file (SODE_UPTIME) to the router it was written for: the UID in <path>.router. A file
-// with no UID (an older release) is the first router's. A file of a router that Sode no longer has starts empty. It
-// goes to the first router, so no router shows the history of another. A reorder does not move the file while Sode
-// runs: it stays with its router. The uptime of a new first router is in memory until the next start. Call it before Run.
+// with no UID (an older release) is the first router's. A file of a router that Sode no longer has goes
+// to the first router with the record of that router, or empty. So no router shows the history of another. Each other
+// router has its own file beside it (openUptime). A reorder moves no file. Call it before Run.
 func (a *App) SetUptime(up *logstore.Uptime) {
 	u := a.firstUnit()
 	if uid := up.Router(); uid != "" {
 		if v, ok := a.units()[uid]; ok {
 			u = v
 		} else {
-			up.Clear()
+			up.TakeOver(u.uid())
 		}
 	}
 	up.SetRouter(u.uid())
-	u.up = up
+	u.up, a.uptime = up, up
+	for _, v := range a.units() {
+		if v != u {
+			v.up = a.openUptime(v.uid())
+		}
+	}
+}
+
+// openUptime opens the uptime of router uid in its own file beside SODE_UPTIME, or in memory when there is none. It
+// reads and writes that file, so never call it with mu held.
+func (a *App) openUptime(uid string) *logstore.Uptime {
+	if a.uptime != nil {
+		up, err := a.uptime.OpenFor(uid)
+		if err == nil {
+			return up
+		}
+		log.Printf("uptime: %s: %v", uid, err)
+	}
+	up, _ := logstore.OpenUptime("")
+	return up
 }
 
 func (a *App) SetSettingsSaves(l *logstore.SaveLog) {

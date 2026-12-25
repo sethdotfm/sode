@@ -16,6 +16,9 @@ const againWord = (again) => (again.verb === 'retry' ? 'Retry' : 'Redo');
 // is the source asked for.
 const srcOf = (e) => (e.origin ? srcItem(e.origin.n, e.origin.name, e.origin.router) : srcItem(e.src, e.srcName, e.router));
 
+// A row whose destination another system disconnected (src -1) has a word there, not a source to click.
+const srcShown = (e) => (srcOf(e).n < 0 ? 'nothing' : srcOf(e));
+
 // A tie take that failed after a hop changed its tie line (docs/tielines-design.md, "Order and failures"): "TIE 3
 // changed, B.42 not". The hops in e.hops with result connected changed their tie lines. A hop with late changed its
 // tie line after the take gave up, so the hops after it were not sent: "TIE 3 changed late".
@@ -71,7 +74,7 @@ export function putBacks(entries, hist = S.hist) {
 const TAKE = {
   route: (e) => ({
     lead: null,
-    src: srcOf(e),
+    src: srcShown(e),
     via: hopsVia(e),
     dst: dstItem(e.dst, e.dstName, e.router),
     many: null,
@@ -105,8 +108,10 @@ const GROUP = {
     // Protect of a tie line after the take (tieprotect.go) is no route either.
     const asked = f.entries.filter((e) => !e.tie && !e.protect);
     const es = asked.length ? asked : f.entries;
-    const srcs = new Set(es.map((e) => (e.origin ? `${e.origin.router} ${e.origin.n}` : e.src)));
-    const dsts = new Map(es.map((e) => [e.dst, e.dstName]));
+    // One number on two routers is two ends.
+    const endKey = (n, router) => `${routerOfItem({ router })} ${n}`;
+    const srcs = new Set(es.map((e) => (e.origin ? endKey(e.origin.n, e.origin.router) : endKey(e.src, e.router))));
+    const dsts = new Map(es.map((e) => [endKey(e.dst, e.router), dstItem(e.dst, e.dstName, e.router)]));
     const kind = f.entries.every((e) => e.undo != null) ? 'undo' : f.entries.every((e) => e.retry != null) ? 'retry' : '';
     const nFollow = f.entries.reduce((n, e) => n + (e.follows?.length || 0), 0);
     const preset = f.entries.find((e) => e.preset)?.preset;
@@ -121,10 +126,10 @@ const GROUP = {
     const vias = new Set(es.map(hopsVia));
     return {
       lead: null,
-      src: srcs.size === 1 ? srcOf(es[0]) : `${srcs.size} sources`,
+      src: srcs.size === 1 ? srcShown(es[0]) : `${srcs.size} sources`,
       via: srcs.size === 1 && vias.size === 1 ? [...vias][0] : '',
-      dst: dsts.size === 1 ? dstItem(es[0].dst, es[0].dstName) : `${dsts.size} destinations`,
-      many: dsts.size > 1 ? [...dsts].map(([n, name]) => dstItem(n, name)) : null,
+      dst: dsts.size === 1 ? [...dsts.values()][0] : `${dsts.size} destinations`,
+      many: dsts.size > 1 ? [...dsts.values()] : null,
       notes: notes.filter(Boolean),
     };
   },

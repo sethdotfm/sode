@@ -10,6 +10,7 @@ import { holdLabel, holdShort, holdLook } from './protectrules.js';
 import { protectPlan, sendProtect, clearSodeProtects, everyHold } from './protects.js';
 import { btn, opt } from './formbits.js';
 import { churnKey, lockoutMs } from './lockrules.js';
+import { isLetter } from './keys.js';
 import { dialogShown } from './dialogkeys.js';
 import {
   KINDS,
@@ -441,13 +442,14 @@ function goFree() {
   done.set(key, { row: r, ok: false, busy: true, text: 'Freeing the Protect…' });
   const report = (kind, head, text) => {
     if (kind === 'info') return;
-    const ok = kind === 'done';
+    // warn: freed, but the server could not save its record.
+    const ok = kind === 'done' || kind === 'warn';
     // protects.js names the destination first ("B.23 DSM2: refused."); the row names it already.
-    const why = ok ? '' : text.startsWith(`${r.label}: `) ? text.slice(r.label.length + 2) : text;
+    const why = kind === 'done' ? '' : text.startsWith(`${r.label}: `) ? text.slice(r.label.length + 2) : text;
     const res = rowResult(ok, why);
     done.set(key, { row: r, ...res });
-    sayStatus(rowStatus(ok, r.label, why), !ok);
-    if (ok)
+    sayStatus(rowStatus(ok, r.label, why), kind !== 'done');
+    if (kind === 'done')
       setTimeout(() => {
         if (done.get(key)?.ok) done.delete(key);
         later();
@@ -471,7 +473,7 @@ const typing = (t) => t instanceof HTMLElement && (t.isContentEditable || /^(INP
 document.addEventListener(
   'keydown',
   (e) => {
-    if (!ask || e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== ask.letter) return;
+    if (!ask || e.ctrlKey || e.metaKey || e.altKey || !isLetter(e, ask.letter)) return;
     if (document.documentElement.dataset.view !== 'settings' || dialogShown() || typing(e.target)) return;
     e.preventDefault();
     e.stopPropagation();

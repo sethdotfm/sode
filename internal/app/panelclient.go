@@ -2,6 +2,8 @@ package app
 
 import (
 	"errors"
+	"fmt"
+	"log"
 	"net/http"
 	"reflect"
 	"slices"
@@ -57,12 +59,19 @@ func (f *panelClientFail) Error() string { return f.msg }
 // failStore answers a store's sentinel (a *panelClientFail, maybe wrapped) with its status and anything else as a
 // disk fault. Unlike failWith it keeps the wrapped detail and never answers 400 by default.
 func failStore(w http.ResponseWriter, err error, prefix string) {
+	status, code, msg := storeFail(err, prefix)
+	apiFail(w, status, code, msg)
+}
+
+// storeFail is the answer to a store error. The reason of a failed write names a file on the server, so it goes to the
+// server log only.
+func storeFail(err error, prefix string) (status int, code, msg string) {
 	var f *panelClientFail
 	if errors.As(err, &f) {
-		apiFail(w, f.status, f.code, err.Error())
-		return
+		return f.status, f.code, err.Error()
 	}
-	apiFail(w, http.StatusInternalServerError, "internal", prefix+": "+err.Error())
+	log.Printf("panels: %s: %v", prefix, err)
+	return http.StatusInternalServerError, "internal", prefix
 }
 
 func failWith(w http.ResponseWriter, err error) {
@@ -81,7 +90,8 @@ func failWith(w http.ResponseWriter, err error) {
 // clientRightsFor decides the Rights a panel's client ends up with, or why not. cur is nil for
 // a new client. A request that leaves them out or repeats the stored ones changes nothing, so a
 // save never fails over Rights an Administrator widened. Anything else needs the key of a user
-// who can edit the panel (any Role, ADR 0006) and must be within the caller's own Rights.
+// who can edit the panel (any Role, ADR 0006) and must be within the caller's own Rights. A new client, or wider
+// Rights, also needs a caller with the client's scopes.
 func (a *App) clientRightsFor(cl *apiCtx, want *config.Rights, cur *config.Rights) (config.Rights, bool, error) {
 	cfg := a.r().cfg
 	var wantRights config.Rights
@@ -107,6 +117,11 @@ func (a *App) clientRightsFor(cl *apiCtx, want *config.Rights, cur *config.Right
 	if !r.Within(cl.Rights) {
 		return config.Rights{}, false, apiAdminOnly("rights wider than your own")
 	}
+	if cur == nil || !r.Within(*cur) {
+		if err := panelScopeFail(cl, config.PanelClientScopes); err != nil {
+			return config.Rights{}, false, err
+		}
+	}
 	return r, true, nil
 }
 
@@ -119,11 +134,24 @@ func (a *App) noPinFail(cl *apiCtx) error {
 	return nil
 }
 
+// panelScopeFail: a caller gives a panel no scope that it cannot use itself now. A person's key has them all, and an
+// assistant key can lack some.
+func panelScopeFail(cl *apiCtx, scopes []string) error {
+	if s := cl.missing(strings.Join(scopes, " ")); s != "" {
+		return &panelClientFail{http.StatusForbidden, "scope", fmt.Sprintf(
+			"the panel would get the %q scope, which this key cannot use. Use acts \"session\", or a person changes the panel in the panel editor", s)}
+	}
+	return nil
+}
+
 // lastingKeyFail: whether cl can make a key or setup link for client c, which outlives the caller's session. A session
 // key needs a PIN recheck on its page first. The client's Rights must be within the caller's (a key never acts as an
-// Administrator).
+// Administrator), and so must its scopes.
 func (a *App) lastingKeyFail(cl *apiCtx, c config.APIClient) error {
 	if err := a.noPinFail(cl); err != nil {
+		return err
+	}
+	if err := panelScopeFail(cl, c.Scopes); err != nil {
 		return err
 	}
 	if cl.Key != nil {
@@ -156,14 +184,13 @@ func apiAdminOnly(what string) error {
 }
 
 // clean fills the router of references and levels with no router (fillBlankRouters), so Within compares them. With two
-// or more routers a blank is errRouterNeeded.
+// or more routers a blank is errRouterNeeded. The answer has the stored form (Tidy), so it compares with stored Rights.
 func clean(r config.Rights, cfg config.Config) (config.Rights, error) {
 	r = r.Clone()
 	if err := fillBlankRouters(cfg, []*config.Rights{&r}, nil); err != nil {
 		return config.Rights{}, err
 	}
-	r.Visibility = strings.ToLower(strings.TrimSpace(r.Visibility))
-	return r, nil
+	return r.Tidy(), nil
 }
 
 // putPanelClient adds, replaces the rights of, or (rights nil) removes the client of panel id. Removing it ends its
@@ -188,6 +215,10 @@ func (a *App) createPanelWithClient(by Actor, p Panel, rights *config.Rights, ne
 		_, err = a.panels.replace(made)
 	}
 	if err == nil {
+		// The second write moved Rev, and the caller's next save needs the stored one.
+		if now, ok := a.panels.Get(made.ID); ok {
+			made = now
+		}
 		return made, nil
 	}
 	a.panels.delete(made.ID)

@@ -2,7 +2,7 @@
 // by browsercopy.js.
 // A save goes through the same stores and savers as the Filters and Presets dialogs; pure rules are in exportfmt.js.
 
-import { el, on, off, sentence, routerData } from './core.js';
+import { el, on, sentence } from './core.js';
 import { btn } from './formbits.js';
 import { modal } from './modal.js';
 import { showResult } from './plans.js';
@@ -14,7 +14,7 @@ import { setsIn, putLocalSets, filterSummary, normFilter } from './filterstore.j
 import { presetsIn, putLocalPresets, normPreset, storedPreset, presetProblem, presetsProblem, saved } from './presetstore.js';
 import * as fmt from './exportfmt.js';
 import { scopeLabel } from './scopes.js';
-import { toClear, moveText } from './browsercopyrules.js';
+import { copyRows, toClear, moveText } from './browsercopyrules.js';
 import { statusText as status } from './statustext.js';
 import { focusBox } from './dialogkeys.js';
 
@@ -29,7 +29,6 @@ const select = (label, options, value, onChange) => {
 
 const fromEl = el('span', 'bl-hint sode__hint');
 const targetBox = el('div', 'sode__filters-set');
-const noteTop = el('span', 'bl-hint sode__hint');
 const prefsBox = el('div', 'sode__rv-sec');
 const rowsBox = el('div', 'sode__rv-sec');
 const sumEl = el('span', { class: 'bl-hint sode__hint', 'aria-live': 'polite' });
@@ -39,7 +38,7 @@ const dlg = modal({
   titleId: 'rv-title',
   title: 'Review import',
   cls: 'bl-modal--lg sode__filters sode__rv',
-  body: el('div', 'bl-modal__body sode__filters-body', fromEl, targetBox, noteTop, prefsBox, rowsBox, sumEl, noteEl),
+  body: el('div', 'bl-modal__body sode__filters-body', fromEl, targetBox, prefsBox, rowsBox, sumEl, noteEl),
   foot: [btn('bl-btn--outline', 'Cancel', () => close()), applyBtn],
   onEsc: () => close(),
 });
@@ -77,7 +76,6 @@ const psave = profileSaver({ setNote, isOpen: () => open, failTitle: 'Import not
 const saving = () => busy || gsave.busy() || gsavePresets.busy() || psave.busy();
 
 const forUser = () => st?.user && st.user !== profileName();
-const live = () => ({ srcs: routerData('').srcs, dsts: routerData('').dsts, levelCount: routerData('').levels.length });
 const scope = () => st.scope;
 
 function curSets(sc) {
@@ -92,27 +90,12 @@ function curPresets(sc) {
 const curNames = (kind, sc) => (kind === 'filter' ? curSets(sc) : curPresets(sc)).map((x) => x.name);
 const curPrefs = (sc) => (sc === 'user' ? (forUser() ? fetched?.profile?.prefs : profile().prefs) || {} : null);
 
-// A preset row's match is made fresh each time, so names loaded after the sheet opened count.
-function makeRows(doc) {
-  return [
-    ...(doc.filterSets || []).map((s) => ({
-      kind: 'filter',
-      name: String(s.name),
-      id: typeof s.id === 'string' ? s.id : '',
-      f: fmt.filterOf(s),
-      choice: '',
-      as: '',
-    })),
-    ...(doc.presets || []).map((p) => ({ kind: 'preset', name: String(p.name), src: p, choice: '', as: '' })),
-  ];
-}
-const matched = (r) => fmt.matchPreset(r.src, live());
 const clashOf = (r) => fmt.conflict(r.name, curNames(r.kind, scope()));
 
-// Own choice, else default (Rename on a clash, else import; an ambiguous preset match waits as Skip).
+// Own choice, else default (Rename on a clash, else import).
 function choiceOf(r) {
   const clash = clashOf(r);
-  const c = r.choice || (r.kind === 'preset' && matched(r).count.ambiguous ? 'skip' : fmt.defaultChoice(clash));
+  const c = r.choice || fmt.defaultChoice(clash);
   if (c === 'skip') return 'skip';
   if (!clash) return 'import';
   if (c === 'current') return 'current';
@@ -139,14 +122,13 @@ function plan() {
     const choices = rs.map(choiceOf);
     const meIds = st.copy ? (kind === 'filter' ? setsIn('user') : presetsIn('user')).map((s) => s.id) : [];
     // A new Me preset or filter set keeps its This browser id, so an active set follows it (moveLocalSets).
-    const idOf = (r) => (kind === 'filter' ? r.id : r.src.id);
-    const keepId = (r, i) => st.copy && idOf(r) && choices[i] !== 'replace' && !meIds.includes(idOf(r));
+    const keepId = (r, i) => st.copy && r.id && choices[i] !== 'replace' && !meIds.includes(r.id);
     const incoming = rs.map((r, i) =>
       kind === 'filter'
         ? { ...(keepId(r, i) ? { id: r.id } : {}), name: r.name, f: r.f }
         : {
-            ...normPreset({ name: r.name, items: matched(r).saved.items }),
-            ...(keepId(r, i) ? { id: r.src.id } : {}),
+            ...normPreset({ name: r.name, items: r.items }),
+            ...(keepId(r, i) ? { id: r.id } : {}),
           },
     );
     const picks = rs.map((r, i) => {
@@ -209,7 +191,6 @@ function currentPref(name) {
 }
 
 const pluralize = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
-const dnum = (n) => String(n + off());
 
 function summaryOf(kind, x) {
   if (kind === 'filter') return filterSummary(x.f);
@@ -217,58 +198,9 @@ function summaryOf(kind, x) {
   return `${pluralize(x.items.length, 'source')}, ${pluralize(n, 'destination')}`;
 }
 
-function matchLines(r) {
-  const m = matched(r);
-  const lines = [];
-  if (m.status === 'same') lines.push(status('ok', 'Numbers and names match this router'));
-  const endLine = (what, e, label) => {
-    if (e.status === 'byName') return status('info', `${what} “${label}”: matched by name, number ${dnum(e.was)} is ${dnum(e.n)} here`);
-    if (e.status === 'ambiguous') return status('warn', `${what} “${label}”: ${e.count} on this router have that name, so it is not remapped`);
-    if (e.status === 'unmatched') return status('warn', `${what} ${dnum(e.n)}${label ? ` “${label}”` : ''}: not on this router`);
-    return null;
-  };
-  const seen = new Set();
-  for (const it of r.src.items.map(fmt.itemIn).map((x, i) => [x, m.items[i]])) {
-    const [item, mm] = it;
-    for (const l of [endLine('Source', mm.src, item.srcName), ...mm.dsts.map((d, i) => endLine('Destination', d, item.dsts[i].name))]) {
-      if (!l || seen.has(l.textContent)) continue;
-      seen.add(l.textContent);
-      lines.push(l);
-    }
-  }
-  if (m.count.ambiguous) lines.push(status('warn', 'Skip by default. Import keeps the numbers as written.'));
-  if (m.levelsOver.length) lines.push(status('warn', `Level ${m.levelsOver.join(', ')} is above this router’s ${routerData('').levels.length}`));
-  return lines;
-}
-
-const RANK = { warn: 0, error: 0, info: 1, ok: 2, idle: 3 };
-const rankOf = (n) => RANK[n.dataset.tone] ?? 3;
-function worstFirst(lines) {
-  const sorted = lines
-    .map((n, i) => [n, i])
-    .sort((a, b) => rankOf(a[0]) - rankOf(b[0]) || a[1] - b[1])
-    .map((x) => x[0]);
-  // Every warning stays visible; notes (info, ok) fold away, behind the first one when there is no warning.
-  const loud = sorted.filter((n) => rankOf(n) === 0);
-  const shown = loud.length ? loud : sorted.slice(0, 1);
-  const rest = sorted.filter((n) => !shown.includes(n));
-  if (!rest.length) return shown;
-  return [
-    ...shown,
-    el(
-      'details',
-      'sode__rv-more',
-      el('summary', 'bl-hint sode__hint', `${rest.length} more note${rest.length > 1 ? 's' : ''}`),
-      ...rest.map((n) => el('div', null, n)),
-    ),
-  ];
-}
-
 function rowNode(r, i, choices) {
   const sc = scope();
   const cur = (r.kind === 'filter' ? curSets(sc) : curPresets(sc)).find((x) => fmt.conflict(r.name, [x.name]));
-  const m = r.kind === 'preset' ? matched(r) : null;
-  const incoming = r.kind === 'filter' ? { f: r.f } : { items: m.saved.items };
   const inCell = el(
     'div',
     'sode__rv-in',
@@ -277,9 +209,9 @@ function rowNode(r, i, choices) {
       'sode__rv-line',
       el('strong', null, r.name),
       el('span', 'bl-hint sode__hint', r.kind === 'filter' ? 'Filter set' : 'Preset'),
-      el('span', 'bl-hint sode__hint', summaryOf(r.kind, incoming)),
+      el('span', 'bl-hint sode__hint', summaryOf(r.kind, r)),
     ),
-    ...worstFirst(r.kind === 'filter' ? [status('info', 'Carried as written')] : matchLines(r)),
+    status('info', 'Copied as it is'),
   );
   const curCell = el(
     'div',
@@ -427,9 +359,6 @@ function draw() {
         render();
       }),
     );
-  noteTop.textContent = st.rows.some((r) => r.kind === 'filter')
-    ? 'Filter expressions are copied as written. It is possible that source and destination numbers in them differ on this router. Check them after the import.'
-    : '';
   const pn = prefsNode();
   prefsBox.replaceChildren(...(pn ? [pn] : []));
   prefsBox.hidden = !pn;
@@ -601,7 +530,7 @@ function copyApply(p) {
 // copy: { send(parts), clear(moved, keep) } for Copy this browser to My user (browsercopy.js).
 export function openReview({ doc, scope: sc = 'local', user = '', source = '', title = 'Review import', copy = null }) {
   back = document.activeElement;
-  st = { doc, scope: sc, user, rows: makeRows(doc), prefsTo: sc === 'user' ? 'user' : 'local', prefOn: {}, copy: copy && { ...copy, keep: true } };
+  st = { doc, scope: sc, user, rows: copyRows(doc), prefsTo: sc === 'user' ? 'user' : 'local', prefOn: {}, copy: copy && { ...copy, keep: true } };
   // Keep starts on, so the title's Copy is true; off, the button says Move.
   applyBtn.textContent = copy ? 'Copy' : 'Apply';
   fetched = null;

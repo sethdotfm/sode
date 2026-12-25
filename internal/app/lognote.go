@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
 )
@@ -34,6 +35,53 @@ func (a *App) signInNote(c *client, name string) string {
 		return "at the Lock of " + u.Name
 	}
 	return "as " + typedUser(a.r().cfg, name)
+}
+
+// triesLogged is how many refused sign-in and Step in tries of one address get a row of their own in a minute.
+const triesLogged = 20
+
+// refusedTry writes the row of a refused sign-in or Step in. Past triesLogged it only counts, and writeMoreTries gives
+// the count when the minute ends.
+// user is the typed name.
+func (a *App) refusedTry(c *client, by, why, user, note string, err error) {
+	now := time.Now()
+	s := &a.apiS
+	s.mu.Lock()
+	if s.tries == nil {
+		s.tries = map[string]*authFail{}
+	}
+	k := c.ip
+	if _, ok := s.tries[k]; !ok && len(s.tries) >= apiTrackMax {
+		k = "other"
+	}
+	f := s.tries[k]
+	if f != nil && now.Sub(f.start) >= apiWindow {
+		a.writeMoreTries(k, f)
+		f = nil
+	}
+	if f == nil {
+		f = &authFail{start: now}
+		s.tries[k] = f
+	}
+	f.n++
+	own := f.n <= triesLogged
+	if u, ok := a.r().cfg.FindUserByName(user); ok && !own && !slices.Contains(f.users, u.Name) {
+		f.users = append(f.users, u.Name)
+	}
+	s.mu.Unlock()
+	if own {
+		a.commandBy(by, why, "refused", note, err)
+	}
+}
+
+func (a *App) writeMoreTries(ip string, f *authFail) {
+	if n := f.n - triesLogged; n > 0 {
+		note := fmt.Sprintf("%d more refused sign-in %s in a minute", n, plural(n, "try", "tries"))
+		if len(f.users) > 0 {
+			note += ", for " + strings.Join(f.users, ", ")
+		}
+		a.commandBy(ip, "userSignIn", "refused", note, nil)
+	}
 }
 
 // firstOf lists labels up to freeShown, then a count of the others.

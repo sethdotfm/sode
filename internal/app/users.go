@@ -126,13 +126,14 @@ func (a *App) heldMu(c *client, cfg config.Config) bool {
 	return c.u.lockedMu() && a.userSameMu(c, cfg)
 }
 
-// endDeadHeldMu: a Lock with nobody left to resume it (the user was removed or changed
-// their PIN) ends, so the connection signs out. Run where a config change applies. Caller
-// holds mu. It sends nothing: commit syncs every connection after.
-func (a *App) endDeadHeldMu() {
+// endDeadSignInsMu: a sign-in, under the Lock or not, whose user was removed or has another PIN now ends. So nothing the
+// page does next acts as that user or names them. Run where a config change applies. Caller holds mu. It sends nothing:
+// commit syncs every connection after.
+func (a *App) endDeadSignInsMu() {
 	cfg := a.r().cfg
 	for cl := range a.clients {
-		if cl.u.lockedMu() && !a.userSameMu(cl, cfg) {
+		if cl.u.user.Load() != nil && !a.userSameMu(cl, cfg) {
+			cl.u.recheck = recheck{}
 			cl.u.user.Store(nil)
 			cl.u.sess = nil
 		}
@@ -182,7 +183,7 @@ type lockStateMsg struct {
 	Persistent bool   `json:"persistent,omitempty"`
 	// NoAutoLock: to the signed-in user only, so the page's idle timer skips them.
 	NoAutoLock bool `json:"noAutoLock,omitempty"`
-	// PinNeeded: to the signed-in user only, so the page asks them to set a PIN.
+	// PinNeeded: to the signed-in user only, so the page asks them to set a PIN. Never while they cannot set it.
 	PinNeeded bool `json:"pinNeeded,omitempty"`
 	// StepGuest: Step out returns to Guest.
 	StepIn    bool `json:"stepIn,omitempty"`
@@ -200,7 +201,7 @@ func (a *App) lockStateMu(c *client) lockStateMsg {
 	m.Held = a.heldMu(c, cfg)
 	if a.userOKMu(c, cfg) {
 		u, _ := cfg.FindUserByID(c.u.user.Load().ID) // live flags, not the sign-in copy
-		m.User, m.Persistent, m.NoAutoLock, m.PinNeeded = u.Name, u.Persistent, u.NoAutoLock, u.PinNeeded
+		m.User, m.Persistent, m.NoAutoLock, m.PinNeeded = u.Name, u.Persistent, u.NoAutoLock, u.PinNeeded && firstPinOpen(cfg, u)
 	}
 	m.Role = a.roleMu(c)
 	m.Trusted = config.RoleAtLeast(m.Role, config.RoleTrusted)
@@ -379,7 +380,7 @@ func userNameRefusal(name string) error {
 
 // panelsFollowUsers keeps panel sharing (by name) in step with a saved Users list, and drops a
 // removed user's watches. Owners are ids, so a rename leaves them.
-func (a *App) panelsFollowUsers(before, after []config.User) {
+func (a *App) panelsFollowUsers(before, after []config.User) error {
 	renames := map[string]string{}
 	removedIDs, removedNames := map[string]bool{}, map[string]bool{}
 	now := config.Config{Users: after}
@@ -393,18 +394,19 @@ func (a *App) panelsFollowUsers(before, after []config.User) {
 		}
 	}
 	if len(renames) == 0 && len(removedIDs) == 0 {
-		return
+		return nil
 	}
 	a.mon.dropUsers(removedIDs)
 	a.inboxFollowUsers(removedIDs)
 	n, err := a.panels.followUsers(renames, removedNames)
 	if err != nil {
 		log.Printf("panels: user change reached %d panels, then: %v", n, err)
-		return
+		return err
 	}
 	if n > 0 {
 		log.Printf("panels: user change updated %d panels", n)
 	}
+	return nil
 }
 
 type userResult struct {
@@ -423,7 +425,7 @@ func (a *App) serveUserUnlock(c *client, m *inMsg) {
 	err := a.UserUnlockAs(c, m.User, m.Pin)
 	if err != nil {
 		res.OK, res.Err = false, err.Error()
-		a.command(c, "userSignIn", "refused", note, err)
+		a.refusedTry(c, c.who(), "userSignIn", m.User, note, err)
 	} else {
 		if strings.HasPrefix(note, "as ") { // By is that user
 			note = ""

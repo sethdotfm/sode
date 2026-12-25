@@ -9,6 +9,7 @@ import { addFixed, dropFixed, FIXED_MAX } from './sidebarrules.js';
 import { fixedDestsOf } from './panelrules.js';
 import { myRights, onMyRights } from './editorrights.js';
 import { readRouterNames } from './routernames.js';
+import { itemRights } from './routerplaces.js';
 
 const SHOWN = 50; // rows drawn; typing narrows the rest
 const STALE_MS = 5000;
@@ -64,7 +65,7 @@ export function createFixedField(ed) {
 
   function drawResults() {
     const full = chosen().length >= FIXED_MAX;
-    const entries = findEntries(data.names, null, myRights());
+    const entries = findEntries(data.names, null, itemRights(myRights()));
     results = full ? [] : fixedPick(entries, input.value, chosen());
     hi = Math.max(0, Math.min(hi, results.length - 1));
     found.hidden = !open;

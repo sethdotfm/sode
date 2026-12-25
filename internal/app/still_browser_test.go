@@ -92,10 +92,7 @@ func (b *tab) stillErr(root, press, until string) []string {
 	pointAt(b, press)
 	b.stillBoxes(press)
 	xy := b.eval(fmt.Sprintf(`(() => { const r = document.querySelector(%q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`, press)).([]any)
-	lists, _ := json.Marshal(stillLists)
-	if msg := b.eval(fmt.Sprintf(stillJS+`(%q, %q, %s)`, stillTol, root, press, lists)); msg != "" {
-		b.t.Fatalf("buttons stay in place: %v", msg)
-	}
+	b.stillStart(root, press)
 	send := func(kind string, buttons int) {
 		b.call("Input.dispatchMouseEvent", map[string]any{"type": kind, "x": xy[0], "y": xy[1], "button": "left", "buttons": buttons, "clickCount": 1})
 	}
@@ -104,8 +101,22 @@ func (b *tab) stillErr(root, press, until string) []string {
 	b.eval(`new Promise((r) => setTimeout(() => r(true), 80))`)
 	send("mouseReleased", 0)
 	b.waitFor("the answer to the press on "+press, until)
-	b.waitFor("the page holds still after "+press, `!window.__still.open || window.__still.same > 15`)
-	raw, _ := json.Marshal(b.eval(fmt.Sprintf(`[...window.__still.stop(), window.__still.under(%v, %v)].filter(Boolean)`, xy[0], xy[1])))
+	return b.stillStop(fmt.Sprintf(`window.__still.under(%v, %v)`, xy[0], xy[1]))
+}
+
+func (b *tab) stillStart(root, press string) {
+	b.t.Helper()
+	lists, _ := json.Marshal(stillLists)
+	if msg := b.eval(fmt.Sprintf(stillJS+`(%q, %q, %s)`, stillTol, root, press, lists)); msg != "" {
+		b.t.Fatalf("buttons stay in place: %v", msg)
+	}
+}
+
+// stillStop waits until the page holds still, and gives the faults since stillStart and the one of the script more.
+func (b *tab) stillStop(more string) []string {
+	b.t.Helper()
+	b.waitFor("the page holds still", `!window.__still.open || window.__still.same > 15`)
+	raw, _ := json.Marshal(b.eval(`[...window.__still.stop(), ` + more + `].filter(Boolean)`))
 	var bad []string
 	if err := json.Unmarshal(raw, &bad); err != nil {
 		b.t.Fatalf("buttons stay in place: %v", err)
@@ -120,6 +131,21 @@ func (b *tab) pressHoldsStill(what, root, press, until string) {
 	b.shot("after")
 	if len(bad) > 0 {
 		b.t.Errorf("%s: a press on %s changed %d controls:\n  %s", what, press, len(bad), strings.Join(bad, "\n  "))
+	}
+}
+
+// eventHoldsStill is pressHoldsStill for a change that comes from the server, with no press. control is one that root
+// must show.
+func (b *tab) eventHoldsStill(what, root, control string, event func(), until string) {
+	b.t.Helper()
+	b.stillBoxes(control)
+	b.stillStart(root, control)
+	event()
+	b.waitFor(what, until)
+	bad := b.stillStop(`''`)
+	b.shot("after")
+	if len(bad) > 0 {
+		b.t.Errorf("%s changed %d controls:\n  %s", what, len(bad), strings.Join(bad, "\n  "))
 	}
 }
 
@@ -178,6 +204,12 @@ func stillConfirm(p stillPage) {
 	p.waitFor("the confirm, past its lockout", `!document.getElementById('confirm').hidden && !document.getElementById('confirm-ok').disabled`)
 }
 
+// stillRouterChange gives each level of DSM1 another source at the next press, so the open Confirm gets longer.
+func stillRouterChange(p stillPage) {
+	p.eval(loadCore)
+	p.eval(`document.addEventListener('mousedown', () => { ` + routerRoutes("DSM1", `(l) => 40 + l`) + `; }, { once: true }); true`)
+}
+
 func stillPresetSave(p stillPage) {
 	stillMain(p)
 	savePresetOpen(p.tab)
@@ -213,6 +245,17 @@ func stillSettingsEdited(p stillPage) {
 	stillSettings(p)
 	p.eval(`(() => { const f = document.getElementById('cfg-hidden'); f.value = f.value === '65' ? '66' : '65'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
 	p.waitFor("an unsaved edit", `document.getElementById('settings-save').classList.contains('bl-btn--commit')`)
+}
+
+// stillNotAllWritten has the review open at the page's end, where the bar is not stuck. The answer to the save then
+// names every store that did not follow.
+func stillNotAllWritten(p stillPage) {
+	stillSettingsEdited(p)
+	long := unfinishedText([]string{"Protect records", "Broken marks of panels", "Default artwork", "saved names", "panel owners", "panel sharing"}, true)
+	p.eval(fmt.Sprintf(`(() => { const parse = JSON.parse; JSON.parse = (...a) => { const m = parse(...a); if (m?.t === 'settingsSaveResult') m.unfinished = %q; return m; }; return true; })()`, long))
+	p.eval(`scrollTo({ top: 1e6, behavior: 'instant' }); true`)
+	p.click("#settings-save")
+	p.wait("#review-save")
 }
 
 func stillUsers(p stillPage) {
@@ -390,6 +433,10 @@ func TestChromeButtonsStayInPlaceMain(t *testing.T) {
 		{"main Clear", stillMain, ".sode__boxes", "#clear-all", `document.getElementById('src').value === ''`},
 		{"Confirm Cancel", stillConfirm, "#confirm", "#confirm-cancel", `document.getElementById('confirm').hidden`},
 		{"Confirm Take", stillConfirm, "#confirm", "#confirm-ok", `document.getElementById('confirm').hidden`},
+		{"Confirm, the router changes", func(p stillPage) {
+			stillConfirm(p)
+			stillRouterChange(p)
+		}, "#confirm", "#confirm-title", `document.querySelectorAll('#confirm-body .sode-preview__srcs > div').length > 16 && !document.getElementById('confirm-ok').disabled`},
 		{"Confirm Take, the page", stillConfirm, ".sode__boxes", "#confirm-ok", `!!document.querySelector('.sode__banner')`},
 		{"Save as preset Cancel", stillPresetSave, "#preset-save", "#preset-save-cancel", `!document.getElementById('preset-save')`},
 		{"Save as preset Save", stillPresetSave, "#preset-save", "#preset-save-go", `!document.getElementById('preset-save')`},
@@ -520,6 +567,35 @@ func TestChromeButtonsStayInPlaceFilters(t *testing.T) {
 		}, "#filters", "#flt-set-saveas", `!document.getElementById('flt-set-name-row').hasAttribute('data-slot-off')`},
 		{"Filters Save", stillFilters, "#filters", "#flt-save", `document.getElementById('filters').hidden`},
 	})
+	t.Run("Filters Router", stillFiltersRouter)
+}
+
+// The Router select shows with two routers. The set has number terms and no router, so its error note shows until the
+// pick. Headless Chrome cannot press a row of a select's own list, so the press on the select makes the pick.
+func stillFiltersRouter(t *testing.T) {
+	b := startBrowser(t)
+	a := simRoutersApp(t, []string{startSim(t), startSim(t)}, func(c *config.Config) {
+		c.Users[0].Role = config.RoleAdministrator
+		c.FilterSets = []config.FilterSet{{ID: "s1", Name: "Cams", Src: "1-20", Sode: true, Ext: true}}
+	})
+	srv := seamServer(t, a)
+	for _, uid := range routerUIDs(a) {
+		waitRouterRead(t, a, userKey(t, a, "Ana"), uid, "DSM1")
+	}
+	p := stillPage{tab: b, url: srv.URL}
+	stillFilters(p)
+	b.waitFor("the error of the number terms", `document.getElementById('flt-save').disabled`)
+	b.eval(`(() => {
+		const s = document.getElementById('flt-router');
+		s.addEventListener('mousedown', (e) => {
+			e.preventDefault();
+			s.value = s.options[2].value;
+			s.dispatchEvent(new Event('change', { bubbles: true }));
+		}, { once: true });
+		return true;
+	})()`)
+	b.pressHoldsStill("Filters Router", "#filters", "#flt-router", `document.getElementById('flt-router').selectedIndex === 2 && !document.getElementById('flt-save').disabled`)
+	b.check()
 }
 
 func TestChromeButtonsStayInPlacePresets(t *testing.T) {
@@ -554,6 +630,7 @@ func TestChromeButtonsStayInPlaceSettings(t *testing.T) {
 			stillSettingsEdited(p)
 			p.eval(`scrollTo({ top: 1e6, behavior: 'instant' }); true`)
 		}, ".sode__savebar", "#settings-exit", `!document.getElementById('settings-unsaved').hidden`},
+		{"Settings Save, not all written", stillNotAllWritten, ".sode__savebar", "#review-save", `/not complete/.test(document.getElementById('settings-err').textContent) && !document.getElementById('settings-err').hidden`},
 		{"Clear History armed", stillSettings, "#settings-view", "#clear-history", `!document.getElementById('clear-step2').hidden`},
 		{"Users Remove armed", stillUsers, ".sode__users-dlg", ".sode__users-row:nth-of-type(2) .sode__users-rm", `!!document.querySelector('.sode__users-rm.bl-btn--danger')`},
 		{"Profile Remove", stillProfile, ".sode__profiles-dlg", `.sode__profiles-row [aria-label^="Remove"]`, `!!document.querySelector('.sode__profiles-row .bl-btn--danger')`},
@@ -583,6 +660,12 @@ func TestChromeButtonsStayInPlacePhone(t *testing.T) {
 		{"Phone Destination, Next", stillPhone("dst"), "#m-bar .sode-m__actions", "#m-go", `document.getElementById('m-bar').dataset.step === 'lvl'`},
 		{"Phone Destination, Add", stillPhone("dst"), "#m-bar .sode-m__actions", "#m-add", `document.getElementById('m-dst').value === ''`},
 		{"Phone Levels, pick", stillPhone("lvl"), ".sode-m__composer", "#m-picks > button:nth-child(3)", `document.getElementById('m-lvl').value !== ''`},
+		{"Phone Confirm, the router changes", func(p stillPage) {
+			stillPhone("lvl")(p)
+			p.click("#m-go")
+			p.waitFor("the sheet", `!document.getElementById('m-sheet').hidden && !document.getElementById('m-slide').classList.contains('sode__slide--locked')`)
+			stillRouterChange(p)
+		}, "#m-sheet", "#m-sheet-title", `document.querySelectorAll('#m-sheet-body .sode-preview__srcs > div').length > 16`},
 		{"Phone Levels, Go", stillPhone("lvl"), ".sode-m__composer", "#m-go", `!document.getElementById('m-sheet').hidden`},
 		{"Phone Destination, Next chip", func(p stillPage) {
 			stillLast(p)

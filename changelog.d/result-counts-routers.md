@@ -1,0 +1,1 @@
+- Fixed: With two or more routers, the result of a take counts a destination of each router, also when they have the same number.

@@ -1,0 +1,1 @@
+- Fixed: An open Confirm on a Grid panel follows the router: names, Currently, Protects and Rights.

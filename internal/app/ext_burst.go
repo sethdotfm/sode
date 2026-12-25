@@ -63,7 +63,8 @@ func (b *burst) flush(now time.Time, awaits func(pending map[int]map[int]*extLev
 
 // entries: one per destination, source and found, levels ending where they began dropped,
 // earliest first. Followers name their take; the rest share a group when more than one,
-// found apart. Group ids come from at. Caller holds mu.
+// found apart. Group ids come from at. A source of -1 is a level that another system disconnected (nothing routed).
+// Caller holds mu.
 func (b *burst) entries(name func(dst bool, n int) string, changes map[int]map[int]*extLevel, at time.Time, followed func(src, dst int, t time.Time) *cause) []*logstore.Entry {
 	type key struct {
 		dst, src int
@@ -77,7 +78,7 @@ func (b *burst) entries(name func(dst bool, n int) string, changes map[int]map[i
 	var outs []*out
 	for dst, ls := range changes {
 		for ui, l := range ls {
-			if (l.prevKnown && l.prev == l.src) || l.src < 0 {
+			if l.prevKnown && l.prev == l.src {
 				continue
 			}
 			k := key{dst, l.src, l.found}

@@ -53,7 +53,9 @@ With this design, the user types `A.1` to `B.42` on one Sode page and does one t
 
 ### Rights matching
 
-Rights checks compare the router and the number of each reference. A right for source 5 on router A does not allow source 5 on router B. Hidden Rights use the same match. docs/agents/server.md lists the other open items under "Room for a second router".
+Rights checks compare the router and the number of each reference. A right for source 5 on router A does not allow source 5 on router B. Hidden Rights use the same match.
+
+The limits on sources, destinations and levels are for each router. Rights can allow every source of router B and only some sources of router A (`allSourcesOn`, `allDstsOn`). A limited list with no entry for a router allows no item on it, until an Administrator changes it. This is so for a router added later too. docs/agents/server.md lists the other open items under "Room for a second router".
 
 ## Wire and API shape
 
@@ -189,6 +191,7 @@ Rights checks compare the router and the number of each reference. A right for s
    - A null expected source and an expected source that is not there both mean nothing routed.
    - An API caller that sends no Affected destinations gets no compare of them.
    - Sode compares only the Affected destinations that the caller can see. The caller cannot name the others.
+   - A tie line that someone edited or removed while the take waited for its lock is a change, whatever it carries. So is a tie line that someone added in that time on a destination of the take.
 
 ### Order and failures
 
@@ -206,7 +209,7 @@ Rights checks compare the router and the number of each reference. A right for s
 
 1. A user with the Protect right can press P or the shield button on a hop. Sode then protects the upstream destination of that tie line.
 2. Sode refuses its own take to a destination that it Protected. So Sode sets the Protect after every hop confirmed, and only then.
-3. The Protect is its own entry in the same History Group. If the Protect fails, the take stays a success, and the Protect entry shows the failure with its `Still` levels.
+3. The Protect is its own entry in the same History Group. If the Protect fails, the take stays a success, and the Protect entry shows the failure with its `Still` levels. If the Protect worked but Sode could not save its record on disk, `protects` has `ok` true with an `error`, and the page says "Protect not saved".
 4. A Protected tie line shows who set it and when. It is grey and a user cannot choose it.
 5. A Protected tie line that already carries the wanted source stays available for the downstream hop, since Sode sends nothing upstream.
 6. A user frees the Protect with Free Protect, as for any destination.
@@ -238,7 +241,8 @@ Rights checks compare the router and the number of each reference. A right for s
 4. If the chain differs for any other reason, Undo sends nothing. It says "TIE 5 now carries CAM 2, not CAM 9" and offers to open the picker for CAM 9.
 5. Ctrl+Z on a tie row opens the Undo confirm. It never sends without it.
 6. The panel Undo cell uses the same rules. It has no confirm that can offer a put-back or the picker, so it refuses such an Undo and says why. `POST /history/{id}/undo` does the same, with 409 `tie_line_changed` (agent decision).
-7. The put-back that the Undo confirm offers is off until the person ticks it. An undone tie row says "tie lines left as they are" (agent decision).
+7. The Undo of a hop entry is refused, on the page, in the API and for an assistant. Put back is the only way to switch the tie line back, since it checks what the tie line carries now. The API answers 409 `conflict`.
+8. The put-back that the Undo confirm offers is off until the person ticks it. An undone tie row says "tie lines left as they are" (agent decision).
 
 ### Redo and Retry
 
@@ -254,7 +258,7 @@ Rights checks compare the router and the number of each reference. A right for s
 5. A path through more than one link needs a Reserved tie line on each link. If one is missing, the panel refuses the press.
 6. One tie line can be Reserved by one panel only. Sode checks this when the panel is saved.
 7. Push, templates, Save a copy, checkpoints and Checkpoint sets leave the tie line setting out, as they do fixed destinations.
-8. A Reserved tie line is not Protected. Everywhere else, it shows "Reserved by panel X". In the picker it sorts with the Protected tie lines. Any other user who chooses it confirms one more time.
+8. A Reserved tie line is not Protected. Everywhere else, it shows "Reserved by panel X". A person who cannot open that panel sees "(not shared with you)" in place of its name. In the picker it sorts with the Protected tie lines. Any other user who chooses it confirms one more time.
 9. If someone else Protected the Reserved tie line, the panel refuses the route and says who holds it.
 10. If one press needs two sources through one Reserved tie line, the panel refuses the whole press and says why. Fixed destination refusals work the same way.
 11. A panel in Take mode shows the Affected destinations in its confirm. A panel in Instant mode sends on its Reserved tie line with no confirm.

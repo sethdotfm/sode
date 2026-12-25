@@ -50,6 +50,7 @@ func TestMessageKeys(t *testing.T) {
 		{"takeResult full", routeResult{T: "takeResult", Err: "x", Already: []int{1}, Entry: &one}, []string{"already", "entry", "err", "id", "ok", "t"}},
 		{"entry", recentMsg{T: "entry", E: e}, []string{"e", "t"}},
 		{"entry update", recentMsg{T: "entry", E: e, Update: true}, []string{"e", "t", "update"}},
+		{"historyUnsaved", historyUnsavedMsg{T: "historyUnsaved", historyUnsaved: historyUnsaved{2, "x"}}, []string{"err", "n", "t"}},
 		{"history", historyMsg{T: "history"}, []string{"before", "entries", "more", "t"}},
 		{"filterSetsResult ok", opResult{T: "filterSetsResult", OK: true, ID: &zero}, []string{"id", "ok", "t"}},
 		{"filterSetsResult fail", opResult{T: "filterSetsResult", Err: "x", ID: &zero}, []string{"err", "id", "ok", "t"}},

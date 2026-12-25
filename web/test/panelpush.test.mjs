@@ -4,12 +4,12 @@ import {
   groupKey,
   pushCandidates,
   pushGroups,
-  pushTargets,
   groupState,
   setGroup,
   pushBody,
   setTargets,
   pushSummary,
+  pushStopped,
   checkpointLabel,
   canSaveSet,
   ownerSections,
@@ -47,17 +47,6 @@ test('panels group by name and a lone panel stands apart', () => {
 test('numbers sort as numbers inside a group', () => {
   const { groups } = pushGroups([P('a', 'EVS 10'), P('b', 'EVS 2')]);
   assert.deepEqual(groups[0].ids, ['b', 'a']);
-});
-
-test('EVS 1 to EVS 4: a group and one-by-one picks give each panel once', () => {
-  assert.deepEqual(pushTargets(wall, 'p-5', { groups: ['EVS'] }), ['p-1', 'p-2', 'p-3', 'p-4']);
-  assert.deepEqual(pushTargets(wall, 'p-5', { groups: ['evs'], ids: ['p-2', 'p-5'] }), ['p-1', 'p-2', 'p-3', 'p-4']);
-  assert.deepEqual(pushTargets(wall, 'p-1', { ids: ['p-3', 'p-2'] }), ['p-2', 'p-3']);
-});
-
-test('a target the caller cannot change, the source and unknown ids are never chosen', () => {
-  assert.deepEqual(pushTargets(wall, 'p-1', { groups: ['EVS'], ids: ['p-6', 'p-1', 'p-404'] }), ['p-2', 'p-3', 'p-4']);
-  assert.deepEqual(pushTargets(wall, 'p-1', {}), []);
 });
 
 test('a group box is all, some or none, and ticking it sets every panel', () => {
@@ -122,4 +111,15 @@ test('Push lists your panels first, then each other owner under a heading', () =
     'no heading when every panel is yours',
   );
   assert.deepEqual(ownerSections([], 'Ana'), []);
+});
+
+test('a Push that stopped part way names the panels it changed and the one that failed', () => {
+  const panels = [
+    { id: 'p-1', name: 'EVS 1' },
+    { id: 'p-2', name: 'EVS 2' },
+  ];
+  const e = { pushed: [{ panel: 'p-1' }], failed: 'p-2' };
+  assert.equal(pushStopped('disk full', e, panels), 'Stopped at EVS 2: disk full. Pushed to EVS 1. Checkpoints kept.');
+  assert.equal(pushStopped('disk full', { pushed: [], failed: 'p-2' }, panels), 'Stopped at EVS 2: disk full.');
+  assert.equal(pushStopped('no', { error: {} }, panels), 'no');
 });

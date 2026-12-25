@@ -109,7 +109,7 @@ func drawnCell(kind string, c map[string]any) bool {
 		_, ok := cellInt(c["n"])
 		return ok
 	case "preset":
-		return (text("scope") == "everyone" || text("scope") == "me") && text("name") != ""
+		return (text("scope") == "everyone" || text("scope") == "me") && (text("name") != "" || text("id") != "")
 	case "goToPage":
 		return text("page") != ""
 	}

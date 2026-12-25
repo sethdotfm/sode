@@ -1,0 +1,1 @@
+- Fixed: With two or more routers, Broken and Name moved use the router of each preset and filter set. Before, they could use the names and the Number offset of the first router.

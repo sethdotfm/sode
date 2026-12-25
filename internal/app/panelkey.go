@@ -66,6 +66,7 @@ type instanceMade struct {
 }
 
 // One lock for the end and the make, so two requests cannot both leave a key. At the cap it changes nothing.
+// With errEndNotSaved the old key or setup link ended and there is no new one: gone still has the old key.
 func (s *keyStore) replaceInstance(o keyOwner, name string, setup bool, now time.Time) (instanceMade, error) {
 	var m instanceMade
 	secret := newShortSecret()
@@ -85,10 +86,12 @@ func (s *keyStore) replaceInstance(o keyOwner, name string, setup bool, now time
 		s.mu.Unlock()
 		return m, errKeyCap
 	}
+	replaced := false
 	s.recs = slices.DeleteFunc(s.recs, func(r keyRec) bool {
 		if !r.Owner.is(o) || !sameInstance(r, name) {
 			return false
 		}
+		replaced = true
 		if !r.Setup {
 			m.gone = append(m.gone, r.apiKey)
 			s.endRecMu(r, now)
@@ -106,14 +109,20 @@ func (s *keyStore) replaceInstance(o keyOwner, name string, setup bool, now time
 	m.id = k.ID
 	s.recs = append(s.recs, rec)
 	s.mu.Unlock()
-	s.save()
+	if s.save() != nil && replaced {
+		// Nobody has seen the new key, so it goes with no trace. The retry writes the file without it.
+		s.mu.Lock()
+		s.recs = slices.DeleteFunc(s.recs, func(r keyRec) bool { return r.ID == m.id })
+		s.mu.Unlock()
+		return instanceMade{gone: m.gone}, errEndNotSaved
+	}
 	return m, nil
 }
 
 // dropLive returns only the live keys it dropped: the end of a setup link is not the end of a key.
-func (s *keyStore) dropLive(gone func(keyRec) bool) []apiKey {
+func (s *keyStore) dropLive(gone func(keyRec) bool) ([]apiKey, error) {
 	var live []apiKey
-	s.dropWhere(func(r keyRec) bool {
+	_, err := s.dropSaved(func(r keyRec) bool {
 		if !gone(r) {
 			return false
 		}
@@ -122,7 +131,7 @@ func (s *keyStore) dropLive(gone func(keyRec) bool) []apiKey {
 		}
 		return true
 	})
-	return live
+	return live, err
 }
 
 // A new key or setup link replaces the other kind for the same name, so each name appears one time.
@@ -150,6 +159,10 @@ func (m *panelMon) deviceOnline(id, device string) bool {
 func (m *panelMon) forgetDevice(id, device string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.forgetDeviceLocked(id, device)
+}
+
+func (m *panelMon) forgetDeviceLocked(id, device string) {
 	k := strings.ToLower(device)
 	if in := m.inst[id][k]; in != nil {
 		for _, c := range in.conns {
@@ -221,12 +234,17 @@ func (a *App) apiPanelKeyMake(w http.ResponseWriter, r *http.Request, cl *apiCtx
 		apiFail(w, http.StatusConflict, "conflict", fmt.Sprintf("this panel already has %d instances; revoke one first", panelKeyMax))
 		return
 	}
+	a.endStreams(m.gone, "key rotated")
+	if err == nil || len(m.gone) > 0 {
+		a.mon.forgetDevice(p.ID, name)
+	}
 	if err != nil {
-		apiFail(w, http.StatusInternalServerError, "internal", "the key could not be made: "+err.Error())
+		if len(m.gone) > 0 {
+			a.apiEvent(cl.Actor, "panelKeyRevoke", outcome(err), "panel "+p.ID+" "+p.Name+", "+name, err)
+		}
+		apiFail(w, http.StatusInternalServerError, "internal", "no new key was made. For the old one: "+err.Error())
 		return
 	}
-	a.endStreams(m.gone, "key rotated")
-	a.mon.forgetDevice(p.ID, name)
 	path := "panels/" + p.ID + "?instance=" + url.QueryEscape(name)
 	detail := "panel " + p.ID + " " + p.Name + ", " + name
 	if req.Setup {
@@ -266,12 +284,16 @@ func (a *App) apiPanelKeyRevoke(w http.ResponseWriter, r *http.Request, cl *apiC
 		return
 	}
 	a.cfgMu.Lock()
-	gone := a.keys.dropLive(func(r keyRec) bool { return r.Owner.is(owner) && sameInstance(r, name) })
+	gone, err := a.keys.dropLive(func(r keyRec) bool { return r.Owner.is(owner) && sameInstance(r, name) })
 	a.cfgMu.Unlock()
 	a.endStreams(gone, "key revoked")
 	a.mon.forgetDevice(p.ID, name)
 	if len(gone) > 0 {
-		a.apiEvent(cl.Actor, "panelKeyRevoke", "ok", "panel "+p.ID+" "+p.Name+", "+name, nil)
+		a.apiEvent(cl.Actor, "panelKeyRevoke", outcome(err), "panel "+p.ID+" "+p.Name+", "+name, err)
+	}
+	if err != nil {
+		apiFail(w, http.StatusInternalServerError, "internal", err.Error())
+		return
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

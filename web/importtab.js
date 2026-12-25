@@ -1,10 +1,10 @@
 // The server plans every step (POST api/import, docs/agents/profiles.md); the page sends ticks and choices.
 
-import { el, off, S } from './core.js';
+import { el, S, sentence } from './core.js';
 import { call } from './exportcalls.js';
 import { recheckPin } from './recheck.js';
 import { check as checkBox, segmented, btn } from './formbits.js';
-import { tick, caret, catHead, adminRow, planRow, keepFocus } from './transfertree.js';
+import { missingList, tick, caret, catHead, adminRow, planRow, keepFocus } from './transfertree.js';
 import { CATEGORIES, OWN_CATEGORIES, ADMIN_ONLY, sizeText } from './exportrules.js';
 import * as R from './importrules.js';
 import { stillBroken } from './remaprules.js';
@@ -50,7 +50,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
   let planned = null; // the review's plan
   let step = 'file'; // file, list, review, done
   let seq = 0;
-  let failed = 0; // panels the apply did not write
+  let done = null; // what the apply did not write: { lines, unfinished, lost }
   let reviewing = false;
   const expanded = new Set();
 
@@ -107,7 +107,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
     fileInput.value = '';
   });
 
-  const missing = (it, list = it.broken) => list.map((m) => R.missingText(m, off())).join(', ');
+  const missing = (it, list = it.broken) => missingList(list);
 
   function itemRow(cat, c, it, i) {
     const ticked = pick.items[cat].has(it.key);
@@ -177,7 +177,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
       });
       return lines.length ? [el('h3', 'bl-label sode__label sode__xi-h', 'Router names'), el('ul', 'sode__xi-list', ...lines)] : [];
     }
-    return remapView(remap, { off, fmt: fmtTime, onChange: () => render(), onRouter: () => load(file, true) });
+    return remapView(remap, { fmt: fmtTime, onChange: () => render(), onRouter: () => load(file, true) });
   }
 
   function fileHint() {
@@ -345,8 +345,9 @@ export function importTab({ setNote, setReview, backup, own = false }) {
       planned = got.plan;
       step = 'done';
       setNote('');
-      failed = Object.keys(got.failed || {}).length;
-      if (planned.categories.browser?.items.length) applyBrowser(check.browser, pick.mode === 'replace');
+      // The apply's own values: its server moved them as the remap choices say.
+      const lost = planned.categories.browser?.items.length ? await applyBrowser(got.browser, pick.mode === 'replace') : [];
+      done = { lines: R.failedLines(planned, got.failed), unfinished: got.unfinished || '', lost: R.lostText(lost) };
       render();
     } catch (e) {
       if (my !== seq) return;
@@ -361,8 +362,12 @@ export function importTab({ setNote, setReview, backup, own = false }) {
 
   function doneView() {
     const counts = R.reviewCounts(planned);
+    const { lines, unfinished, lost } = done;
+    const n = lines.length;
+    const text = ['Imported.', n && `${n} ${n === 1 ? 'item was' : 'items were'} not written.`, unfinished && sentence(unfinished), lost].filter(Boolean);
     return [
-      el('div', tone(failed ? 'warn' : 'done', 'alert'), failed ? `Imported. ${failed} items were not written.` : 'Imported.'),
+      el('div', tone(text.length > 1 ? 'warn' : 'done', 'alert'), text.join(' ')),
+      n ? el('ul', 'sode__xi-list', ...lines.map((t) => el('li', null, t))) : '',
       el(
         'table',
         'bl-table bl-table--compact sode__xi-counts',
@@ -393,7 +398,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
   function reset() {
     seq++;
     file = check = pick = planned = remap = null;
-    failed = 0;
+    done = null;
     step = 'file';
     pinInput.value = '';
     hidePin(pinInput);

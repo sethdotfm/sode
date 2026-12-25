@@ -136,3 +136,68 @@ func TestUptimeRangeClampedAndSlotsBounded(t *testing.T) {
 }
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+// A flush that fails loses nothing: the next good one writes every state and count.
+func TestUptimeFailedFlushIsWrittenLater(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "data")
+	os.Mkdir(dir, 0o700)
+	path := filepath.Join(dir, "uptime.jsonl")
+	c := &clock{time.Date(2026, 10, 29, 12, 0, 0, 0, time.UTC)}
+	u := openAt(t, path, c)
+	c.add(time.Minute)
+	u.State(true)
+	u.Note(Sent{Result: "nak", Tries: 3})
+	c.add(time.Minute)
+	os.Rename(dir, dir+"-away")
+	u.flush()
+	os.Rename(dir+"-away", dir)
+	u.flush() // nothing new, and still something to write
+	want := `{"t":1793275200000,"s":"down"}` + "\n" + `{"t":1793275260000,"s":"up"}` + "\n" + `{"m":29887921,"bad":1}` + "\n"
+	if got := readFile(t, path); got != want {
+		t.Fatalf("file\n got %s\nwant %s", got, want)
+	}
+	c.add(time.Minute)
+	u.State(false)
+	u.flush()
+	if got := readFile(t, path); got != want+`{"t":1793275380000,"s":"down"}`+"\n" {
+		t.Fatalf("after the next change\n%s", got)
+	}
+}
+
+// A file that cannot be read to its end moves aside whole, and Sode starts.
+func TestUptimeUnreadableFileMovesAside(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "uptime.jsonl")
+	os.Mkdir(path, 0o700) // a read of it fails
+	u, err := OpenUptime(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.State(true)
+	u.flush()
+	if n := strings.Count(readFile(t, path), "\n"); n != 2 {
+		t.Fatalf("%d lines", n)
+	}
+	if m, _ := filepath.Glob(path + ".bad-*"); len(m) != 1 {
+		t.Fatalf("aside: %v", m)
+	}
+}
+
+// A rename that fails keeps the record in the file that has it.
+func TestUptimeFailedRenameKeepsItsFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "uptime.jsonl")
+	c := &clock{time.Date(2026, 10, 29, 12, 0, 0, 0, time.UTC)}
+	u, err := openAt(t, path, c).OpenFor("old")
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.State(true)
+	u.flush()
+	os.MkdirAll(filepath.Join(ownPath(path, "new"), "x"), 0o700) // a file cannot replace it
+	u.SetRouter("new")
+	c.add(time.Minute)
+	u.State(false)
+	u.flush()
+	if n := strings.Count(readFile(t, ownPath(path, "old")), "\n"); n != 3 {
+		t.Fatalf("%d lines in the file of the old UID, want 3", n)
+	}
+}

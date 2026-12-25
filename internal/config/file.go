@@ -80,6 +80,7 @@ func Parse(b []byte) (Config, error) {
 		return c, err
 	}
 	c.Normalize()
+	c.dropUnknownAllOn()
 	return c, nil
 }
 
@@ -119,7 +120,7 @@ func BackupUnknown(path string, now time.Time) error {
 	}
 	c, err := Parse(b)
 	if err != nil || len(c.UnknownKeys()) == 0 {
-		return err
+		return nil // Load says why a file does not parse, and nothing writes over it
 	}
 	older, err := filepath.Glob(path + ".unknown-*")
 	if err != nil {

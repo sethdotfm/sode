@@ -67,7 +67,7 @@ func TestPushCheckpointsAndSetsStoreRouterReferences(t *testing.T) {
 
 	again := loadPanels(a.cfgPath)
 	again.SetLocked(to, got)
-	if c := again.cpsLocked(to); len(c) != 1 {
+	if c, _ := again.cpsLocked(to); len(c) != 1 {
 		t.Fatalf("reread %v", c)
 	} else {
 		wantRef(t, "checkpoint file", c[0].Layout.Pages[0].Cells[0], uid, 3, "CAM 3")

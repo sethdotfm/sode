@@ -333,8 +333,6 @@ export function applyExtend(g, plan) {
 
 // A cell the live panel leaves out only for want of a Source or Destination.
 export const isUnassigned = (c) => !cellsIn({ rows: c.r + c.rs, cols: c.c + c.cs, cells: [c] }).length;
-// What a live panel shows of this grid: every cell it can use, so unassigned ones are left out.
-export const liveCells = (g) => cellsIn(g);
 
 // Fixed destination keeps Destination cells out of the editor's grid but in the stored panel, so no edit can touch a
 // square nobody sees. putBack drops a held cell whose squares were filled meanwhile or that no longer fits.

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ASSISTANT_SCOPES, ASSISTANT_DEFAULT, LIVE_SCOPES, scopesText, scopesProblem, mcpAddress, connectCommand, byAssistant } from '../assistantrules.js';
+import { ASSISTANT_SCOPES, ASSISTANT_DEFAULT, scopesText, scopesProblem, mcpAddress, connectCommand, byAssistant } from '../assistantrules.js';
 import { SCOPES } from '../apirules.js';
 
 test('an assistant key offers all scopes but log and protect', () => {
@@ -17,7 +17,7 @@ test('the default scopes can change panels but cannot take, protect or read the 
       id,
     );
   assert.ok(ASSISTANT_DEFAULT.includes('panelsmanage'));
-  for (const id of [...LIVE_SCOPES, 'protect', 'log']) assert.equal(ASSISTANT_DEFAULT.includes(id), false, id);
+  for (const id of ['take', 'protect', 'log']) assert.equal(ASSISTANT_DEFAULT.includes(id), false, id);
 });
 
 test('scopesText names the scopes in page order', () => {

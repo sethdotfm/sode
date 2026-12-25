@@ -335,8 +335,8 @@ func TestImportRefusesBadFiles(t *testing.T) {
 	})
 	t.Run("unpacked total too large", func(t *testing.T) {
 		defer func(n int64) { exportMaxTotal = n }(exportMaxTotal)
-		exportMaxTotal = 300
-		pad := "#" + strings.Repeat("x", 200) + "\n"
+		exportMaxTotal = 300 // and the size of the zip
+		pad := "#" + strings.Repeat("x", 2000) + "\n"
 		rec := postImport(t, a, tok, zipOf(t, map[string]string{"manifest.yaml": ok + pad, "users.yaml": pad}))
 		if rec.Code != 400 || !strings.Contains(rec.Body.String(), "unpacks to over") {
 			t.Errorf("%d %s", rec.Code, rec.Body)

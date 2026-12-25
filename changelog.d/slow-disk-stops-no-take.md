@@ -1,0 +1,1 @@
+- Fixed: A `/data` disk that does not answer for a time no longer stops takes and tallies. Before, a take could wait until the disk answered.

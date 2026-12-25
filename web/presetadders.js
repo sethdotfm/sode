@@ -1,7 +1,7 @@
 // The Presets dialog's Add routes from patch boxes and from History (docs/agents/presets.md). The dialog steps aside
 // while the patch boxes or History stay live, and comes back when the session ends.
 
-import { S, on } from './core.js';
+import { S, on, routerKnown } from './core.js';
 import { canRedo } from './plans.js';
 import { startPick, endPick } from './historypick.js';
 import { presetAdd } from './presetadd.js';
@@ -80,15 +80,19 @@ export function presetAdders(h) {
     };
     startPick({
       label: h.label(),
-      ok: canRedo,
+      ok: (e) => canRedo(e) && routerKnown(e.origin?.router),
       onCancel: back,
       onAdd: (entries) => {
         back();
-        const r = itemsToAdd(h.items(), itemsFromEntries(entries));
+        const { items, left } = itemsFromEntries(entries);
+        const out = left ? `${left} left out: a preset stores saved tie lines only.` : '';
+        if (!items.length) return h.note(out, true);
+        const r = itemsToAdd(h.items(), items);
         if (r.err) return h.note(r.err, true);
-        if (!r.items.length) return h.note('Already in the preset.');
+        if (!r.items.length) return h.note(['Already in the preset.', out].filter(Boolean).join(' '));
         h.add(r.items);
-        h.note(`Added ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} from History.`);
+        const n = entries.length - left;
+        h.note([`Added ${n} ${n === 1 ? 'entry' : 'entries'} from History.`, out].filter(Boolean).join(' '));
       },
     });
   }

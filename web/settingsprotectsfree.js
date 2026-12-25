@@ -8,6 +8,7 @@ import { btn, check } from './formbits.js';
 import { question } from './modal.js';
 import { routerDisplay } from './routerlistrules.js';
 import { churnKey, lockoutMs } from './lockrules.js';
+import { isLetter } from './keys.js';
 import { freeLines, freeButton } from './protectlistrules.js';
 import { focusBox } from './dialogkeys.js';
 
@@ -69,7 +70,7 @@ export function askFreeSode(rows, routers, only, linked, back) {
   }, lockoutMs(S.cfg));
   sync();
   q.dialog.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== key) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || !isLetter(e, key)) return;
     e.preventDefault();
     go.click();
   });

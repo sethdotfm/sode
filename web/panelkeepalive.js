@@ -92,8 +92,14 @@ export function startKeepalive(call, id, form, preset = '', onName = () => {}, o
   let device = deviceFrom(preset) || deviceFrom(readStr(DEVICE_KEY));
   let timer = 0;
   let gate = null;
+  // noWait: a beat under the Lock has no key. It is dropped, or a night of them would go out together at the sign-in.
   const beat = () =>
-    call(`api/v1/panels/${id}/instances`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: keepaliveBody(device) }).catch(() => {});
+    call(`api/v1/panels/${id}/instances`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: keepaliveBody(device),
+      noWait: true,
+    }).catch(() => {});
   let stopped = false;
   const run = () => {
     if (stopped) return;

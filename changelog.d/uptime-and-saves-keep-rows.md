@@ -1,0 +1,1 @@
+- Fixed: The router uptime and the Settings saves log no longer lose rows after a failed write or a very long row. After a failed write, the uptime graph is right again after a restart. A log file that Sode cannot read to its end is kept as `.bad-<time>`, and Sode starts a new one.

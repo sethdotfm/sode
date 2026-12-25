@@ -14,7 +14,6 @@ import {
   brandFrames,
   dots,
   actorUser,
-  groupActor,
   byText,
   wrongFeedback,
   WRONG_MS,
@@ -198,14 +197,6 @@ test('actorUser names configured users only, never an address', () => {
   assert.equal(actorUser(undefined, users), '');
   assert.equal(actorUser('Ana', []), '');
   assert.equal(actorUser('Ana', undefined), '');
-});
-
-test('groupActor: one name only when every take shares it', () => {
-  const users = ['Ana', 'Bo'];
-  assert.equal(groupActor([{ client: 'Ana' }, { client: 'Ana' }], users), 'Ana');
-  assert.equal(groupActor([{ client: 'Ana' }, { client: 'Bo' }], users), '');
-  assert.equal(groupActor([{ client: 'Ana' }, { client: '10.0.0.1' }], users), '');
-  assert.equal(groupActor([{ client: '10.0.0.1' }], users), '');
 });
 
 test('dots', () => {
@@ -487,7 +478,6 @@ test('byText names whose browser a step-in used, and the actor alone counts as t
   assert.equal(byText(stepped, users), 'by Bo (browser of Ana)');
   assert.equal(byText({ client: 'Bo', browserOf: '192.0.2.1' }, users), 'by Bo (browser of 192.0.2.1)');
   assert.equal(actorUser(stepped.client, users), 'Bo');
-  assert.equal(groupActor([stepped], users), 'Bo');
   assert.equal(byText({ entries: [stepped, { client: 'Bo' }] }, users), 'by Bo');
 });
 

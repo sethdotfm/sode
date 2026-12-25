@@ -130,8 +130,8 @@ func (a *App) planTieRetry(rt *runtime, cl *apiCtx, rights config.Rights, v apiV
 	}
 	link(t)
 	again := t.again
-	t.again = func() (*tieTake, *apiProblem) {
-		t, prob := again()
+	t.again = func(rt *runtime) (*tieTake, *apiProblem) {
+		t, prob := again(rt)
 		if prob == nil {
 			link(t)
 		}
@@ -163,7 +163,7 @@ func (a *App) pageTieRetry(c *caller, it routeReq) {
 		a.apiEvent(act, "retry", "refused", code, errors.New(msg))
 		c.result(routeResult{T: "takeResult", ID: it.ID, Err: msg})
 	}
-	rt, v := a.r(), a.viewOf(rights)
+	rt, v := a.r(), a.view(&apiCtx{Actor: act, Rights: rights, IP: c.page.ip})
 	e, ok := a.hist.Get(*it.Retry)
 	if ok {
 		e, ok = v.Entry(e)

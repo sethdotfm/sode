@@ -117,19 +117,22 @@ func (a *App) commit(mutate func(*config.Config) error, o commitOpts) error {
 		rc config.Router
 	}
 	var moved []target
+	ups := a.newUptimes(nr) // reads files, so before mu
+	first := a.firstUnit()
+	firstWas := first.uid()
 	a.mu.Lock()
 	promoted := a.swapMu(old, nr)
 	a.stepOutsOnSaveMu(old.cfg, nr.cfg)
-	a.endDeadHeldMu()
-	a.renameSignedInMu()
-	a.refreshStreams(nr.cfg)
-	a.forgetMovedTieLines(old, nr)
 	if o.actor != nil {
 		if nu, ok := nr.cfg.FindUserByID(o.actor.userID()); ok {
 			o.actor.u.user.Store(&nu)
 		}
 	}
-	added, gone := a.syncUnitsMu(nr)
+	a.endDeadSignInsMu()
+	a.renameSignedInMu()
+	a.refreshStreams(nr.cfg)
+	a.forgetMovedTieLines(old, nr)
+	added, gone := a.syncUnitsMu(nr, ups)
 	a.endRouterStreamsMu(gone)
 	// Each router that changed starts again; takes in flight on the others go on.
 	for _, u := range a.unitsInOrder(nr) {
@@ -171,6 +174,9 @@ func (a *App) commit(mutate func(*config.Config) error, o commitOpts) error {
 		a.endNoPinSessionKeys()
 	}
 	a.catchUpSessions() // it is possible that this change ticked Never sign out or changed a PIN
+	if uid := first.uid(); uid != firstWas {
+		first.up.SetRouter(uid) // the uptime file goes on with the router that it was about
+	}
 	for _, u := range gone {
 		endUnit(u)
 	}
@@ -235,6 +241,12 @@ func (u *routerUnit) cutRoutes() {
 		c.finish()
 	}
 	clear(u.checks)
+	for w := range u.protWaits {
+		if len(w.left) > 0 {
+			close(w.done)
+		}
+	}
+	clear(u.protWaits)
 }
 
 // reconnectMu starts the unit again for a router change to addr: new state and External tracking, takes cut, status

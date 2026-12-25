@@ -102,10 +102,8 @@ func brokenItems(cfg config.Config, panels []Panel, mine string) []brokenEntry {
 // ownerScope is the asking user's id for their own items, or "" (every owner) for an Administrator.
 func (a *App) ownerScope(c *client, mine bool) (string, error) {
 	if mine {
-		if id := c.userID(); id != "" {
-			return id, nil
-		}
-		return "", errNoSuchUser
+		u, err := a.ownUser(c)
+		return u.ID, err
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()

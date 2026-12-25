@@ -1,11 +1,10 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
-	"log"
 	"maps"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -27,11 +26,11 @@ const (
 	monGrace     = 8 * time.Second  // a page that held a stream is lost this long after it closes
 	monBeat      = 10 * time.Second // a write on the stream, so a dead peer shows up as a failed write
 	monForget    = 24 * time.Hour   // a lost instance is dropped so a retired tablet stops showing
-	monDevices   = 100              // per panel
+	monDevices   = 100              // per panel, without the instances of Public pages
 	monDeviceMax = 40
-	// A Public key is anyone's, so it must not fill monDevices for the panel's real instances.
+	// A Public key is anyone's, so the instances of Public pages have slots of their own (publicSlotLocked).
 	monPublicPerKey = 4
-	monPublicMax    = monDevices / 2
+	monPublicMax    = 50
 	watchFile       = "panelwatch.yaml"
 )
 
@@ -39,7 +38,8 @@ var errMonCap = errors.New("too many devices on this panel")
 
 type monInst struct {
 	device      string
-	pubKey      string                 // the Public key that named it; "" for any other caller
+	pubKey      string                 // the Public key that named it; "" once any other caller used the name
+	pubAddr     string                 // the address of that key's page (addrShare)
 	heldStreams                        // seen is the last keepalive, stream open or stream close
 	lost        bool                   // a lost notice went out
 	streamed    bool                   // it held a stream and no keepalive has come since the last one closed
@@ -174,6 +174,8 @@ type monEvent struct {
 }
 
 type panelMon struct {
+	fileMu sync.Mutex // held for a whole save of the watches, before mu
+
 	mu    sync.Mutex
 	now   func() time.Time // a test seam
 	path  string           // "" = memory only
@@ -184,6 +186,8 @@ type panelMon struct {
 
 	keyless map[string]*keylessInst // panelkeyless.go, by keylessKey
 	addrs   map[string]addrName     // the last name a stream from each address carried
+
+	damaged damagedFiles
 }
 
 func loadPanelMon(cfgPath string) *panelMon {
@@ -192,26 +196,23 @@ func loadPanelMon(cfgPath string) *panelMon {
 		return m
 	}
 	m.path = filepath.Join(filepath.Dir(cfgPath), watchFile)
-	b, err := os.ReadFile(m.path)
-	if err != nil {
-		if !os.IsNotExist(err) {
-			log.Printf("panels: %s: %v", m.path, err)
-		}
-		return m
-	}
 	var by map[string][]string
-	if err := yaml.Unmarshal(b, &by); err != nil {
-		log.Printf("panels: %s is not valid YAML, watches skipped: %v", m.path, err)
+	b, ok := m.damaged.read(m.path, "panels", "watches", func(b []byte) error { return yaml.Unmarshal(b, &by) })
+	if !ok {
 		return m
 	}
+	skipped := 0
 	for u, keys := range by {
 		m.watch[strings.ToLower(u)] = map[string]bool{}
 		for _, k := range keys {
 			if id, inst := splitWatchKey(k); validPanelID(id) {
 				m.watch[strings.ToLower(u)][watchKey(id, inst)] = true
+			} else {
+				skipped++
 			}
 		}
 	}
+	m.damaged.keep(m.path, "panels", "watches", b, skipped)
 	return m
 }
 
@@ -219,7 +220,25 @@ func loadPanelMon(cfgPath string) *panelMon {
 // on purpose, so the silence that follows is no alert.
 func (m *panelMon) forget(id string, watches bool) {
 	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.forgetLocked(id)
+	m.mu.Unlock()
+	if !watches {
+		return
+	}
+	m.logWatches(func() (changed bool) {
+		for _, set := range m.watch {
+			for k := range set {
+				if wid, _ := splitWatchKey(k); wid == id {
+					delete(set, k)
+					changed = true
+				}
+			}
+		}
+		return changed
+	})
+}
+
+func (m *panelMon) forgetLocked(id string) {
 	for _, in := range m.inst[id] {
 		for _, c := range in.conns {
 			c.cancel()
@@ -228,23 +247,6 @@ func (m *panelMon) forget(id string, watches bool) {
 	delete(m.inst, id)
 	m.unclearLocked(id, "")
 	m.unhideLocked(id, "")
-	if !watches {
-		return
-	}
-	changed := false
-	for _, set := range m.watch {
-		for k := range set {
-			if wid, _ := splitWatchKey(k); wid == id {
-				delete(set, k)
-				changed = true
-			}
-		}
-	}
-	if changed {
-		if err := m.saveLocked(); err != nil {
-			log.Printf("panels: watches not saved: %v", err)
-		}
-	}
 }
 
 func (m *panelMon) onlineLocked(id string, now time.Time) bool {
@@ -307,10 +309,10 @@ func (m *panelMon) instances(id string) []instOut {
 	return out
 }
 
-func (m *panelMon) beat(id, device, pubKey string) (*monEvent, error) {
+func (m *panelMon) beat(id, device, pubKey, addr string) (*monEvent, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	in, ev, err := m.touchLocked(id, device, pubKey)
+	in, ev, err := m.touchLocked(id, device, pubKey, addr)
 	if err == nil && len(in.conns) == 0 {
 		// A page alive without its stream falls back to the keepalive timing instead of flapping.
 		in.streamed = false
@@ -322,7 +324,7 @@ func (m *panelMon) beat(id, device, pubKey string) (*monEvent, error) {
 func (m *panelMon) openStream(id, device, pubKey string, who streamWho, cancel context.CancelFunc) (func(), <-chan lastLine, *monEvent, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	in, ev, err := m.touchLocked(id, device, pubKey)
+	in, ev, err := m.touchLocked(id, device, pubKey, who.addr)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -337,8 +339,8 @@ func (m *panelMon) openStream(id, device, pubKey string, who streamWho, cancel c
 }
 
 // A device that was lost yields "back".
-func (m *panelMon) touchLocked(id, device, pubKey string) (*monInst, *monEvent, error) {
-	now := m.now()
+func (m *panelMon) touchLocked(id, device, pubKey, addr string) (*monInst, *monEvent, error) {
+	now, addr := m.now(), addrShare(addr)
 	k := strings.ToLower(device)
 	set := m.inst[id]
 	if set == nil {
@@ -347,25 +349,25 @@ func (m *panelMon) touchLocked(id, device, pubKey string) (*monInst, *monEvent, 
 	}
 	in, known := set[k]
 	if !known {
-		if len(set) >= monDevices {
+		pub, mine := 0, 0
+		for _, x := range set {
+			if x.pubKey != "" {
+				pub++
+			}
+			if x.pubKey == pubKey {
+				mine++
+			}
+		}
+		switch {
+		case pubKey == "" && len(set)-pub >= monDevices, pubKey != "" && mine >= monPublicPerKey:
+			return nil, nil, errMonCap
+		case pubKey != "" && pub >= monPublicMax && !m.publicSlotLocked(id, addr):
 			return nil, nil, errMonCap
 		}
-		if pubKey != "" {
-			all, mine := 0, 0
-			for _, x := range set {
-				if x.pubKey != "" {
-					all++
-				}
-				if x.pubKey == pubKey {
-					mine++
-				}
-			}
-			if all >= monPublicMax || mine >= monPublicPerKey {
-				return nil, nil, errMonCap
-			}
-		}
-		in = &monInst{pubKey: pubKey}
+		in = &monInst{pubKey: pubKey, pubAddr: addr}
 		set[k] = in
+	} else if pubKey == "" {
+		in.pubKey = "" // a signed-in page has the name now, so it needs no Public slot
 	}
 	was, lost := in.seen, in.lost
 	in.device, in.seen, in.lost = device, now, false
@@ -377,6 +379,55 @@ func (m *panelMon) touchLocked(id, device, pubKey string) (*monInst, *monEvent, 
 		return in, nil, nil
 	}
 	return in, &monEvent{panel: id, device: device, state: "back", secs: int(now.Sub(was).Seconds())}, nil
+}
+
+// publicSlotLocked frees a Public slot for a new instance from addr, and says whether it did. A lost instance of
+// addr itself goes first, then a lost one of an address that has more slots than addr. Then a live one goes, of an
+// address that keeps at least as many slots as addr gets. So no address holds the slots that another one needs. A watched instance keeps its slot.
+func (m *panelMon) publicSlotLocked(id, addr string) bool {
+	set, by := m.inst[id], map[string]int{}
+	for _, in := range set {
+		if in.pubKey != "" {
+			by[in.pubAddr]++
+		}
+	}
+	rank := func(in *monInst) int { // 0: it keeps its slot
+		n := by[in.pubAddr]
+		switch {
+		case in.lost && in.pubAddr == addr:
+			return 3
+		case in.lost && n > by[addr]:
+			return 2
+		case !in.lost && n > by[addr]+1:
+			return 1
+		}
+		return 0
+	}
+	gone := ""
+	for k, in := range set {
+		if in.pubKey == "" || rank(in) == 0 || m.watchedLocked(id, k) {
+			continue
+		}
+		if was := set[gone]; was == nil ||
+			cmp.Or(cmp.Compare(rank(was), rank(in)), cmp.Compare(by[was.pubAddr], by[in.pubAddr]), in.seen.Compare(was.seen)) < 0 {
+			gone = k
+		}
+	}
+	if gone == "" {
+		return false
+	}
+	m.forgetDeviceLocked(id, gone)
+	return true
+}
+
+// watchedLocked: some user watches this one instance.
+func (m *panelMon) watchedLocked(id, device string) bool {
+	for _, set := range m.watch {
+		if set[watchKey(id, device)] {
+			return true
+		}
+	}
+	return false
 }
 
 func (m *panelMon) sweep(now time.Time) []monEvent {

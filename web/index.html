@@ -180,7 +180,9 @@
       <ul class="sode__staged-list" id="grid-staged-list" aria-label="Staged routes"></ul>
     </section>
     <div class="sode__result" id="result" aria-live="polite"></div>
-    <!-- The Broken banner (brokenbanner.js). The phone view has its own copy. -->
+    <!-- The History is not saved banner (historyunsaved.js), then the Broken banner (brokenbanner.js). The phone view has
+         its own copies. -->
+    <div class="bl-alert bl-alert--error sode__unsaved" data-history-unsaved role="status" hidden></div>
     <div class="bl-alert bl-alert--warn sode__broken" data-broken role="status" hidden></div>
 
     <!-- presetstrip.js draws it again. This is the same height, so History does not move while the page loads. -->
@@ -830,6 +832,7 @@
       <a class="bl-btn bl-btn--outline" data-notsaved-fix target="_blank" rel="noopener">How to fix this</a>
     </div>
     <div class="sode-m__result" id="m-result" aria-live="polite"></div>
+    <div class="bl-alert bl-alert--error sode__unsaved" data-history-unsaved role="status" hidden></div>
     <div class="bl-alert bl-alert--warn sode__broken" data-broken role="status" hidden></div>
 
     <div class="sode-m__stage">
@@ -896,7 +899,7 @@
 </main>
 
 <div class="bl-modal-backdrop sode__scrim" id="confirm" hidden>
-  <div class="bl-modal bl-modal--md" role="dialog" aria-modal="true" aria-labelledby="confirm-title" tabindex="-1" id="confirm-dialog">
+  <div class="bl-modal bl-modal--md" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body" tabindex="-1" id="confirm-dialog">
     <div class="bl-modal__header"><span class="bl-modal__title" id="confirm-title">Confirm take</span></div>
     <div class="bl-modal__body sode__confirm" id="confirm-body"></div>
     <div class="bl-modal__footer sode-foot">
@@ -941,6 +944,9 @@
           <button type="button" class="bl-btn bl-btn--sm" id="flt-code" aria-pressed="false">Code</button>
         </span>
         <span class="bl-hint sode__hint" id="flt-syntax" hidden><code>65</code> <code>1-50</code> <code>name</code> <code>'literal'</code> <code>"exact"</code> <code>/regex/</code> <code>!exclude</code></span>
+      </div>
+      <div class="sode__filters-set" id="flt-router-wrap" hidden>
+        <label class="sode__fld"><span class="bl-label sode__label">Router for number terms</span><span class="bl-select-wrap"><select class="bl-select" id="flt-router" aria-label="Router for number terms"></select></span></label>
       </div>
       <div class="sode__filters-ed" id="flt-src"></div>
       <div class="sode__filters-ed" id="flt-dst"></div>

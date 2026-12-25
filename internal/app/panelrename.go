@@ -2,7 +2,6 @@ package app
 
 import (
 	"encoding/json"
-	"log"
 	"net/http"
 	"strings"
 
@@ -36,26 +35,21 @@ func (m *panelMon) deviceNames(id string) []string {
 }
 
 func (m *panelMon) followRename(id, old, name string) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
 	from, to := watchKey(id, old), watchKey(id, name)
 	if from == to {
 		return
 	}
-	changed := false
-	for _, set := range m.watch {
-		if set[from] {
-			delete(set, from)
-			set[to] = true
-			changed = true
+	m.logWatches(func() (changed bool) {
+		for _, set := range m.watch {
+			if set[from] {
+				delete(set, from)
+				set[to] = true
+				changed = true
+			}
 		}
-	}
-	m.unclearLocked(id, old)
-	if changed {
-		if err := m.saveLocked(); err != nil {
-			log.Printf("panels: watches not saved: %v", err)
-		}
-	}
+		m.unclearLocked(id, old)
+		return changed
+	})
 }
 
 func (s *keyStore) renameInstance(o keyOwner, old, name string) bool {

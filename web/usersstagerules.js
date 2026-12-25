@@ -111,8 +111,22 @@ const LISTS = [
   ['presets', 'presets'],
 ];
 
+// The routers where every source or destination is allowed (rightsrules.js).
+const ALL_ON = { sources: 'allSourcesOn', dsts: 'allDstsOn' };
+
+function limitText(r, k, word) {
+  const l = r?.[k];
+  // Levels are lists by router UID. A router with no list has no limit.
+  const n = k === 'levels' && l && typeof l === 'object' ? Object.values(l).flat().length : Array.isArray(l) ? l.length : -1;
+  const on = r?.[ALL_ON[k]]?.length || 0;
+  const all = on ? `all ${word} of ${on} ${plural(on, 'router', 'routers')}` : '';
+  if (n < 0) return all;
+  const some = n ? `${n} ${plural(n, word.slice(0, -1), word)}` : `no ${word}`;
+  return all && n ? `${some} and ${all}` : all || some;
+}
+
 export function rightsText(r) {
-  const parts = LISTS.filter(([k]) => Array.isArray(r?.[k])).map(([k, word]) => (r[k].length ? `${r[k].length} ${word}` : `no ${word}`));
+  const parts = LISTS.map(([k, word]) => limitText(r, k, word)).filter(Boolean);
   if (r?.tieLines === false) parts.push('no tie lines');
   return parts.length ? parts.join(', ') : 'All';
 }

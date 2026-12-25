@@ -111,7 +111,7 @@ func setActor(e *logstore.Entry, a Actor) {
 const kindAPI = "api" // an API command, refusal, key event, stream attach or failed sign-in
 
 // apiEvent redacts any key in text, as a last defence.
-var keyShape = regexp.MustCompile(keyPrefix + `(?:ses\.)?[A-Za-z0-9_-]{20,}`)
+var keyShape = regexp.MustCompile(keyPrefix + `(?:(?:ses|pub)\.)?[A-Za-z0-9_-]{20,}`)
 
 func redactKeys(s string) string { return keyShape.ReplaceAllString(s, "[key]") }
 

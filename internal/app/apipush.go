@@ -119,13 +119,26 @@ func (a *App) apiPanelPush(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 		p, cp, err := a.panels.pushLayout(t.ID, lay, cl.Actor.Name, why, refer)
 		if err != nil {
 			a.apiEvent(cl.Actor, "panelPush", "error", pushNote(src, targets[:len(done)])+", stopped at "+t.ID+" "+t.Name, errors.New(panelSaveFail))
-			failStore(w, err, panelSaveFail)
+			failPush(w, err, done, t.ID)
 			return
 		}
 		done = append(done, pushedOne{t.ID, p.Rev, cp.ID, skipped})
 	}
 	a.apiEvent(cl.Actor, "panelPush", "ok", pushNote(src, targets), nil)
 	apiJSON(w, map[string]any{"pushed": done})
+}
+
+// failPush answers a Push that stopped part way: the panels before the failed one have changed, so it names them.
+func failPush(w http.ResponseWriter, err error, done []pushedOne, failed string) {
+	status, code, msg := storeFail(err, panelSaveFail)
+	if done == nil {
+		done = []pushedOne{}
+	}
+	jsonAnswer(status, struct {
+		apiErrBody
+		Pushed []pushedOne `json:"pushed"`
+		Failed string      `json:"failed"`
+	}{apiErrBody{apiErr{Code: code, Message: msg}}, done, failed}).write(w, false)
 }
 
 func pushNote(src Panel, to []Panel) string {
@@ -150,7 +163,11 @@ func (a *App) apiCheckpointList(w http.ResponseWriter, r *http.Request, cl *apiC
 	if !ok {
 		return
 	}
-	cps, _ := a.panels.checkpoints(p.ID)
+	cps, err := a.panels.checkpoints(p.ID)
+	if err != nil {
+		apiFail(w, http.StatusInternalServerError, "internal", err.Error())
+		return
+	}
 	out := make([]map[string]any, 0, len(cps))
 	for i := len(cps) - 1; i >= 0; i-- {
 		out = append(out, checkpointOut(cps[i]))
@@ -172,7 +189,7 @@ func (a *App) apiCheckpointRestore(w http.ResponseWriter, r *http.Request, cl *a
 		apiFail(w, http.StatusNotFound, "not_found", "no checkpoint "+cp+" on this panel")
 	default:
 		a.apiEvent(cl.Actor, "panelRestore", "ok", "panel "+p.ID+" "+p.Name+" from "+cp, nil)
-		apiJSON(w, a.panelOut(made, true))
+		apiJSON(w, a.panelOut(cl, made, true))
 	}
 }
 
@@ -392,7 +409,7 @@ func (a *App) apiSetPush(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 		p, cp, err := a.panels.applyLayout(e.Panel, e.panelLayout, cl.Actor.Name, why, refer)
 		if err != nil {
 			a.apiEvent(cl.Actor, "panelSetPush", "error", fmt.Sprintf("set %s %s: %d of %d panels changed, stopped at %s", set.ID, set.Name, len(done), len(live), e.Panel), errors.New(panelSaveFail))
-			failStore(w, err, panelSaveFail)
+			failPush(w, err, done, e.Panel)
 			return
 		}
 		done = append(done, pushedOne{e.Panel, p.Rev, cp.ID, nil})
