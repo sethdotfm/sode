@@ -4,3 +4,4 @@
 - Phone: the newest History row shows Undo, and a tap on a row opens its actions. Rows are shorter, and the filters are behind the Filters button.
 - Phone: more presets show, with larger buttons. Your name at the top has Lock and Sign out, and a guest gets Sign in there.
 - Phone: a lost link is one line while you type.
+- Phone: Cancel in the Confirm is larger, and the Filters dialog has no blank area.

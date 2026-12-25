@@ -570,6 +570,7 @@ $('flt-set-del').addEventListener('click', () => {
 });
 
 function askName() {
+  guardNext(); // on a phone the copy's row comes in this place
   const a = activeSet();
   const f = $('flt-set-name');
   const named = a && a.scope !== 'all';
@@ -582,6 +583,7 @@ function askName() {
   f.select();
 }
 function closeName() {
+  guardNext();
   showSlot($('flt-set-name-row'), false);
   $('flt-set-saveas').focus();
 }

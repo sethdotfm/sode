@@ -18,7 +18,7 @@ export function phoneUser(box) {
         el('span', 'bl-truncate', L.user),
         [
           { id: 'lock', ic: 'lock', text: 'Lock', run: () => emit('localLock') },
-          { id: 'signout', ic: 'log-out', text: 'Sign out', run: () => emit('logout') },
+          { id: 'signout', ic: 'user-round-x', text: 'Sign out', run: () => emit('logout') },
         ],
         { ic: '', cls: 'bl-btn--ghost sode-m__user-btn', name: `Signed in as ${L.user}` },
       );

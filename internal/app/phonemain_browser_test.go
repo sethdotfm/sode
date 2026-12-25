@@ -181,7 +181,7 @@ func TestChromePhoneSecondTapMeetsNothing(t *testing.T) {
 	b.check()
 }
 
-// Next, Cancel and a match each do their own job with one tap while a field has the focus, and a second tap in the same
+// Next, Cancel and a match each do their own job with one tap while a field has the focus. A second tap in the same
 // place changes nothing more.
 func TestChromePhoneTapWhileTyping(t *testing.T) {
 	b, _, url := phoneApp(t)
@@ -333,8 +333,8 @@ func TestChromePhoneCurrentlyCard(t *testing.T) {
 	b.check()
 }
 
-// A History row is one line of levels and one of the route. The newest row shows Undo, a tap opens the actions of a row,
-// and the filters are behind one button that says when a filter is on.
+// A History row is one line of levels and one of the route. The newest row shows Undo, and a tap opens the actions of a
+// row. The filters are behind one button that says when a filter is on.
 func TestChromePhoneHistoryRowOpens(t *testing.T) {
 	b, _, url := phoneApp(t)
 	b.phoneOpen(phoneViews[3], url)
@@ -454,5 +454,40 @@ func TestChromePhoneHeaderUser(t *testing.T) {
 	}
 	b.phoneTap(`#m-user [data-item="signout"]`)
 	b.waitFor("signed out", `document.getElementById('m-user').innerText.trim() === 'Sign in'`)
+	b.check()
+}
+
+// The Confirm sheet's Cancel is a finger's size. The Filters dialog keeps no blank room for the copy's row: that row
+// takes the place of the set's row, and nothing under them moves.
+func TestChromePhoneDialogRoom(t *testing.T) {
+	b, _, url := phoneApp(t)
+	b.phoneOpen(phoneViews[3], url)
+	phonePick(b)
+	b.eval(`document.getElementById('m-go').click(); true`)
+	b.waitFor("the sheet", `!document.getElementById('m-sheet').hidden`)
+	if h := b.eval(`document.getElementById('m-sheet-cancel').offsetHeight`).(float64); h < 44 {
+		t.Errorf("Cancel is %.0f px high, want 44 or more", h)
+	}
+	b.eval(`document.getElementById('m-sheet-cancel').click(); document.activeElement.blur(); true`)
+	b.waitFor("Filters", `!!document.getElementById('m-filters').offsetParent`)
+	b.eval(`document.getElementById('m-filters').click(); document.querySelector('#m-recent [data-filters]').click(); true`)
+	b.waitFor("the dialog", `!!document.getElementById('flt-set-saveas').offsetParent`)
+	b.stillBoxes("#filters-dialog")
+	gap := `document.getElementById('flt-sode').closest('fieldset').getBoundingClientRect().top - document.getElementById('flt-set-del').getBoundingClientRect().bottom`
+	if g := b.eval(gap).(float64); g > 100 {
+		t.Errorf("%.0f px of blank room over Show", g)
+	}
+	y := `document.getElementById('flt-sode').getBoundingClientRect().top`
+	was := b.eval(y)
+	b.eval(`document.getElementById('flt-set-saveas').click(); true`)
+	b.waitFor("the copy's row", `!document.getElementById('flt-set-name-row').hasAttribute('data-slot-off')`)
+	b.stillBoxes("#filters-dialog")
+	b.shot("copy")
+	if bad := b.eval(phoneInView("#flt-set-name", "#flt-set-name-ok", "#flt-set-name-cancel")).(string); bad != "" {
+		t.Error(bad)
+	}
+	if now := b.eval(y); now != was {
+		t.Errorf("Show moved from %v to %v", was, now)
+	}
 	b.check()
 }

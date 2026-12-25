@@ -645,6 +645,10 @@
 .sode-m__sheet-foot > * {
   align-self: stretch;
 }
+/* A finger's size at each Density. */
+.sode-m__sheet-foot > button {
+  min-height: 44px;
+}
 /* Only the body gives way when the sheet runs out of room; the slider keeps its size. */
 .sode-m__sheet > * {
   flex-shrink: 0;

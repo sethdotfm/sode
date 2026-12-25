@@ -1,9 +1,9 @@
-// The phone view while a composer field has the focus: Presets and the header's buttons hide (owner's exception to "Buttons
-// stay in place", AGENTS.md), so no press can meet what comes back in their place.
+// The phone view while a composer field has the focus. Presets and the header's buttons hide (owner's exception to "Buttons
+// stay in place", AGENTS.md). No press can meet what comes back in their place.
 import { guardNext } from './pressguard.js';
 
 // The kit's control height is 44 px or more on a touch control. A rem grows with Scale, so a lower Density holds that size
-// at a large Scale, and the composer leaves room for the matches over the keyboard.
+// at a large Scale. The composer then leaves room for the matches over the keyboard.
 const DENSITY = { composer: { 130: 2, 150: 1 }, page: { 130: 1, 150: 1 } };
 const TOUCH = { composer: 3, page: 0 }; // 0: the Density of the page
 
@@ -41,7 +41,7 @@ export function phoneTyping(view, modes) {
       if (!on) guardPress(up);
     }
   }
-  // The click of a press comes after its pointerup, and neither the layout nor the guard may come before it.
+  // The click of a press comes after its pointerup, and the layout and the guard must wait for it.
   let end = 0;
   const release = (p) => {
     if (p) press = p;
