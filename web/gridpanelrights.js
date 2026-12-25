@@ -42,8 +42,13 @@ export function skippedText(pairs, names) {
   return out.join('. ');
 }
 
-export const refusalText = (err, names) =>
-  err?.code === 'protected' ? `${names.destination(err.dst)} is protected` : err?.code === 'across-routers' ? acrossText(err, names) : '';
+// holder: who holds the destination, where the page has no tip that says it.
+export const refusalText = (err, names, holder = '') =>
+  err?.code === 'protected'
+    ? `${names.destination(err.dst)} is protected${holder && `. ${holder}`}`
+    : err?.code === 'across-routers'
+      ? acrossText(err, names)
+      : '';
 
 export const acrossText = (err, names) => acrossOffText(names.source(err.src), names.destination(err.dst));
 

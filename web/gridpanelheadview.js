@@ -26,6 +26,20 @@ const rule = (cls) => {
   return r;
 };
 
+// The phone's button with the levels a press stages, in words, on two lines (gridpanelphone.css). paint sets the words.
+export function levelsButton() {
+  const words = document.createTextNode('');
+  const node = el('button', 'bl-btn bl-btn--sm bl-num sode-gridpanel__lv', el('span', 'bl-label sode-gridpanel__lv-word', 'Levels'), words);
+  node.type = 'button';
+  return {
+    node,
+    paint(text) {
+      const t = text || 'none';
+      if (words.data !== t) words.data = t;
+    },
+  };
+}
+
 // count is the run's "N staged" badge; the note beside Take shows the count, so the deck hides this one. onCopy is
 // the page's Copy (gridpanelrun.js).
 export function gridHead(ui, count, { onCopy } = {}) {
@@ -120,9 +134,8 @@ export function gridHead(ui, count, { onCopy } = {}) {
   more.id = 'panel-more';
   more.setAttribute('aria-label', 'More');
   more.setAttribute('aria-expanded', 'false');
-  const lvText = document.createTextNode('');
-  const lv = el('button', 'bl-btn bl-btn--sm bl-num sode-gridpanel__lv', el('span', 'bl-label sode-gridpanel__lv-word', 'Levels'), lvText);
-  lv.type = 'button';
+  // The band is the only place that shows the levels while the rest is closed.
+  const { node: lv, paint: paintLevels } = levelsButton();
   const open = (on) => {
     deck.toggleAttribute('data-open', on);
     more.setAttribute('aria-expanded', String(on));
@@ -130,11 +143,6 @@ export function gridHead(ui, count, { onCopy } = {}) {
   const toggle = () => open(!deck.hasAttribute('data-open'));
   more.addEventListener('click', toggle);
   lv.addEventListener('click', toggle);
-  // text is the levels a press stages, in words; the band is the only place they show while the rest is closed.
-  const paintLevels = (text) => {
-    const t = text || 'none';
-    if (lvText.data !== t) lvText.data = t;
-  };
   box?.prepend(more, lv);
   // The desktop layout moves the banner into the deck, and in the Live Editor the note and the status line too. On the panel page it
   // moves the buttons into the header row, so they show with the Title bar setting off. The phone keeps them in place.

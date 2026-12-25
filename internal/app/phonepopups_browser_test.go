@@ -1,0 +1,297 @@
+package app
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/sethdotfm/sode/internal/config"
+)
+
+// The Grid popup, the Tie line picker and the dialogs of the phone layout, at two screens and three Scales.
+
+// phoneFault gives what a person cannot read or reach in root, or "". mains are the selectors of its main actions: each
+// one is whole in the part of the screen over the keyboard, and at least 44 px high.
+const phoneFault = `((root, mains) => {
+	if (!root) return 'not shown';
+	const vv = document.documentElement.style, top = parseFloat(vv.getPropertyValue('--vvt')) || 0;
+	const low = top + Math.min(innerHeight, parseFloat(vv.getPropertyValue('--vvh')) || innerHeight);
+	const bad = [];
+	const shown = (e) => e.getClientRects().length > 0 && e.checkVisibility({ visibilityProperty: true });
+	const words = (e) => (e.getAttribute('aria-label') || e.textContent || e.placeholder || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+	for (const sel of mains) {
+		const e = [...root.querySelectorAll(sel)].find(shown);
+		if (!e) { bad.push(sel + ' does not show'); continue; }
+		const r = e.getBoundingClientRect();
+		if (r.height < 43.5) bad.push('"' + words(e) + '" is ' + r.height.toFixed(1) + ' px high');
+		if (r.top < top - 0.5 || r.bottom > low + 0.5 || r.left < -0.5 || r.right > innerWidth + 0.5) bad.push('"' + words(e) + '" is out of view');
+		const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+		if (at && !e.contains(at) && !at.contains(e)) bad.push('"' + words(e) + '" is covered');
+	}
+	// A line box is taller than its letters, so words can pass an edge by a few pixels.
+	const slack = 3;
+	const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+	for (let n; (n = walk.nextNode());) {
+		const own = n.parentElement;
+		if (!n.data.trim() || !shown(own) || own.closest('.bl-sr-only, option')) continue;
+		if (/\((Enter|Esc|⏎)\)|\bEsc\b|\bEnter\b/.test(n.data) || own.closest('kbd')) bad.push('a key name: "' + n.data.trim().slice(0, 40) + '"');
+		const g = document.createRange();
+		g.selectNodeContents(n);
+		const rects = [...g.getClientRects()];
+		let x = true, y = true;
+		for (let p = own; p && (x || y); p = p.parentElement) {
+			const s = getComputedStyle(p), c = p.getBoundingClientRect();
+			const clips = (o) => o === 'hidden' || o === 'clip', scrolls = (o) => o === 'auto' || o === 'scroll';
+			const cut = rects.find((r) => (x && clips(s.overflowX) && (r.right > c.right + 1 || r.left < c.left - 1)) || (y && clips(s.overflowY) && (r.bottom > c.bottom + slack || r.top < c.top - slack)));
+			if (cut) { bad.push('"' + n.data.trim().slice(0, 40) + '" is cut off'); break; }
+			if (scrolls(s.overflowX)) x = false;
+			if (scrolls(s.overflowY)) y = false;
+			if (p === root) {
+				if (x && rects.some((r) => r.right > innerWidth + 1 || r.left < -1)) bad.push('"' + n.data.trim().slice(0, 40) + '" is off the screen');
+				break;
+			}
+		}
+	}
+	for (const e of root.querySelectorAll('input[placeholder]')) {
+		if (!shown(e) || e.value) continue;
+		const s = getComputedStyle(e), c = document.createElement('canvas').getContext('2d');
+		c.font = s.font;
+		if (c.measureText(e.placeholder).width > e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) + 1) bad.push('the placeholder "' + e.placeholder + '" is cut off');
+	}
+	return [...new Set(bad)].slice(0, 8).join('\n  ');
+})`
+
+type phoneView struct {
+	w, h  int
+	scale string
+}
+
+func (v phoneView) String() string { return fmt.Sprintf("%dx%d-%s", v.w, v.h, v.scale) }
+
+var phoneViews = []phoneView{{390, 844, "100"}, {390, 844, "130"}, {390, 844, "150"}, {320, 568, "100"}, {320, 568, "130"}, {320, 568, "150"}}
+
+// phoneSize sets the screen and the Scale. The page keeps its state.
+func (b *tab) phoneSize(v phoneView) {
+	b.t.Helper()
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": v.w, "height": v.h, "deviceScaleFactor": 2, "mobile": true})
+	b.eval(`import('./device.js').then((m) => { m.setPref('scale', '` + v.scale + `'); return true; })`)
+	b.waitFor("the size "+v.String(), fmt.Sprintf(`innerWidth === %d && innerHeight === %d && parseFloat(getComputedStyle(document.documentElement).fontSize) === 16 * %s / 100`, v.w, v.h, v.scale))
+	b.eval(`new Promise((r) => setTimeout(() => r(true), 250))`)
+}
+
+// phoneKeyboard is the on-screen keyboard as iOS shows it: the page keeps its height and the visual viewport loses px.
+// mobile.js writes the same two marks.
+func (b *tab) phoneKeyboard(px int) {
+	b.t.Helper()
+	b.eval(fmt.Sprintf(`(() => { const d = document.documentElement, up = %d; d.toggleAttribute('data-kbd', up > 0); d.style.setProperty('--vvh', innerHeight - up + 'px'); return true; })()`, px))
+	b.eval(`new Promise((r) => setTimeout(() => r(true), 150))`)
+}
+
+// phoneLook saves a picture and fails for each fault of phoneFault.
+func (b *tab) phoneLook(what, root string, mains ...string) {
+	b.t.Helper()
+	b.shot(what)
+	list := `["` + strings.Join(mains, `", "`) + `"]`
+	if len(mains) == 0 {
+		list = "[]"
+	}
+	if bad := evalText(b, phoneFault+`(document.querySelector('`+root+`'), `+list+`)`); bad != "" {
+		b.t.Errorf("%s:\n  %s", what, bad)
+	}
+}
+
+// A router name has 16 characters at most.
+const (
+	phoneLongSrc = "SATELLITE RCVR W"
+	phoneLongDst = "TRUCK MONITOR WM"
+)
+
+// phonePage is the phone layout on two simulated routers: 17 levels, long names, a Router lock and seven tie lines from
+// router A to router B. protect signs Ana in with the Protect right.
+func phonePage(t *testing.T, protect bool) (*tab, *App, string) {
+	t.Helper()
+	b := startBrowser(t)
+	simA := startSim(t, "SIM_PROTECTS=12:0:0,1:2:9,3:1:112", simNames(t, "src 10 "+phoneLongSrc, "src 50 WMWM MACHINE WMW", "dst 1 TRANSMISSION 2", "dst 3 MONITOR WALL LFT"))
+	names := []string{"dst 1 " + phoneLongDst, "dst 2 REPLAY 1", "dst 3 REPLAY 2"}
+	var ties []config.TieLine
+	for i := range 7 {
+		names = append(names, fmt.Sprintf("src %d TIE FROM A %d", 11+i, i+1))
+	}
+	simB := startSim(t, simNames(t, names...))
+	a := simRoutersApp(t, []string{simA, simB}, func(c *config.Config) {
+		c.Routers[0].NameLength, c.Routers[1].NameLength = 16, 16
+		if protect {
+			c.Users[0].Role = config.RoleAdministrator
+			c.Routers[0].ProtectDevice = 126
+		}
+	})
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	uids := routerUIDs(a)
+	waitRouterRead(t, a, ana, uids[0], "DSM1")
+	waitRouterRead(t, a, ana, uids[1], phoneLongDst)
+	for i := range 7 {
+		name := fmt.Sprintf("TIE %d", i+1)
+		if i == 1 {
+			name = "MACHINE ROOM TO TRUCK FIBER 2"
+		}
+		ties = append(ties, config.TieLine{ID: fmt.Sprintf("aaaaaaaaaaaaaaa%d", i+1), Name: name, From: config.Ref{Router: uids[0], N: 50 + i}, To: config.Ref{Router: uids[1], N: 11 + i}})
+	}
+	item := func(src int, dsts ...int) config.PresetItem {
+		it := config.PresetItem{Src: config.Ref{Router: uids[0], N: src}}
+		for _, d := range dsts {
+			it.Dsts = append(it.Dsts, config.Ref{Router: uids[0], N: d})
+		}
+		return it
+	}
+	lifeCommit(t, a, func(c *config.Config) {
+		c.TieLines = ties
+		c.Presets = []config.Preset{
+			{ID: "p1", Name: "Evening show with every camera", Items: []config.PresetItem{item(12, 0), item(13, 2)}},
+			{ID: "p2", Name: "Replay", Items: []config.PresetItem{item(8, 4)}},
+		}
+	})
+	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
+	stillPage{tab: b, url: srv.URL}.home(true)
+	if protect {
+		b.eval(`import('./views.js').then(() => { document.getElementById('m-settings').click(); return true; }).catch(() => { document.getElementById('m-settings').click(); return true; })`)
+		b.eval(`document.querySelector('#settings-toc [data-section="my-user"], #settings-toc [href="#my-user"]')?.click(); true`)
+		signInSettings(b)
+		stillPage{tab: b, url: srv.URL}.home(true)
+	}
+	return b, a, srv.URL
+}
+
+// phoneType types one step of the composer and presses Next. Several names add each one before the last.
+func (b *tab) phoneType(step string, names ...string) {
+	b.t.Helper()
+	for i, name := range names {
+		b.waitFor("a match for "+name, `(() => { const t = document.getElementById('m-`+step+`'); t.focus(); t.value = '`+name+`'; t.dispatchEvent(new Event('input', { bubbles: true })); return document.querySelectorAll('#m-matches [role=option]').length > 0; })()`)
+		if i < len(names)-1 {
+			b.eval(`document.getElementById('m-add').click(); true`)
+			continue
+		}
+		b.eval(`document.getElementById('m-go').click(); true`)
+		b.waitFor("the next step", `document.getElementById('m-bar').dataset.step !== '`+step+`'`)
+	}
+}
+
+// phoneRows is how many whole rows of crosspoints the Grid popup shows.
+const phoneRows = `(() => {
+	const f = document.querySelector('#grid-pop .sode-gridpanel__scroll').getBoundingClientRect();
+	const head = document.querySelector('#grid-pop .sode-gridpanel__probe').getBoundingClientRect().height;
+	return Math.floor((f.height - head) / document.querySelector('#grid-pop .sode-gridpanel__probe-xp').getBoundingClientRect().width);
+})()`
+
+// The Grid popup: Take and Clear are whole and in reach, the search boxes and the level picks fit the screen, a name's
+// Router lock is not cut, and a press under the grid moves nothing.
+func TestChromePhoneGridPopup(t *testing.T) {
+	b, _, _ := phonePage(t, false)
+	b.eval(`document.getElementById('m-grid').click(); true`)
+	b.waitFor("the grid", `!!document.querySelector('#grid-pop .sode-gridpanel__xp:not([hidden])')`)
+	const root = ".sode-gridpop__box"
+	mains := []string{"#panel-take", "#panel-clear", ".sode-gridpop__close"}
+	press := func(sel string) { b.eval(`document.querySelector('` + sel + `').click(); true`) }
+	for _, v := range phoneViews {
+		b.phoneSize(v)
+		b.phoneLook("grid-"+v.String(), root, mains...)
+		rows, want := int(b.eval(phoneRows).(float64)), map[string]int{"390x844-100": 11, "320x568-100": 6}[v.String()]
+		if rows < want {
+			t.Errorf("%s shows %d rows of crosspoints, want %d", v, rows, want)
+		}
+		press(".sode-gridpop__search")
+		b.phoneLook("grid-search-"+v.String(), root, append(mains, `#grid-pop [data-kind=srcs] input`, `#grid-pop [data-kind=dsts] input`)...)
+		if w := b.eval(`document.querySelector('#grid-pop [data-kind=srcs] input').getBoundingClientRect().width / innerWidth`).(float64); w < 0.9 {
+			t.Errorf("%s: a search box has %.2f of the width", v, w)
+		}
+		b.phoneKeyboard(map[int]int{844: 336, 568: 253}[v.h])
+		b.eval(`document.querySelector('#grid-pop [data-kind=dsts] input').focus(); true`)
+		b.phoneLook("grid-search-kbd-"+v.String(), root, append(mains, `#grid-pop [data-kind=dsts] input`)...)
+		b.phoneKeyboard(0)
+		press(".sode-gridpop .sode-gridpanel__lv")
+		b.phoneLook("grid-levels-"+v.String(), root, append(mains, "#panel-lvl", "#panel-lvl-all")...)
+		press(".sode-gridpop .sode-gridpanel__lv")
+	}
+
+	b.phoneSize(phoneViews[0])
+	press(".sode-gridpop__search")
+	b.eval(`(() => { const t = document.querySelector('#grid-pop [data-kind=dsts] input'); t.value = 'DSM'; t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+	b.phoneLook("grid-search-typed", root, append(mains, "#grid-pop [data-kind=dsts] .sode-gridpanel__find-step")...)
+	b.eval(`(() => { const t = document.querySelector('#grid-pop [data-kind=dsts] input'); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+	press(".sode-gridpop__search")
+
+	// Two staged routes, by a finger. The first one moves no button.
+	gridShow(b, 1, 0)
+	still := func(what string, act func(), until string) {
+		t.Helper()
+		b.eval(`document.querySelector('#grid-pop .sode-gridpanel__scroll').scrollTo(0, 0); true`)
+		b.stillStart(root, "#panel-clear")
+		act()
+		b.waitFor(what, until)
+		// The refusal takes the room of the last rows, so the grid stops drawing crosspoints below its edge.
+		bad := slices.DeleteFunc(b.stillStop(`''`), func(m string) bool { return strings.Contains(m, " to ") && strings.HasSuffix(m, "disappeared") })
+		if len(bad) > 0 {
+			t.Errorf("%s: %s", what, strings.Join(bad, "\n  "))
+		}
+	}
+	still("a route is staged", func() { tap(b, gridXp(1, 0)) }, `!document.getElementById('panel-take').disabled`)
+	still("two routes are staged", func() { tap(b, gridXp(1, 2)) }, `document.getElementById('panel-take').textContent === 'Take 2'`)
+	for _, v := range phoneViews {
+		b.phoneSize(v)
+		b.phoneLook("grid-staged-"+v.String(), root, mains...)
+		if got := evalText(b, `document.querySelector('.sode-gridpop__foot .sode-gridpanel__chip').innerText`); got != "2 staged" {
+			t.Errorf("%s: the bar says %q", v, got)
+		}
+		// The widest numbers.
+		b.eval(`(() => { const c = document.querySelector('.sode-gridpop__foot .sode-gridpanel__chip'); c.firstChild.data = '888 staged'; document.getElementById('panel-take').textContent = 'Take 888'; return true; })()`)
+		b.phoneLook("grid-staged-888-"+v.String(), root, mains...)
+		b.eval(`(() => { const c = document.querySelector('.sode-gridpop__foot .sode-gridpanel__chip'); c.firstChild.data = '2 staged'; document.getElementById('panel-take').textContent = 'Take 2'; return true; })()`)
+	}
+	b.phoneSize(phoneViews[0])
+	// A press on a destination with a Router lock: the refusal names who holds it, whole.
+	still("the refusal", func() { tap(b, gridXp(2, 1)) }, `document.querySelector('.sode-gridpop__note').innerText.includes('device 9')`)
+	for _, v := range []phoneView{phoneViews[0], phoneViews[3], phoneViews[5]} {
+		b.phoneSize(v)
+		tap(b, gridXp(1, 1))
+		b.waitFor("the refusal", `document.querySelector('.sode-gridpop__note').innerText.includes('device 9')`)
+		b.phoneLook("grid-refused-"+v.String(), root, mains...)
+	}
+	b.phoneSize(phoneViews[0])
+	b.eval(`import('./device.js').then((m) => { m.setPref('theme', 'light'); m.setPref('density', '1'); return true; })`)
+	b.phoneLook("grid-light-density-1", root, mains...)
+	press("#panel-take")
+	b.waitFor("the Confirm sheet", `!document.getElementById('m-sheet').hidden`)
+	b.phoneLook("grid-confirm", "#m-sheet")
+	b.check()
+}
+
+// A router with one level has no Levels box. The Grid popup of a phone still has Take and Clear.
+func TestChromePhoneGridPopupOneLevel(t *testing.T) {
+	b := startBrowser(t)
+	a := simApp(t, startSim(t), func(c *config.Config) { c.Routers[0].Levels, c.Routers[0].DefaultLevels = 1, "" })
+	srv := seamServer(t, a)
+	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
+	stillPage{tab: b, url: srv.URL}.home(true)
+	b.eval(`document.getElementById('m-grid').click(); true`)
+	b.waitFor("the grid", `!!document.querySelector('#grid-pop .sode-gridpanel__xp:not([hidden])')`)
+	if b.eval(`!!document.querySelector('#grid-pop .sode-gridpanel__lv').offsetParent`).(bool) {
+		t.Error("a router with one level shows the Levels button")
+	}
+	b.phoneLook("grid-one-level", ".sode-gridpop__box", "#panel-take", "#panel-clear")
+	b.check()
+}
+
+// The Tie line picker and its confirm page.
+func TestChromePhoneTiePicker(t *testing.T) {
+	b, _, _ := phonePage(t, false)
+	b.phoneType("src", "SATELLITE")
+	b.phoneType("dst", "TRUCK")
+	b.eval(`document.getElementById('m-go').click(); true`)
+	b.waitFor("the picker", `document.getElementById('tiepick')?.hidden === false && document.querySelectorAll('.sode-tiepick__choice').length === 7`)
+	for _, v := range phoneViews {
+		b.phoneSize(v)
+		b.phoneLook("picker-"+v.String(), "#tiepick-dialog", "#tiepick-take", "#tiepick-cancel")
+	}
+	b.check()
+}

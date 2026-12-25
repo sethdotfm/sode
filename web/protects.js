@@ -12,6 +12,7 @@ import {
   holdsOn,
   holdLabel,
   holdShort,
+  holdWord,
   protectedText,
   protectOffer,
   protectRight,
@@ -89,13 +90,13 @@ export function holdBadge(h) {
 }
 
 // A Grid name's mark (gridpanelnodes.js paintDstMarks): the first hold's icon and short words, with every hold in
-// the tip. null when n is free.
-export function gridHold(n) {
+// the tip. brief: the phone's words, which fit one line of a name. null when n is free.
+export function gridHold(n, brief = false) {
   const p = holdsAt(n);
   const [h] = p.holds;
   if (!h) return null;
   const more = p.holds.length > 1 ? ` +${p.holds.length - 1}` : '';
-  return { icon: holdLook(h).icon, text: holdShort(h) + more, tip: protectedText(p), owner: h.owner };
+  return { icon: holdLook(h).icon, text: brief ? holdWord(h) : holdShort(h) + more, tip: protectedText(p), owner: h.owner };
 }
 
 // The badge Sode's own new Protect gets: it is the signed-in user's, or Sode's with nobody signed in.

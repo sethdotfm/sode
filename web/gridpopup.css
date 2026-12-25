@@ -36,9 +36,168 @@
 :root:not([data-layout="phone"]) .sode-gridpop {
   padding-right: calc(var(--bl-space-9) + var(--sode-page-bar));
 }
-/* The phone layout: the whole window. */
+/* The phone layout (gridpopphone.js): the screen over the keyboard (--vvh and --vvt from mobile.js), with one row over
+   the grid and one bar under it. */
 :root[data-layout="phone"] .sode-gridpop {
-  padding: 0;
+  bottom: auto;
+  height: var(--vvh, 100dvh);
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  top: var(--vvt, 0);
+}
+:root:not([data-layout="phone"]) .sode-gridpop__foot,
+:root[data-layout="phone"] .sode-gridpop__band > :is(.sode-gridpop__act, .sode-gridpop__staged),
+.sode-gridpop__foot > [hidden],
+.sode-gridpop__drawer[hidden] {
+  display: none;
+}
+:root[data-layout="phone"] .sode-gridpop__band {
+  flex: none;
+  gap: var(--bl-space-3);
+  padding: var(--bl-space-2);
+}
+:root[data-layout="phone"] .sode-gridpop__band > .sode-gridpop__close {
+  margin-inline-start: auto;
+}
+/* A long list of levels ends in an ellipsis: the open part shows all of it. */
+:root[data-layout="phone"] .sode-gridpop__band > .sode-gridpanel__lv {
+  align-items: flex-start;
+  display: inline-flex;
+  flex: 0 1 9rem;
+  flex-direction: column;
+  gap: 0;
+  height: var(--bl-control-h);
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+:root[data-layout="phone"] .sode-gridpop[data-one-level] .sode-gridpop__band > .sode-gridpanel__lv {
+  display: none;
+}
+/* The open part gives way before the grid is gone, and scrolls. */
+.sode-gridpop__drawer {
+  flex: 0 1 auto;
+  min-height: calc(var(--bl-control-h) + 2 * var(--bl-space-3));
+  overflow-y: auto;
+  padding: var(--bl-space-2) var(--bl-space-3) var(--bl-space-3);
+}
+.sode-gridpop__drawer > .sode-gridpanel__finds {
+  gap: var(--bl-space-3);
+  margin: 0;
+}
+.sode-gridpop__drawer > .sode-gridpanel__finds[hidden],
+.sode-gridpop__drawer:not([data-levels]) > .sode-gridpanel__levels {
+  display: none;
+}
+:root[data-layout="phone"] .sode-gridpop__drawer :is(.sode-gridpanel__find-input, .sode-gridpanel__find-step) {
+  height: var(--bl-control-h);
+}
+:root[data-layout="phone"] .sode-gridpop__drawer .sode-gridpanel__find-step {
+  width: var(--bl-control-h);
+}
+/* The picks fill the row, nine to a line. Select All is beside the word Levels. */
+:root[data-layout="phone"] .sode-gridpop__drawer > .sode-gridpanel__levels {
+  --sode-pick: calc((100cqi - 2 * var(--bl-space-3) - 8 * var(--bl-space-1)) / 9);
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  justify-content: stretch;
+  margin: 0;
+  row-gap: var(--bl-space-3);
+}
+.sode-gridpop__drawer > .sode-gridpanel__levels > .sode__box-head {
+  grid-column: 1;
+  grid-row: 1;
+}
+.sode-gridpop__drawer > .sode-gridpanel__levels .bl-btn.sode__all {
+  align-self: center;
+  grid-column: 2;
+  grid-row: 1;
+  height: var(--bl-control-h);
+}
+.sode-gridpop__drawer > .sode-gridpanel__levels > .sode__input {
+  max-width: none;
+}
+.sode-gridpop__drawer > .sode-gridpanel__levels .sode__levels {
+  grid-column: 1 / -1;
+}
+:root[data-layout="phone"] .sode-gridpop .sode-panel__grid {
+  flex: 1 1 0;
+}
+/* What is picked or staged, Clear and Take. Take has room for "Take 999". */
+.sode-gridpop__foot {
+  align-items: center;
+  display: flex;
+  flex: none;
+  gap: var(--bl-space-3);
+  padding: var(--bl-space-3);
+}
+.sode-gridpop__foot > .sode-gridpanel__note {
+  flex: 1 1 0;
+}
+.sode-gridpop__foot > .sode-gridpop__rows ~ .sode-gridpanel__note {
+  align-items: flex-start;
+}
+.sode-gridpop__foot > .bl-btn {
+  align-self: center;
+  flex: none;
+  height: var(--bl-control-h-lg);
+  min-height: 0;
+  min-width: 5rem;
+}
+:root[data-layout="phone"] .sode-gridpop__foot > .sode-gridpanel__take {
+  min-width: 7rem;
+}
+.sode-gridpop[data-adding] .sode-gridpop__foot > .sode-gridpanel__clear {
+  display: none;
+}
+/* At a large Scale the words go on a line of their own, which is there at all times. The two buttons then share the
+   row in fixed parts, so a count in Take moves nothing. */
+@container sode-gridpop (width < 20rem) {
+  .sode-gridpop__foot {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    row-gap: var(--bl-space-2);
+  }
+  .sode-gridpop__foot > .sode-gridpanel__note {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  :root[data-layout="phone"] .sode-gridpop__foot > .bl-btn {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+    padding-inline: var(--bl-space-2);
+    width: 100%;
+  }
+}
+@container sode-gridpop (width < 20rem) {
+  :root[data-layout="phone"] .sode-gridpop__foot > .sode-gridpanel__take {
+    grid-column: 2;
+  }
+}
+@container sode-gridpop (width < 16rem) {
+  .sode-gridpop__search-word {
+    display: none;
+  }
+}
+/* A refusal is over the bar and takes its room from the lower rows of the grid, so no crosspoint moves. It wraps, since a
+   phone shows no tip. */
+:root[data-layout="phone"] .sode-gridpop__note {
+  flex: none;
+  padding-inline: var(--bl-space-3);
+}
+:root[data-layout="phone"] .sode-gridpop .sode-gridpop__note > .sode-panel__status {
+  padding-block: var(--bl-space-3) 0;
+  white-space: normal;
+}
+/* A name with a mark: the mark keeps its line. */
+:root[data-layout="phone"] .sode-gridpop .sode-gridpanel__dst > .sode-gridpanel__text {
+  min-height: 0;
+  overflow: hidden;
+}
+:root[data-layout="phone"] .sode-gridpop .sode-gridpanel__dst > .sode-gridpanel__prot {
+  flex: none;
+  white-space: nowrap;
 }
 /* No open or close motion: with a full grid behind it, a fade and a rise looked unsteady (owner's call). */
 .sode-gridpop__box {
@@ -115,9 +274,6 @@
 /* Routers with one level each have no Levels box on the main page, so none here. */
 .sode-gridpop[data-one-level] .sode-gridpanel__levels {
   display: none;
-}
-:root[data-layout="phone"] .sode-gridpop .sode-gridpanel__levels {
-  margin: var(--bl-space-4) var(--bl-space-5) 0;
 }
 /* The spacer between the search boxes and the "N staged" badge holds a refusal or result, cut to one line (tooltip.js
    shows it in full), so the grid never moves. It has room for a short refusal in full: the search boxes give way
@@ -199,13 +355,6 @@
   display: flex;
   flex-direction: column;
 }
-/* The phone has the popup's own Take and Clear under the grid. While it adds to a preset, Done still shows. */
-:root[data-layout="phone"] .sode-gridpop__band > .sode-gridpop__act {
-  display: none;
-}
-:root[data-layout="phone"] .sode-gridpop__band > .sode-gridpop__act:is(.sode-gridpop__done, .sode-gridpop__rows):not([hidden]) {
-  display: inline-flex;
-}
 /* The popup is on the main page, not a panel page, so its names show identity as a role bar only (G1,
    docs/color-roles.md): the control fill and the bar on the grid edge, with no role color in the fill. A picked name
    gets a neutral wash. A picked name, the names of the crosspoint under the keyboard cursor and the names a press would
@@ -278,14 +427,6 @@
 }
 .sode-gridpanel__dst[data-mark]:not([data-picked]) {
   box-shadow: inset calc(var(--bl-border-w) * 4) 0 0 var(--bl-accent);
-}
-/* The phone band has no room for Done and the note side by side, so the note gets its own row under them. */
-:root[data-layout="phone"] .sode-gridpop[data-adding] .sode-gridpop__band {
-  flex-wrap: wrap;
-}
-:root[data-layout="phone"] .sode-gridpop[data-adding] .sode-gridpop__band > .sode-gridpop__note {
-  flex-basis: 100%;
-  order: 3;
 }
 
 /* The staged list under the patch boxes. */
