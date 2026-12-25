@@ -466,6 +466,7 @@ test('byText names the user and the panel page that made a take', () => {
   assert.equal(byText(client, users), 'on panel Lobby Wall, instance Front desk');
   assert.equal(byText({ client: 'Ana' }, users), 'by Ana');
   assert.equal(byText({ client: '192.0.2.1' }, users), '');
+  assert.equal(byText({ client: 'a browser' }, users), '');
   // A Group shows what every take shares.
   assert.equal(byText({ entries: [fromPanel, fromPanel] }, users), 'by Ana on panel Lobby Wall, instance Front desk');
   assert.equal(byText({ entries: [fromPanel, { ...fromPanel, instance: 'Studio' }] }, users), 'by Ana on panel Lobby Wall');
@@ -477,6 +478,7 @@ test('byText names whose browser a step-in used, and the actor alone counts as t
   const stepped = { client: 'Bo', browserOf: 'Ana' };
   assert.equal(byText(stepped, users), 'by Bo (browser of Ana)');
   assert.equal(byText({ client: 'Bo', browserOf: '192.0.2.1' }, users), 'by Bo (browser of 192.0.2.1)');
+  assert.equal(byText({ client: 'Bo', browserOf: 'a browser' }, users), 'by Bo (stepped in)');
   assert.equal(actorUser(stepped.client, users), 'Bo');
   assert.equal(byText({ entries: [stepped, { client: 'Bo' }] }, users), 'by Bo');
 });

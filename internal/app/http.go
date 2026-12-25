@@ -34,6 +34,8 @@ type client struct {
 	sent bool
 
 	hist histPace // History paging (App.history)
+	// histFull: the page has History with the addresses of browsers (syncHistoryMu). Guarded by App.mu.
+	histFull bool
 
 	u connUser // page type, signed-in user, session token (users.go)
 
@@ -274,7 +276,7 @@ func (a *App) serveWS(w http.ResponseWriter, r *http.Request) {
 	page := a.readHello()
 	a.mu.Lock()
 	a.clients[c] = struct{}{}
-	c.send <- a.hello(page)
+	c.send <- a.hellosMu(page)(c)
 	a.mu.Unlock()
 	log.Printf("ws %s: connected", c.ip)
 	connected := time.Now()

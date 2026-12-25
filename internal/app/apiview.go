@@ -82,6 +82,7 @@ func (v apiView) WholePreset(p config.Preset) bool {
 // false drops the entry. A level whose Before source (Prev) is hidden goes, so no Undo built from the result names it.
 // A Group's size would count hidden routes, so it is cleared for a hidden caller.
 func (v apiView) Entry(e logstore.Entry) (logstore.Entry, bool) {
+	e, _ = hideEntryAddrs(e) // an API key is never an Administrator's page
 	if !v.Hidden() {
 		return e, true
 	}

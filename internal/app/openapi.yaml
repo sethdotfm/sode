@@ -3639,9 +3639,9 @@ components:
       properties:
         id: { type: integer }
         time: { type: string, format: date-time }
-        client: { type: string, description: "Who did it, a user, an API actor with key name, or an address" }
+        client: { type: string, description: "Who did it: a user, an API actor with key name, or `a browser` with nobody signed in. Sode gives the address of a browser only to the page of an Administrator, never on the API" }
         actor: { $ref: "#/components/schemas/Actor" }
-        browserOf: { type: string, description: "A take made while stepped in to another user: the user, or the address, that the browser belongs to. `client` is then the user stepped in to" }
+        browserOf: { type: string, description: "A take made while stepped in to another user: the user that the browser belongs to, or `a browser` with nobody signed in. `client` is then the user stepped in to" }
         src: { type: integer, description: "-1 = nothing routed: another system disconnected the levels" }
         srcName: { type: string }
         dst: { type: integer }
@@ -3665,7 +3665,8 @@ components:
         presetId: { type: string, description: "That preset's hidden id, which Rights name" }
         panel: { type: string, description: "The panel whose page made the take: its name, else its short name. A Session-mode page names itself" }
         panelId: { type: string, description: "That panel's id, which a rename leaves; the Undo cell matches by it" }
-        instance: { type: string, description: "The instance of that panel, its device name" }
+        instance: { type: string, description: "The instance of that panel, its device name. The page of a Public panel has no name of its own, so it is `a browser`" }
+        who: { type: string, description: "For Sode's own page: a mark that is the same for two entries of the same hidden browser. The API never sends it" }
         ext: { type: boolean, description: An External change }
         found: { type: boolean, description: "External only, changed without a Connected and seen when Sode re-read the router" }
         follow: { type: integer, description: "External only, the id of the take this seems to follow" }
