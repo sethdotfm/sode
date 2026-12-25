@@ -8,8 +8,8 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// smallFault says which control or text of root is out of view or under another, or "". A strip of tabs may scroll
-// sideways. A dialog body may scroll down.
+// smallFault says which control or text of root is out of view or under another, or "". A strip of tabs can scroll
+// sideways, and a dialog body can scroll down.
 const smallFault = `((root) => {
 	const name = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + ' "' + (e.getAttribute('aria-label') || e.textContent || e.placeholder || '').trim().replace(/\s+/g, ' ').slice(0, 40) + '"';
 	const px = (r) => '[' + [r.left, r.top, r.right, r.bottom].map(Math.round) + ']';
@@ -128,7 +128,9 @@ func TestChromeSmallScreenHidesNothing(t *testing.T) {
 
 	views := []smallView{{"phone-320-150", 320, 700, true, "150", "dark"}, {"narrow-320-150", 320, 700, false, "150", "dark"}}
 	click := func(sel string) string { return `document.querySelector('` + sel + `').click(); true` }
-	emit := func(ev string) string { return `import('./core.js').then((m) => { m.emit('` + ev + `'); return true; })` }
+	emit := func(ev string) string {
+		return `import('./core.js').then((m) => { m.emit('` + ev + `'); return true; })`
+	}
 	const top = `[...document.querySelectorAll('.bl-modal')].filter((n) => n.checkVisibility({ visibilityProperty: true })).at(-1)`
 	dialog := func(v smallView, what, open string) {
 		b.t.Helper()

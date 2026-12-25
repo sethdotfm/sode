@@ -322,8 +322,8 @@ func TestChromeManualOnPhone(t *testing.T) {
 	b.check()
 }
 
-// A press on How to fix this moves no control of the main page: on the result, on Not saved, History is not saved and
-// Broken, and on a router that is down (Degraded, then Lost link).
+// A press on How to fix this moves no control of the main page. The cases are the result, Not saved, History is
+// not saved, Broken, Degraded and Lost link.
 func TestChromeButtonsStayInPlaceFixLinks(t *testing.T) {
 	b := startBrowser(t)
 	simA, stopA := startSimStoppable(t)
