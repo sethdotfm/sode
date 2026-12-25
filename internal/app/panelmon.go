@@ -463,12 +463,19 @@ func (a *App) monSweep() {
 
 func (a *App) monFields(m map[string]any, cl *apiCtx, p Panel, edit bool) {
 	m["online"] = a.mon.online(p.ID)
+	full := a.seesAddrs(cl)
+	names := func(devices []string) []string {
+		if full {
+			return devices
+		}
+		return instAliases(devices)
+	}
 	m["watching"] = cl.Actor.Kind == actorUser && a.mon.watching(cl.Actor.User, p.ID)
 	user := ""
 	if cl.Actor.Kind == actorUser {
 		user = cl.Actor.User
-		m["watchingInstances"] = a.mon.watchedInstances(user, p.ID)
-		m["hiddenInstances"] = a.mon.hiddenInstances(user, p.ID)
+		m["watchingInstances"] = names(a.mon.watchedInstances(user, p.ID))
+		m["hiddenInstances"] = names(a.mon.hiddenInstances(user, p.ID))
 	}
 	m["instancesOnline"], m["instancesKnown"] = a.mon.counts(user, p.ID)
 	if edit {
@@ -477,9 +484,18 @@ func (a *App) monFields(m map[string]any, cl *apiCtx, p Panel, edit bool) {
 			if id := rows[i].userID; rows[i].SignIn == "user" {
 				rows[i].Trusted, rows[i].User = a.trusted(id), a.r().cfg.UserName(id)
 			}
+			if !full {
+				rows[i].Device, rows[i].Addr = instAlias(rows[i].Device), ""
+			}
 		}
 		m["instances"] = rows
-		m["keyless"] = a.mon.keylessOf(p)
+		keyless := a.mon.keylessOf(p)
+		for i := range keyless {
+			if !full {
+				keyless[i].Device, keyless[i].Addr = instAlias(keyless[i].Device), ""
+			}
+		}
+		m["keyless"] = keyless
 	}
 }
 

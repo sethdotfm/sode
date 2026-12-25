@@ -48,7 +48,7 @@ func (a *App) flush() {
 		if len(u.router.pendProt) == 0 {
 			continue
 		}
-		a.broadcast(a.protectMsgOf(u, u.router.pendProt))
+		a.sendProtectsMu(u, u.router.pendProt)
 		u.router.pendProt = nil
 	}
 	if len(a.pendSent) > 0 {

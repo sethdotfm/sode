@@ -107,13 +107,13 @@ func (a *App) apiPanelRename(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 		}
 	}
 	// A timed-out instance has nothing to hear the name on, and its key is not renamed alone.
-	old, live := a.mon.streamDevice(p.ID, device)
+	old, live := a.mon.streamDevice(p.ID, a.mon.instNamed(p.ID, device))
 	if !live {
 		apiFail(w, http.StatusConflict, "conflict", device+" is offline, so it cannot be told a new name")
 		return
 	}
 	if name == old {
-		apiFail(w, http.StatusBadRequest, "bad_request", old+" already has that name")
+		apiFail(w, http.StatusBadRequest, "bad_request", a.instShown(cl, old)+" already has that name")
 		return
 	}
 	c, has := clientOfPanel(a.r().cfg, p)
@@ -129,7 +129,7 @@ func (a *App) apiPanelRename(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 			others = append(others, t)
 		}
 	}
-	if nameTaken(w, p.Name, name, others) {
+	if nameTaken(w, p.Name, name, others, func(s string) string { return a.instShown(cl, s) }) {
 		a.cfgMu.Unlock()
 		return
 	}
@@ -142,12 +142,12 @@ func (a *App) apiPanelRename(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 			a.keys.renameInstance(owner, name, old)
 			a.cfgMu.Unlock()
 		}
-		apiFail(w, http.StatusConflict, "conflict", "instance "+old+" closed before it could be renamed")
+		apiFail(w, http.StatusConflict, "conflict", "instance "+a.instShown(cl, old)+" closed before it could be renamed")
 		return
 	}
 	a.mon.followRename(p.ID, old, name)
 	a.apiEvent(cl.Actor, "rename", "ok", panelTag(p, old)+" to "+name+atAddr(a.mon.streamAddr(p.ID, old)), nil)
-	apiJSON(w, map[string]any{"panel": p.ID, "from": old, "instance": name})
+	apiJSON(w, map[string]any{"panel": p.ID, "from": a.instShown(cl, old), "instance": name})
 }
 
 func (m *panelMon) streamAddr(id, device string) string {
@@ -179,5 +179,5 @@ func (a *App) renameKeyless(w http.ResponseWriter, r *http.Request, cl *apiCtx, 
 	// The page opens again under the new name, which is a new entry.
 	a.mon.dropKeyless(kid)
 	a.apiEvent(cl.Actor, "rename", "ok", panelTag(p, sent[0].device)+" to "+name+", keyless"+atAddr(sent[0].addr), nil)
-	apiJSON(w, map[string]any{"panel": p.ID, "from": sent[0].device, "instance": name})
+	apiJSON(w, map[string]any{"panel": p.ID, "from": a.instShown(cl, sent[0].device), "instance": name})
 }

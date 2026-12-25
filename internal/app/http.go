@@ -34,7 +34,7 @@ type client struct {
 	sent bool
 
 	hist histPace // History paging (App.history)
-	// histFull: the page has History with the addresses of browsers (syncHistoryMu). Guarded by App.mu.
+	// histFull: the page has the addresses of browsers in History and the Protects (syncAddrsMu). Guarded by App.mu.
 	histFull bool
 
 	u connUser // page type, signed-in user, session token (users.go)

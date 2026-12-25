@@ -101,8 +101,8 @@ func TestChromePanelsListLayout(t *testing.T) {
 		t.Errorf("panel watch box %q", got)
 	}
 
-	// The keyless page's address has a word.
-	if got := text(`#panels-open li:last-child .sode-ov__instnote`); got != "from 10.0.0.7" {
+	// Only an Administrator gets the address of the keyless page, and Ana is not one.
+	if got := text(`#panels-open li:last-child .sode-ov__instnote`); got != "" {
 		t.Errorf("keyless row note %q", got)
 	}
 

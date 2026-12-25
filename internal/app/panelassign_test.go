@@ -476,7 +476,7 @@ func TestInstanceRowsSayWhoHoldsTheStreamFromWhereAndSince(t *testing.T) {
 
 	rows := instanceRows(t, a, id, cy)
 	wall, desk, hall := rows["Wall"], rows["Desk"], rows["Hall"]
-	if wall["signIn"] != "client" || wall["user"] != nil || wall["addr"] != "127.0.0.1" || wall["page"] != true || wall["trusted"] != nil {
+	if wall["signIn"] != "client" || wall["user"] != nil || wall["addr"] != nil || wall["page"] != true || wall["trusted"] != nil {
 		t.Fatalf("wall %v", wall)
 	}
 	// trusted is read live, so the Assign to list can tell which panels the user can open.
@@ -506,7 +506,7 @@ func TestATimedOutInstanceIsListedButCannotBeAssigned(t *testing.T) {
 	monWaitConns(t, a, from, 0)
 
 	lobby := instanceRows(t, a, from, cy)["Lobby"]
-	if lobby["page"] != true || lobby["stream"] == true || lobby["streamSince"] != nil || lobby["addr"] != "127.0.0.1" || lobby["signIn"] != "user" {
+	if lobby["page"] != true || lobby["stream"] == true || lobby["streamSince"] != nil || lobby["addr"] != nil || lobby["signIn"] != "user" {
 		t.Fatalf("lobby %v", lobby)
 	}
 	wantErr(t, apiSend(a, "POST", "/api/v1/panels/"+to+"/assign", cy, assignBody(from, "Lobby", "")), 409, "conflict")

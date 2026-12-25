@@ -1,0 +1,2 @@
+- Changed: Only an Administrator's page gets the address of the browser that set a Protect. Other pages say "Protected by a guest in Sode". The API and refusals say "a browser".
+- Changed: Only an Administrator's page gets the addresses of open panel pages. To other users, a panel page with no name shows as "browser" and ten characters. That is so in the lists, the offline notices and the API.

@@ -149,7 +149,7 @@ func (a *App) history(c *client, before, n int) {
 	b, _ := json.Marshal(historyMsg{T: "history", Before: before, Entries: entries, More: a.morePages(entries)})
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	// After a change of the Role in the meantime, syncHistoryMu has replaced the page's History.
+	// After a change of the Role in the meantime, syncAddrsMu has replaced the page's History.
 	if (a.roleMu(c) == config.RoleAdministrator) == admin {
 		a.deliver(c, b)
 	}
