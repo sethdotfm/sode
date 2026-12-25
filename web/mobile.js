@@ -31,13 +31,14 @@ import { barMark } from './routerlinkrules.js';
 import { statusInfo } from './statusinfo.js';
 import { renderDegraded } from './degradedview.js';
 import { downLink } from './manuallink.js';
-import { resultNode, patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastButton } from './plans.js';
+import { patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastButton } from './plans.js';
 import { layout, onLayout } from './layout.js';
 import { kbdUp } from './keyboard.js';
 import { guardNext } from './pressguard.js';
 import { phoneTyping, guardPress } from './mobiletyping.js';
 import { nowCard, nowWords, plainNow, stopOf } from './mobilenow.js';
 import { phoneUser } from './mobileuser.js';
+import { phoneNews, newsNow } from './phonenews.js';
 import { presetHost } from './presets.js';
 import { lastFill } from './historyrows.js';
 import { presetAdd } from './presetadd.js';
@@ -89,7 +90,8 @@ const feedList = (src) => {
 };
 const lvlRouter = () => levelRouterOf({ dsts: M.dsts, src: M.sel.src }, routerOfItem) || routerData('').uid;
 let lvlAt = '';
-const lvl = levelBox(inputs.lvl, $('m-picks'), $('m-all'), () => levelSource(lvlRouter()), {
+const allBtn = $('m-all');
+const lvl = levelBox(inputs.lvl, $('m-picks'), allBtn, () => levelSource(lvlRouter()), {
   hold: 'pointerdown',
   onChange: () => renderThread(),
   main: true,
@@ -151,11 +153,13 @@ function paintGo() {
 // One line that keeps its room on the Levels step, so what it says moves no control.
 function paintWhy(stop) {
   const node = $('m-why');
-  const text = stop.text || (M.dsts.length === 1 ? nowWords(M.dsts[0]) : M.dsts.map((d) => d.label).join(', '));
+  // While the person types, what went wrong comes before what the destination has now.
+  const news = !stop.text && view.classList.contains('sode-m--typing') ? newsNow()?.text : '';
+  const text = stop.text || news || (M.dsts.length === 1 ? nowWords(M.dsts[0]) : M.dsts.map((d) => d.label).join(', '));
   node.hidden = M.step !== 'lvl';
   if (node.textContent !== text) node.textContent = text;
-  node.classList.toggle('bl-text-strong', !!stop.text);
-  node.classList.toggle('bl-text-muted', !stop.text);
+  node.classList.toggle('bl-text-strong', !!(stop.text || news));
+  node.classList.toggle('bl-text-muted', !stop.text && !news);
 }
 on('presetAdd', () => paintGo());
 
@@ -319,18 +323,18 @@ function renderLast() {
   const state = S.cfg && boxState();
   const what = { src: 'source', dst: 'destinations', lvl: 'levels' }[k];
   const last = state && lastTake();
-  $('m-last').replaceChildren(
-    ...(!last ? [] : k === 'lvl' ? ['Last'] : ['Last', 'Next']).map((name) => {
-      const next = name === 'Next';
-      const chip = lastChip(next ? nextTake(state) : last, state);
-      const b = lastButton(k, name, chip[k], k === 'lvl' ? chip.lvlBar : null);
-      b.id = `m-${name.toLowerCase()}-chip`;
-      b.setAttribute('aria-label', next ? `Next: use the ${what} after the last take's` : `Use the last take's ${what}`);
-      b.addEventListener('pointerdown', (e) => e.preventDefault());
-      b.addEventListener('click', () => useLast(k, next));
-      return b;
-    }),
-  );
+  const chips = (!last ? [] : k === 'lvl' ? ['Last'] : ['Last', 'Next']).map((name) => {
+    const next = name === 'Next';
+    const chip = lastChip(next ? nextTake(state) : last, state);
+    const b = lastButton(k, name, chip[k], k === 'lvl' ? chip.lvlBar : null);
+    b.id = `m-${name.toLowerCase()}-chip`;
+    b.setAttribute('aria-label', next ? `Next: use the ${what} after the last take's` : `Use the last take's ${what}`);
+    b.addEventListener('pointerdown', (e) => e.preventDefault());
+    b.addEventListener('click', () => useLast(k, next));
+    return b;
+  });
+  // The Levels step has no Next, so Select All has its half of the row.
+  $('m-last').replaceChildren(...(k === 'lvl' ? [chips[0] || el('span'), allBtn] : chips));
 }
 
 function pickSrc(it) {
@@ -447,7 +451,6 @@ function renderThread() {
   renderLast();
 }
 
-// One line, and each end gets half of it when both names are long.
 function renderPin(show) {
   $('m-pin').hidden = !show;
   if (!show) return;
@@ -461,12 +464,16 @@ function renderPin(show) {
   const n = M.dsts.length;
   $('m-pin-route').replaceChildren(
     src ? pin('src', labelNode(src), `Source ${src.label}, tap to change`, editSrc) : none('src'),
-    el('span', 'sode__arrow', '→'),
-    n === 1
-      ? pin('dst', labelNode(M.dsts[0]), `Destination ${M.dsts[0].label}, tap to change`, () => editDst(0))
-      : n
-        ? pin('dst', `${n} destinations`, `${n} destinations, tap to change`, () => setStep('dst'))
-        : none('dst'),
+    el(
+      'span',
+      'sode-m__pin-to',
+      el('span', 'sode__arrow', '→'),
+      n === 1
+        ? pin('dst', labelNode(M.dsts[0]), `Destination ${M.dsts[0].label}, tap to change`, () => editDst(0))
+        : n
+          ? pin('dst', `${n} destinations`, `${n} destinations, tap to change`, () => setStep('dst'))
+          : none('dst'),
+    ),
   );
 }
 
@@ -654,7 +661,7 @@ on('history', () => {
   paintArmed();
 });
 on('last', renderLast);
-on('result', (r) => $('m-result').replaceChildren(resultNode(r)));
+phoneNews(() => paintGo());
 on('flip', () => {
   if (!M.sel.src && !M.dsts.length) setStep(order()[0], false);
   else renderThread();

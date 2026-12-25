@@ -1,5 +1,6 @@
 // The phone's History rows. A tap opens a row: its levels, its changes and its actions. A swipe to the left shows Undo and
-// one to the right Redo (Retry for failed takes). The newest row shows Undo at all times.
+// one to the right Redo (Retry for failed takes). A row moves when another comes in, so its
+// buttons then ignore a press for a moment (rowguard.js). The Undo that shows at all times is phoneundo.js.
 import { $, el, on, labelNode, toggle, routerData, commitLook } from './core.js';
 import { levelBar } from './levelview.js';
 import { levelWords } from './mobilenow.js';
@@ -24,14 +25,18 @@ import { endShow } from './routes.js';
 import { emptyNote } from './searchbox.js';
 import { rowView, disclosureAria, followersHead } from './historyrows.js';
 import { picking, isPicked, pickBox, bindPick, pickBar } from './historypick.js';
-import { planEmpty } from './plans.js';
+import { rowGuard } from './rowguard.js';
+import { phoneUndo } from './phoneundo.js';
 import { byLabel, disclosure, undoButton, againButton, putBackButtons, hopRows, arrivals, stackSteps, clickToToggle, pullToLoad } from './widgets.js';
 
 const REVEAL = 96;
 const OPEN = 'sode-m__recent-row--open';
 const OPEN_R = 'sode-m__recent-row--open-r';
 
+let swiped = null; // { key, cls } of the row that a swipe holds open, so a redraw keeps it
+
 export function closeSwipes(except) {
+  if (swiped && swiped.key !== except?.dataset.key) swiped = null;
   for (const r of document.querySelectorAll(`.${OPEN}, .${OPEN_R}`)) {
     if (r === except) continue;
     r.classList.remove(OPEN, OPEN_R);
@@ -60,13 +65,13 @@ export function mobileHistory({ sheetFor, pickSrc }) {
   const redoBtn = (plan, label) => commitLook(againButton(plan, label, sheetFor, { cls: 'bl-btn bl-btn--commit sode-m__redo' }), true);
 
   // The first line of a card: when, the levels in words, the status and the button that opens the card.
-  const topLine = (time, levels, by, status, undo, key, disc) =>
+  const topLine = (time, levels, by, status, key, disc) =>
     el(
       'div',
       'sode-m__recent-top',
       el('span', 'bl-num bl-text-muted sode__hist-time', fmtTime(time)),
       el('span', 'bl-text-muted sode-m__recent-levels', levels, by && ' ', by),
-      el('span', 'sode-m__recent-status', status, undo, ...(picking() ? [pickBox(key)] : []), disc),
+      el('span', 'sode-m__recent-status', status, ...(picking() ? [pickBox(key)] : []), disc),
     );
 
   // The actions of an open card. The Confirm sheet still asks before each one.
@@ -78,12 +83,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
       againButton(acts.again.plan, acts.again.label, sheetFor, { cls: 'bl-btn' }),
       ...putBackButtons(acts.putBack, sheetFor, 'bl-btn'),
     );
-  const quickUndo = (acts) =>
-    planEmpty(acts.undo.plan) || picking()
-      ? null
-      : undoButton(acts.undo.plan, acts.undo.label, sheetFor, { text: acts.undo.text, cls: 'bl-btn sode-m__recent-undo' });
-
-  function historyRow(e, newest = false) {
+  function historyRow(e) {
     const view = rowView({ e });
     const acts = view.actions(e);
     const undo = undoBtn(acts.undo.plan, acts.undo.label, acts.undo.text);
@@ -116,7 +116,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     const face = el(
       'div',
       'bl-panel sode-m__recent-face' + failedClass({ e }),
-      topLine(e.time, levels.length ? levelWords(levels, e.router) : '', byLabel(e), status, newest && !open ? quickUndo(acts) : null, `e${e.id}`, disc),
+      topLine(e.time, levels.length ? levelWords(levels, e.router) : '', byLabel(e), status, `e${e.id}`, disc),
       el(
         'div',
         'sode-m__recent-route',
@@ -143,7 +143,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
   }
 
   // A Group: open it for the actions on all of it and for each take.
-  function groupRows(f, newest = false) {
+  function groupRows(f) {
     const open = openGroups.has(f.group);
     const kidsId = `m-folder-${f.group}`;
     const view = rowView({ f });
@@ -161,15 +161,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     const face = el(
       'div',
       'bl-panel sode-m__recent-face' + failedClass({ f }),
-      topLine(
-        f.entries[0].time,
-        levels.length ? levelWords(levels, groupRouter(f)) : '',
-        byLabel(f),
-        statusNode({ f }),
-        newest && !open ? quickUndo(acts) : null,
-        `f${f.group}`,
-        disc,
-      ),
+      topLine(f.entries[0].time, levels.length ? levelWords(levels, groupRouter(f)) : '', byLabel(f), statusNode({ f }), `f${f.group}`, disc),
       el('div', 'sode-m__recent-route', ...title, undoneBadge(f.undone)),
       ...(picking() || open ? [] : putBackButtons(acts.putBack, sheetFor)),
       open && !picking() ? el('div', 'sode-m__detail', levelBar(levels, groupRouter(f)), actionRow(acts)) : null,
@@ -259,6 +251,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
         closeSwipes(row);
         row.classList.toggle(OPEN, side < 0);
         row.classList.toggle(OPEN_R, side > 0);
+        swiped = side ? { key: row.dataset.key, cls: side < 0 ? OPEN : OPEN_R } : null;
       }
       set(rest());
       x0 = null;
@@ -297,9 +290,44 @@ export function mobileHistory({ sheetFor, pickSrc }) {
   for (const ev of ['search', 'filters', 'history', 'hello']) on(ev, paintFold);
   paintFold();
 
+  // While a finger is on the list no row moves. The click of a press comes after its pointerup.
+  const list = $('m-recent-list');
+  let held = false;
+  let waits = false;
+  let end = 0;
+  const letGo = () => {
+    held = false;
+    if (waits) renderHistory();
+  };
+  list.addEventListener('pointerdown', () => {
+    clearTimeout(end);
+    held = true;
+  });
+  for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => held && (end = setTimeout(letGo, 80)), true);
+  document.addEventListener(
+    'click',
+    () => {
+      if (!held) return;
+      clearTimeout(end);
+      held = false; // the press can redraw the list itself
+      end = setTimeout(letGo, 0);
+    },
+    true,
+  );
+  const guard = rowGuard(list);
+  phoneUndo(sheetFor);
+
   function renderHistory() {
+    waits = held;
+    if (held) return;
     const rows = pager.list();
-    $('m-recent-list').replaceChildren(...rows.flatMap((r, i) => (r.f ? groupRows(r.f, !i) : [historyRow(r.e, !i)])));
+    guard(rows);
+    list.replaceChildren(...rows.flatMap((r) => (r.f ? groupRows(r.f) : [historyRow(r.e)])));
+    const back = swiped && [...list.children].find((n) => n.dataset.key === swiped.key);
+    if (back) {
+      back.classList.add(swiped.cls);
+      back.querySelector('.sode-m__recent-face').style.transform = `translateX(${swiped.cls === OPEN ? -REVEAL : REVEAL}px)`;
+    }
     $('m-recent-more').replaceChildren(...[emptyNote(rows, pager.fetching()), pager.button()].filter(Boolean));
   }
 

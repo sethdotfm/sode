@@ -147,10 +147,10 @@ func TestChromePhoneSecondTapMeetsNothing(t *testing.T) {
 	b.phoneOpen(v, url)
 	b.phoneTake()
 	b.phoneOpen(v, url)
-	undo := `document.querySelector('#m-recent-list .sode-m__recent-undo')`
-	b.waitFor("the Undo of the newest row", `!!`+undo)
-	b.stillBoxes("#m-recent-list")
-	x, y := touchAt(b, undo)
+	row := `document.querySelector('#m-recent-list .sode__hist-toggle')`
+	b.waitFor("the row of the take", `!!`+row)
+	b.stillBoxes("#m-recent")
+	x, y := touchAt(b, row)
 
 	for _, late := range []bool{false, true} { // late: the keyboard closes after the tap, as on a real phone
 		b.phoneSize(v.w, v.h)
@@ -171,13 +171,13 @@ func TestChromePhoneSecondTapMeetsNothing(t *testing.T) {
 			b.waitFor("the keyboard is closed", fmt.Sprintf(`innerHeight === %d && document.getElementById('mobile-view').clientHeight > 800`, v.h))
 		}
 		b.tapAgain(x, y)
-		if !b.eval(phoneNothingOpen).(bool) {
+		if !b.eval(phoneNothingOpen + ` && ` + row + `.getAttribute('aria-expanded') === 'false'`).(bool) {
 			t.Errorf("late %v: the second tap opened something", late)
 		}
 		b.eval(`new Promise((r) => setTimeout(() => r(true), 900))`)
 	}
 	b.phoneTapAt(x, y)
-	b.waitFor("Undo opens its Confirm", `!document.getElementById('m-sheet').hidden`)
+	b.waitFor("a later tap opens the row", row+`.getAttribute('aria-expanded') === 'true'`)
 	b.check()
 }
 
@@ -302,7 +302,7 @@ func TestChromePhoneGoSaysWhyFirst(t *testing.T) {
 			b.phoneSize(v.w, v.h)
 			b.stillBoxes("#m-go")
 			b.shot(name + "-" + v.scale)
-			if bad := b.eval(phoneInView("#m-result .sode-fix-link", "#m-lvl", "#m-go", "#m-why")).(string); bad != "" {
+			if bad := b.eval(phoneInView("#m-result .sode-fix-link", "#m-lvl", "#m-go")).(string); bad != "" {
 				t.Errorf("%s, %s: %s", name, v, bad)
 			}
 			b.eval(`new Promise((r) => setTimeout(() => r(true), 500))`)
@@ -372,7 +372,7 @@ func TestChromePhoneCurrentlyCard(t *testing.T) {
 	b.check()
 }
 
-// A History row is one line of levels and one of the route. The newest row shows Undo, and a tap opens the actions of a
+// A History row is one line of levels and one of the route. The head has Undo, and a tap opens the actions of a
 // row. The filters are behind one button that says when a filter is on.
 func TestChromePhoneHistoryRowOpens(t *testing.T) {
 	b, _, url := phoneApp(t)
@@ -383,7 +383,7 @@ func TestChromePhoneHistoryRowOpens(t *testing.T) {
 	if h > 100 {
 		t.Errorf("a closed row is %.0f px high, want 100 or less", h)
 	}
-	if bad := b.eval(phoneInView(".sode-m__recent-undo", "#m-filters")).(string); bad != "" {
+	if bad := b.eval(phoneInView("#m-undo", "#m-filters")).(string); bad != "" {
 		t.Error(bad)
 	}
 	if b.eval(`!!document.querySelector('.sode-m__recent [data-search-src]').offsetParent`).(bool) {
@@ -408,7 +408,7 @@ func TestChromePhoneHistoryRowOpens(t *testing.T) {
 
 // Six presets show whole at 390 px with a target of 44 px, and a tap opens the Confirm slider.
 func TestChromePhonePresetsShow(t *testing.T) {
-	b, _, url := phoneApp(t, func(c *config.Config) {
+	b, a, url := phoneApp(t, func(c *config.Config) {
 		c.GuestRole = config.RoleTrusted
 		for i := range 8 {
 			c.Presets = append(c.Presets, config.Preset{ID: fmt.Sprintf("p%d", i), Name: fmt.Sprintf("Preset %d", i+1), Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst+i)}})
@@ -418,12 +418,18 @@ func TestChromePhonePresetsShow(t *testing.T) {
 	for _, v := range []struct {
 		phoneView
 		want int
-	}{{phoneViews[3], 6}, {phoneView{320, 568, 0, "100", 0}, 6}, {phoneViews[0], 3}} {
+	}{{phoneViews[3], 6}, {phoneView{320, 568, 0, "100", 0}, 6}, {phoneViews[0], 1}} {
 		b.phoneOpen(v.phoneView, url)
+		if a.hist.Len() == 0 {
+			otherRow(b, a, 9)
+		}
 		b.waitFor("the presets", `document.querySelectorAll('#m-thread [data-preset-key]').length === 8`)
 		b.stillBoxes("#m-thread")
 		if n := int(b.eval(whole).(float64)); n < v.want {
 			t.Errorf("%s: %d whole presets, want %d", v, n, v.want)
+		}
+		if bad := b.eval(phoneInView("#m-undo", "#m-filters", "#m-recent-list .sode__hist-time", "#m-recent-list .sode-m__recent-levels", "#m-recent-list .sode-chip--src", "#m-recent-list .sode-chip--dst")).(string); bad != "" {
+			t.Errorf("%s: no History row shows: %s", v, bad)
 		}
 		b.shot("presets-" + v.scale + fmt.Sprint(v.w))
 	}

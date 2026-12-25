@@ -11,7 +11,7 @@
 
 import { S, emit, request, routerData, routerOfItem, numText } from './core.js';
 import { showResult } from './banner.js';
-import { noteLast, takeAnswerLost } from './plans.js';
+import { noteLast, takeAnswerLost, failTitle } from './plans.js';
 import { noteSent, noteOwn } from './stepback.js';
 import { pickRoute } from './tiepicker.js';
 import { reviewTake } from './tieconfirm.js';
@@ -340,7 +340,7 @@ function answer(f, m, text, at) {
       return showResult('ok', 'Success', text);
     }
     const bad = rs.flatMap((r, i) => (r.result === 'failed' ? [`${f.routes[at[i]].label}: ${failedText(r)}`] : []));
-    return showResult('error', 'Take failed', bad.join('; ') || text);
+    return showResult('error', failTitle('Take', bad.length || rs.length, rs.length), bad.join('; ') || text);
   }
   if (m.body?.error?.code === 'tie_line_changed') return reopen(f, m.body, at);
   showResult('error', 'Not sent', m.body?.error?.message || m.err || 'The server refused the take.');
