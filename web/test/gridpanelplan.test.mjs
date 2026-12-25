@@ -115,6 +115,21 @@ test('an open Confirm shows Currently and Protects of now, and sends only what i
   assert.deepEqual(plan.routes, []);
 });
 
+test('a left-out route says who protects the destination, over every level of it', () => {
+  const plan = openPlan();
+  const rows = [
+    { dst: 0, level: 5, kind: 'protect', device: 126, sodeUser: 'Ana' },
+    { dst: 0, level: 6, kind: 'routerLock', device: 9 },
+    { dst: 1, level: 1, kind: 'protect', device: 77 },
+    { dst: 1, level: 2, kind: 'protect', device: 77 },
+  ];
+  livePlan(plan, liveWorld(liveTally(1), { protected: rows }), names, liveTally(1));
+  assert.deepEqual(
+    plan.out.map((o) => o.reason),
+    ['VT 1: Protected by Ana in Sode; Router lock by device 9', 'VT 1: Protected by device 77'],
+  );
+});
+
 test('tie lines planned for other routes stop the take', () => {
   const plan = openPlan({ tie: {} });
   const first = openPlan();

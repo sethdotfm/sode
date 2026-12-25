@@ -37,7 +37,8 @@ import { layout, onLayout } from './layout.js';
 import { routesOf } from './gridpanelstage.js';
 import { endButton } from './routes.js';
 import { gridShield } from './gridpopshield.js';
-import { gridHold } from './protects.js';
+import { gridHold, holdsAt } from './protects.js';
+import { protectedText } from './protectrules.js';
 import { tallyReplyOf, protectedReplyOf, namesReplyOf, aimOf, stagedRows, routesWord, withBoxRoute, takeCount } from './gridpoprules.js';
 import { addedLine, noRouteLine, rowsWord, storedItems, presetItemsOf, itemsOnGrid } from './gridpoprules.js';
 import { gridPlan, patchPlan } from './plans.js';
@@ -388,6 +389,11 @@ const adapter = () => ({
   pressMode: () => (presetAdd.active() ? adds : null),
   // The main page holds the Protects of the first router only.
   holdOf: (d) => (placeOf(d) ? null : gridHold(d)),
+  // The words of the main page's own Confirm, on every router.
+  heldBy(d) {
+    const dst = dstOf(d);
+    return protectedText(holdsAt(dst.n, null, routerOfItem(dst)));
+  },
   // The label of a Via origin ({ router, n }), as the patch boxes show it.
   viaLabel: endSrcLabel,
   onStage(list) {

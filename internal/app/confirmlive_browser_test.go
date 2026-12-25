@@ -295,6 +295,14 @@ func TestChromeTieLiveConfirm(t *testing.T) {
 	b.waitFor("the lockout ends", unlocked)
 	row := `document.querySelector('#tieconfirm .sode-preview tbody tr[data-state="out"]')?.textContent || ''`
 	stopped := `document.getElementById('tieconfirm-take').disabled && document.querySelector('#tieconfirm .sode__prompt').textContent.includes('Nothing to take')`
+	// One held level leaves out the whole route (TestAPITieTakePartHeldRefusesTheWholeRoute).
+	holdLevel(a, uids[1], 3, 2, true)
+	b.waitFor("the Protect of one level", stopped)
+	if got, want := b.eval(previewState("#tieconfirm")).(string), "out B.4 Stage Mon 17 "+partWhy; got != want {
+		t.Errorf("the rows are %q, want %q", got, want)
+	}
+	holdLevel(a, uids[1], 3, 2, false)
+	b.waitFor("Take comes back", unlocked)
 	protect(uids[1], 3, true)
 	b.waitFor("the Protect of the destination", `(`+row+`).includes('Protected by another system (device 77)') && `+stopped)
 	b.eval(`new Promise((r) => setTimeout(() => r(true), 900))`) // past the lockout

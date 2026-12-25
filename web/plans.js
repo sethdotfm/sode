@@ -20,7 +20,7 @@ import {
   itemsKnown,
   LINK_DOWN,
 } from './core.js';
-import { protectedText } from './protectrules.js';
+import { protectedText, refusedGroups } from './protectrules.js';
 import { protectSummary, sendProtect, holdsAt, holdBadge } from './protects.js';
 import { tieHeld } from './tieheld.js';
 import { levelText, oneLevel, levelBar, parseLevels, levelLabel } from './levelview.js';
@@ -395,9 +395,9 @@ export function rightsNote(plan) {
   return el('div', tone('error', 'alert'), el('div', null, el('div', 'bl-alert__title', 'Outside your Rights'), outside));
 }
 
-// Sode refuses a route with a protected level whole (guardPhase in take.go). So a plan whose every destination has one
-// sends nothing: planBlocked does not open its Confirm, and an open Confirm stops.
-const allHeld = (items, prot) => items.length > 0 && items.every((i) => prot.has(i));
+// A plan whose every route is refused (refusedGroups) sends nothing: planBlocked does not open its Confirm, and an open
+// Confirm stops.
+const allHeld = (items, prot) => items.length > 0 && items.every((i) => refusedGroups(i.groups, prot.get(i)).length === i.groups.length);
 const taken = (plan) => plan.items.filter((i) => i.groups.length);
 
 // stopWords says why an open Confirm has nothing to send now, or ''. prot is planNow's. The Rights have their own words
@@ -541,8 +541,10 @@ export function undoNotes(item) {
   ].filter(Boolean);
 }
 
+const levelsOf = (groups) => [...new Set(groups.flatMap((g) => g.levels))].sort((a, b) => a - b);
+
 function itemSummary(item, boxed, prot, since) {
-  const all = item.groups.flatMap((g) => g.levels).sort((a, b) => a - b);
+  const all = levelsOf(item.groups);
   const uid = routerOfItem(item.dst);
   const before = bySource(item.dst.n, all, uid).map((r) => srcRow(r.levels, tallyText(r.src, uid), null, null, uid));
   return [
@@ -558,7 +560,7 @@ function itemSummary(item, boxed, prot, since) {
       ),
     ),
     alreadyThere(item) ? el('div', 'sode__route', el('span', 'bl-badge', 'Already there')) : null,
-    prot ? el('div', 'sode__route', levelBar(prot.levels, uid), ...prot.holds.map(holdBadge), 'will be refused') : null,
+    prot ? el('div', 'sode__route', levelBar(levelsOf(refusedGroups(item.groups, prot)), uid), ...prot.holds.map(holdBadge), 'will be refused') : null,
     ...undoNotes(item).map((t) => el('div', 'bl-text-muted sode__hist-note', t)),
     ...(!before.length
       ? []
@@ -581,8 +583,8 @@ export const nowOf = (n, levels, uid, tie = false) =>
 // destination. Else each warning is a row.
 const leftOutParts = (plan) => (plan.out ? plan.out.map((o) => ({ ...o })) : (plan.warnings || []).map((reason) => ({ reason })));
 
-// A take as the preview table wants it (preview.js): the plan's warnings and its protected levels are left out, the rest
-// are its routes. A mixed plan lists the boxes' destinations first, as planQuestion names them; a staged group says so.
+// A take as the preview table wants it (preview.js): the plan's warnings and its refused routes are left out, the rest are
+// its routes. A mixed plan lists the boxes' destinations first, as planQuestion names them; a staged group says so.
 export function takePreview(plan, prot = new Map()) {
   const boxed = (i) => i.groups.some((g) => !g.staged);
   const items = plan.mixed ? [...plan.items.filter(boxed), ...plan.items.filter((i) => !boxed(i))] : plan.items;
@@ -592,18 +594,18 @@ export function takePreview(plan, prot = new Map()) {
     const uid = routerOfItem(i.dst);
     const key = `${uid} ${i.dst.n}`;
     const p = prot.get(i);
-    const held = new Set(p?.levels || []);
-    if (p) out.push({ dst: i.dst, key, dstShow: labelNode(i.dst), levels: p.levels, uid, reason: p.text || protectedText(p) });
+    const held = refusedGroups(i.groups, p);
+    if (held.length) out.push({ dst: i.dst, key, dstShow: labelNode(i.dst), levels: levelsOf(held), uid, reason: p.text || protectedText(p) });
     const will = i.groups
+      .filter((g) => !held.includes(g))
       .map((g) => ({
         id: `${routerOfItem(g.src)} ${g.src.n}`,
-        levels: g.levels.filter((u) => !held.has(u)),
+        levels: g.levels,
         show: labelNode(g.src),
         badge: g.staged ? el('span', `${tone('staged', 'badge')} sode__plan-staged`, 'Staged') : i.via ? el('span', 'bl-badge', `Via ${i.via}`) : null,
-      }))
-      .filter((g) => g.levels.length || !i.groups.some((x) => x.levels.length));
+      }));
     if (!will.length) continue;
-    const all = [...new Set(will.flatMap((g) => g.levels))].sort((a, b) => a - b);
+    const all = levelsOf(will);
     routes.push({ dst: i.dst, key, dstShow: labelNode(i.dst), will, now: nowOf(i.dst.n, all, uid), uid });
   }
   return { routes, out };

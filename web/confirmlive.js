@@ -23,10 +23,14 @@ export const NO_TAKE = { ready: () => false, cancel() {} };
 export const drawnAs = (nodes) => nodes.map((n) => n.outerHTML ?? String(n)).join('\n');
 
 // pinFoot keeps the lower edge and the width of a dialog, so a longer or shorter body moves no button (base.css
-// data-pinned). offsetTop does not see the scale of an entry animation.
+// data-pinned). offsetTop does not see an entry animation, but it is a whole pixel. The middle of the box has the part of
+// a pixel, since a scale does not move it.
 export function pinFoot(dialog) {
   if (dialog.hasAttribute('data-pinned')) return;
-  const below = dialog.offsetParent.clientHeight - dialog.offsetTop - dialog.offsetHeight;
+  const whole = dialog.offsetParent.clientHeight - dialog.offsetTop - dialog.offsetHeight;
+  const box = dialog.getBoundingClientRect();
+  const exact = dialog.offsetParent.getBoundingClientRect().bottom - (box.top + box.bottom + parseFloat(getComputedStyle(dialog).height)) / 2;
+  const below = Math.abs(exact - whole) < 1 ? exact : whole;
   dialog.style.setProperty('--sode-pin', `${below}px`);
   dialog.style.setProperty('--sode-pin-w', getComputedStyle(dialog).width);
   dialog.setAttribute('data-pinned', '');
