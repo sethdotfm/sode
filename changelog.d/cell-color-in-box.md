@@ -1,1 +1,0 @@
-- Changed: The Pick a color button is at the end of its hex box, in the panel editor and in Settings. Muted or Saturated is now a small Saturated switch.

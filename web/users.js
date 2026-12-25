@@ -63,7 +63,7 @@ let isOpen = false;
 let ridSeq = 0;
 const usersPanel = el(
   'div',
-  null,
+  'sode__users-panel',
   table,
   el('div', 'sode__users-acts', addBtn),
   owners,
@@ -92,6 +92,7 @@ const tabs = makeTabs(
 );
 const dlg = modal({
   titleId: 'users-title',
+  manual: 'users',
   title: 'Manage users',
   cls: 'sode__filters sode__users-dlg',
   body: [tabs.node, usersPanel, clientsTab.node, rightsPanel.node, err],
@@ -226,12 +227,19 @@ function addRow(u = { name: '', len: 0 }) {
     tabs.select(t.tab);
     rightsPanel.show(t.pick);
   });
+  // The label shows only where the row wraps and the table has no column heads (lock.css). The aria-label stays for the
+  // wide table, where the label is hidden.
+  const cell = (text, input, box, props = {}) => {
+    input.id = `usr-${input.dataset.field}-${rid}`;
+    const cls = `bl-field sode__users-field${input === role ? '' : ' sode__users-in'}`;
+    return el('div', { class: cls, ...props }, Object.assign(el('label', null, text), { htmlFor: input.id }), box);
+  };
   const row = el(
     'div',
     'sode__users-row',
-    el('div', 'sode__users-in', name),
-    el('div', { class: 'sode__users-in', ...(own ? { tip: 'Change your own PIN in My user' } : {}) }, pinShow(pin)),
-    el('span', 'bl-select-wrap', role),
+    cell('Name', name, name),
+    cell('PIN', pin, pinShow(pin), own ? { tip: 'Change your own PIN in My user' } : {}),
+    cell('Role', role, el('span', 'bl-select-wrap', role)),
     noPin.label,
     never.label,
     prof,

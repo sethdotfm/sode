@@ -1,1 +1,0 @@
-- Fixed: In the panel editor, a pasted cell keeps its router, and a pasted Preset cell keeps its preset after a rename. Before, with two or more routers, Sode refused to save a panel after a paste.

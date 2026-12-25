@@ -1,1 +1,0 @@
-- Fixed: A panel refuses a preset whose stored tie lines are not the ones that the panel Reserves. Before, it sent the preset through its own tie lines and did not say so.

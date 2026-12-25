@@ -39,6 +39,8 @@ On the panel page, a press on a Destination cell views it. Then a press on a Sou
 - `public`: anyone with the link, no sign-in. Settings must allow Public panels. Say this to the user when you make one. It needs the `take` scope in use, because anyone with the link can take.
 - `api` and `both`: a key in the link. The user makes the link in the panel editor's Share tab. They need the `take` scope in use too.
 
+You choose `acts` when you make the panel. After that you can only keep or narrow who can open it. A person makes a panel Public, shares it with more people, lists it in the public directory, turns off Kiosk mode or widens its allowed networks.
+
 Without that scope, make the panel with `session`. Then tell the user that a person can make it Public in the panel editor.
 
 A slug is a short name for the link, lower case letters, digits and hyphens, for example `director`. It must be unique.

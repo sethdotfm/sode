@@ -74,45 +74,82 @@
 </figure>
 <h2 id="use">Use a Grid panel</h2>
 <ol>
-<li>Set the levels in the Levels box.</li>
+<li>Set the <a href="levels.html">levels</a> in the Levels box.</li>
 <li>Press a crosspoint. This stages the route.</li>
-<li>Press the same crosspoint again, or press <strong>Take</strong>. Then confirm.</li>
+<li>Press the same crosspoint again, or press <strong>Take</strong>.</li>
+<li>If the Confirm opens, press the letter that it shows.</li>
 </ol>
-<p>The panel has one of three modes: Instant, Stage + Take, or Stage + Take + Confirm. A new panel has the third one.</p>
-<h2 id="many">Many routes in one press</h2>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Mode table">
+<table class="bl-table">
+<thead><tr><th scope="col">Mode</th><th scope="col">What a press does</th></tr></thead>
+<tbody>
+<tr><td>Instant</td><td>Sends the route at once</td></tr>
+<tr><td>Stage + Take</td><td>Stages the route. Take sends it</td></tr>
+<tr><td>Stage + Take + Confirm</td><td>Stages the route. Take opens a <a href="take.html#confirm">Confirm</a>. A new panel has this mode</td></tr>
+</tbody>
+</table>
+</div>
+<p>A colored circle shows a route that the router has. The colors are the <a href="levels.html#colors">levels</a> of the route.</p>
+<h2 id="many">Many routes in one take</h2>
 <ul>
-<li><strong>Diagonal.</strong> Pick names on the bars, then press a crosspoint. The panel stages the picked sources to the picked destinations, in order.</li>
+<li><strong>One at a time.</strong> Press more crosspoints. The panel stages each one, and one Take sends all of them.</li>
+<li><strong>Diagonal.</strong> Pick names on the two bars, then press a crosspoint. The panel stages the first source to the first destination, the second to the second, and so on.</li>
 <li><strong>Drawn line.</strong> Drag across the crosspoints. The panel stages one route for each destination that the line crosses.</li>
 </ul>
 <p><kbd>Shift</kbd>-click a name to pick a range. <kbd>Ctrl</kbd>-click a name to add it.</p>
+<h2 id="clear">Clear staged routes</h2>
+<ul>
+<li>Right-click a staged crosspoint to unstage it. <kbd>Alt</kbd>-click does the same.</li>
+<li>Press <strong>Clear</strong> or <kbd>Esc</kbd> to drop the line first, then the picks, then all the staged routes.</li>
+</ul>
 <h2 id="find">Find and Filter</h2>
-<p>Each bar has a search box. <strong>Find</strong> goes to the name. <strong>Filter</strong> shows only the names that match. The switch beside the boxes changes the mode.</p>
+<p>Each bar has a search box. <strong>Find</strong> goes to the name. <strong>Filter</strong> shows only the names that match. The switch beside the boxes changes between them.</p>
+<p>Right-click a name to go to where it has a route. Do it again for the next one.</p>
 <h2 id="keys">Keys</h2>
 <div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Key table">
 <table class="bl-table">
 <thead><tr><th scope="col">Key</th><th scope="col">What it does</th></tr></thead>
 <tbody>
 <tr><td>Arrow keys, or <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd></td><td>Move the cursor</td></tr>
-<tr><td><kbd>Space</kbd></td><td>Stage the crosspoint, or pick the name</td></tr>
-<tr><td><kbd>Enter</kbd></td><td>Take</td></tr>
-<tr><td><kbd>s</kbd> <kbd>d</kbd> <kbd>f</kbd></td><td>Go to the source search, the destination search or the levels</td></tr>
-<tr><td><kbd>g</kbd></td><td>Go to the source that the destination has now</td></tr>
-<tr><td><kbd>v</kbd></td><td>Draw a line from the cursor</td></tr>
-<tr><td><kbd>Esc</kbd></td><td>Remove the line, then the picks, then the staged routes</td></tr>
-<tr><td><kbd>?</kbd></td><td>Show all the keys</td></tr>
+<tr><td><kbd>PgUp</kbd> <kbd>PgDn</kbd>, or <kbd>Alt</kbd> and an arrow key</td><td>Move one window</td></tr>
+<tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>Go to the first source and destination, or to the last destination</td></tr>
+<tr><td><kbd>Ctrl+Home</kbd> <kbd>Ctrl+End</kbd></td><td>Go to the first or last source</td></tr>
+<tr><td><kbd>Space</kbd></td><td>Stage the crosspoint, or pick the name. Press it again on a staged crosspoint to take</td></tr>
+<tr><td><kbd>x</kbd></td><td>Add the name to the picks, or remove it</td></tr>
+<tr><td><kbd>Shift</kbd> and an arrow key</td><td>Pick a range of names</td></tr>
+<tr><td><kbd>v</kbd></td><td>Draw a line from the cursor. Move to stretch it. <kbd>Space</kbd> stages it</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Take the staged routes</td></tr>
+<tr><td><kbd>Delete</kbd> or <kbd>Backspace</kbd></td><td>Unstage the route at the cursor</td></tr>
+<tr><td><kbd>f</kbd></td><td>Go to the Levels box</td></tr>
+<tr><td><kbd>g</kbd></td><td>Go to the source of this destination. Press it again for the next source of a breakaway</td></tr>
+<tr><td><kbd>Shift+g</kbd></td><td>Go to the next destination that has this source</td></tr>
+<tr><td><kbd>u</kbd></td><td>Stage the Undo of the last take from this panel page. The page must have an <strong>Instance name</strong></td></tr>
+<tr><td><kbd>s</kbd> <kbd>d</kbd></td><td>Go to the source search or the destination search</td></tr>
+<tr><td><kbd>Enter</kbd> <kbd>Shift+Enter</kbd>, or <kbd>n</kbd> <kbd>Shift+n</kbd> on the grid</td><td>Go to the next or previous match</td></tr>
+<tr><td><kbd>Ctrl+/</kbd></td><td>Change between Find and Filter</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>In a search box: go to the other one</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Remove the line, then the search, then the picks, then the staged routes</td></tr>
+<tr><td><kbd>?</kbd> or <kbd>Ctrl+?</kbd></td><td>Show all the keys</td></tr>
 </tbody>
 </table>
 </div>
+<p><kbd>Alt+Shift+h</kbd>, <kbd>Alt+Shift+t</kbd>, <kbd>Ctrl+Shift+p</kbd> and <kbd>Ctrl+Shift+l</kbd> work as on the <a href="keyboard.html#anywhere">main page</a>, but not in Kiosk mode.</p>
 <h2 id="make">Make a Grid panel</h2>
-<p>In the <a href="buttons-panels.html#make">panel editor</a>, make a new panel and set the type to <strong>Grid</strong> in the Panel tab. You cannot change the type after the first save.</p>
-<p>Then fill the Sources and Destinations lists. With <strong>follow the router</strong> on, a list holds all that the router reports. A pinned name stays in view when you scroll.</p>
-<p>Access works as it does for a <a href="buttons-panels.html#access">Buttons panel</a>.</p>
+<ol>
+<li>In the <a href="buttons-panels.html#make">panel editor</a>, make a new panel.</li>
+<li>In the <strong>Panel</strong> tab, set the panel type to <strong>Grid</strong>. You cannot change it after the first save.</li>
+<li>Fill the Sources and Destinations lists. Or turn on <strong>Sources follow the router</strong> and <strong>Destinations follow the router</strong> to show all of them.</li>
+<li>Pin a name to keep it in view when you scroll.</li>
+<li>Press <strong>Save</strong>.</li>
+</ol>
+<p><a href="buttons-panels.html#access">Access</a>, <a href="buttons-panels.html#offline">Offline</a> and <a href="buttons-panels.html#wall">Kiosk mode</a> work as on a Buttons panel.</p>
 </main>
 <nav class="sode-manual__toc" aria-label="On this page">
 <p class="bl-label">On this page</p>
 <ul>
 <li><a href="#use">Use a Grid panel</a></li>
-<li><a href="#many">Many routes in one press</a></li>
+<li><a href="#many">Many routes in one take</a></li>
+<li><a href="#clear">Clear staged routes</a></li>
 <li><a href="#find">Find and Filter</a></li>
 <li><a href="#keys">Keys</a></li>
 <li><a href="#make">Make a Grid panel</a></li>

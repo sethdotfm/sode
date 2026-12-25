@@ -5,6 +5,7 @@ import { tone } from './tones.js';
 import { sessionFetch, jsonCall, startSession, signInAgain, onSessionKey, nameSessionKey } from './sessionkey.js';
 import { pageUi } from './panelmount.js';
 import { paintOffline, waitForSode } from './panelwait.js';
+import { fixLink } from './manuallink.js';
 import { startKeepalive, announceKeyless } from './panelkeepalive.js';
 import { withKey, guardFetch } from './sessionkeyrules.js';
 import { fromPanel } from './panelwatchrules.js';
@@ -29,7 +30,7 @@ import { limitFetch, withLimits, takeLimitMs, NAMES_LIMIT_MS } from './fetchlimi
 import * as F from './paneltally.js';
 import { instanceFrom } from './panellink.js';
 import { isPublic } from './panelsrules.js';
-import { initChrome } from './panelfull.js';
+import { initChrome, refusedChrome } from './panelfull.js';
 import { initName } from './panelname.js';
 
 // The small reads are polled while the WebSocket carries the tally. The poll finds a revoked key or a lost Sode API,
@@ -210,7 +211,10 @@ function makeDoor(seg, ui, embedded, given, run) {
         }
         if (e.status === 401) d.announce(endedCode(e.code));
         showNote(ui.note, e.status === 403 && e.code === 'network_not_allowed' ? e.message : openFailText(e.status, !!d.key));
-        if (ui.toPanels) ui.toPanels.hidden = false;
+        if (ui.toPanels) {
+          ui.toPanels.append(fixLink('fixPanel'));
+          ui.toPanels.hidden = false;
+        }
         return null;
       }
     }
@@ -487,7 +491,10 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
   const openLimit = setTimeout(opened, OPEN_LIMIT_MS);
   if (!embedded) await waitForSode(ui, () => door.ended);
   let panel = await door.open();
-  if (!panel) return opened();
+  if (!panel) {
+    if (!embedded) refusedChrome(ui);
+    return opened();
+  }
   const { call, id } = door;
   const places = door.places;
   // The bodies work on item numbers (routerids.js). The Undo cell's answer comes in on them. A take goes out as router
@@ -574,6 +581,10 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
       if (wantsFullscreen(look) && !embedded) enterFullscreen(document, look.landscape);
     },
   };
+  // A Grid panel's header keeps the room of the instance name (gridpanel.css) while the page has none yet.
+  const asks = !embedded && panel.settings?.askInstanceName !== false;
+  ui.main.toggleAttribute('data-sode-asks', asks);
+  if (asks && isGridPanel(panel)) ui.name.hidden = false;
   body = (isGridPanel(panel) ? gridBody : buttonsBody)(ctx, panel);
   if (!isGridPanel(panel)) opened();
 
@@ -590,7 +601,7 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
       if (!f.stop) return false;
       // The page stops for good, so the note is the kit's error alert, not a hint. The note is a <p>, so the alert's
       // inner box is a span (a flex item, so it lays out as the kit's div does).
-      ui.note.className = tone('error', 'alert');
+      ui.note.className = `${tone('error', 'alert')} sode-panel__note`;
       ui.note.setAttribute('role', 'alert');
       ui.note.replaceChildren(el('span', null, f.text));
       halt();

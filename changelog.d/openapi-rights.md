@@ -1,1 +1,0 @@
-- Fixed: The API contract (`/api/v1/openapi.yaml`) has all fields of Rights: `allSourcesOn`, `allDstsOn` and `protect` were not in it. It says that the source and destination limits are for each router.

@@ -27,7 +27,9 @@ export function actorUser(client, names) {
   return client && names?.includes(client) ? client : '';
 }
 
-// browserOf: the original user or the address, for a take made while stepped in.
+// browserOf: the original user or the address, for a take made while stepped in. The server puts A_BROWSER in the place of
+// an address for all but an Administrator (historyaddr.go).
+const A_BROWSER = 'a browser';
 export function byText(x, users) {
   const list = x.entries || [x];
   const shared = (f) => {
@@ -39,7 +41,8 @@ export function byText(x, users) {
   const panel = shared((e) => e.panel || '');
   const instance = panel ? shared((e) => e.instance || '') : '';
   const where = panel ? `on panel ${panel}${instance ? `, instance ${instance}` : ''}` : '';
-  return [name && `by ${name}${of ? ` (browser of ${of})` : ''}`, where].filter(Boolean).join(' ');
+  const step = of && (of === A_BROWSER ? ' (stepped in)' : ` (browser of ${of})`);
+  return [name && `by ${name}${step}`, where].filter(Boolean).join(' ');
 }
 
 export const idleDue = (lastActive, now, minutes) => minutes > 0 && now - lastActive >= minutes * 60_000;

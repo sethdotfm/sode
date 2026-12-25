@@ -39,7 +39,8 @@ import {
   patchPlan,
   planBlocked,
   planNow,
-  rightsNote,
+  planStopped,
+  stopWords,
   rightsOff,
   sendTakes,
   lastTake,
@@ -60,6 +61,7 @@ import { savePreset } from './presetsave.js';
 import { keyConfirm } from './keyconfirm.js';
 import { showAll } from './showall.js';
 import { shortcutList } from './shortcuts.js';
+import { downLink } from './manuallink.js';
 import { combobox } from './widgets.js';
 import { desktopHistory } from './desktophistory.js';
 import { desktopKeys } from './desktopkeys.js';
@@ -179,12 +181,13 @@ function renderConn() {
   });
   // The banner (renderDown) says it in words.
   setOffline(!!c.down);
-  renderDown($('conn-down'), c);
+  renderDown($('conn-down'), c, downLink);
   renderDegraded($('conn-degraded'), c);
 }
 needsLink($('patch'));
 
 function select(k, it) {
+  sent(false);
   sel[k] = it;
   if (k === 'dst') lastAdd = null;
   const b = boxes[k];
@@ -506,7 +509,8 @@ const confirm = keyConfirm({
   verb: planVerb,
   summary: planSummary,
   now: planNow,
-  stopped: (p) => !!rightsNote(p),
+  stopped: planStopped,
+  stopText: stopWords,
   enter: () => !!S.cfg?.confirmEnter,
   spaceHint: true,
   prompt: (key) => ['Press ', key, S.cfg.confirmEnter ? ' or Enter' : '', ' to confirm, Esc to cancel.'],
@@ -632,16 +636,23 @@ function tryConfirm() {
   openConfirm(patchPlan(sel.src, allDsts(), levels));
 }
 
+// A tie take keeps the boxes until the router answers. What is under them can push "Taking" and a refusal below the
+// window's edge. So it goes out of sight (desktop.css) until the next press or edit in the boxes.
+const boxRow = document.querySelector('.sode__boxes');
+const sent = (on) => boxRow.toggleAttribute('data-sent', on);
+for (const ev of ['input', 'click']) boxRow.addEventListener(ev, () => sent(false));
+
 function openConfirm(plan) {
   // The Undo of a tie take asks the server first (tieundo.js); it comes back here with the plan to confirm.
   if (guardTieUndo(plan, openConfirm)) return;
   const { block, prot, tie } = planBlocked(plan);
-  if (block) return showResult(block.kind, block.title, block.text);
+  if (block) return showResult(block.kind, block.title, block.text, null, block.topic);
   if (tie) {
     const back = document.activeElement;
     // The pickers come first. In a take of tie routes only, the last picker sends: a send clears the boxes as a patch
     // does. A take with a plain route then opens the confirm.
     return tieTake(plan, prot, {
+      onSending: () => sent(true),
       onSent: (p) => (VERBS[p.verb].resets ? clearAll() : back?.isConnected && back.focus()),
       onClose: () => (plan.verb === 'patch' ? toLevels() : back?.isConnected && back.focus()),
       confirm: (p, pr) => showConfirm(p, pr, back),

@@ -87,7 +87,7 @@ func TestChromeManageUsersDialog(t *testing.T) {
 	})()`); got != "ok" {
 		t.Errorf("column head type: %s", got)
 	}
-	b.sameLeft("Role head on the role column", ".sode__users-head > span:nth-child(3)", dlg+" .sode__users-row > .bl-select-wrap")
+	b.sameLeft("Role head on the role column", ".sode__users-head > span:nth-child(3)", dlg+" .sode__users-row .bl-select-wrap")
 
 	// B2-03: the buttons and the role select show their whole text, and Remove keeps its column.
 	b.noClip("users row buttons", dlg+" .sode__users-row .bl-btn")
@@ -222,6 +222,72 @@ func TestChromeManageUsersFitsSmallScreen(t *testing.T) {
 		}
 	}
 	b.shot("users-1366-rights")
+	b.check()
+}
+
+// Every control of a user row is in view with no sideways scroll, from the widest dialog to the narrowest window with a
+// desktop layout.
+func TestChromeManageUsersRowsFitTheDialog(t *testing.T) {
+	b := userDialogsAppAt(t, 1920, 900, 0)
+	b.eval(`document.getElementById('users-manage').click(); true`)
+	b.waitFor("Users dialog open with Bo", `[...document.querySelectorAll('.sode__users-dlg input[data-field="name"]')].some((i) => i.value === 'Bo')`)
+	for _, w := range []int{1920, 1366, 1280, 1180, 1160, 1140, 1024, 900, 820} {
+		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": w, "height": 900, "deviceScaleFactor": 1, "mobile": false})
+		b.eval(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`)
+		if got := evalText(b, `(() => {
+			const dlg = document.querySelector('.sode__users-dlg').getBoundingClientRect();
+			if (dlg.left < 0 || dlg.right > innerWidth) return 'the dialog is ' + dlg.width + ' wide';
+			const body = document.querySelector('.sode__users-dlg .bl-modal__body');
+			const box = body.getBoundingClientRect();
+			const out = [...document.querySelectorAll('.sode__users-row :is(input, select, button)')].filter((e) => {
+				const r = e.getBoundingClientRect();
+				return r.width && (r.left < box.left - 1 || r.right > box.left + body.clientWidth + 1);
+			});
+			const need = document.querySelector('.sode__users-table').scrollWidth;
+			return out.length ? out.length + ' controls are out of view, first ' + (out[0].textContent || out[0].type) + '; the table needs ' + need + ' of ' + body.clientWidth : '';
+		})()`); got != "" {
+			b.layoutFail(fmt.Sprintf("at %d px: %s", w, got))
+		}
+		b.shot(fmt.Sprintf("users-rows-%d", w))
+	}
+	b.check()
+}
+
+// Each field of a user has a visible name. The wide table has its column heads, and a row that wraps has a label at each
+// field.
+func TestChromeManageUsersFieldsHaveNames(t *testing.T) {
+	b := userDialogsAppAt(t, 1920, 900, 0)
+	for _, theme := range []string{"dark", "light"} {
+		for _, c := range []struct {
+			w     int
+			scale string
+		}{{1920, "100"}, {1440, "100"}, {1440, "130"}, {1024, "100"}, {820, "100"}, {1024, "150"}} {
+			sizeTo(b, c.w, 900)
+			b.eval(`import('/device.js').then((m) => { m.setPref('theme', '` + theme + `'); m.setPref('scale', '` + c.scale + `'); return true; })`)
+			b.eval(`(() => { if (!document.querySelector('.sode__users-dlg')?.offsetParent) document.getElementById('users-manage').click(); return true; })()`)
+			b.waitFor("Users dialog open with Bo", `[...document.querySelectorAll('.sode__users-dlg input[data-field="name"]')].some((i) => i.value === 'Bo' && i.offsetParent)`)
+			laidOut(b)
+			if got := evalText(b, `(() => {
+				const shown = (e) => !!e?.getClientRects().length;
+				const wide = shown(document.querySelector('.sode__users-head'));
+				const bad = [];
+				for (const row of document.querySelectorAll('.sode__users-row')) {
+					for (const [k, want] of [['name', 'Name'], ['pin', 'PIN'], ['role', 'Role']]) {
+						const f = row.querySelector('[data-field="' + k + '"]'), l = [...f.labels].find(shown);
+						if (wide && l) bad.push(want + ' has two names in the wide table');
+						if (wide) continue;
+						if (l?.textContent.trim() !== want) { bad.push(want + ' has no label'); continue; }
+						const a = l.getBoundingClientRect(), r = f.getBoundingClientRect();
+						if (a.bottom > r.top + 1 || r.top - a.bottom > 16 || Math.abs(a.left - r.left) > 2) bad.push(want + ' is not over its field');
+					}
+				}
+				return bad.join('; ');
+			})()`); got != "" {
+				t.Errorf("%s, %d px at Scale %s: %s", theme, c.w, c.scale, got)
+			}
+			b.shot(fmt.Sprintf("%s-%d-%s", theme, c.w, c.scale))
+		}
+	}
 	b.check()
 }
 

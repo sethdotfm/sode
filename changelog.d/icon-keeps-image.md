@@ -1,1 +1,0 @@
-- An import that cannot write the Icon library index now leaves the live icon with its own image.

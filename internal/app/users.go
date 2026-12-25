@@ -227,6 +227,7 @@ func (a *App) pushAccessMu(c *client, hi bool) {
 	a.deliver(c, b)
 	a.pushProfileMu(c) // only to the user it belongs to
 	a.pushRightsMu(c)
+	a.syncAddrsMu(c)
 	a.pushPanelsOfflineMu(c)
 	a.cardsSyncMu()
 	a.pushInboxMu(c, nil)
@@ -430,7 +431,7 @@ func (a *App) serveUserUnlock(c *client, m *inMsg) {
 		if strings.HasPrefix(note, "as ") { // By is that user
 			note = ""
 		}
-		a.command(c, "userSignIn", "ok", note, nil)
+		a.signInRow(c.who(), "ok", note, nil, c.ip, c.viaProxy)
 		if res.Token = a.issueToken(c, m.Tab); res.Token != "" {
 			if us, _ := a.r().cfg.FindUserByID(c.userID()); !us.Persistent {
 				res.Tab = true

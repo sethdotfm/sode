@@ -1,1 +1,0 @@
-- Changed: On a Buttons panel, a staged destination shows its present source and its staged source at one size, on one center line. The arrow is at the left of the staged source, and the present source has no line through it.

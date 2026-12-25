@@ -54,10 +54,22 @@
   flex-direction: column;
   gap: var(--bl-space-5);
   padding: var(--bl-space-5) var(--bl-space-8);
+  left: 0;
   position: fixed;
   top: 0;
   width: 100%;
   z-index: calc(var(--bl-z-toast) + 2); /* over the Lock (toast) and its chip (toast + 1), menus and dialogs */
+}
+.sode__down-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-3);
+  justify-content: space-between;
+}
+/* It adds no height: a phone gives the banner a quarter of its screen at most. */
+.sode__down-head > .sode-fix-link {
+  margin-block: calc(var(--bl-space-3) * -1);
 }
 .sode__down-title {
   align-items: center;
@@ -109,7 +121,7 @@
   display: flex;
   flex: 1 1 8rem;
   gap: var(--bl-space-3);
-  min-width: 0;
+  min-width: min-content;
   padding-inline: var(--bl-space-3);
 }
 .sode__down-link::before,
@@ -454,6 +466,18 @@
    the left, so a lone Close or confirm goes to the right here, in every dialog, with no empty span before it. */
 .sode-foot > :only-child {
   margin-inline-start: auto;
+}
+/* A row of buttons wider than a narrow window wraps, and no dialog is wider than its window. The confirm stays right. */
+@media (max-width: 599.98px) {
+  .sode__scrim > [role="dialog"] {
+    min-width: 0;
+  }
+  .sode-foot {
+    flex-wrap: wrap;
+  }
+  .sode-foot > :last-child {
+    margin-inline-start: auto;
+  }
 }
 /* :only-child counts hidden siblings. A footer whose buttons show by state puts its note first and Close with the
    other buttons in this group, so Close is on the right alone and left of the confirm. */
@@ -866,6 +890,20 @@
   margin-bottom: calc(var(--bl-space-3) * -2);
   min-height: var(--bl-target-min);
 }
+/* The Manual link of a dialog header (manuallink.js), at its end. Its press area adds no height to the header. */
+.sode-manual-link {
+  align-items: center;
+  display: inline-flex;
+  flex: none;
+  margin-block: calc(var(--bl-space-3) * -1);
+  margin-inline-start: auto;
+  min-height: var(--bl-target-min);
+}
+/* How to fix this, beside the text of a banner or an alert. Its narrow window rules follow .sode__banner-x. */
+.sode-fix-link {
+  flex: none;
+  white-space: nowrap;
+}
 .sode__topic {
   margin: 0;
 }
@@ -1143,6 +1181,7 @@
    the table's scroll box never cuts them. */
 .sode__tadd {
   margin-bottom: var(--bl-space-3);
+  overflow: visible;
   padding: var(--bl-space-3);
 }
 .sode__tedit {
@@ -1151,21 +1190,26 @@
   gap: var(--bl-space-3);
 }
 .sode__tedit-fields {
-  align-items: start;
+  align-items: stretch;
   display: grid;
   gap: var(--bl-space-3) var(--bl-space-4);
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.sode__tfind > .sode__menu {
+.sode__tfind .sode__menu {
   max-height: calc(var(--bl-control-h) * 6 + var(--bl-space-2) * 2);
+}
+/* In a row of the table the matches are in the flow, since the table's scroller would cut them. In the Add form they lie
+   over Add tie line and Cancel, which stay in place. */
+.sode__trow--edit .sode__tfind .sode__menu {
   position: static;
 }
-/* No gap for the blank Router title, so an empty end box is as tall as Tie line name. */
-.sode__tfind > .sode__tfind-end:empty {
-  display: none;
-}
-.sode__tedit-err:empty {
-  display: none;
+/* One line for the Router title and one for the error, blank too, so neither moves a control (AGENTS.md, Buttons stay
+   in place). */
+.sode__tfind-end {
+  min-height: 1lh;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sode__tedit-err {
   margin: 0;
@@ -1247,6 +1291,11 @@
 }
 .sode__desktop-only p {
   margin: 0;
+}
+/* At a large Scale its words are wider than a small phone's dialog. */
+.sode__desktop-only-go {
+  height: auto;
+  white-space: normal;
 }
 .sode__settings > :is(.sode__group, .sode__topic)[hidden] {
   display: none;
@@ -1468,6 +1517,7 @@
   display: none;
 }
 .sode__broken {
+  align-items: stretch;
   align-self: stretch;
   display: flex;
   flex-direction: column;
@@ -1570,11 +1620,11 @@
 .sode__notsaved .bl-btn {
   white-space: nowrap;
 }
-/* On a phone the button goes under the text, so the text has the width of the screen. */
-[data-layout="phone"] .sode__notsaved {
+/* Where the row is narrow the button goes under the text, so the text has the width of the screen. */
+.sode__notsaved {
   flex-wrap: wrap;
 }
-[data-layout="phone"] .sode__notsaved > span {
+.sode__notsaved > span {
   flex-basis: 0;
   min-width: 60%;
 }
@@ -1783,6 +1833,32 @@
 }
 .sode__banner-x {
   flex: none;
+}
+/* In a narrow window How to fix this and Dismiss go under the text. */
+@media (max-width: 599.98px) {
+  :is(.sode__unsaved, .sode__degraded, .sode__banner-in > *):has(> .sode-fix-link) {
+    flex-wrap: wrap;
+  }
+  .sode__banner-body:has(+ .sode-fix-link) {
+    flex-basis: 100%;
+  }
+  .sode__broken-item {
+    flex-wrap: wrap;
+  }
+  /* Room for the longest button in it, so Dismiss goes under it only in the narrowest windows. */
+  .sode__broken-item > .sode__banner-body {
+    min-width: min(100%, 11rem);
+  }
+  .sode__broken-x {
+    margin-inline-start: auto;
+  }
+  .sode__degraded > .sode__degraded-lines {
+    flex-basis: 0;
+    min-width: 60%;
+  }
+  .sode-fix-link + .sode__banner-x {
+    margin-inline-start: auto;
+  }
 }
 /* The time left is the kit's progress track, thin, inside the alert along its bottom edge and in from its round
    corners, so its round ends sit within the rim. */
@@ -2248,6 +2324,11 @@ button.sode-up__bar:not(:disabled):hover {
   gap: var(--bl-space-2) var(--bl-space-4);
   grid-template-columns: 1fr auto;
   padding-block-end: var(--bl-space-3);
+}
+@media (max-width: 599.98px) {
+  .sode-inbox__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .sode-inbox__what {
   display: flex;

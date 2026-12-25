@@ -284,20 +284,23 @@ func (a *App) finishHold(c *client, on bool, tok string, drop bool) {
 
 // SignOut ends c's session. A reload cannot undo it: the token dies and connections
 // sharing it sign out too (ADR 0001).
-func (a *App) SignOut(c *client) {
+// The error says that a restart can bring the session back.
+func (a *App) SignOut(c *client) error {
 	a.mu.Lock()
 	if c.u.step != nil { // Sign out from a step-in never signs the original out
 		a.stepOutMu(c, "out")
 		a.mu.Unlock()
-		return
+		return nil
 	}
 	tok := c.u.tokenMu()
 	a.eachOnSessionMu(c, a.signOutMu)
 	a.mu.Unlock()
-	a.tokens.forget(tok)
+	err := a.tokens.forget(tok)
 	a.endSessionKeys()
+	return err
 }
 
+// SignOutAll ends every session of the user, also when it gives errSessionNotSaved.
 func (a *App) SignOutAll(c *client, name string) error {
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
@@ -308,7 +311,7 @@ func (a *App) SignOutAll(c *client, name string) error {
 	if !ok {
 		return errors.New("no such user")
 	}
-	a.tokens.dropUser(who.ID)
+	err := a.tokens.dropUser(who.ID)
 	a.endSessionKeys()
 	a.mu.Lock()
 	for cl := range a.clients {
@@ -325,5 +328,5 @@ func (a *App) SignOutAll(c *client, name string) error {
 		}
 	}
 	a.mu.Unlock()
-	return nil
+	return err
 }

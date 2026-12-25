@@ -1,1 +1,0 @@
-- Changed: One user can save at most 50 panel templates of the 200 that Sode keeps. Templates that you have now stay.

@@ -2,6 +2,7 @@ import { emit, icon, setTip } from './core.js';
 import { headHidden, fullscreenWords, withKiosk } from './panelchromerules.js';
 import { kioskOf } from './panelrules.js';
 import { enterFullscreen, exitFullscreen } from './panelfeel.js';
+import { guardNext } from './pressguard.js';
 
 // Remembered per browser. No value is Full width.
 const KEY = 'sode-panel-full';
@@ -25,7 +26,9 @@ function initWidth(button, paint) {
   } catch {
     // Blocked storage only costs the memory of the choice.
   }
-  button.addEventListener('click', () => {
+  button.addEventListener('click', (e) => {
+    // Each cell changes its size, and a cell can come under the pointer.
+    guardNext(e);
     on = !on;
     set(on);
     try {
@@ -72,6 +75,19 @@ export function initScreen(button) {
   return () => document.removeEventListener('fullscreenchange', sync);
 }
 
+// A Buttons panel's header holds the Lock bar after the Panels link (lock.js dockChip).
+function holdLockBar(ui, on) {
+  ui.head.classList.toggle('sode-panels__head--chip', on);
+  emit('barMade');
+}
+
+// The header of a page whose panel cannot open. It has no panel, so no kiosk mode and no width.
+export function refusedChrome(ui) {
+  ui.head.prepend(ui.home);
+  ui.home.firstElementChild.classList.add('bl-btn--sm');
+  holdLockBar(ui, true);
+}
+
 // The panel's setting or #kiosk=1 in the address turns kiosk mode on, and nothing on the page turns it off (owner). The
 // Kiosk button puts the flag in the address.
 // apply() alone hides the header, the Panels link and the Lock bar.
@@ -96,9 +112,7 @@ export function initChrome(ui) {
       else if (grid) box.append(ui.home);
       else ui.head.prepend(ui.home);
     }
-    // A Buttons panel's header holds the Lock bar after the link (lock.js dockChip).
-    ui.head.classList.toggle('sode-panels__head--chip', inHead && !grid);
-    emit('barMade');
+    holdLockBar(ui, inHead && !grid);
     ui.head.toggleAttribute('data-sode-named', !!panel && !grid);
     // In the header it is as small as the other header buttons.
     ui.home.firstElementChild.classList.toggle('bl-btn--sm', inHead);
@@ -110,7 +124,9 @@ export function initChrome(ui) {
   };
   width.set();
   setIcon(ui.kiosk, { icon: 'monitor', label: 'Kiosk mode: to leave, remove kiosk=1 from the address' });
-  ui.kiosk.addEventListener('click', () => {
+  ui.kiosk.addEventListener('click', (e) => {
+    // The header goes, so a cell can come under the pointer.
+    guardNext(e);
     // Not a new history entry, so Back does not leave kiosk mode. The full path, since the page has a <base>.
     history.replaceState(history.state, '', location.pathname + location.search + withKiosk(location.hash));
     apply();

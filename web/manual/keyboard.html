@@ -67,20 +67,32 @@
 </nav>
 <main class="sode-manual__text" id="manual-text">
 <h1>Keyboard</h1>
-<p>This page has the keys that you use most. For the full list in Sode, press <kbd>Ctrl+?</kbd>.</p>
-<p>On a Mac, Option is <kbd>Alt</kbd>. Cmd works in place of <kbd>Ctrl</kbd> for Undo, Redo, <kbd>Ctrl+j</kbd>, <kbd>Ctrl+k</kbd>, <kbd>Ctrl+Enter</kbd> and <kbd>Ctrl+g</kbd>. The other keys use Control.</p>
+<p>You can do each step of a take with no mouse. <kbd>Ctrl+?</kbd> shows the full key list in Sode.</p>
+<p>On a Mac, Option is <kbd>Alt</kbd>. Cmd works in place of <kbd>Ctrl</kbd> for <kbd>Enter</kbd>, <kbd>z</kbd>, <kbd>j</kbd>, <kbd>k</kbd> and <kbd>g</kbd>. The other keys use Control.</p>
 <h2 id="boxes">In the boxes</h2>
 <div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Key table">
 <table class="bl-table">
 <thead><tr><th scope="col">Key</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><td><kbd>Tab</kbd></td><td>Go to the next box</td></tr>
+<tr><td><kbd>Tab</kbd> <kbd>Shift+Tab</kbd></td><td>Go to the next or previous box. <kbd>Tab</kbd> also picks the match</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Pick the match and open the Confirm. With staged routes, it first only picks the match</td></tr>
 <tr><td><kbd>+</kbd> or <kbd>Ctrl+Enter</kbd></td><td>Add the destination and stay in the box</td></tr>
-<tr><td><kbd>Ctrl+j</kbd> and <kbd>Ctrl+k</kbd></td><td>Move through the match list. The arrow keys work too</td></tr>
-<tr><td><kbd>Enter</kbd></td><td>Open the Confirm</td></tr>
+<tr><td><kbd>Backspace</kbd></td><td>In the empty Destination box: take the last added destination back into the box</td></tr>
 <tr><td><kbd>Ctrl+s</kbd> <kbd>Ctrl+d</kbd> <kbd>Ctrl+f</kbd></td><td>Fill the source, destination or levels of the last take</td></tr>
 <tr><td><kbd>Ctrl+Shift+s</kbd> <kbd>Ctrl+Shift+d</kbd></td><td>Fill the next source or destination</td></tr>
-<tr><td><kbd>Esc</kbd></td><td>Close the match list. Then clear the boxes. Then start Keyboard mode</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Close the match list. Then clear the boxes and the staged routes. Then start Keyboard mode</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="lists">In the match list</h2>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Key table">
+<table class="bl-table">
+<thead><tr><th scope="col">Key</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td><kbd>Up</kbd> <kbd>Down</kbd>, or <kbd>Ctrl+k</kbd> <kbd>Ctrl+j</kbd></td><td>Move through the list. On a closed list, open it</td></tr>
+<tr><td><kbd>PgUp</kbd> <kbd>PgDn</kbd></td><td>Move one page</td></tr>
+<tr><td><kbd>Enter</kbd> or <kbd>Tab</kbd></td><td>Pick the match</td></tr>
+<tr><td><kbd>Ctrl</kbd>-click</td><td>Add the destination</td></tr>
 </tbody>
 </table>
 </div>
@@ -89,44 +101,118 @@
 <table class="bl-table">
 <thead><tr><th scope="col">Key</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><td><kbd>Ctrl+z</kbd></td><td>Undo the last take from this browser</td></tr>
-<tr><td><kbd>Ctrl+Shift+z</kbd></td><td>Redo the take that you undid</td></tr>
+<tr><td><kbd>Ctrl+z</kbd></td><td><a href="history.html#undo">Undo</a> the last take from this browser</td></tr>
+<tr><td><kbd>Ctrl+Shift+z</kbd></td><td>Redo what <kbd>Ctrl+z</kbd> undid</td></tr>
 <tr><td><kbd>Ctrl+e</kbd></td><td>Open or close the Grid popup</td></tr>
-<tr><td><kbd>Alt+1</kbd> to <kbd>Alt+9</kbd></td><td>Open the Confirm of a preset</td></tr>
-<tr><td><kbd>Ctrl+g</kbd></td><td>Open the Presets dialog</td></tr>
-<tr><td><kbd>Ctrl+Shift+p</kbd></td><td>Open the Palette</td></tr>
+<tr><td><kbd>Ctrl+Shift+p</kbd></td><td>Open the <a href="#palette">Palette</a></td></tr>
 <tr><td><kbd>Ctrl+,</kbd></td><td>Open Settings</td></tr>
-<tr><td><kbd>Ctrl+l</kbd></td><td>Lock the page</td></tr>
-<tr><td><kbd>Alt+Shift+h</kbd></td><td>Go Home: close what is open and go to the Source box</td></tr>
+<tr><td><kbd>Ctrl+l</kbd></td><td>Lock</td></tr>
+<tr><td><kbd>Ctrl+Shift+l</kbd></td><td>Sign out, after a Confirm. While you are stepped in, it is Step out</td></tr>
+<tr><td><kbd>Alt+Shift+h</kbd></td><td>Go Home: close what is open and go to the Source box. This works on each page</td></tr>
+<tr><td><kbd>Alt+Shift+t</kbd></td><td>Change between the light and the dark theme</td></tr>
+<tr><td><kbd>Alt+Shift+k</kbd></td><td>Start or end <a href="#mode">Keyboard mode</a></td></tr>
+<tr><td><kbd>Ctrl+?</kbd></td><td>Show all the keys</td></tr>
+<tr><td><kbd>F1</kbd></td><td>Open this manual in a new tab, at the topic of the open dialog or of the part with the focus. On a Mac laptop, press <kbd>Fn+F1</kbd>. This works on each page but a panel</td></tr>
 </tbody>
 </table>
 </div>
-<h2 id="palette">The Palette</h2>
-<p>The Palette finds an action, a page, a preset or a setting by its name. Press <kbd>Ctrl+Shift+p</kbd>, or type <kbd>&gt;</kbd> first in an empty Source or Destination box. Type a part of the name and press <kbd>Enter</kbd>. <kbd>Alt+p</kbd> pins a row, so that it shows first.</p>
-<p>Firefox on Windows and Linux keeps <kbd>Ctrl+Shift+p</kbd> for itself. Use <kbd>&gt;</kbd> there.</p>
-<h2 id="mode">Keyboard mode</h2>
-<p>Keyboard mode moves through History with no <kbd>Ctrl</kbd> key. Press <kbd>Alt+Shift+k</kbd> to start and to end it.</p>
+<p>A dialog also has a <strong>Manual</strong> link, and a message can have <strong>How to fix this</strong>. They open <a href="index.html#help">the correct part of this manual</a>.</p>
+<p>In Settings, <kbd>Ctrl+j</kbd> and <kbd>Ctrl+k</kbd> go to the next and previous search result or section. <kbd>Esc</kbd> clears the search box with the focus, then closes Settings.</p>
+<h2 id="presets">Presets</h2>
 <div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Key table">
 <table class="bl-table">
 <thead><tr><th scope="col">Key</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><td><kbd>j</kbd> <kbd>k</kbd></td><td>Go to the next or previous row</td></tr>
-<tr><td><kbd>l</kbd> <kbd>h</kbd></td><td>Open or close the row</td></tr>
-<tr><td><kbd>u</kbd></td><td>Undo</td></tr>
+<tr><td><kbd>Alt+1</kbd> to <kbd>Alt+9</kbd></td><td>Open the Confirm of the preset with that number</td></tr>
+<tr><td><kbd>Alt+Shift+1</kbd> to <kbd>Alt+Shift+9</kbd></td><td>Fill the boxes from that preset, with no take</td></tr>
+<tr><td><kbd>Ctrl+g</kbd></td><td>Open the Presets dialog</td></tr>
+</tbody>
+</table>
+</div>
+<p>In the Presets dialog:</p>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Presets dialog key table">
+<table class="bl-table">
+<thead><tr><th scope="col">Key</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td><kbd>Up</kbd> <kbd>Down</kbd>, or <kbd>Ctrl+k</kbd> <kbd>Ctrl+j</kbd></td><td>In the search box: go to the previous or next preset</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>In the search box: open the Confirm of the selected preset</td></tr>
+<tr><td><kbd>Shift+Enter</kbd></td><td>In the search box: fill the boxes, with no take</td></tr>
+<tr><td><kbd>Alt+Up</kbd> <kbd>Alt+Down</kbd></td><td>Move the selected preset in the <a href="presets.html#order">order</a></td></tr>
+<tr><td><kbd>Enter</kbd> or <kbd>Delete</kbd></td><td>On a route: edit it or remove it</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Clear the search, then close the dialog</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="grid">Grid popup</h2>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Key table">
+<table class="bl-table">
+<thead><tr><th scope="col">Key</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td>Arrow keys, or <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd></td><td>Move the cursor</td></tr>
+<tr><td><kbd>Space</kbd></td><td>On a name: pick it. On a crosspoint: stage the route, or the <a href="grid-panels.html#many">Diagonal</a> of the picks</td></tr>
+<tr><td><kbd>v</kbd></td><td>Draw a line from the cursor. Move to stretch it. <kbd>Space</kbd> stages it</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Take</td></tr>
+<tr><td><kbd>s</kbd> <kbd>d</kbd> <kbd>f</kbd></td><td>Go to the source search, the destination search or the Levels box</td></tr>
+<tr><td><kbd>u</kbd> or <kbd>Ctrl+z</kbd></td><td>Undo the last take from this browser</td></tr>
+<tr><td><kbd>Ctrl+Shift+z</kbd></td><td>Redo what the undo key undid</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Remove the line, then the search, then the picks. Then close the popup. The staged routes stay</td></tr>
+</tbody>
+</table>
+</div>
+<p>A Grid panel has <a href="grid-panels.html#keys">more keys</a>.</p>
+<h2 id="palette">The Palette</h2>
+<p>The Palette finds an action, a page, a preset or a setting by its name.</p>
+<ol>
+<li>Press <kbd>Ctrl+Shift+p</kbd>. Or type <kbd>&gt;</kbd> first in an empty Source or Destination box.</li>
+<li>Type a part of the name.</li>
+<li>Press <kbd>Enter</kbd>. A preset still asks for a Confirm.</li>
+</ol>
+<p>Firefox on Windows and Linux keeps <kbd>Ctrl+Shift+p</kbd> for a private window. Use <kbd>&gt;</kbd> there. You can change that character in Settings &gt; Preferences &gt; This browser.</p>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Key table">
+<table class="bl-table">
+<thead><tr><th scope="col">Key</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td><kbd>Shift+Enter</kbd></td><td>Fill the boxes from a preset, or add a filter set to the ones that are on</td></tr>
+<tr><td><kbd>Alt+p</kbd></td><td>Pin or unpin the row. Pins show first</td></tr>
+<tr><td><kbd>Alt+Up</kbd> <kbd>Alt+Down</kbd></td><td>Move a pin</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Clear the search, then go one step back, then close</td></tr>
+<tr><td><kbd>Backspace</kbd></td><td>In the empty box: go one step back. It does not close the Palette</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="mode">Keyboard mode</h2>
+<p>In Keyboard mode, single letters work and no box has the cursor. Press <kbd>Alt+Shift+k</kbd> to start, or press <kbd>Esc</kbd> when the boxes are empty. A click ends it.</p>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Key table">
+<table class="bl-table">
+<thead><tr><th scope="col">Key</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td><kbd>j</kbd> <kbd>k</kbd>, or <kbd>Down</kbd> <kbd>Up</kbd></td><td>Go to the next or previous row of History</td></tr>
+<tr><td><kbd>Shift+j</kbd></td><td>Go to the next Group</td></tr>
+<tr><td><kbd>Shift+k</kbd></td><td>Go to the latest take</td></tr>
+<tr><td><kbd>l</kbd>, <kbd>Right</kbd> or <kbd>Enter</kbd></td><td>Open the row</td></tr>
+<tr><td><kbd>h</kbd>, <kbd>Left</kbd> or <kbd>Shift+Enter</kbd></td><td>Close the row</td></tr>
+<tr><td><kbd>u</kbd></td><td>Undo the row</td></tr>
 <tr><td><kbd>r</kbd></td><td>Retry a Failed take, or redo a different one</td></tr>
+<tr><td><kbd>x</kbd> <kbd>Shift+x</kbd></td><td><a href="protect.html#set">Protect</a> the destination in the box, or free it. The Source box must be empty</td></tr>
 <tr><td><kbd>/</kbd></td><td>Open Filters</td></tr>
+<tr><td><kbd>Shift+s</kbd> <kbd>Shift+d</kbd></td><td>Go to the source filter or the destination filter</td></tr>
+<tr><td><kbd>p</kbd></td><td>Go to the presets. <kbd>Left</kbd> and <kbd>Right</kbd> move, <kbd>Enter</kbd> opens and <kbd>Esc</kbd> goes back</td></tr>
+<tr><td><kbd>s</kbd> <kbd>d</kbd> <kbd>f</kbd></td><td>Go to the Source, Destination or Levels box</td></tr>
+<tr><td><kbd>,</kbd></td><td>Open Settings</td></tr>
 <tr><td><kbd>?</kbd></td><td>Show all the keys</td></tr>
 <tr><td><kbd>Esc</kbd></td><td>Go back to the Source box</td></tr>
 </tbody>
 </table>
 </div>
-<p>The keys of a Grid are on the <a href="grid-panels.html#keys">Grid panels</a> page.</p>
 </main>
 <nav class="sode-manual__toc" aria-label="On this page">
 <p class="bl-label">On this page</p>
 <ul>
 <li><a href="#boxes">In the boxes</a></li>
+<li><a href="#lists">In the match list</a></li>
 <li><a href="#anywhere">On the main page</a></li>
+<li><a href="#presets">Presets</a></li>
+<li><a href="#grid">Grid popup</a></li>
 <li><a href="#palette">The Palette</a></li>
 <li><a href="#mode">Keyboard mode</a></li>
 </ul>

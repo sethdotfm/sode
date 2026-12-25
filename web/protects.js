@@ -326,7 +326,7 @@ export function sendProtect(plan, ap = null, answer = null, report = null) {
   const msg = on ? { t: 'protectSet', id, protect } : { t: 'protectClear', id, protect };
   if (ap) msg.approval = ap;
   if (!wsSend(msg)) {
-    say('error', 'Not sent', `${LINK_DOWN} Try again.`);
+    say('error', 'Not sent', `${LINK_DOWN} Try again.`, null, 'fixNotSent');
     return false;
   }
   pending.set(id, { plan, answer, say });
@@ -354,7 +354,7 @@ function onResult(m) {
   if (p.answer && refused) return void p.answer.fail(refused.err || m.err);
   p.answer?.done();
   const fail = on ? 'Protect failed' : 'Free Protect failed';
-  if (!rows.length) return say('error', fail, `${dsts.length === 1 ? `${dsts[0].dst.label}: ` : ''}${m.err || 'refused'}.`);
+  if (!rows.length) return say('error', fail, `${dsts.length === 1 ? `${dsts[0].dst.label}: ` : ''}${m.err || 'refused'}.`, null, 'fixProtect');
   const asks = !p.answer && role && role !== 'administrator' ? rows.filter((r) => r.admin) : [];
   if (asks.length) askAdmin(p.plan, asks, m.id);
   const rest = rows.filter((r) => !asks.includes(r));
@@ -375,14 +375,14 @@ function onResult(m) {
   // The router did it, but the server could not save its record (protectDone in protect.go).
   const warned = rest.find((r) => r.ok && r.warn);
   if (dsts.length === 1) {
-    if (failed.length) return say('error', fail, failed[0]);
+    if (failed.length) return say('error', fail, failed[0], null, 'fixProtect');
     const done = on ? 'Protected' : 'Protect freed';
     return warned ? say('warn', `${done}, not saved`, `${dsts[0].dst.label}: ${warned.warn}.`) : say('done', done, `${dsts[0].dst.label}, every level`);
   }
   const head = on ? `${n} ${n === 1 ? 'destination' : 'destinations'} Protected` : `${n} Protects freed`;
   const notSaved = warned ? `${dstOf(warned)?.label ?? warned.dst}: ${warned.warn}.` : '';
   if (!failed.length) return warned ? say('warn', `${head}, not saved`, notSaved) : say('done', head, 'On every level.');
-  say(n ? 'warn' : 'error', `${head}, ${failed.length} failed`, [...failed, notSaved].filter(Boolean).join(' '));
+  say(n ? 'warn' : 'error', `${head}, ${failed.length} failed`, [...failed, notSaved].filter(Boolean).join(' '), null, 'fixProtect');
 }
 
 // Another Sode user's Protects: one Approval frees every one of rows, each with its own undo.

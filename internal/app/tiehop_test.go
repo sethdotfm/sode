@@ -39,7 +39,7 @@ func TestAPITieTakeRefusesProtectedHop(t *testing.T) {
 		t.Errorf("connects %v, want only the route on B", got)
 	}
 	r := b.Results[0]
-	if r.OK || r.Result != "failed" || !strings.Contains(r.Error, "TIE 3 is protected on levels 2") || r.Hops[0].Result != "failed" {
+	if r.OK || r.Result != "failed" || !strings.Contains(r.Error, "TIE 3 is protected on levels 2: Protected by another system (device 99)") || r.Hops[0].Result != "failed" {
 		t.Errorf("tie route %+v", r)
 	}
 	if p := b.Results[1]; !p.OK || p.Result != "connected" {
@@ -79,7 +79,7 @@ func TestAPITieTakeRefusesRouterLockOnLastHop(t *testing.T) {
 	if got := log(); len(got) != 0 {
 		t.Errorf("connects %v", got)
 	}
-	if r := b.Results[0]; r.Result != "failed" || !strings.Contains(r.Error, "the destination is protected on levels 1") {
+	if r := b.Results[0]; r.Result != "failed" || !strings.Contains(r.Error, "the destination is protected on levels 1: Router lock by another system (device 9)") {
 		t.Errorf("result %+v", r)
 	}
 

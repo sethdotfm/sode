@@ -1,1 +1,0 @@
-- Changed: The page header shows the Inbox button only while a copy waits for you or a copy that you sent waits for an answer. To open an empty Inbox, use the Palette's Inbox row.

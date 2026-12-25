@@ -188,7 +188,7 @@ func TestStoresHoldNoBareNumbers(t *testing.T) {
 
 	stores := storedValues(t, dir)
 	for _, want := range []string{"config.yaml", "panels/" + from + ".yaml", "panels/" + to + ".checkpoints", "artdefaults.yaml",
-		"history.jsonl:1", "sent.jsonl:1", "names/", "templates/me/", "panelsets/"} {
+		"history.jsonl:1", "sent.events.jsonl:1", "names/", "templates/me/", "panelsets/"} {
 		if !slices.ContainsFunc(slices.Collect(maps.Keys(stores)), func(k string) bool { return strings.HasPrefix(k, want) }) {
 			t.Errorf("no store %s among %v", want, slices.Collect(maps.Keys(stores)))
 		}

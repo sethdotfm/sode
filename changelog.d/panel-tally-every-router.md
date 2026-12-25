@@ -1,1 +1,0 @@
-- A panel page shows a tally change on each router in about 0.1 s. Before, a change on a router after the first waited for the next read, up to 2 s.

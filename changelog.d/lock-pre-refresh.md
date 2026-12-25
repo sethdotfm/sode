@@ -1,1 +1,0 @@
-- Changed: The Lock looks and moves as it did before the Belay Lab UI kit. A colored frame and a blur grow in, then the PIN pad fades in. The keys have the kit's round corners.

@@ -112,7 +112,7 @@ const (
 // The open Confirm shows what the router has now. A change that it shows gives a new letter and a new lockout, and a press
 // that comes with the change sends nothing. A change that it does not show keeps the letter and the lockout.
 func TestChromeLiveConfirm(t *testing.T) {
-	b, _ := confirmPage(t, false)
+	b, a := confirmPage(t, false)
 	b.eval(loadCore)
 	b.eval(`window.__core.S.cfg.confirmEnter = true; true`)
 	openConfirmOn(b)
@@ -142,13 +142,15 @@ func TestChromeLiveConfirm(t *testing.T) {
 	// A frame draws it too, with no press.
 	routerRenames(b, `src.set(`+srcCam2+`, 'VTR Z');`)
 	b.waitFor("the new name", `document.getElementById('confirm-body').textContent.startsWith('Take Source 14 VTR Z to Destination 3 DSM1?')`)
-	b.eval(`(() => { const r = window.__core.routerData(''); const n = [...r.dstBy.values()].find((i) => i.name === 'DSM1').n;
-		window.__core.S.ws.onmessage({ data: JSON.stringify({ t: 'protected', routerUid: r.uid, u: [[n, 1, 77, 1]] }) }); return true; })()`)
+	uid := routerUIDs(a)[0]
+	dsm1 := int(evalNum(b, `[...window.__core.routerData('').dstBy.values()].find((i) => i.name === 'DSM1').n`))
+	holdDst(a, uid, dsm1, swp08.KindProtect, true)
 	b.waitFor("the Protect row", `document.querySelector('#confirm-body .sode-preview tbody tr').dataset.state === 'out'`)
 	b.shot("protect")
-	if n := evalNum(b, histCount); n != 0 {
+	if n := evalNum(b, takeCount); n != 0 {
 		t.Errorf("the page has %v History entries, want 0: a changed Confirm sent a take", n)
 	}
+	holdDst(a, uid, dsm1, swp08.KindProtect, false)
 	// Rights that stop the take now show in the Confirm, and Take stays off.
 	b.waitFor("the lockout ends", `!document.getElementById('confirm-ok').disabled`)
 	b.eval(stopRights)
@@ -161,7 +163,7 @@ func TestChromeLiveConfirm(t *testing.T) {
 	b.eval(freeRights)
 	b.waitFor("the lockout ends", `!document.getElementById('confirm-ok').disabled`)
 	b.eval(`document.getElementById('confirm-ok').click(); true`)
-	b.waitFor("the next press takes", histCount+` === 1`)
+	b.waitFor("the next press takes", takeCount+` === 1`)
 	b.check()
 }
 
@@ -280,29 +282,58 @@ func TestChromeTieLiveConfirm(t *testing.T) {
 	b.waitFor("the words of the Rights", `document.querySelector('.sode-tieconfirm__body').textContent.startsWith('Outside your Rights') && document.getElementById('tieconfirm-take').disabled`)
 	b.eval(freeRights)
 
-	// A Protect on the destination, then one on the tie line, shows as a left-out row. The router has them, so the server
-	// refuses the take too.
-	protect := func(uid string, dst int) {
+	// A Protect on the destination, then one on the tie line, shows as a left-out row. With no route left to send, Take
+	// stays off past the lockout and the page says why. It comes back when the Protects go.
+	protect := func(uid string, dst int, on bool) {
 		u, _ := a.unit(uid)
 		a.mu.Lock()
 		for _, l := range a.r().levelsOf(uid).byUI {
-			a.applyProtect(u, a.r(), swp08.Protect{Matrix: a.r().cfg.Routers[0].Matrix, Level: l.Wire, Dst: dst, Device: 77, Protected: true, Kind: swp08.KindProtect}, true)
+			a.applyProtect(u, a.r(), swp08.Protect{Matrix: a.r().cfg.Routers[0].Matrix, Level: l.Wire, Dst: dst, Device: 77, Protected: on, Kind: swp08.KindProtect}, true)
 		}
 		a.mu.Unlock()
 	}
 	b.waitFor("the lockout ends", unlocked)
 	row := `document.querySelector('#tieconfirm .sode-preview tbody tr[data-state="out"]')?.textContent || ''`
-	protect(uids[1], 3)
-	b.waitFor("the Protect of the destination", `(`+row+`).includes('Protected by another system (device 77)') && document.getElementById('tieconfirm-take').disabled`)
+	stopped := `document.getElementById('tieconfirm-take').disabled && document.querySelector('#tieconfirm .sode__prompt').textContent.includes('Nothing to take')`
+	// One held level leaves out the whole route (TestAPITieTakePartHeldRefusesTheWholeRoute).
+	holdLevel(a, uids[1], 3, 2, true)
+	b.waitFor("the Protect of one level", stopped)
+	if got, want := b.eval(previewState("#tieconfirm")).(string), "out B.4 Stage Mon 17 "+partWhy; got != want {
+		t.Errorf("the rows are %q, want %q", got, want)
+	}
+	holdLevel(a, uids[1], 3, 2, false)
+	b.waitFor("Take comes back", unlocked)
+	protect(uids[1], 3, true)
+	b.waitFor("the Protect of the destination", `(`+row+`).includes('Protected by another system (device 77)') && `+stopped)
+	b.eval(`new Promise((r) => setTimeout(() => r(true), 900))`) // past the lockout
+	if !b.eval(stopped).(bool) {
+		t.Error("Take came back with its only route left out")
+	}
 	b.shot("protect")
-	protect(uids[0], 5)
-	b.waitFor("the Protect of the tie line", `(`+row+`).includes('TIE 1: Protected by another system (device 77)')`)
+	protect(uids[0], 5, true)
+	b.waitFor("the Protect of the tie line", `(`+row+`).includes('TIE 1: Protected by another system (device 77)') && `+stopped)
 	if after := b.eval(spots).(string); after != before {
 		t.Errorf("a Protect moved a button: %s, then %s", before, after)
 	}
-	b.waitFor("the lockout ends", unlocked)
+	protect(uids[0], 5, false)
+	protect(uids[1], 3, false)
+	b.waitFor("Take comes back", unlocked)
+	if after := b.eval(spots).(string); after != before {
+		t.Errorf("the end of the Protects moved a button: %s, then %s", before, after)
+	}
+
+	// The router has a Router lock that the page does not know yet. The server refuses the take, and the result says why.
+	u, _ := a.unit(uids[1])
+	a.mu.Lock()
+	u.router.protect[3] = map[int]protHold{}
+	for _, l := range a.r().levelsOf(uids[1]).levels {
+		u.router.protect[3][l.UI] = protHold{dev: 77, kind: swp08.KindRouterLock}
+	}
+	a.mu.Unlock()
 	b.tieConfirm()
-	b.waitFor("the server refuses the take", `document.getElementById('result').textContent.includes('Take failed') && document.getElementById('result').textContent.includes('TIE 1')`)
+	b.waitFor("the result names the Router lock", `document.getElementById('result').textContent.includes('Take failed') && document.getElementById('result').textContent.includes('Router lock by another system (device 77)')`)
+	b.eval(`new Promise((r) => setTimeout(() => r(true), 500))`) // the banner slides in
+	b.shot("refused")
 	for _, at := range []struct {
 		uid      string
 		dst, src int

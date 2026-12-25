@@ -7,15 +7,20 @@ import (
 	"strings"
 )
 
+// MaxLevels: the wire level is one byte.
+const MaxLevels = 256
+
 const (
 	MaxPresets        = 30
 	MaxPresetItems    = 100
 	MaxPresetDsts     = 100
-	MaxPresetLevelNum = 64
+	MaxPresetLevelNum = MaxLevels
 	// MaxPresetTies: the tie lines of one route across routers, upstream first.
-	MaxPresetTies = 8
-	// MaxPresetTotal keeps one take well under the 64 KiB read limit.
+	MaxPresetTies  = 8
 	MaxPresetTotal = 200
+	// MaxPresetLevelTotal: the level numbers of all routes of a preset. With MaxPresetTotal it keeps one take under the
+	// 64 KiB read limit (TestMessageSizes).
+	MaxPresetLevelTotal = 10000
 	// MaxPresetsBytes keeps a presets message under the 64 KiB read limit.
 	MaxPresetsBytes = 48 << 10
 )
@@ -179,9 +184,13 @@ func (c Config) validatePresets() []error {
 		if len(s.Items) > MaxPresetItems {
 			bad("preset %q: at most %d sources", s.Name, MaxPresetItems)
 		}
-		total := 0
+		total, levels := 0, 0
 		for _, it := range s.Items {
 			total += len(it.Dsts)
+			levels += len(it.Dsts) * len(it.Levels)
+		}
+		if levels > MaxPresetLevelTotal {
+			bad("preset %q: its routes hold %d levels in total, at most %d. Make two presets, or leave the levels blank", s.Name, levels, MaxPresetLevelTotal)
 		}
 		if total > MaxPresetTotal {
 			bad("preset %q: a preset can hold at most %d destinations in total", s.Name, MaxPresetTotal)

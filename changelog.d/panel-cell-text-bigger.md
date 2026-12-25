@@ -1,1 +1,0 @@
-- Changed: Buttons panel cells show larger text.

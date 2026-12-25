@@ -2,7 +2,7 @@
 
 Notes for AI agents working in this repo. Only the non-obvious is here; code and git history hold the rest.
 
-Sode: keyboard-first web patching for one SW-P-08 router (Ross Ultrix). Settings table and protocol summary are in docs/reference.md.
+Sode: keyboard-first web patching for one or more SW-P-08 routers (Ross Ultrix). Settings table and protocol summary are in docs/reference.md.
 
 ## Commands
 
@@ -34,7 +34,7 @@ Without SODE_CONFIG, config comes from SODE_* env and is not persisted. The web 
 ## Key decisions
 
 - Go, stdlib-first. Deps only coder/websocket and yaml.v3; no new deps or frameworks without asking. Distroless image, HTTP :8080 (TLS is the user's proxy).
-- SW-P-08 over TCP to one router, single matrix, always extended commands (16-bit src/dst). Protected destinations are refused before sending. Auto-reconnect and keepalive. Names come from the router, re-polled (default 60s).
+- SW-P-08 over TCP to one or more routers (`routers` in config.yaml, one matrix each), always extended commands (16-bit src/dst). Protected destinations are refused before sending. Auto-reconnect and keepalive. Names come from the router, re-polled (default 60s).
 - Levels: wire = level + offset. Internally levels are UI 1..N everywhere. levelNumbering (1, 0, va) only changes display (Level.Label) and typing (parseLevels in levelview.js). No free-text level names (user asked for removal).
 - Config lives in /data/config.yaml, edited in Settings. A config path with no users runs the setup wizard (docs/agents/server.md), whose Finish writes the file; SODE_* env only fills the wizard. Save stays open; leaving with unsaved server settings warns once, a second try discards.
 - Frontend: vanilla ES modules, no build. The UI kit is Belay Lab UI 0.2.2 in `web/vendor/belay-ui/` (VERSION file). ADR 0014 gives the owner's decisions for it. Before you write or change a screen, read `web/vendor/belay-ui/llms.txt` (classes, tokens, markup) and `GUIDE.md` (rules for the user). Copy markup from llms.txt; never guess a class name. When the two do not agree, obey GUIDE.md and add a KIT-FEEDBACK.md entry.
@@ -84,7 +84,7 @@ Without SODE_CONFIG, config comes from SODE_* env and is not persisted. The web 
 - docs/agents/presets.md: Presets. Read before touching presets, the Presets strip and preset keys, the editor and popup, and Palette pins.
 - docs/agents/salvos.md: Native fire mode (#154). Read before touching fireMode native, the router's own salvos and the simulator's native-mode options.
 - docs/agents/panels.md: Panels storage, keys, the browser session key, seams, Push and live update, monitoring and gotchas. Read before touching panel files, panel API clients and keys, `web/sessionkey.js`, Push or the panel pages' tests. Read it also for a Grid panel (`web/gridpanel*.js`, `panelgrid.go`, the editor's Sources and Destinations tabs).
-- docs/panels-design.md: Sode Panels (4x8 grid pages on `/panels`, driven over `/api/v1`). Read before touching panels (Buttons or Grid), the panel editor, panel storage or panel sign-in. Prototypes live only on branch `prototype/panels`, never main; panels-design.md names each one's server and port. They are history: the panels docs and code are the spec. ADR 0006 covers panel API clients.
+- docs/panels-design.md: Sode Panels (4x8 grid pages on `/panels`, driven over `/api/v1`). Read before touching panels (Buttons or Grid), the panel editor, panel storage or panel sign-in. ADR 0006 covers panel API clients.
 
 ## Agent skills
 

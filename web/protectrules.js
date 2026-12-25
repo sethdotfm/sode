@@ -53,7 +53,7 @@ export function holdsOn(prot, by, dst, levels, device, me = '') {
 }
 
 // "Protected by you", "Protected by Ana in Sode", "Protected by API client Desk in Sode", "Protected by a guest in Sode
-// (10.0.0.9)", "Protected by another system
+// (10.0.0.9)" (the address is for an Administrator only), "Protected by another system
 // (device 112)", "Router lock by another system (device 9)". The words name the owner first, so the three owners read
 // apart at a glance. The badge's icon and color say the same (holdBadge in protects.js).
 export function holdLabel(h) {
@@ -98,6 +98,25 @@ export function entryChip(e) {
 
 export const protectedText = (p) => p.holds.map(holdLabel).join('; ');
 
+// The routes of a take item that the server refuses. It refuses a route (one source to one destination) whole when one of
+// its levels is held (guardPhase in internal/app/take.go). Another source of the same destination still goes. p: the item's
+// holds (holdsAt or tieHeld), or undefined.
+export const refusedGroups = (groups, p) => (p ? groups.filter((g) => g.levels.some((u) => p.levels.includes(u))) : []);
+
+// Who holds each destination of a GET /protected answer: dst → words. A row does not say if a device is Sode's own, so a
+// hold with no user names only its device (holdShort).
+export function heldByRows(rows) {
+  const by = new Map();
+  for (const r of rows) {
+    if (r.device == null) continue;
+    const kind = r.kind === 'routerLock' ? KIND_ROUTER_LOCK : KIND_PROTECT;
+    const words = r.sodeUser ? holdLabel({ sode: true, by: r.sodeUser }) : holdShort({ kind, device: r.device });
+    if (!by.has(r.dst)) by.set(r.dst, new Set());
+    by.get(r.dst).add(words);
+  }
+  return new Map([...by].map(([dst, words]) => [dst, [...words].join('; ')]));
+}
+
 // What the route view offers for p (holdsOn of every level): 'set', 'clear' or ''. A hold Sode did not set gets no
 // button. right: the signed-in Rights allow a Protect. admin: an Administrator, who frees any of Sode's Protects
 // without the right (protectClear on the server). device: Sode's device number, 0 when off.
@@ -128,11 +147,12 @@ export function protectUndoable(e, newest, offer) {
   return offer === (e.protect === 'set' ? 'clear' : 'set');
 }
 
-// What makes History rows of Sode's own Protect entries fold together: the same direction by the same person. An
+// What makes History rows of Sode's own Protect entries fold together: the same direction by the same person (`who` when
+// the address is hidden). An
 // undo stays apart, as a take's undo does, and so does another system's change. '' never folds.
 export function protectFoldKey(entries) {
   const [e] = entries;
-  const k = (x) => (x.protect && !x.ext && x.undo == null ? `${x.protect}\n${x.client}\n${x.browserOf || ''}` : '');
+  const k = (x) => (x.protect && !x.ext && x.undo == null ? `${x.protect}\n${x.client}\n${x.browserOf || ''}\n${x.who || ''}` : '');
   const key = k(e);
   return key && entries.every((x) => k(x) === key) ? key : '';
 }

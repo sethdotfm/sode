@@ -1,1 +1,0 @@
-- Security: Sode builds with Go 1.27.5, which fixes vulnerabilities in net/http, HTTP/2, mime/multipart and encoding/json.

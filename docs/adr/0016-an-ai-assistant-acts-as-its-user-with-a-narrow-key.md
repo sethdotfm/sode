@@ -49,3 +49,16 @@ Known limits:
 - The count of hidden destinations is known only for a route across routers. For a route on one router, the answer says that some items are hidden. The MCP layer reads the visibility of the key for that.
 
 Every `DELETE` route with the `panelsmanage` scope refuses an assistant key, so a new one does too. Routes that overwrite stay open, since a panel edit needs them: a panel edit, Push, restore of a checkpoint, and a new key in place of the old one. A key gives a panel no scope that it cannot use itself. A panel that is Public, API or Both has a client with the `take` scope. So an assistant key makes such a panel, a wider client or a key for one only while it can use `take` itself. That needs the scope and Assistant takes. The default assistant key makes panels that people sign in to, and a person can make one Public in the panel editor.
+
+## Addendum (2026-12-24): An assistant never widens who can open a panel
+
+An assistant key can keep or narrow who can open a panel that exists. It never widens that, also when it can use `take`. A person does it in Sode.
+
+- **Allowed networks.** With no list stored, any list is narrower. Else each new entry must be inside one stored entry, and an empty list is refused.
+- **`acts`.** The order is `session`, `api`, `both`, `public`, and the key can only go down. A panel that has allowed networks keeps its API client, since the networks go with the client.
+- **Share, the public directory and Kiosk mode.** The key cannot add people to the share, list a hidden panel or turn off Kiosk mode. Kiosk mode is in the layout, so this also applies to a Push, a Checkpoint set and the restore of a checkpoint.
+- **The refusal** is 403 `assistant_key_refused`, and the panel stays as it was.
+
+A new panel is not a change of access: the rules above for `take` and Public panels allowed apply to it. So they do to a copy, which keeps the allowed networks of its source and is shared with nobody, and to a new key for a panel. The Rights of a panel's client also keep their own rules.
+
+Considered: to permit a wider panel when the key can use `take`. That permission is about takes, and the person who set the networks or the share did not choose it.

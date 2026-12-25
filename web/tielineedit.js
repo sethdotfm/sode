@@ -88,7 +88,7 @@ function endBox(kind, id, text, end0, { def, onChange, onEnter, onEscape }) {
     else onEscape();
   });
   const label = Object.assign(el('label', null, text), { htmlFor: id });
-  const node = el('div', 'bl-field sode__field sode__tfind', label, input, menu, words);
+  const node = el('div', 'bl-field sode__field sode__tfind', label, el('div', 'bl-menu-wrap', input, menu), words);
   return {
     node,
     input,

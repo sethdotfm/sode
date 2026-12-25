@@ -49,7 +49,8 @@ type App struct {
 	sent    *logstore.SentLog
 	txq     chan swp08.TxEvent
 	evq     chan logstore.Sent
-	txLost  atomic.Int64 // events dropped because txq or evq was full, or not saved
+	txLost  atomic.Int64 // rows dropped because txq or evq was full, or not saved: the log page's count
+	txFull  atomic.Int64 // the part of txLost that a full queue dropped, for tellDrops
 	saves   *logstore.SaveLog
 	cfgPath string
 	rt      atomic.Pointer[runtime]
@@ -129,8 +130,9 @@ type App struct {
 
 	apiS apiState // apiauth.go
 
-	ownImports ownImportSlots // ownimport.go
-	stageSlot  chan struct{}  // stagelimits.go; one import or restore of Settings at a time
+	ownImports ownImportSlots             // ownimport.go
+	stageSlot  chan struct{}              // stagelimits.go; one import or restore of Settings at a time
+	restoring  atomic.Pointer[uploadHold] // stagelimits.go; the newest upload of a restore
 
 	streams map[*apiStream]struct{} // apistream.go, guarded by mu
 
@@ -273,8 +275,13 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 		}
 		a.damaged = append(a.damaged, d.probs...)
 	}
+	a.damaged = append(a.damaged, sent.Damaged()...)
 	// From here on Sode can write the stores.
 	a.tokens.prune(cfg)
+	if !a.setupPendingCfg(cfg) { // before setup is done, the first save makes them
+		a.tokens.makeMarks()
+		a.keys.makeMarks()
+	}
 	a.rescanIcons(sodeActor)
 	a.sweepStages()
 	for _, u := range a.units() {
@@ -326,6 +333,8 @@ func (a *App) Run(ctx context.Context) {
 	a.mu.Unlock()
 	wg.Add(1)
 	go func() { defer wg.Done(); a.logSent(link) }()
+	wg.Add(1)
+	go func() { defer wg.Done(); a.tellDrops(link, time.Second, time.Minute) }()
 	var stopAt time.Time
 	defer func() {
 		cut()

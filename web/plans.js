@@ -20,7 +20,7 @@ import {
   itemsKnown,
   LINK_DOWN,
 } from './core.js';
-import { protectedText } from './protectrules.js';
+import { protectedText, refusedGroups } from './protectrules.js';
 import { protectSummary, sendProtect, holdsAt, holdBadge } from './protects.js';
 import { tieHeld } from './tieheld.js';
 import { levelText, oneLevel, levelBar, parseLevels, levelLabel } from './levelview.js';
@@ -272,6 +272,8 @@ function capped(list, n = 3) {
 const uniqueEnds = (its) => [...new Map(its.map((it) => [`${routerOfItem(it)} ${it.n}`, it])).values()];
 const countEnds = (its) => uniqueEnds(its).length;
 
+const failTopic = (kind) => (kind === 'error' ? 'fixFailed' : '');
+
 function takeResult(m) {
   const b = takes.get(m.id);
   if (!b) return;
@@ -293,7 +295,7 @@ function takeResult(m) {
   const track = { verb: b.verb, total: b.results.length, items: failed.map((r) => ({ entry: r.entry, dst: r.dst, err: r.err })) };
   const banner = failureBanner(track);
   track.key = banner.key;
-  showResult(banner.kind, banner.title, banner.text, track);
+  showResult(banner.kind, banner.title, banner.text, track, failTopic(banner.kind));
 }
 
 // Levels grouped by outcome ("levels 0–16 no answer"), at most two groups; entries without
@@ -344,7 +346,7 @@ function refreshResult() {
   const next = failureBanner(r.track);
   if (next.key === r.track.key) return;
   r.track.key = next.key;
-  setResult({ kind: next.kind, title: next.title, text: next.text, track: r.track });
+  setResult({ kind: next.kind, title: next.title, text: next.text, track: r.track, topic: failTopic(next.kind) });
 }
 on('history', refreshResult);
 
@@ -393,6 +395,16 @@ export function rightsNote(plan) {
   return el('div', tone('error', 'alert'), el('div', null, el('div', 'bl-alert__title', 'Outside your Rights'), outside));
 }
 
+// A plan whose every route is refused (refusedGroups) sends nothing: planBlocked does not open its Confirm, and an open
+// Confirm stops.
+const allHeld = (items, prot) => items.length > 0 && items.every((i) => refusedGroups(i.groups, prot.get(i)).length === i.groups.length);
+const taken = (plan) => plan.items.filter((i) => i.groups.length);
+
+// stopWords says why an open Confirm has nothing to send now, or ''. prot is planNow's. The Rights have their own words
+// (rightsNote).
+export const stopWords = (plan, prot) => (!plan.protect && allHeld(taken(plan), prot) ? `Nothing to ${planVerb(plan)}: each destination is protected.` : '');
+export const planStopped = (plan, prot) => !!rightsNote(plan) || !!stopWords(plan, prot);
+
 // prot: each protected item's protection, keyed by the item itself, so copies of the plan must
 // stay shallow. Blocks only when every destination is protected; otherwise those are refused
 // and the rest go.
@@ -406,24 +418,27 @@ export function planBlocked(plan) {
     // With two or more routers the text names the router, the first one too.
     const named = S.routers.length > 1 && S.ws && S.wsState === 'up';
     const text = named ? `Sode is not connected to Router ${routerData(down).prefix}.` : 'Sode is not connected to the router.';
-    return { block: { kind: 'error', title: 'Not connected', text }, prot };
+    return { block: { kind: 'error', title: 'Not connected', text, topic: 'fixNotSent' }, prot };
   }
   if (plan.protect) return { block: null, prot };
   const outside = outsideOf(plan);
-  if (outside) return { block: { kind: 'error', title: 'Outside your Rights', text: outside }, prot };
-  const live = plan.items.filter((i) => i.groups.length);
+  if (outside) return { block: { kind: 'error', title: 'Outside your Rights', text: outside, topic: 'fixRights' }, prot };
+  const live = taken(plan);
   // A take sends each route to the router of its destination, with the source number of that router.
   const across = live.find(crosses);
   // Routes across routers open the Tie line picker for each (tieflow.js). A take with plain routes too then opens the
   // confirm. An item across routers has one route; undo, retry and put-back items go another way.
   const tie = !!across && !plan.extra?.on && live.every((i) => !i.undo && !i.retry && !i.putBack) && live.filter(crosses).every((i) => i.groups.length === 1);
   if (across && !tie) {
-    return { block: { kind: 'error', title: 'Route across routers', text: `${across.dst.label}: a route across routers needs a tie line.` }, prot };
+    return {
+      block: { kind: 'error', title: 'Route across routers', text: `${across.dst.label}: a route across routers needs a tie line.`, topic: 'tieLines' },
+      prot,
+    };
   }
   prot = protOf(live);
   const hit = live.filter((i) => prot.has(i));
   if (tie) return { block: null, prot, tie };
-  if (!hit.length || hit.length < live.length) return { block: null, prot };
+  if (!allHeld(live, prot)) return { block: null, prot };
   if (hit.length === 1) {
     const [i] = hit;
     const p = prot.get(i);
@@ -432,12 +447,18 @@ export function planBlocked(plan) {
         kind: 'error',
         title: 'Destination protected',
         text: `${i.dst.label}: ${protectedText(p)}.`,
+        topic: 'fixProtect',
       },
       prot,
     };
   }
   return {
-    block: { kind: 'error', title: 'Destinations protected', text: `All ${hit.length} destinations are protected: ${hit.map((i) => i.dst.label).join(', ')}.` },
+    block: {
+      kind: 'error',
+      title: 'Destinations protected',
+      text: `All ${hit.length} destinations are protected: ${hit.map((i) => i.dst.label).join(', ')}.`,
+      topic: 'fixProtect',
+    },
     prot,
   };
 }
@@ -520,8 +541,10 @@ export function undoNotes(item) {
   ].filter(Boolean);
 }
 
+const levelsOf = (groups) => [...new Set(groups.flatMap((g) => g.levels))].sort((a, b) => a - b);
+
 function itemSummary(item, boxed, prot, since) {
-  const all = item.groups.flatMap((g) => g.levels).sort((a, b) => a - b);
+  const all = levelsOf(item.groups);
   const uid = routerOfItem(item.dst);
   const before = bySource(item.dst.n, all, uid).map((r) => srcRow(r.levels, tallyText(r.src, uid), null, null, uid));
   return [
@@ -537,7 +560,7 @@ function itemSummary(item, boxed, prot, since) {
       ),
     ),
     alreadyThere(item) ? el('div', 'sode__route', el('span', 'bl-badge', 'Already there')) : null,
-    prot ? el('div', 'sode__route', levelBar(prot.levels, uid), ...prot.holds.map(holdBadge), 'will be refused') : null,
+    prot ? el('div', 'sode__route', levelBar(levelsOf(refusedGroups(item.groups, prot)), uid), ...prot.holds.map(holdBadge), 'will be refused') : null,
     ...undoNotes(item).map((t) => el('div', 'bl-text-muted sode__hist-note', t)),
     ...(!before.length
       ? []
@@ -560,8 +583,8 @@ export const nowOf = (n, levels, uid, tie = false) =>
 // destination. Else each warning is a row.
 const leftOutParts = (plan) => (plan.out ? plan.out.map((o) => ({ ...o })) : (plan.warnings || []).map((reason) => ({ reason })));
 
-// A take as the preview table wants it (preview.js): the plan's warnings and its protected levels are left out, the rest
-// are its routes. A mixed plan lists the boxes' destinations first, as planQuestion names them; a staged group says so.
+// A take as the preview table wants it (preview.js): the plan's warnings and its refused routes are left out, the rest are
+// its routes. A mixed plan lists the boxes' destinations first, as planQuestion names them; a staged group says so.
 export function takePreview(plan, prot = new Map()) {
   const boxed = (i) => i.groups.some((g) => !g.staged);
   const items = plan.mixed ? [...plan.items.filter(boxed), ...plan.items.filter((i) => !boxed(i))] : plan.items;
@@ -571,18 +594,18 @@ export function takePreview(plan, prot = new Map()) {
     const uid = routerOfItem(i.dst);
     const key = `${uid} ${i.dst.n}`;
     const p = prot.get(i);
-    const held = new Set(p?.levels || []);
-    if (p) out.push({ dst: i.dst, key, dstShow: labelNode(i.dst), levels: p.levels, uid, reason: p.text || protectedText(p) });
+    const held = refusedGroups(i.groups, p);
+    if (held.length) out.push({ dst: i.dst, key, dstShow: labelNode(i.dst), levels: levelsOf(held), uid, reason: p.text || protectedText(p) });
     const will = i.groups
+      .filter((g) => !held.includes(g))
       .map((g) => ({
         id: `${routerOfItem(g.src)} ${g.src.n}`,
-        levels: g.levels.filter((u) => !held.has(u)),
+        levels: g.levels,
         show: labelNode(g.src),
         badge: g.staged ? el('span', `${tone('staged', 'badge')} sode__plan-staged`, 'Staged') : i.via ? el('span', 'bl-badge', `Via ${i.via}`) : null,
-      }))
-      .filter((g) => g.levels.length || !i.groups.some((x) => x.levels.length));
+      }));
     if (!will.length) continue;
-    const all = [...new Set(will.flatMap((g) => g.levels))].sort((a, b) => a - b);
+    const all = levelsOf(will);
     routes.push({ dst: i.dst, key, dstShow: labelNode(i.dst), will, now: nowOf(i.dst.n, all, uid), uid });
   }
   return { routes, out };
@@ -864,7 +887,7 @@ export function sendTakes(p) {
   const out = { t: 'take', items };
   if (p.verb === 'preset' && p.preset) Object.assign(out, { preset: p.preset, presetId: p.presetId });
   if (!wsSend(out)) {
-    showResult('error', 'Not sent', `${LINK_DOWN} Try again.`);
+    showResult('error', 'Not sent', `${LINK_DOWN} Try again.`, null, 'fixNotSent');
     return false;
   }
   for (const id of take.byId.keys()) takes.set(id, take);

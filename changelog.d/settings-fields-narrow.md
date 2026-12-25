@@ -1,1 +1,0 @@
-- Fixed: In Settings, at a large Scale in a narrow window, a field no longer runs past the side of its group. For example, the Role colors fields at Scale 150 on a 320 px screen with the desktop layout.

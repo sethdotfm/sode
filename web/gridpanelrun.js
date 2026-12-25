@@ -41,7 +41,7 @@ import { lineGestures } from './gridpanelgesture.js';
 import { levelTextOf } from './levels.js';
 import { el, LINK_DOWN, showNote } from './core.js';
 import { editHref } from './panelsrules.js';
-import { shortcutList } from './shortcuts.js';
+import { shortcutList, keyListTab } from './shortcuts.js';
 import { restPoint, tapMods, pickNote } from './gridpanelphone.js';
 import { onLayout } from './layout.js';
 import { gridHead } from './gridpanelheadview.js';
@@ -133,7 +133,7 @@ export function gridBody(ctx, first) {
   );
 
   // What the last polls said, for the staged routes that no longer apply.
-  const world = () => ({ env, rights: panel.rights, names: namesReply });
+  const world = () => ({ env, rights: panel.rights, names: namesReply, heldBy: ctx.heldBy });
   const staged = (s, d) => st.staged.filter((x) => x.src === s && x.dst === d).map((x) => x.level);
   const view = {
     get names() {
@@ -387,7 +387,7 @@ export function gridBody(ctx, first) {
       return render();
     }
     const staged = st.undoId === null ? stagedCount(st) : 0;
-    const tried = stageUndo(st, next, env);
+    const tried = stageUndo(st, next, env, !ctx.embedded && !ctx.instance());
     if (tried.error || !staged) return takeUndo(next);
     confirm.open({ verb: 'undo', replace: staged, next });
     render();
@@ -395,7 +395,7 @@ export function gridBody(ctx, first) {
 
   // Instant mode holds nothing staged, so its Undo confirm opens at once.
   function takeUndo(next) {
-    st = stageUndo(st, next, env);
+    st = stageUndo(st, next, env, !ctx.embedded && !ctx.instance());
     render();
     if (!st.error && st.mode === 'instant') openConfirm();
   }
@@ -723,16 +723,13 @@ export function gridBody(ctx, first) {
     parts.keyList && document.getElementById('keys')
       ? shortcutList({ keyMode: () => false, fromHistory: () => false, enterKeys() {}, focusFirst: () => document.activeElement?.blur() })
       : null;
-  // As on the main page (desktopkeys.js): Esc and ? close it, and Tab stays on Close.
+  // As on the main page (desktopkeys.js): Esc and ? close it, and Tab stays in the list.
   function listKey(e) {
     e.stopPropagation();
     if (e.key === 'Escape' || e.key === '?' || gridKeyAction(e, {}) === 'keys') {
       e.preventDefault();
       keyList.close(true);
-    } else if (e.key === 'Tab') {
-      e.preventDefault();
-      document.getElementById('keys-close').focus();
-    }
+    } else if (e.key === 'Tab') keyListTab(e);
   }
 
   const onKey = (e) => {

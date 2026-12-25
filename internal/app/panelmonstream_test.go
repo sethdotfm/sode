@@ -146,7 +146,7 @@ func TestStreamWithNoDeviceHoldsUnderTheAddress(t *testing.T) {
 	if n := monConns(a, id); n != 1 {
 		t.Fatalf("held streams: %d", n)
 	}
-	if !strings.Contains(apiSend(a, "GET", "/api/v1/panels/"+id, ana, "").Body.String(), `"device":"127.0.0.1"`) {
+	if !strings.Contains(apiSend(a, "GET", "/api/v1/panels/"+id, ana, "").Body.String(), `"device":"`+instAlias("127.0.0.1")+`"`) {
 		t.Fatal("the stream is not held under 127.0.0.1")
 	}
 }

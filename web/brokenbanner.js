@@ -1,6 +1,7 @@
 // Each layout draws its own copy ([data-broken]).
 import { el, emit, icon, on, setTip } from './core.js';
 import { btn } from './formbits.js';
+import { fixLink } from './manuallink.js';
 import { profileName } from './profile.js';
 import { layout } from './layout.js';
 import { newBannerState, useItem, dismissItem, bannerItems, leftOutLines } from './brokenrules.js';
@@ -29,7 +30,8 @@ function itemNode(it) {
   const sw = role === 'administrator' && layout() !== 'phone' && swapOf(it);
   if (sw) acts.push(btn('bl-btn--sm', 'Swap…', () => emit('swapAt', sw)));
   if (canEdit(it)) acts.push(btn('bl-btn--sm', 'Edit', () => emit(it.kind === 'preset' ? 'editPresetAt' : 'editFilterSetAt', it)));
-  const x = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('x'));
+  if (it.kind === 'preset') acts.push(fixLink('fixPreset', it.name));
+  const x = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__broken-x', icon('x'));
   x.type = 'button';
   x.setAttribute('aria-label', `Dismiss ${it.name}`);
   setTip(x, 'Dismiss');

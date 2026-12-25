@@ -1,1 +1,0 @@
-- Changed: In the page header, the Server status acts as the Routers icon does. A hover on either shows the status details. A click or a press on either opens the router list, which starts with the Server link and its run time. This is also on the phone.

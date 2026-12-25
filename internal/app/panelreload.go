@@ -100,7 +100,7 @@ func (a *App) apiPanelReload(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 	case in.Keyless != "":
 		sent = a.mon.lineToKeyless(in.Keyless, refsOf(p), reloadLine)
 	default:
-		sent = a.mon.reloadInstances(p.ID, cleanDevice(in.Instance), reloadLine)
+		sent = a.mon.reloadInstances(p.ID, a.mon.instNamed(p.ID, cleanDevice(in.Instance)), reloadLine)
 	}
 	if len(sent) == 0 {
 		apiFail(w, http.StatusConflict, "offline", "Offline: no page of "+p.Name+" holds a stream now")

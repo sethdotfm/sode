@@ -1,1 +1,0 @@
-- Fixed: The letter of a Confirm answers on a keyboard layout with no Latin letters. The key at the place of the letter confirms.

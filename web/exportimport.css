@@ -40,6 +40,18 @@
 .sode__xi-items {
   padding: 0 0 var(--bl-space-2) calc(2rem + var(--bl-space-3));
 }
+@media (max-width: 599.98px) {
+  .sode__xi-head {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .sode__xi-items {
+    padding-inline-start: var(--bl-space-5);
+  }
+  .sode__xi-head > .sode__hint {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
 .sode__xi-item {
   align-items: center;
   display: grid;

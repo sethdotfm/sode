@@ -3,6 +3,7 @@ import { chord, modChord, undoKey, redoKey, ctrlChar, browseStep } from './keys.
 import { layout } from './layout.js';
 import { flipped } from './device.js';
 import { levelsShown } from './levelview.js';
+import { keyListTab } from './shortcuts.js';
 
 // A box with text keeps the OS text-undo and text-redo chords for its typing.
 const typedUndo = (e, undo) => undo.own && e.target instanceof HTMLInputElement && !!e.target.value;
@@ -55,11 +56,7 @@ export function desktopKeys({
         e.preventDefault();
         keys.close(true);
       }
-      // Keep focus in the dialog: Close is its only control.
-      if (e.key === 'Tab') {
-        e.preventDefault();
-        $('keys-close').focus();
-      }
+      if (e.key === 'Tab') keyListTab(e);
       return;
     }
     if (!active()) return;

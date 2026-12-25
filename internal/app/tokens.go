@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"log"
 	"path/filepath"
 	"sync"
@@ -28,6 +29,8 @@ type tokenStore struct {
 	// restart starts every clock over; a missing entry is stamped when first looked at.
 	seen    map[string]time.Time
 	damaged damagedFiles
+	stored  map[string]bool // the tokens that the file has, true with the Lock on (under fileMu)
+	marks   *endMarks       // nil = memory only
 }
 
 type tokenRec struct {
@@ -65,37 +68,85 @@ func loadTokens(cfgPath string) *tokenStore {
 		return s
 	}
 	s.path = filepath.Join(filepath.Dir(cfgPath), "tokens.json")
+	var marked map[string]bool
+	s.marks, marked = loadEndMarks(filepath.Join(filepath.Dir(cfgPath), "tokens-ended.marks"), &s.damaged)
 	if _, ok := s.damaged.read(s.path, "users", "tokens", func(b []byte) error { return json.Unmarshal(b, &s.toks) }); !ok || s.toks == nil {
 		s.toks = map[string]tokenRec{}
 	}
-	// Old admin tokens ({pin, at}, no user) are dropped.
+	s.stored = tokenKeys(s.toks)
+	known := map[string]bool{}
+	for k := range s.stored {
+		known[k], known[lockMark(k)] = true, true
+	}
+	s.marks.keep(known)
 	for k, r := range s.toks {
-		if r.User == "" {
+		if marked[lockMark(k)] {
+			r.Locked = true
+			s.toks[k] = r
+			s.failed = time.Now().Add(-keyRetryEvery) // as for an end
+		}
+		if marked[k] {
+			s.failed = time.Now().Add(-keyRetryEvery) // the file still has it, so the first tick writes
+		}
+		// Old admin tokens ({pin, at}, no user) are dropped.
+		if r.User == "" || marked[k] {
 			delete(s.toks, k)
 		}
 	}
 	return s
 }
 
+func tokenKeys(toks map[string]tokenRec) map[string]bool {
+	out := make(map[string]bool, len(toks))
+	for k, r := range toks {
+		out[k] = r.Locked
+	}
+	return out
+}
+
+var errSessionNotSaved = errors.New("the session does not work now, but Sode could not save the change. The session can work again after a restart. Sode tries to save again every 10 seconds. Check the disk of the server")
+
 // Never with mu held: save locks mu for the snapshot and releases it before the write, so a slow disk does not block
-// lookups.
-func (s *tokenStore) save() {
+// lookups. When the file cannot be written, each token that ended gets a mark, and so does each new Lock. The error is
+// errSessionNotSaved, when an end has none.
+func (s *tokenStore) save() error {
 	if s.path == "" {
-		return
+		return nil
 	}
 	s.fileMu.Lock()
 	defer s.fileMu.Unlock()
 	s.mu.Lock()
 	b, _ := json.Marshal(s.toks)
+	live := tokenKeys(s.toks)
 	s.mu.Unlock()
-	err, failed := config.AtomicWrite(s.path, b), time.Time{}
-	if err != nil {
-		log.Printf("users: tokens not saved to %s: %v", s.path, err)
+	werr, failed := config.AtomicWrite(s.path, b), time.Time{}
+	var err error
+	if werr != nil {
+		log.Printf("users: tokens not saved to %s: %v", s.path, werr)
 		failed = time.Now()
+		var gone, locks []string
+		for k, was := range s.stored {
+			if on, ok := live[k]; !ok {
+				gone = append(gone, k)
+			} else if on && !was {
+				locks = append(locks, lockMark(k))
+			}
+		}
+		if merr := s.marks.add(gone); merr != nil {
+			log.Printf("users: ended sessions not marked in %s: %v", s.marks.path, merr)
+			err = errSessionNotSaved
+		}
+		if merr := s.marks.add(locks); merr != nil {
+			log.Printf("users: Locks not marked in %s: %v", s.marks.path, merr)
+		}
+	} else {
+		s.stored = live
+		s.marks.saved()
 	}
 	s.mu.Lock()
 	s.failed = failed
 	s.mu.Unlock()
+	return err
 }
 
 // retry writes the file again after a failed write, so an ended session stays ended after a restart.
@@ -139,7 +190,7 @@ func (s *tokenStore) prune(cfg config.Config) {
 }
 
 // Never with mu held.
-func (s *tokenStore) dropWhere(gone func(tokenRec) bool) {
+func (s *tokenStore) dropWhere(gone func(tokenRec) bool) error {
 	s.mu.Lock()
 	n := len(s.toks)
 	for k, r := range s.toks {
@@ -147,11 +198,12 @@ func (s *tokenStore) dropWhere(gone func(tokenRec) bool) {
 			delete(s.toks, k)
 		}
 	}
-	changed := len(s.toks) != n
+	write := len(s.toks) != n || !s.failed.IsZero() // as dropSaved
 	s.mu.Unlock()
-	if changed {
-		s.save()
+	if write {
+		return s.save()
 	}
+	return nil
 }
 
 // heldOnly: under a PIN lock a non-persistent user's token only carries a held Lock, never
@@ -161,8 +213,8 @@ func heldOnly(u config.User, page string, locks config.Locks) bool {
 	return !u.Persistent && (pageGates[page].on(locks) || actGateOf(page).on(locks))
 }
 
-func (s *tokenStore) dropUser(id string) {
-	s.dropWhere(func(r tokenRec) bool { return r.User == id })
+func (s *tokenStore) dropUser(id string) error {
+	return s.dropWhere(func(r tokenRec) bool { return r.User == id })
 }
 
 // Never with App.mu held (writes the file).
@@ -324,15 +376,16 @@ func (s *tokenStore) lockIdle(cfg config.Config, now time.Time, open map[string]
 	return changed
 }
 
-func (s *tokenStore) forget(t string) {
+func (s *tokenStore) forget(t string) error {
 	if t == "" {
-		return
+		return nil
 	}
 	s.mu.Lock()
 	_, ok := s.toks[tokenKey(t)]
 	delete(s.toks, tokenKey(t))
 	s.mu.Unlock()
 	if ok {
-		s.save()
+		return s.save()
 	}
+	return nil
 }

@@ -1,1 +1,0 @@
-- Fixed: The page's big scroll bar starts under the page header and keeps inside the offline frame.

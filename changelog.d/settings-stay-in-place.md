@@ -1,2 +1,0 @@
-- Settings, the page bar, the Lock and the setup steps keep every button and field in its place. Save for me and Clear mine are side by side. An error shows beside the heading of its group and moves nothing. The icons in the bar stay when Settings opens or a user signs in. The setup footer stays in one place.
-- A quick double press on Delete or Remove no longer confirms it. Sode ignores a second press in the same place for 0.4 seconds.

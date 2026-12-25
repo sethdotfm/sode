@@ -1,3 +1,0 @@
-- Added: Assistant keys, for an AI assistant such as Claude. Make one in Settings > My user > My API keys. It acts as you, with only the scopes that you tick. By default it can read and change panels, but it cannot take. Take also needs Settings > Access > API > Assistant takes, which is off by default. A change to it needs a PIN recheck.
-- Added: An MCP endpoint at `/api/v1/mcp` for assistant keys. Add Sode as a connector in your AI app with this address and the key. The assistant can then find names, make panels, set their mode and slug, and give you their links.
-- Added: History entries and Communication Log rows that an assistant key made show an AI badge.

@@ -128,7 +128,7 @@ func (a *App) apiStreamServe(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 	// refreshStreams does not see a stream that is not registered, so a list saved since the auth is checked here.
 	if cl.Key != nil && !keyNetworkOK(a.r().cfg, st.owner, st.ip) {
 		a.mu.Unlock()
-		a.refuseNetwork(w, cl.IP, st.owner.Name, time.Now())
+		a.refuseNetwork(w, r, cl.IP, st.owner.Name, time.Now())
 		return
 	}
 	if a.streams == nil {

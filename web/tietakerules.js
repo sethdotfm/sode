@@ -147,10 +147,13 @@ export function changedAt(body, at) {
 // can share a tie line with the route that changed.
 export const reopenPicks = (picks) => picks.map((p) => (p?.cleared ? p : undefined));
 
-// failedText says why a route of a 200 answer failed: the hop that failed, else the error.
+// failedText says why a route of a 200 answer failed. A refusal of the whole route (refuseHeld in tietake.go) fails its
+// hops too, so its own words come first. The server names the last hop that did not go, so the first bad one is named here.
 export function failedText(r) {
   const bad = (r.hops || []).find((h) => h.result === 'failed');
-  return bad ? `the hop to ${bad.tieName} failed` : r.error || 'failed';
+  const hop = !r.error || r.error.startsWith('not sent: the hop to ');
+  if (bad && hop) return `${r.error ? 'not sent: ' : ''}the hop to ${bad.tieName} failed`;
+  return r.error || 'failed';
 }
 
 // reasonText names why a route has no usable path (The Tie line picker, rule 10). prefix gives the prefix of a router

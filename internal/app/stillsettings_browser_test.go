@@ -102,6 +102,33 @@ func TestChromeTwoRoutersButtonsStayInPlace(t *testing.T) {
 	b.check()
 }
 
+// The Add tie line form keeps the room of the Router titles, the match list and the error. It does so in a wide window
+// and in one column.
+func TestChromeTieLineFormStaysInPlace(t *testing.T) {
+	b := startBrowser(t)
+	b.leave.Store(true)
+	twoNamedRouters(t, b)
+	p := stillPage{tab: b}
+	const root = `[data-section="tie-lines"]`
+	for _, w := range []int{1440, 900} {
+		sizeTo(b, w, 900)
+		b.eval(`document.getElementById('tieline-new').click(); true`)
+		b.waitFor("the form", `document.activeElement?.id === 'tieline-from'`)
+		b.eval(`document.getElementById('tielines-app').scrollIntoView({ block: 'start', behavior: 'instant' }); true`)
+		b.shot(fmt.Sprintf("empty-%d", w))
+		p.stillAct("nothing typed", root, `document.getElementById('tieline-add').click(); true`, `document.querySelector('.sode__tedit-err').textContent === 'Not saved: find the destination.'`)
+		b.shot(fmt.Sprintf("error-%d", w))
+		for _, c := range [][3]string{{"tieline-from", "3", "Studio A"}, {"tieline-to", "B.5", "Stage 2"}} {
+			p.stillAct("the matches of "+c[0], root, tieType+`('`+c[0]+`', '`+c[1]+`')`, `!document.getElementById('`+c[0]+`-menu').hidden`)
+			b.shot(fmt.Sprintf("%s-list-%d", c[0], w))
+			p.stillAct("the Router title of "+c[0], root, tieEnter+`('`+c[0]+`')`, `document.getElementById('`+c[0]+`-end').textContent === '`+c[2]+`'`)
+		}
+		b.shot(fmt.Sprintf("filled-%d", w))
+		b.eval(`document.getElementById('tieline-cancel').click(); true`)
+	}
+	b.check()
+}
+
 // A second press at the same place does not answer the question that the first one opened, and does after 400 ms.
 func TestChromeSecondPressWaits(t *testing.T) {
 	b := startBrowser(t)

@@ -76,49 +76,128 @@
 <li>Press <kbd>Enter</kbd>. The Confirm opens.</li>
 <li>Read the plan. Then press the letter that the Confirm shows.</li>
 </ol>
+<ul>
+<li>Under a source, Sode shows the destinations that it feeds now. Under a destination, Sode shows its source now.</li>
+<li>The button beside the Source box changes the order of the boxes. <kbd>Tab</kbd> then uses the new order.</li>
+<li>With two or more routers, a prefix names the router: <code>B.12</code> is number 12 on router B. The router button under a box changes its router.</li>
+</ul>
 <h2 id="confirm">The Confirm</h2>
 <figure>
 <a href="img/confirm.webp"><img src="img/confirm.webp" width="1280" height="560" alt="The Confirm with the routes, the sources that they replace and the letter to press" loading="lazy"></a>
 <figcaption class="bl-hint">The Confirm shows what each destination has now and what it will get.</figcaption>
 </figure>
 <ul>
-<li>The letter is random and changes. So a hand on the keyboard does not confirm by accident.</li>
+<li>The letter is random. So a hand on the keyboard does not confirm by accident.</li>
 <li>The letter does not work for the first half second. An Administrator can change that time.</li>
-<li>If the router changes what the Confirm shows, the Confirm shows the change. Then the letter changes too, and the half second starts again.</li>
-<li>With a mouse, press the Take button that has the letter. <kbd>Esc</kbd> cancels.</li>
+<li>The Confirm stays correct while it is open. If a source, a name, a Protect or your Rights change, the Confirm shows it. You then get a new letter and a new half second.</li>
+<li>With a mouse, press the button that has the letter. <kbd>Esc</kbd> cancels.</li>
 <li>An Administrator can also let <kbd>Enter</kbd> confirm, in Settings &gt; Look and feel &gt; <strong>Confirm and results</strong>.</li>
 </ul>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Confirm mark table">
+<table class="bl-table">
+<thead><tr><th scope="col">Mark in the Confirm</th><th scope="col">Meaning</th></tr></thead>
+<tbody>
+<tr><td>Already there</td><td>The destination has that source now. Sode sends the route, and nothing changes.</td></tr>
+<tr><td>Left out</td><td>Sode does not send this route. The mark gives the reason, such as a <a href="protect.html">Protect</a>. When each route is left out, <strong>Take</strong> stays off. It comes back when one can go again.</td></tr>
+<tr><td>Staged</td><td>The route comes from the <a href="#grid">Grid popup</a>.</td></tr>
+<tr><td>Via TIE 1</td><td>The route goes to a different router through that <a href="#tie-lines">tie line</a>.</td></tr>
+<tr><td>Outside your Rights</td><td>You cannot send this take. Remove that route, or ask an Administrator.</td></tr>
+</tbody>
+</table>
+</div>
 <h2 id="many">Many destinations</h2>
 <ul>
 <li>Press <kbd>+</kbd> or <kbd>Ctrl+Enter</kbd> after a destination to add it. The box empties for the next one.</li>
-<li>Type a range, such as <code>11-13</code> or <code>Rec 1-4</code>. The match list selects all of them.</li>
-<li><kbd>Ctrl</kbd>-click a destination in History or in the match list.</li>
+<li>Press the same key again on the empty box. This adds the destination that the box shows, which is the next one.</li>
+<li>Type a list, such as <code>11-13</code>, <code>11, 14, 20</code>, <code>Rec 1-4</code> or <code>B.7-8</code>. The match list selects all of them.</li>
+<li><kbd>Ctrl</kbd>-click a destination in History or in the match list. On a Mac, <kbd>Cmd</kbd>-click works too.</li>
+<li>To take the last destination back into the box, press <kbd>Backspace</kbd> in the empty Destination box.</li>
 </ul>
 <p>All the routes go in one take. History shows them as one Group with <strong>Undo all</strong>.</p>
-<h2 id="grid">Many routes: the Grid popup</h2>
-<p>Press <kbd>Ctrl+e</kbd>. The Grid popup shows sources across the top and destinations down the side. Press a crosspoint to stage a route. Then press Take. It works as a <a href="grid-panels.html">Grid panel</a> does.</p>
+<h2 id="staged">Staged routes</h2>
+<p>A staged route waits for a take. The router does not change yet. You stage routes in the Grid popup, and the main page lists them under the boxes.</p>
+<ul>
+<li>One take sends all the staged routes and the route in the boxes. The Take button shows how many, such as <strong>Take 5</strong>.</li>
+<li>If the boxes hold only a part of a route, the take leaves it out.</li>
+<li><strong>Clear</strong> drops the staged routes and empties the boxes. <kbd>Esc</kbd> on the main page does the same.</li>
+</ul>
+<h2 id="grid">Many sources: the Grid popup</h2>
+<ol>
+<li>Press <kbd>Ctrl+e</kbd>. Sources are across the top and destinations are down the side.</li>
+<li>Press a crosspoint to stage a route. Right-click it to unstage it.</li>
+<li>Press <strong>Take</strong>, then confirm.</li>
+</ol>
 <figure>
 <a href="img/grid-popup.webp"><img src="img/grid-popup.webp" width="1280" height="800" alt="The Grid popup over the main page with one staged route" loading="lazy"></a>
 <figcaption class="bl-hint">The Grid popup with a staged route.</figcaption>
 </figure>
-<h2 id="last">Last and Next</h2>
-<p>The <strong>Last</strong> chips fill a box from the last take of this browser. The <strong>Next</strong> chips fill the source and the destinations that come after it. Use them to patch a run in order.</p>
-<h2 id="results">Results</h2>
-<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Result table">
+<p><kbd>Esc</kbd> closes the popup and keeps the staged routes. The keys and the picks work as on a <a href="grid-panels.html">Grid panel</a>.</p>
+<h2 id="tie-lines">A route to a different router</h2>
+<p>A tie line is a cable from a destination of one router to a source of a different router. An Administrator <a href="routers.html#tie-lines">adds the tie lines</a>. You need the right to use them.</p>
+<ol>
+<li>Fill the boxes with a source and a destination on different routers. Press <kbd>Enter</kbd>. The Tie line picker opens.</li>
+<li>Choose a tie line with <kbd>j</kbd> and <kbd>k</kbd>, or press it. <strong>Best</strong> marks the one that Sode prefers.</li>
+<li>Read <strong>Affected destinations</strong>. They show the source of that tie line now, and the take changes them too.</li>
+<li>Press <kbd>Enter</kbd> to review. <kbd>Esc</kbd> there goes back to the picker.</li>
+<li>Press the letter to take.</li>
+</ol>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Tie line picker table">
 <table class="bl-table">
-<thead><tr><th scope="col">Result</th><th scope="col">Meaning</th></tr></thead>
+<thead><tr><th scope="col">Mark in the picker</th><th scope="col">Meaning</th></tr></thead>
 <tbody>
-<tr><td>Success</td><td>The router confirmed each route. In History, the row says OK.</td></tr>
-<tr><td>Already there</td><td>The Confirm says this when the destination has that source now. The take changes nothing on it.</td></tr>
-<tr><td>Failed</td><td>The router refused the route or did not confirm it. The row in History has <strong>Retry</strong>.</td></tr>
-<tr><td>Confirmed late</td><td>The router confirmed the route after Sode stopped the wait. The row changes from Failed to OK.</td></tr>
-<tr><td>Resolved</td><td>The take failed, and then a Retry worked.</td></tr>
+<tr><td>Has it</td><td>The tie line carries your source now. A take changes no other destination.</td></tr>
+<tr><td>Free</td><td>No destination uses the tie line.</td></tr>
+<tr><td>2 change</td><td>The take changes the source of two other destinations.</td></tr>
+<tr><td>Reserved</td><td>An Administrator keeps this tie line for special use. The picker asks you one more time.</td></tr>
+<tr><td>Protected</td><td>The tie line has a Protect. You can use it only if it carries your source now.</td></tr>
+<tr><td>Changed 34 min ago</td><td>When the source of the tie line last changed. A change a short time ago can mean that somebody uses it now.</td></tr>
+<tr><td>Changed more than 34 min ago</td><td>Sode found the change later, so it can be older than this.</td></tr>
+<tr><td>No change known</td><td>Sode has no record of a change. This does not mean that the tie line is free.</td></tr>
 </tbody>
 </table>
 </div>
-<p>Sode refuses a take to a <a href="protect.html">protected</a> destination before it sends anything.</p>
+<ul>
+<li>With more than one step, <kbd>h</kbd> and <kbd>l</kbd> go to the previous and the next step.</li>
+<li>With more than one destination, <kbd>d</kbd> lets you choose a tie line for each one.</li>
+<li><kbd>p</kbd> also protects the tie line after the take, if you have the right to do that.</li>
+<li><strong>Other route</strong> uses a cable that Sode does not know, for this take only.</li>
+<li>If the tie line changes before you confirm, Sode sends nothing. Choose again.</li>
+<li>If a tie line changed but the destination did not, use <a href="history.html#put-back">Put back</a>.</li>
+</ul>
+<h2 id="last">Last and Next</h2>
+<p>Use the chips above the boxes to patch a run in order.</p>
+<ul>
+<li><strong>Last</strong> fills a box from the last take of this browser.</li>
+<li><strong>Next</strong> fills the source or the destinations that come after the last ones. Press it again to go one more.</li>
+<li>By default, Next goes to the next number. To follow the name instead, change <strong>Next match behavior</strong> in Settings &gt; Preferences &gt; This browser.</li>
+</ul>
+<h2 id="results">Results</h2>
+<p>The result shows under the boxes. The boxes empty when the take goes out, so you can start the next one.</p>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Result table">
+<table class="bl-table">
+<thead><tr><th scope="col">Result</th><th scope="col">Meaning</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><td>Taking…</td><td>The take went out, and the router did not answer yet. The text gives the routes. The row in History comes with the answer.</td><td>Wait. Most answers come in less than a second. After some seconds with no answer, the take fails. Do not take the same route again before that. An Undo says <strong>Undoing…</strong>, and a Retry says <strong>Retrying…</strong>.</td></tr>
+<tr><td>Success</td><td>The router confirmed each route.</td><td>Nothing. In History, the row says OK.</td></tr>
+<tr><td>Take failed</td><td>The router did not confirm the route, or Sode did not send it. The text says what the destination is still on, or which system holds it.</td><td>Read the reason. Then press <strong>Retry</strong> in <a href="history.html#failed">History</a>.</td></tr>
+<tr><td>Take partly failed (1 of 2)</td><td>Some routes failed, or the Confirm left them out. The others are done.</td><td>Press <strong>Retry</strong> to send only the routes that failed.</td></tr>
+<tr><td>Take resolved</td><td>A Failed take is good now. The router confirmed it late, or a Retry worked.</td><td>Nothing.</td></tr>
+<tr><td>Destination protected</td><td>Each destination has a Protect or a Router lock. Sode sent nothing.</td><td>Find who set it. See <a href="protect.html#free">Protect</a>.</td></tr>
+<tr><td>Not connected, Not sent</td><td>Sode has no link to the router, or this browser has no link to Sode. Nothing went out.</td><td>Wait for the link. Then take again.</td></tr>
+<tr><td>Connection lost</td><td>The take went out, but this browser did not get the result.</td><td>Look in History before you take again.</td></tr>
+<tr><td>Tie line changed</td><td>A tie line changed before the take. Sode sent nothing.</td><td>Choose the tie line again.</td></tr>
+</tbody>
+</table>
+</div>
 <h2 id="phone">On a phone</h2>
-<p>A phone gets its own layout with the same boxes. Press <strong>Go</strong> to open the Confirm.</p>
+<p>A phone asks for one thing at a time, in a bar at the bottom.</p>
+<ol>
+<li>Type the source and press <strong>Next</strong>.</li>
+<li>Type the destination. Press <strong>+</strong> to add more, or press <strong>Next</strong>.</li>
+<li>Choose the levels and press <strong>Go</strong>.</li>
+<li>Read the plan. Move the slider to the end to take.</li>
+</ol>
+<p>To change an earlier step, press it in the list. <strong>Cancel</strong> starts again.</p>
 </main>
 <nav class="sode-manual__toc" aria-label="On this page">
 <p class="bl-label">On this page</p>
@@ -126,7 +205,9 @@
 <li><a href="#one">One route</a></li>
 <li><a href="#confirm">The Confirm</a></li>
 <li><a href="#many">Many destinations</a></li>
-<li><a href="#grid">Many routes: the Grid popup</a></li>
+<li><a href="#staged">Staged routes</a></li>
+<li><a href="#grid">Many sources: the Grid popup</a></li>
+<li><a href="#tie-lines">A route to a different router</a></li>
 <li><a href="#last">Last and Next</a></li>
 <li><a href="#results">Results</a></li>
 <li><a href="#phone">On a phone</a></li>

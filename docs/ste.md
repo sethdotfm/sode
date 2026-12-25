@@ -1,4 +1,4 @@
-DISCLOSURE: This was written by an LLM.
+[![DISCLOSURE: This was written by an LLM.](https://seth.fm/badges/written-by-ai.svg)](https://seth.fm/blog/ai-policy)
 
 # Writing standard
 

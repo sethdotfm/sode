@@ -67,40 +67,91 @@
 </nav>
 <main class="sode-manual__text" id="manual-text">
 <h1>Settings</h1>
-<p>Press <kbd>Ctrl+,</kbd> or the gear icon at the top left. The search box finds a setting by its name.</p>
+<p>Press <kbd>Ctrl+,</kbd> or the gear icon at the top left. The search box finds a setting by its name or by a common word.</p>
 <figure>
-<a href="img/settings.webp"><img src="img/settings.webp" width="1280" height="700" alt="The Settings page with the list of topics and the This browser section" loading="lazy"></a>
+<a href="img/settings.webp"><img src="img/settings.webp" width="1280" height="700" alt="The Settings page with the list of topics and the This browser section"></a>
 <figcaption class="bl-hint">Settings. The Manual link of each section opens the page about it.</figcaption>
 </figure>
 <h2 id="save">Save</h2>
-<p>A choice under This browser applies at once. The shared settings apply when you press <strong>Save</strong>. Sode first shows a review with each change and what it interrupts. If you do not have the role for a change, a person who does can approve it.</p>
+<p>A choice in Preferences applies at once. All other settings wait until you save them.</p>
+<ol>
+<li>Change one setting or more.</li>
+<li>Press <strong>Save</strong>. The review shows each change, what it was, and who it interrupts.</li>
+<li>Press <strong>Download a backup</strong> if you want a way back.</li>
+<li>Press the Save button of the review. For a Critical action, type your PIN.</li>
+</ol>
+<p>If your <a href="users.html#roles">Role</a> is too low for a change, Sode asks for an <a href="users.html#approval">Approval</a>. If Sode refuses a change, refer to <a href="troubleshooting.html#save">A save is refused</a>.</p>
 <h2 id="preferences">Preferences</h2>
 <p>These settings are for you. You can change them with no sign-in.</p>
-<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Setting table">
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Preference table">
 <table class="bl-table">
-<thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead>
+<thead><tr><th scope="col">This browser</th><th scope="col">What it does</th></tr></thead>
 <tbody>
 <tr><td>Theme</td><td>Light, dark, or as your system</td></tr>
 <tr><td>Scale</td><td>The size of the full page, from 100% to 150%</td></tr>
 <tr><td>Density</td><td>The size of the controls. 3 is best for a touch screen</td></tr>
 <tr><td>Layout</td><td>Phone or desktop</td></tr>
+<tr><td>Clock</td><td>12 or 24 hours</td></tr>
 <tr><td>Destination before source</td><td>Puts the Destination box first</td></tr>
 <tr><td>Hide History</td><td>Shows only the boxes and the presets</td></tr>
+<tr><td>Scroll to top on focus</td><td>Goes back to the boxes when you start to type in one</td></tr>
+<tr><td>Next match behavior</td><td>If Next is the next number, or the next one with the same name before its number</td></tr>
+<tr><td>Palette character</td><td>The key that opens the <a href="keyboard.html#palette">Palette</a></td></tr>
 </tbody>
 </table>
 </div>
-<p>There are three places for a choice. This browser has priority over Me. Me has priority over the default of everyone. <strong>Save for me</strong> puts your choice in your profile.</p>
+<p>The other rows set how History searches and stacks its rows. Refer to <a href="history.html#filters">History</a>.</p>
+<p>There are three places for a choice. This browser has priority over Me, and Me has priority over Everyone. <strong>Save for me</strong> puts your choice in your <a href="users.html#profiles">profile</a>. <strong>Clear mine</strong> takes it out again.</p>
+<p><strong>My user</strong> has your PIN, your API keys, your profile, and an Export &amp; Import of your own presets and filter sets.</p>
 <h2 id="look-and-feel">Look and feel</h2>
-<p>A Trusted user sets the defaults of everyone here. An Administrator sets the <a href="levels.html#colors">Level colors</a> and the Role colors. A Role color is the color of all sources, destinations, presets or Takes, on each page and panel.</p>
+<ul>
+<li><strong>Everyone's defaults</strong> are the preferences of each person who did not choose their own. A Trusted user can change them.</li>
+<li><strong>Hidden destinations</strong> do not show in History. <strong>Clear History</strong> deletes it for everyone, and you cannot undo it.</li>
+<li><strong>Level colors</strong> give each level its color. Refer to <a href="levels.html#colors">Levels</a>.</li>
+<li><strong>Role colors</strong> set the color of all sources, destinations, presets and Takes, on each page and panel.</li>
+</ul>
+<h2 id="confirm">Confirm and results</h2>
+<ul>
+<li><strong>Confirm lockout</strong> is the time before the letter of a Confirm works, 500 ms at the start. It stops an accidental key press.</li>
+<li>A Success banner stays for 8 seconds, or for the time that you set. A failure banner always stays.</li>
+<li><strong>Enter confirms takes</strong> lets <kbd>Enter</kbd> take in place of the letter. It is off at the start.</li>
+</ul>
 <h2 id="routers">Routers</h2>
-<p>This topic has the routers, the <a href="routers.html#tie-lines">tie lines</a> and the <a href="protect.html#free">Protects</a>.</p>
+<p>This topic has the <a href="routers.html#options">settings of each router</a>, the <a href="routers.html#tie-lines">tie lines</a>, and a list of all <a href="protect.html#free">Protects</a>.</p>
 <h2 id="access">Access</h2>
-<p>This topic has the <a href="users.html#locks">locks</a>, the <a href="users.html#roles">users</a>, the <a href="assistants.html#api">API</a> and the <a href="buttons-panels.html#access">panels</a>. <strong>Apply an Access preset</strong> sets many of them in one step.</p>
+<ul>
+<li><strong>Locks:</strong> the <a href="users.html#locks">page locks</a>, the auto-lock and the Guest role.</li>
+<li><strong>Users:</strong> <a href="users.html#add">Manage users</a>, and what a new user gets.</li>
+<li><strong>API:</strong> the <a href="assistants.html#keyless">Keyless API</a>, Assistant takes and the limits for apps.</li>
+<li><strong>Panels:</strong> if a panel can be Public, and how a new panel signs in. Refer to <a href="buttons-panels.html#access">Buttons panels</a>.</li>
+</ul>
+<p><strong>Apply an Access preset…</strong> stages many of these settings in one step. The <a href="setup.html#wizard">three presets</a> are those of the setup wizard. Nothing changes until you save.</p>
 <h2 id="server">Server</h2>
-<p>If a proxy is in front of Sode, type its address in <strong>Trusted proxies</strong>. History then shows the correct addresses. <strong>Require HTTPS</strong> refuses each request that did not come through that proxy with HTTPS.</p>
-<h2 id="export">Export and import</h2>
-<p>An Administrator opens Settings &gt; Server &gt; <strong>Export &amp; Import</strong>. <strong>Back up everything</strong> makes one zip file. It contains the PIN hashes, so keep it private.</p>
-<p>For each setting of the server and its variable, refer to <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#settings">Settings</a> in the reference.</p>
+<p>If a proxy is in front of Sode, type its address in <strong>Trusted proxies</strong>. Put a comma between two addresses. The logs then show the address of each person, not of the proxy. For what the proxy must do, refer to <a href="setup.html#proxy">HTTPS and a proxy</a>.</p>
+<p><strong>Require HTTPS</strong> refuses each request that did not come through that proxy with HTTPS. You can turn it on only from a page that you opened through HTTPS. If it locks you out, refer to <a href="troubleshooting.html#https">HTTPS required</a>.</p>
+<h2 id="export">Export</h2>
+<ol>
+<li>As an Administrator, open Settings &gt; Server &gt; <strong>Export &amp; Import</strong>.</li>
+<li>Tick what you want: Settings, Routers, Tie lines, Users, Presets, Filter sets, Panels, Artwork, API clients or This browser.</li>
+<li>Press <strong>Export</strong>. If the file has PINs, type your PIN.</li>
+</ol>
+<p><strong>Include PINs</strong> puts the PIN hashes in the file. Keep such a file private, since a person can guess a short PIN from its hash. API keys are never in a file.</p>
+<h2 id="import">Import</h2>
+<ol>
+<li>In the same dialog, open the <strong>Import</strong> tab and select a Sode export file.</li>
+<li>Select <strong>Add import</strong> or <strong>Replace import</strong>. Add changes and adds items, and deletes nothing. Replace empties each ticked category first.</li>
+<li>Tick the items. For an item that clashes with one here, select which one to use.</li>
+<li>Examine the router names that Sode matched. Then press <strong>Review…</strong>, and press <strong>Import</strong>.</li>
+</ol>
+<p>Routers is not ticked at the start, so an import does not change the router connection by accident. A file from a newer Sode, or a file that is not a Sode export, is refused. Refer to <a href="troubleshooting.html#import">An import is refused</a>.</p>
+<h2 id="restore">Backup and restore</h2>
+<p><strong>Back up everything</strong>, in the Export tab, makes one zip file with all categories and PIN hashes. Make one before each update and each large change.</p>
+<ul>
+<li>To put a full install back, start a new Sode and <a href="setup.html#restore">restore the file in the setup wizard</a>.</li>
+<li>To put back one part, use Import and tick only that part.</li>
+</ul>
+<p>The file does not have History, the logs or API keys. To copy those too, copy the <a href="setup.html#files">files of Sode</a>.</p>
+<p>For the settings that are not on this page, refer to <a href="setup.html#variables">Variables of the server</a>.</p>
 </main>
 <nav class="sode-manual__toc" aria-label="On this page">
 <p class="bl-label">On this page</p>
@@ -108,10 +159,13 @@
 <li><a href="#save">Save</a></li>
 <li><a href="#preferences">Preferences</a></li>
 <li><a href="#look-and-feel">Look and feel</a></li>
+<li><a href="#confirm">Confirm and results</a></li>
 <li><a href="#routers">Routers</a></li>
 <li><a href="#access">Access</a></li>
 <li><a href="#server">Server</a></li>
-<li><a href="#export">Export and import</a></li>
+<li><a href="#export">Export</a></li>
+<li><a href="#import">Import</a></li>
+<li><a href="#restore">Backup and restore</a></li>
 </ul>
 </nav>
 </div>

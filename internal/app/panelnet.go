@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -82,7 +83,7 @@ func keyNetworkOK(cfg config.Config, o keyOwner, ip string) bool {
 
 // refuseNetwork refuses a key or setup link that works, from outside its panel's allowed networks. It can be a copied
 // key, so each address and client gives one `networkRefused` row per window.
-func (a *App) refuseNetwork(w http.ResponseWriter, ip, client string, now time.Time) {
+func (a *App) refuseNetwork(w http.ResponseWriter, r *http.Request, ip, client string, now time.Time) {
 	s := &a.apiS
 	s.mu.Lock()
 	if s.outside == nil {
@@ -101,7 +102,7 @@ func (a *App) refuseNetwork(w http.ResponseWriter, ip, client string, now time.T
 		f = &authFail{start: now}
 		s.outside[k] = f
 	}
-	f.n++
+	f.add(r)
 	s.mu.Unlock()
 	apiFail(w, http.StatusForbidden, "network_not_allowed", "this key is not allowed to be used from "+ip+": the panel's allowed networks do not include it")
 }
@@ -114,7 +115,7 @@ func (a *App) writeOutside(k outsideUse, f *authFail) {
 	if k.client != "" {
 		note += " of " + k.client
 	}
-	a.apiEvent(Actor{Kind: actorAddress, Name: k.ip}, "networkRefused", "refused", note, nil)
+	a.addressEvent(k.ip, "networkRefused", note, f)
 }
 
 // apiPanelNetworks replaces the list; an empty one lifts the limit. The caller's own address is
@@ -146,12 +147,19 @@ func (a *App) apiPanelNetworks(w http.ResponseWriter, r *http.Request, cl *apiCt
 		cur.APIClients = slices.Clone(cur.APIClients)
 		for i := range cur.APIClients {
 			if cur.APIClients[i].Panel == p.ID {
+				if err := assistantMayNetworks(cl, cur.APIClients[i], nets); err != nil {
+					return err
+				}
 				cur.APIClients[i].Networks = nets
 			}
 		}
 		return nil
 	}, commitOpts{})
 	a.cfgMu.Unlock()
+	if errors.Is(err, errNetworksWiden) {
+		a.refuseAssistant(w, r, cl, errNetworksWiden.Error())
+		return
+	}
 	if err != nil {
 		apiFail(w, http.StatusInternalServerError, "internal", "the networks could not be saved: "+err.Error())
 		return

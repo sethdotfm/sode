@@ -1,8 +1,0 @@
-- Fixed: The setup wizard's Access table fits its panel with no sideways scroll bar. A done step keeps its number beside its check, and Open Sode has room under its text.
-- Changed: In Assign, the row that Enter assigns has the keyboard cursor mark. Assign is the kit's finish button, and the reason it is off shows in the row as well as in its tip.
-- Fixed: The tip of a patch box's router button hides while its router list is open, so it does not cover the current router.
-- Changed: In the panel editor's icon pickers, Search icons is on its own line over Icon A and Icon B. So its box and None have room.
-- Changed: In dialogs with tabs, a short tab fills the dialog. Push's list goes down to its button. An empty Restore list or the Import tab's note is in the middle. The tie confirm page puts "Press X to take" over Take. Manage users is wider, so the PIN box shows its whole hint.
-- Changed: On a phone, a Buttons panel's cells keep a width that holds a short name. A panel of many columns scrolls sideways with a big scroll bar. Clear and Take stay on screen in a bar under the grid. On a Grid panel the staged count beside Take has the orange staged bar and room above Take.
-- Fixed: At 900 px, the Settings section tabs wrap to more rows and the /log table fits the window. The header has no stray rule at the end of a row.
-- Changed: A panel page whose key ended shows the reason in a red alert. In Edit Presets, Tie lines and Remove are buttons in one group at the end of each row.

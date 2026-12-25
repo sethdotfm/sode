@@ -269,9 +269,7 @@ func (a *App) apiWrap(rt apiRoute) http.HandlerFunc {
 			return
 		}
 		if cl.Actor.Assistant && assistantNever(rt) {
-			const msg = "an assistant key cannot delete this; a person deletes it in Sode"
-			a.apiEvent(cl.Actor, "refused", "refused", rt.Method+" "+r.URL.Path, errors.New(msg))
-			apiFail(w, http.StatusForbidden, "assistant_key_refused", msg)
+			a.refuseAssistant(w, r, cl, "an assistant key cannot delete this; a person deletes it in Sode")
 			return
 		}
 		if rt.Method == http.MethodGet && a.r().cfg.API.LogReads && r.URL.Path != apiBase+"/stream" { // the stream writes streamConnect

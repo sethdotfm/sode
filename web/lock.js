@@ -67,6 +67,8 @@ import { namePicker } from './namepick.js';
 import { listedUser } from './namepickrules.js';
 import { motionMs, moveBrand, fitBrand } from './lockbrand.js';
 import { tone } from './tones.js';
+import { manualLink, openManual, PAGE } from './manuallink.js';
+import { manualHref } from './manualrules.js';
 
 let heldUser = heldUserKept();
 const page = pageType(location.pathname);
@@ -110,9 +112,12 @@ let letterLock = null;
 let lastLetter = '';
 let pin = '';
 let seq = 0;
+let trying = null; // { id, name, pin }: the try that the server has not answered yet
 let timer = 0;
 let inerted = [];
 let hideTimer = 0;
+let help = null; // the Manual link
+let helpTimer = 0;
 let pinFree = false; // a Public panel's page, told by panelrun.js
 let lastState = null;
 let offlineLine, offlineText;
@@ -225,10 +230,15 @@ function build() {
   letterFoot = el('div', 'sode-lock__foot', signOutBtn, signInAsBtn);
   letterFoot.hidden = true;
   // The pre-refresh Lock: no dialog box (lock.css). The foot is the column's last row, in flow, so it cannot land on the pad.
+  // In the corner, so it takes no height from the keys. A panel page has none: a wall panel must not leave its page.
+  help = PAGE === 'panel' ? null : manualLink('fixLocked', 'the Lock and PINs');
+  // A focus that stays on the link would send the next Enter to it, not to the PIN.
+  help?.addEventListener('click', () => root.focus({ preventScroll: true }));
   root = el(
     'div',
     { class: 'bl-modal-backdrop sode-lock', ...dialogAttrs(), 'aria-label': 'Locked', hidden: true },
     el('div', 'sode-lock__main', brand, modeLine, offlineLine, padBody, letterBody, letterFoot),
+    help,
   );
   document.body.append(root);
   sayOffline();
@@ -241,7 +251,7 @@ function build() {
     stepIn: () => emit('stepInOpen'),
     stepOut,
     // A new tab: the page's boxes and unsaved edits stay.
-    manual: page === 'panel' ? null : () => window.open(new URL('manual/', document.baseURI), '_blank', 'noopener'),
+    manual: page === 'panel' ? null : () => openManual(manualHref('front')),
     home: page === 'main',
     stepped: steppedIn,
     stepOffered: stepOpen,
@@ -364,6 +374,7 @@ function showLock() {
   moveBrand(brand, 'in');
   void root.offsetWidth;
   root.classList.add('is-on');
+  holdHelp();
   document.documentElement.dataset.sodeLockOn = 'on';
   chip?.setLocked(true);
   // A sign-in or Step in from Settings keeps it open: Cancel goes back to it.
@@ -417,6 +428,14 @@ function closeModals() {
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   emit('locking');
   closeShown();
+}
+
+// The Manual link takes no press until it shows, and for 400 ms after that: the press can be for what the Lock covers.
+function holdHelp() {
+  if (!help) return;
+  help.inert = true;
+  clearTimeout(helpTimer);
+  helpTimer = setTimeout(() => (help.inert = false), motionMs() + 400);
 }
 
 function hideLock() {
@@ -524,10 +543,15 @@ function press(k) {
   timer = setTimeout(sendPin, wait);
 }
 
+// The pad sends a full PIN on its own, and Enter can come while the server checks it. A second send would replace the
+// first answer, and a wrong PIN would count as two tries.
 function sendPin() {
+  const name = who()?.name;
+  if (trying && trying.pin === pin && trying.name === name) return;
   const id = ++seq;
   const sent = SEND[pad().send](who(), pin, id);
   if (!sent) return say(LINK_DOWN, true);
+  trying = { id, name, pin };
   say('Checking…');
 }
 
@@ -539,7 +563,15 @@ function refused(err) {
   say(w.note, !!w.note);
 }
 
+const answered = (m) => {
+  if (m.id === trying?.id) trying = null;
+};
+on('wsclose', () => {
+  trying = null;
+});
+
 onMsg('userSignInResult', (m) => {
+  answered(m);
   if (m.id !== seq) return;
   if (m.ok) {
     if (asksName(L)) keepLastUser(who()?.name);
@@ -554,6 +586,7 @@ onMsg('userSignInResult', (m) => {
 
 // The step-in's lockState comes before its result and closes the pad (stepInKept), so only a refusal is left here.
 on('stepInResult', (m) => {
+  answered(m);
   if (m.id !== seq || !stepping() || m.ok) return;
   refused(m.err);
 });
@@ -773,7 +806,7 @@ document.addEventListener(
       // from the page but left to the browser.
       e.stopImmediatePropagation();
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-      if (e.key === 'Tab' || ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button'))) return;
+      if (e.key === 'Tab' || ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button, a'))) return;
       e.preventDefault();
       if (isLetter(e, letterLock.key) || (S.cfg?.confirmEnter && e.key === 'Enter')) dismissLocalLock();
       return;
@@ -794,7 +827,9 @@ document.addEventListener(
       }
       if (e.target === nameInput) return;
       const k = /^[0-9]$/.test(e.key) ? e.key : e.key === 'Backspace' ? 'back' : e.key === 'Escape' ? 'clear' : e.key === 'Enter' ? 'enter' : null;
-      if (k === 'enter' && e.target.closest?.('button')) return;
+      if (k === 'enter' && e.target.closest?.('button, a')) return;
+      // An Enter held on the Manual link gives the focus back, so its repeats must not send the PIN.
+      if (k === 'enter' && e.repeat) return e.preventDefault();
       if (k) {
         e.preventDefault();
         e.stopPropagation();

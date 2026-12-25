@@ -10,6 +10,7 @@ import { PAGE_NAMES } from './slugrules.js';
 import { itemPlain } from './presetref.js';
 import { parseLevelsIn } from './levels.js';
 import { allowed } from './rightsrules.js';
+import { heldByRows } from './protectrules.js';
 import { numText, routerN, placeOf } from './routerids.js';
 import { routerName } from './routerlinkrules.js';
 import { acrossOffText } from './paneltierules.js';
@@ -108,6 +109,8 @@ export function envFrom(tally, protectedReply, presetsReply = {}, rights = null,
     // dst → Map(level → Via row): the routes that a tie line feeds (viarules.js).
     via,
     protectedDsts: new Set((protectedReply.protected || []).map((p) => p.dst)),
+    // dst → who holds it, for the left-out rows of a Confirm.
+    heldBy: heldByRows(protectedReply.protected || []),
     rights: rights || null,
     ties: !!ties,
     presets: new Map((presetsReply.presets || []).map((p) => [presetKey(p.scope, p.name), (p.items || []).map(itemPlain)])),
@@ -268,8 +271,9 @@ export function undoneText(u, names) {
 }
 
 // No answer from Sode wins: with no answer the router link is unknown.
+// server: the Server link is down, so Sode does not serve the manual either.
 export function offlineOf({ failed, routerUp }) {
-  if (failed) return { title: 'Offline', detail: `${LINK_WORDS.server} Presses do nothing.` };
+  if (failed) return { title: 'Offline', server: true, detail: `${LINK_WORDS.server} Presses do nothing.` };
   if (!routerUp) return { title: 'Offline', detail: `${LINK_WORDS.router} Presses do nothing.` };
   return null;
 }

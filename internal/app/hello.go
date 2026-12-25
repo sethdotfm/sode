@@ -15,6 +15,7 @@ type helloPage struct {
 	recent []logstore.Entry
 	more   bool
 	gen    int64
+	narrow bool // for a page that is not an Administrator's
 }
 
 func (a *App) readHello() helloPage {
@@ -23,7 +24,7 @@ func (a *App) readHello() helloPage {
 	if err != nil {
 		log.Printf("history: %v", err)
 	}
-	return helloPage{recent, a.morePages(recent), gen}
+	return helloPage{recent: recent, more: a.morePages(recent), gen: gen}
 }
 
 // The hello's routers list carries the settings, names, tally, levels, link and Protects of every router. Caller
@@ -33,12 +34,52 @@ func (a *App) readHello() helloPage {
 // takes the change away from the pages that got it, and a page that opens never gets it. History keeps its newest 64
 // entries in memory, also after a start. So this read under mu waits for the disk only for a Group that is longer.
 func (a *App) hello(p helloPage) []byte {
+	return a.helloBytes(a.freshHello(p))
+}
+
+// hellosMu gives the hello of each page: one form for an Administrator's, one for the others (historyaddr.go). Caller
+// holds mu until it has them all.
+func (a *App) hellosMu(p helloPage) func(*client) []byte {
+	p = a.freshHello(p)
+	narrow := p
+	var split bool
+	narrow.recent, split = pageEntries(p.recent)
+	r := a.r()
+	for _, u := range a.unitsInOrder(r) {
+		_, had := pageProtects(a.protectByListOf(r, r.levelsOf(u.uid()).rc.UID))
+		split = split || had
+	}
+	narrow.narrow = true
+	var forms [2][]byte
+	return func(c *client) []byte {
+		c.histFull = a.roleMu(c) == config.RoleAdministrator
+		i, page := 0, p
+		if split && !c.histFull {
+			i, page = 1, narrow
+		}
+		if forms[i] == nil {
+			forms[i] = a.helloBytes(page)
+		}
+		return forms[i]
+	}
+}
+
+func (a *App) freshHello(p helloPage) helloPage {
 	if p.gen != a.histGen.Load() {
 		p = a.readHello()
 	}
+	return p
+}
+
+func (a *App) helloBytes(p helloPage) []byte {
 	r := a.r()
 	m := a.helloOf(r)
 	m.Recent, m.More, m.Routers = p.recent, p.more, a.helloRouters(r)
+	if p.narrow {
+		for i := range m.Routers {
+			m.Routers[i].ProtectBy, _ = pageProtects(m.Routers[i].ProtectBy)
+		}
+	}
 	if a.unsaved.N > 0 {
 		m.HistoryUnsaved = &a.unsaved
 	}

@@ -67,53 +67,340 @@
 </nav>
 <main class="sode-manual__text" id="manual-text">
 <h1>Troubleshooting</h1>
-<h2 id="router">The Router icon is red</h2>
-<ol>
-<li>Look at the address in Settings &gt; Routers. The port is a part of it, such as <code>10.0.0.50:8910</code>.</li>
-<li>Make sure that SW-P-08 is on at the router, on that port.</li>
-<li>Make sure that the computer that runs Sode can reach the router.</li>
-</ol>
-<p>Sode tries again by itself. The hover text of the icon gives the reason.</p>
-<h2 id="failed">A take is Failed</h2>
-<ul>
-<li>Press <strong>Retry</strong> in the History row.</li>
-<li>If it fails again, look for a Protect or a Router lock on the destination.</li>
-<li>Open the <a href="logs.html#log">Communication Log</a> with Problems only, and read the reason.</li>
-</ul>
-<h2 id="refused">Sode refuses the take</h2>
-<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Reason table">
+<p>Find the words that you see on the screen. The router keeps its routes while Sode or a link is down, so signal stays on air.</p>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Symptom table">
 <table class="bl-table">
-<thead><tr><th scope="col">Reason</th><th scope="col">What to do</th></tr></thead>
+<thead><tr><th scope="col">What you see</th><th scope="col">Go to</th></tr></thead>
 <tbody>
-<tr><td>The destination is protected</td><td>Free the <a href="protect.html#free">Protect</a>, at the device that set it</td></tr>
-<tr><td>It is outside your Rights</td><td>Ask an Administrator to change your <a href="users.html#rights">Rights</a></td></tr>
-<tr><td>There is no tie line</td><td>Add a <a href="routers.html#tie-lines">tie line</a> between the two routers</td></tr>
-<tr><td>Not sent</td><td>The link to Sode was lost. Wait until the Server icon is plain, then take again</td></tr>
+<tr><td>"Lost link: the Server link is down"</td><td><a href="#server">Server link</a></td></tr>
+<tr><td>"Lost link: the Router link is down" or "every Router link is down"</td><td><a href="#router">Router link</a></td></tr>
+<tr><td>"1 of 2 down"</td><td><a href="#degraded">One router is down</a></td></tr>
+<tr><td>"Not sent", "Not connected"</td><td><a href="#not-sent">Not sent</a></td></tr>
+<tr><td>"Take failed", a Failed row</td><td><a href="#failed">Failed</a></td></tr>
+<tr><td>"Destination protected"</td><td><a href="#protect">Protect</a></td></tr>
+<tr><td>"outside your rights"</td><td><a href="#rights">Rights</a></td></tr>
+<tr><td>A number pad covers the page</td><td><a href="#locked">Locked</a></td></tr>
+<tr><td>"History is not saved"</td><td><a href="#history">History</a></td></tr>
+<tr><td>"Offline" on a panel</td><td><a href="#panel-offline">Panel</a></td></tr>
+<tr><td>No page at all</td><td><a href="#start">Sode does not start</a></td></tr>
 </tbody>
 </table>
 </div>
-<h2 id="levels">The levels are off by one</h2>
-<p>Open Settings &gt; Routers and the settings of the router. Change <strong>Level offset</strong>. To change only the numbers that you see, change <strong>Level numbering</strong>.</p>
-<h2 id="names">A name is old</h2>
-<p>Sode reads the names from the router again each minute. To do it now, press <strong>Re-read now</strong> in the settings of the router. You change a name on the router, not in Sode.</p>
+<h2 id="server">The Server link is down</h2>
+<p><strong>Cause.</strong> Your browser lost Sode. The network is down, or the server stopped. The banner gives the reason, and Sode does not know the state of the routers.</p>
+<ol>
+<li>Wait 10 seconds. The page connects again by itself, and Take comes back.</li>
+<li>If other browsers work, check the network of your computer.</li>
+<li>If no browser works, run <code>docker compose ps</code> on the computer that runs Sode.</li>
+<li>If it is not running, refer to <a href="#start">Sode does not start</a>.</li>
+</ol>
+<p>To patch in the meantime, use the panel or the software of the router itself.</p>
+<h2 id="router">The Router link is down</h2>
+<figure>
+<a href="img/lost-link.webp"><img src="img/lost-link.webp" width="1280" height="560" alt="The main page with the Lost link banner, which shows the browser, the Sode server and the lost router, and the reason" loading="lazy"></a>
+<figcaption class="bl-hint">The banner shows which part of the way is lost, and why.</figcaption>
+</figure>
+<p><strong>Cause.</strong> Sode cannot reach the router. You cannot take until the link is back. Sode tries again by itself.</p>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Reason table">
+<table class="bl-table">
+<thead><tr><th scope="col">The reason has</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><td><code>connection refused</code></td><td>The address answers, but not on that port. Turn on SW-P-08 at the router, and check the port</td></tr>
+<tr><td><code>i/o timeout</code>, <code>no route to host</code></td><td>Nothing answers. Check the power and the network of the router, and the address in Settings &gt; Routers</td></tr>
+<tr><td><code>no such host</code></td><td>The name in the address is wrong. Use the IP address</td></tr>
+<tr><td><code>no reply from router</code></td><td>The router accepts the link, but does not answer. Check that the port is for SW-P-08</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Never connected</strong> in the router list means that this address did not work since Sode started. Check the address first.</p>
+<h2 id="degraded">One of two or more routers is down</h2>
+<p><strong>Cause.</strong> The header says "1 of 2 down", and a note names the router and its destinations. You can still patch the other routers.</p>
+<ul>
+<li>A route through a tie line also needs each router on its path.</li>
+<li>Repair the link as in <a href="#router">The Router link is down</a>.</li>
+</ul>
+<h2 id="not-sent">Not sent, or Not connected</h2>
+<p><strong>Cause.</strong> A link was down when you confirmed. Nothing went to the router, so nothing changed.</p>
+<ol>
+<li>Wait until the Server and Router icons are plain.</li>
+<li>Make the take again.</li>
+</ol>
+<p>If Sode was lost after the take left the browser, look at <a href="history.html">History</a> first. The take can be done.</p>
+<h2 id="failed">A take is Failed</h2>
+<p><strong>Cause.</strong> The router did not confirm one level or more. The banner says which levels, and what they are still on.</p>
+<ol>
+<li>Press <strong>Retry</strong> in the History row, read the plan, and confirm it.</li>
+<li>If it fails again, look at the destination on the router itself for a lock.</li>
+<li>If only some levels fail, check that the destination has those levels.</li>
+<li>Open the <a href="logs.html#log">Communication Log</a> with <strong>Problems only</strong>, and read the reason.</li>
+</ol>
+<p>When a Retry works, the first row changes to Resolved. <strong>Late</strong> means that the router confirmed after Sode stopped the wait, so the route is good.</p>
+<h2 id="refused">Sode refuses a take</h2>
+<p>Nothing went to the router. The message has the reason.</p>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Refusal table">
+<table class="bl-table">
+<thead><tr><th scope="col">The message</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><td>"is protected", "Destination protected"</td><td><a href="#protect">A Protect is in the way</a></td></tr>
+<tr><td>"outside your rights"</td><td><a href="#rights">Outside your Rights</a></td></tr>
+<tr><td>"you do not have the Use tie lines right"</td><td><a href="#rights">Outside your Rights</a></td></tr>
+<tr><td>"no tie line path is usable"</td><td>Add a <a href="routers.html#tie-lines">tie line</a>, or select an Other route</td></tr>
+<tr><td>"carries another source in this take"</td><td>Two routes need one tie line. Take them through different tie lines</td></tr>
+<tr><td>"a tie line changed after the take"</td><td>A different person used the tie line. Start the route again</td></tr>
+<tr><td>"have no level in common"</td><td>Select levels that both ends have</td></tr>
+<tr><td>It starts with "locked"</td><td><a href="#locked">The page asks for a PIN</a></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="protect">A Protect or a Router lock is in the way</h2>
+<p><strong>Cause.</strong> Somebody marked the destination so that no other device changes it. The message says who set the mark.</p>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Protect table">
+<table class="bl-table">
+<thead><tr><th scope="col">The message</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><td>"Protected by" a person</td><td>That person or an Administrator can <a href="protect.html#free">free it</a></td></tr>
+<tr><td>"Protected by another system (device 9)"</td><td>Free it at the device with that number. Sode can free only its own Protects</td></tr>
+<tr><td>"Router lock by another system"</td><td>Free it on the router or on its panel. Sode never frees a Router lock</td></tr>
+<tr><td>"set Sode's device number"</td><td>Protect is off. An Administrator sets <a href="protect.html#on">Sode's device number</a></td></tr>
+<tr><td>"the router did not confirm levels"</td><td>Free the Protect again. If it stays, free it on the router</td></tr>
+</tbody>
+</table>
+</div>
+<p>Before you free a Protect, ask why it is there. The destination can be on air.</p>
+<h2 id="rights">Outside your Rights</h2>
+<p><strong>Cause.</strong> An Administrator limited what your user can take. A Guest has limits too.</p>
+<ol>
+<li>If you are not signed in, sign in. A user often has more Rights than a Guest.</li>
+<li>If it is still refused, ask an Administrator to change your <a href="users.html#rights">Rights</a>.</li>
+</ol>
+<p>If this starts after somebody added a router, the user has limits that do not include it yet.</p>
+<h2 id="role">A change needs an Administrator</h2>
+<p><strong>Cause.</strong> Your <a href="users.html#roles">Role</a> does not permit the change. Your edits stay on the page.</p>
+<ul>
+<li>Get an <a href="users.html#approval">Approval</a> from a person with that Role.</li>
+<li>"No approver signed in" means that nobody can answer a request now. That person can type their PIN in your browser.</li>
+<li>A <strong>PIN recheck</strong> asks an Administrator for their own PIN again. That is normal.</li>
+</ul>
+<h2 id="locked">The page asks for a PIN</h2>
+<p><strong>Cause.</strong> A Lock covers the page, or an Administrator turned on a page lock. Takes that you did not confirm were not sent.</p>
+<ul>
+<li>If your name shows, type your PIN. Your work is still there.</li>
+<li>If a different name shows, press <strong>Sign out</strong> or sign in as yourself.</li>
+<li>If a letter shows and not a number pad, press that letter.</li>
+</ul>
 <h2 id="pin">You do not know the PIN</h2>
-<p>An Administrator sets a new PIN for a user in Manage users. If no Administrator knows their PIN, run this command on the computer that runs Sode:</p>
-<p><code>docker compose exec sode /sode -make-administrator "NAME" &amp;&amp; docker compose restart sode</code></p>
-<h2 id="not-saved">The page says Not saved</h2>
-<p>Sode has no file for its settings, so a restart loses them. Set <code>SODE_CONFIG</code> to a file on a volume. Refer to <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#not-saved">Not saved</a> in the reference.</p>
+<ol>
+<li>Ask an Administrator to type a new PIN in your row in <a href="users.html#add">Manage users</a>, and to save.</li>
+<li>Sign in with it, and change it in My user.</li>
+</ol>
+<p>Nobody can read your old PIN, and Sode has no reset by email. If no Administrator knows their PIN, refer to <a href="#no-administrator">No Administrator</a>.</p>
+<h2 id="wrong-pins">Try again in 30 seconds</h2>
+<p><strong>Cause.</strong> There were 5 wrong PINs for this name. Each more doubles the wait, up to 5 minutes.</p>
+<p>If an Administrator turned off <strong>Wait after wrong PINs</strong>, only two kinds of name still wait: an Administrator, and a name that no user has.</p>
+<p>Wait, then type the correct PIN. Other users are not stopped. Nothing locks for good, and a correct PIN ends the count.</p>
+<h2 id="first-pin">A user has no PIN, and the page is locked</h2>
+<p><strong>Cause.</strong> The page says "has no PIN, and this page's lock needs a user with a PIN". While a page lock is on, a user cannot set their own first PIN.</p>
+<p>An Administrator types a PIN in the row of the user in <a href="users.html#add">Manage users</a>, and saves.</p>
+<h2 id="no-administrator">No Administrator can sign in</h2>
+<ol>
+<li>On the computer that runs Sode, go to the directory with <code>compose.yaml</code>.</li>
+<li>Run <code>docker compose exec sode /sode -make-administrator "NAME" &amp;&amp; docker compose restart sode</code></li>
+<li>Type a new PIN when the command asks for it.</li>
+<li>Sign in as NAME.</li>
+</ol>
+<p>A user with that name becomes an Administrator. If no user has it, the command adds one. The restart must follow at once, or a save can undo the change.</p>
+<h2 id="history">History is not saved</h2>
+<p><strong>Cause.</strong> Sode cannot write its History file. Usually the disk is full. The banner gives the reason. Takes still work.</p>
+<div class="bl-alert bl-alert--warn"><p><strong>Do not restart Sode.</strong> The new entries are only in memory, and a restart loses them.</p></div>
+<ol>
+<li>Make room on the disk, or correct the permissions of <code>/data</code>.</li>
+<li>Wait 10 seconds. Sode saves the entries that waited, and the banner goes.</li>
+</ol>
+<h2 id="not-saved">Not saved: SODE_CONFIG is not set</h2>
+<p><strong>Cause.</strong> Sode has no file for its settings. A restart loses settings and users.</p>
+<ol>
+<li>Set <code>SODE_CONFIG</code> to a file on a volume, such as <code>/data/config.yaml</code>. The Sode image already does.</li>
+<li>Start Sode again, and do the <a href="setup.html#wizard">setup wizard</a>.</li>
+</ol>
+<h2 id="save">A Settings save is refused or not complete</h2>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Save message table">
+<table class="bl-table">
+<thead><tr><th scope="col">The message</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><td>"Someone else saved ... after you opened Settings"</td><td>Your change was not saved. Exit Settings without a save, open it again, and look at the new value</td></tr>
+<tr><td>"Saved, but not complete"</td><td>The setting is saved, but a panel or a different file is not. Correct the disk, then restart Sode</td></tr>
+<tr><td>"this save would leave no Administrator with a PIN"</td><td>Give a different user that Role first</td></tr>
+<tr><td>"add a user before turning a lock on"</td><td>Add a user with a PIN, then turn on the lock</td></tr>
+<tr><td>"Not saved. This needs a PIN recheck"</td><td>Press Save again and type your PIN</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="start">Sode does not start</h2>
+<ol>
+<li>Run <code>docker compose logs sode</code>, and read the last line.</li>
+<li>Find it in the table.</li>
+<li>After the repair, run <code>docker compose up -d</code>.</li>
+</ol>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Start error table">
+<table class="bl-table">
+<thead><tr><th scope="col">The log says</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><td>"the file has no format key"</td><td>Add the line <code>format: 2</code> at the top of <code>config.yaml</code></td></tr>
+<tr><td>"made by a newer Sode"</td><td>You went back to an older release. Refer to <a href="setup.html#update">Update Sode</a></td></tr>
+<tr><td><code>yaml: line 2: ...</code></td><td><code>config.yaml</code> has an error on that line. Correct it, or use <code>config.yaml.prev</code></td></tr>
+<tr><td>"a data file cannot be read"</td><td>Correct the permissions of the file. In Docker, user 65532 must own the files</td></tr>
+<tr><td>"the data file ... is damaged"</td><td><a href="#damaged">A damaged data file</a></td></tr>
+<tr><td><code>permission denied</code></td><td>Sode cannot use <code>/data</code>. User 65532 must own it</td></tr>
+<tr><td><code>address already in use</code></td><td>A different program uses the port. Change the port in <code>compose.yaml</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>If Sode opens the setup wizard after an update, refer to <a href="setup.html#v1">Upgrade from v1</a>. Your v1 files are in <code>/data/v1/</code>.</p>
+<h2 id="damaged">A damaged data file</h2>
+<p>For most files, Sode starts without the damaged one. It keeps that file as <code>NAME.damaged-</code> with the time. The first row of the Communication Log after the start names it.</p>
+<ol>
+<li>Look in the log for the file name.</li>
+<li>If you have a backup, <a href="settings.html#import">import</a> that part again.</li>
+<li>Keep the damaged file until all is correct. A person can sometimes repair it.</li>
+</ol>
+<p>Two files stop the start: <code>config.yaml</code> and <code>keys-ended.json</code>, which lists the keys that must not work again. Put a good copy in place. Do not delete <code>keys-ended.json</code>, since an ended key can then work again.</p>
+<h2 id="https">HTTPS required, or a wrong host name</h2>
+<ul>
+<li>"HTTPS required": open Sode through its <code>https://</code> address. If the proxy is broken, run <code>docker compose exec sode /sode -reset-https &amp;&amp; docker compose restart sode</code>.</li>
+<li>"this host name is not in SODE_ALLOWED_HOSTS": open Sode at one of its own names, or add the name in <code>compose.yaml</code>.</li>
+<li>All people have the same address in the logs: add the proxy to <a href="settings.html#server">Trusted proxies</a>.</li>
+</ul>
+<h2 id="panel-offline">A panel is Offline</h2>
+<p><strong>Cause.</strong> The panel lost Sode, or Sode lost the router. The cover says which one, and presses do nothing.</p>
+<ul>
+<li>"The Server link is down": check the network of the device, then refer to <a href="#server">The Server link is down</a>.</li>
+<li>"The Router link is down": refer to <a href="#router">The Router link is down</a>.</li>
+<li>One of two or more routers is down: only the cells of that router do nothing.</li>
+</ul>
+<p>The panel comes back by itself. You do not have to load it again.</p>
+<h2 id="panel">A panel does not open</h2>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Panel message table">
+<table class="bl-table">
+<thead><tr><th scope="col">The message</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><td>"No panel here that you can use"</td><td>The panel was deleted, or is not shared with you. Ask its owner</td></tr>
+<tr><td>"Sign in to open this panel"</td><td>Press Sign in. The panel acts as a user</td></tr>
+<tr><td>"Key rotated or revoked"</td><td>Ask the owner of the panel for a new link</td></tr>
+<tr><td>"Setup link used, expired or replaced"</td><td>A setup link works one time. Ask for a new one</td></tr>
+<tr><td>"Not Public now"</td><td>The owner or an Administrator stopped it. It connects again when the panel is Public</td></tr>
+<tr><td>"Public panels are off"</td><td>An Administrator can turn on <strong>Public panels allowed</strong> in Settings &gt; Access</td></tr>
+<tr><td>"This panel is not allowed on this network"</td><td>The panel permits only some networks. Ask its owner</td></tr>
+<tr><td>"is outside this panel's Rights"</td><td>Ask the owner to set its Rights in the <a href="buttons-panels.html#access">panel editor</a></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="preset">A preset is Broken</h2>
+<p><strong>Cause.</strong> The preset refers to a source, destination, level or router that is gone. <strong>Name moved</strong> means that the name is now at a different number.</p>
+<ul>
+<li>For one preset, open it in the <a href="presets.html#names">editor</a> and select the correct item.</li>
+<li>If a source or destination has a new number, an Administrator uses <a href="routers.html#swap">Swap</a>.</li>
+<li>A take of a Broken preset leaves out the routes that do not exist. The Confirm says which ones.</li>
+</ul>
+<h2 id="names">A name is old, blank or wrong</h2>
+<p>Names come from the router. Change a name there, not in Sode.</p>
+<ul>
+<li>Sode reads the names again each 60 seconds. To do it now, press <strong>Re-read now</strong> in the settings of the router.</li>
+<li>If the ends of names are cut off, change <strong>Name character limit</strong>.</li>
+<li>If all names are blank, the router has none for this protocol, or Name requests is wrong for it.</li>
+</ul>
+<h2 id="levels">The levels are off by one</h2>
+<ul>
+<li>If a take changes the wrong level on the router, change <strong>Level offset</strong> in the settings of the router.</li>
+<li>If only the number that you see is wrong, change <strong>Level numbering</strong>.</li>
+</ul>
+<p>After a change of Level offset, test it on a destination that is not on air.</p>
+<h2 id="import">An import or restore is refused</h2>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Import message table">
+<table class="bl-table">
+<thead><tr><th scope="col">The message</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><td>"the file is not a zip file", "not a Sode export"</td><td>Select the zip file that Sode made, and do not unpack it</td></tr>
+<tr><td>"made by a newer Sode"</td><td>Update this Sode, then import</td></tr>
+<tr><td>"the file holds no router", "no Administrator"</td><td>The wizard needs a file from <strong>Back up everything</strong>. Do setup, then use Import for this file</td></tr>
+<tr><td>"The file holds no PINs"</td><td>Type a new PIN for the Administrator that it names</td></tr>
+<tr><td>"router names not read yet"</td><td>Wait until the router is connected, then try again</td></tr>
+<tr><td>Too little free space</td><td>The disk needs two times the size of the file. Make room</td></tr>
+<tr><td>"the file is over the upload limit"</td><td>Export fewer items, or ask an Administrator to import the file</td></tr>
+</tbody>
+</table>
+</div>
+<p>A refused import changes nothing. If some items were not written, the dialog names each one and says why.</p>
+<h2 id="api">An app or assistant gets an error</h2>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="API error table">
+<table class="bl-table">
+<thead><tr><th scope="col">The error</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><td><code>key_required</code></td><td>Send a key, or turn on the <a href="assistants.html#keyless">Keyless API</a></td></tr>
+<tr><td><code>key_revoked</code>, <code>key_expired</code></td><td>Make a new key. A new PIN stops the keys of that user</td></tr>
+<tr><td><code>scope</code></td><td>The key does not have that scope. Make a new key with it</td></tr>
+<tr><td><code>take_cap</code>, <code>rate_limited</code></td><td>The app sends too much. Make it slower, or raise the limit in Settings &gt; Access &gt; API</td></tr>
+<tr><td>An assistant cannot take</td><td>Refer to <a href="assistants.html#takes">Let an assistant take</a></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="words">Status words</h2>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Status word table">
+<table class="bl-table">
+<thead><tr><th scope="col">Word</th><th scope="col">What it means</th></tr></thead>
+<tbody>
+<tr><td>Connected</td><td>The link works</td></tr>
+<tr><td>Connecting</td><td>Sode tries for the first time</td></tr>
+<tr><td>Down</td><td>The link worked before, and is lost</td></tr>
+<tr><td>Never connected</td><td>This address did not work since Sode started</td></tr>
+<tr><td>Not known</td><td>Your browser has no link to Sode, so it cannot tell</td></tr>
+<tr><td>Failed</td><td>The router did not confirm the take</td></tr>
+<tr><td>Late</td><td>The router confirmed after the wait</td></tr>
+<tr><td>Resolved</td><td>A Retry repaired a Failed take</td></tr>
+<tr><td>External</td><td>A different device made the change</td></tr>
+<tr><td>Protected, Router lock</td><td>No other device can change the destination</td></tr>
+<tr><td>Broken</td><td>An item refers to something that is gone</td></tr>
+<tr><td>Name moved</td><td>The name is now at a different number</td></tr>
+</tbody>
+</table>
+</div>
 <h2 id="report">Report a bug</h2>
-<p>Press <strong>Report a bug</strong> at the foot of Settings. The report is public, so do not put names or addresses of your facility in it.</p>
+<ol>
+<li>Press <strong>Report a bug</strong> at the foot of Settings.</li>
+<li>Write what you did, what you saw, and the version at the foot of Settings.</li>
+</ol>
+<p>A report is public. Do not put names, addresses, PINs or keys of your facility in it, and read a log file before you add it.</p>
 </main>
 <nav class="sode-manual__toc" aria-label="On this page">
 <p class="bl-label">On this page</p>
 <ul>
-<li><a href="#router">The Router icon is red</a></li>
+<li><a href="#server">The Server link is down</a></li>
+<li><a href="#router">The Router link is down</a></li>
+<li><a href="#degraded">One of two or more routers is down</a></li>
+<li><a href="#not-sent">Not sent, or Not connected</a></li>
 <li><a href="#failed">A take is Failed</a></li>
-<li><a href="#refused">Sode refuses the take</a></li>
-<li><a href="#levels">The levels are off by one</a></li>
-<li><a href="#names">A name is old</a></li>
+<li><a href="#refused">Sode refuses a take</a></li>
+<li><a href="#protect">A Protect or a Router lock is in the way</a></li>
+<li><a href="#rights">Outside your Rights</a></li>
+<li><a href="#role">A change needs an Administrator</a></li>
+<li><a href="#locked">The page asks for a PIN</a></li>
 <li><a href="#pin">You do not know the PIN</a></li>
-<li><a href="#not-saved">The page says Not saved</a></li>
+<li><a href="#wrong-pins">Try again in 30 seconds</a></li>
+<li><a href="#first-pin">A user has no PIN, and the page is locked</a></li>
+<li><a href="#no-administrator">No Administrator can sign in</a></li>
+<li><a href="#history">History is not saved</a></li>
+<li><a href="#not-saved">Not saved: SODE_CONFIG is not set</a></li>
+<li><a href="#save">A Settings save is refused or not complete</a></li>
+<li><a href="#start">Sode does not start</a></li>
+<li><a href="#damaged">A damaged data file</a></li>
+<li><a href="#https">HTTPS required, or a wrong host name</a></li>
+<li><a href="#panel-offline">A panel is Offline</a></li>
+<li><a href="#panel">A panel does not open</a></li>
+<li><a href="#preset">A preset is Broken</a></li>
+<li><a href="#names">A name is old, blank or wrong</a></li>
+<li><a href="#levels">The levels are off by one</a></li>
+<li><a href="#import">An import or restore is refused</a></li>
+<li><a href="#api">An app or assistant gets an error</a></li>
+<li><a href="#words">Status words</a></li>
 <li><a href="#report">Report a bug</a></li>
 </ul>
 </nav>

@@ -196,13 +196,13 @@ func (a *App) apiPanelAssign(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 			return
 		}
 		var live bool
-		if name, live = a.mon.streamDevice(from.ID, device); !live {
+		if name, live = a.mon.streamDevice(from.ID, a.mon.instNamed(from.ID, device)); !live {
 			apiFail(w, http.StatusConflict, "conflict", "no instance "+device+" of "+from.Name+" is open now")
 			return
 		}
 		var held bool
 		if holderAddr, held = a.mon.streamHolder(from.ID, name); !held {
-			apiFail(w, http.StatusConflict, "conflict", "instance "+name+" of "+from.Name+" is not open from "+holderAddr+", where it first opened")
+			apiFail(w, http.StatusConflict, "conflict", a.textShown(cl, "instance "+a.instShown(cl, name)+" of "+from.Name+" is not open from "+holderAddr+", where it first opened"))
 			return
 		}
 		send = func(b []byte) bool { return written(a.mon.sendNewest(from.ID, name, b)) }
@@ -217,8 +217,10 @@ func (a *App) apiPanelAssign(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 		apiFail(w, http.StatusConflict, "conflict", to.Name+" has no API client to give a key for")
 		return
 	}
-	// A keyless page with no name of its own goes by its raw address.
-	as := instanceName(name)
+	// A page with no name of its own goes by its address. Its name on the target reaches the page itself and the list of
+	// keys, so it is the one that cl sees.
+	shown := a.instShown(cl, name)
+	as := instanceName(shown)
 	if in.Name != "" {
 		as = instanceName(strings.TrimSpace(in.Name))
 	}
@@ -241,7 +243,7 @@ func (a *App) apiPanelAssign(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 	if bySignIn {
 		line, _ := json.Marshal(assignLine{T: "assign", Panel: to.ID, Slug: to.Slug, Instance: as, SignIn: "user"})
 		if !send(line) {
-			apiFail(w, http.StatusConflict, "conflict", "instance "+name+" closed before it could be assigned")
+			apiFail(w, http.StatusConflict, "conflict", "instance "+shown+" closed before it could be assigned")
 			return
 		}
 		done(how + ", to its own sign-in")
@@ -249,7 +251,7 @@ func (a *App) apiPanelAssign(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 	}
 	// An empty list allows any address, as it does for the key itself.
 	if at := cmp.Or(addr, holderAddr); at != "" && !networkAllowed(c.Networks, at) {
-		apiFail(w, http.StatusForbidden, "network_not_allowed", name+" is at "+at+", outside the allowed networks of "+to.Name+". It is not allowed to get a key for it")
+		apiFail(w, http.StatusForbidden, "network_not_allowed", a.textShown(cl, shown+" is at "+at+", outside the allowed networks of "+to.Name+". It is not allowed to get a key for it"))
 		return
 	}
 	if err := a.lastingKeyFail(cl, c); err != nil {
@@ -266,7 +268,7 @@ func (a *App) apiPanelAssign(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 		capFail(w, to.Name)
 		return
 	}
-	if nameTaken(w, to.Name, as, a.heldNames(devs, owner, true)) {
+	if nameTaken(w, to.Name, as, a.heldNames(devs, owner, true), func(s string) string { return a.instShown(cl, s) }) {
 		a.cfgMu.Unlock()
 		return
 	}
@@ -287,7 +289,7 @@ func (a *App) apiPanelAssign(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 		a.cfgMu.Lock()
 		a.keys.dropLive(func(r keyRec) bool { return r.ID == made.id })
 		a.cfgMu.Unlock()
-		apiFail(w, http.StatusConflict, "conflict", "instance "+name+" closed before it could be assigned")
+		apiFail(w, http.StatusConflict, "conflict", "instance "+shown+" closed before it could be assigned")
 		return
 	}
 	done(how)
@@ -302,13 +304,14 @@ func (a *App) assignDone(w http.ResponseWriter, cl *apiCtx, from, to Panel, name
 	apiJSON(w, map[string]any{"from": from.ID, "panel": to.ID, "instance": as})
 }
 
-// nameTaken answers 409 name_taken with a free name when as is in held, ignoring case, and says whether it did.
-func nameTaken(w http.ResponseWriter, panel, as string, held []string) bool {
+// nameTaken answers 409 name_taken with a free name when as is in held, ignoring case, and says whether it did. shown is
+// the form of a held name for the caller.
+func nameTaken(w http.ResponseWriter, panel, as string, held []string, shown func(string) string) bool {
 	i := slices.IndexFunc(held, func(t string) bool { return strings.EqualFold(t, as) })
 	if i < 0 {
 		return false
 	}
-	e := apiErr{Code: "name_taken", Message: panel + " already has an instance named " + held[i], Suggest: suggestInstance(as, held)}
+	e := apiErr{Code: "name_taken", Message: panel + " already has an instance named " + shown(held[i]), Suggest: suggestInstance(as, held)}
 	jsonAnswer(http.StatusConflict, apiErrBody{e}).write(w, false)
 	return true
 }

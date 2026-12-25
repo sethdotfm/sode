@@ -1,2 +1,0 @@
-- Changed: A failed Step in names the user in the Communication Log only when Sode has that user. A failed sign-in does the same.
-- Changed: The Communication Log has at most 20 rows a minute for the refused sign-in and Step in tries of one address. One row then gives the count of the others.

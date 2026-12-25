@@ -188,13 +188,18 @@ func protectLevelsMu(r *runtime, u *routerUnit, dst int, rec *protectRec) (own [
 	return own, others
 }
 
+// holderWords names a hold that is not Sode's. Keep in step with holdLabel in web/protectrules.js.
+func holderWords(h protHold) string {
+	if h.kind == swp08.KindRouterLock {
+		return fmt.Sprintf("Router lock by another system (device %d)", h.dev)
+	}
+	return fmt.Sprintf("Protected by another system (device %d)", h.dev)
+}
+
 func holdText(lv *routerLevels, hs map[int]protHold) string {
 	byKind := map[string][]int{}
 	for ui, h := range hs {
-		k := fmt.Sprintf("Protected by another system (device %d)", h.dev)
-		if h.kind == swp08.KindRouterLock {
-			k = fmt.Sprintf("Router lock by another system (device %d)", h.dev)
-		}
+		k := holderWords(h)
 		byKind[k] = append(byKind[k], ui)
 	}
 	var parts []string
@@ -458,7 +463,8 @@ func clearCheck(r *runtime, act Actor, rec *protectRec, own []int, admin bool) e
 	if !rec.ownedBy(user, client, act) && !admin {
 		who := "a Sode user"
 		if rec != nil {
-			who = rec.By
+			// Only a caller who is not an Administrator gets this.
+			who = hideAddrs(rec.By)
 		}
 		pe := refusal(403, "administrator_only", "%s set this Protect: freeing it needs an Administrator", who)
 		pe.admin = true

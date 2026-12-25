@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/config"
 )
 
 // offlineRow is one alarm of the banner. Instance is the watched device (lowercased) of an instance
@@ -113,6 +115,11 @@ func (a *App) pushPanelsOfflineMu(c *client) {
 	var msg string
 	if u := c.u.user.Load(); u != nil && a.userOKMu(c, a.r().cfg) {
 		if rows := a.offlineFor(u.ID); len(rows) > 0 {
+			if a.roleMu(c) != config.RoleAdministrator {
+				for i := range rows {
+					rows[i].Device, rows[i].Instance = instAlias(rows[i].Device), instAlias(rows[i].Instance)
+				}
+			}
 			j, _ := json.Marshal(panelsOfflineMsg{T: "panelsOffline", Offline: rows})
 			msg = string(j)
 		}
@@ -144,13 +151,16 @@ func (a *App) monNotify(ev monEvent) {
 		note += "; no device is online"
 	}
 	a.apiEvent(sodeActor, why, "ok", note, nil)
-	notice := func(offline bool) []byte {
-		b, _ := json.Marshal(panelNoticeMsg{T: "panelNotice", State: ev.state, Panel: p.ID, Name: p.Name, Device: ev.device, Secs: ev.secs, Offline: offline})
-		return b
+	// [0] is for the pages of an Administrator, [1] for the others.
+	notice := func(offline bool) (forms [2][]byte) {
+		for i, device := range []string{ev.device, instAlias(ev.device)} {
+			forms[i], _ = json.Marshal(panelNoticeMsg{T: "panelNotice", State: ev.state, Panel: p.ID, Name: p.Name, Device: device, Secs: ev.secs, Offline: offline})
+		}
+		return forms
 	}
 	// Someone who watches only this device is told about the device, never that the panel is offline.
 	whole, one := notice(ev.offline), notice(false)
-	allowed := map[string][]byte{}
+	allowed := map[string][2][]byte{}
 	for w, all := range a.mon.watchersOf(p.ID, ev.device) {
 		if u, ok := a.r().cfg.FindUserByID(w); ok && a.mayWatch(u.ID, p) {
 			allowed[u.ID] = one
@@ -165,7 +175,11 @@ func (a *App) monNotify(ev monEvent) {
 	for c := range a.clients {
 		if u := c.u.user.Load(); u != nil && a.userOKMu(c, cfg) {
 			if b, ok := allowed[u.ID]; ok {
-				a.deliver(c, b)
+				i := 1
+				if a.roleMu(c) == config.RoleAdministrator {
+					i = 0
+				}
+				a.deliver(c, b[i])
 			}
 		}
 	}
@@ -187,6 +201,7 @@ func (a *App) serveAlarm(c *client, m *inMsg) {
 		return
 	}
 	p, ok := a.panels.Get(m.Panel)
+	m.Instance = a.mon.instNamed(m.Panel, m.Instance)
 	if !ok || !a.mayWatch(u.ID, p) || !a.mon.watchingInst(u.ID, p.ID, m.Instance) {
 		return
 	}

@@ -86,7 +86,8 @@ func holdOf(rt *runtime, at tieplan.End, h protHold, dev int, recs map[int]prote
 	hold := tieplan.Hold{At: at, By: holderText(h, dev)}
 	if rec, ok := recs[at.N]; ok && sodesHold(h, dev, rec.Device) {
 		if who := recName(rt.cfg, rec); who != "" {
-			hold.By = who
+			// A plan goes to each Role and to the API in one form.
+			hold.By = hideAddrs(who)
 		}
 		since := rec.At
 		hold.Since = &since

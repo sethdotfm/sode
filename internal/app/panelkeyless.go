@@ -144,7 +144,7 @@ func (m *panelMon) sweepKeylessLocked(now time.Time) {
 type keylessOut struct {
 	Keyless     string     `json:"keyless"`
 	Device      string     `json:"device"`
-	Addr        string     `json:"addr"`
+	Addr        string     `json:"addr,omitempty"`
 	SignIn      string     `json:"signIn"` // "none" or "ended"
 	Stream      bool       `json:"stream"`
 	Seen        time.Time  `json:"seen"`

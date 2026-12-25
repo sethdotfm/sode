@@ -1,4 +1,0 @@
-- Changed: Amber is for Take and for a Save of unsaved edits only. Change PIN, Add tie line, Save template, Import, Accept, Push, Stage changes, Swap, Protect, Free and Apply now are plain buttons. Make API client, Fill and the Open Sode link on an unknown page are plain too, not green.
-- Changed: A disabled button never shows amber. A Take or Save that cannot be pressed has no amber edge.
-- Changed: All icon-only buttons have the same square size and no plate. The locate button of a staged route has no plate either.
-- Changed: Load more, the two Download buttons on /log and Re-read now keep their label and show a spinner while they wait. Load older shows a spinner too.

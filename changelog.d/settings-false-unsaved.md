@@ -1,2 +1,0 @@
-- Settings no longer says that Users has unsaved changes when only the order of an API client's scopes differs.
-- In a short window, the Lock keys stay in place when a wait or a wrong PIN shows its message.

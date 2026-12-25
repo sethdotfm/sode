@@ -72,7 +72,7 @@ const MODS = ['ctrl', 'alt', 'shift', 'meta', 'mod'];
 const GLYPH = { ctrl: '⌃', alt: '⌥', shift: '⇧', meta: '⌘', mod: '⌘' };
 const WORD = { ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift', meta: 'Meta', mod: 'Ctrl' };
 const SHOWN = { up: '↑', down: '↓', left: '←', right: '→', enter: 'Enter', escape: 'Esc', esc: 'Esc', home: 'Home', end: 'End' };
-Object.assign(SHOWN, { pageup: 'PgUp', pagedown: 'PgDn', space: 'Space', tab: 'Tab', delete: 'Delete', backspace: 'Backspace', click: 'click' });
+Object.assign(SHOWN, { pageup: 'PgUp', pagedown: 'PgDn', space: 'Space', tab: 'Tab', delete: 'Delete', backspace: 'Backspace', click: 'click', f1: 'F1' });
 const ARIA = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', esc: 'Escape', pageup: 'PageUp', pagedown: 'PageDown' };
 
 // A spec is chord syntax plus mod: 'ctrl+shift+s', 'mod+enter', 'alt' (a bare modifier), 'ctrl+?'. The key can be '+'.

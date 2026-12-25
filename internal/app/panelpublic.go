@@ -215,7 +215,7 @@ func (a *App) apiPanelPublic(w http.ResponseWriter, r *http.Request, _ *apiCtx) 
 	now := time.Now()
 	w.Header().Set("Cache-Control", "no-store")
 	if wait := a.authWait(ip, now); wait > 0 {
-		a.authFailed(ip, now)
+		a.authFailed(r, ip, now)
 		apiRetry(w, wait, "too many failed attempts from this address; wait before trying again")
 		return
 	}

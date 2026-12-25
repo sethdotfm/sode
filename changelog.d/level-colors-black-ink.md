@@ -1,1 +1,0 @@
-- Changed: The default level colors are lighter, so every level number is black. A level color that you set keeps black or white ink.

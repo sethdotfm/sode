@@ -5,6 +5,7 @@ import { statusText } from './statustext.js';
 import { keepSignInToken } from './signin.js';
 import { desktopOnly } from './desktoponly.js';
 import { layout, onLayout } from './layout.js';
+import { manualLink, setTopic } from './manuallink.js';
 import { restoring, restorePage, leaveRestore, wireRestore } from './setuprestore.js';
 import { pinShow } from './pinshow.js';
 import { levelPicks } from './levelbox.js';
@@ -356,12 +357,20 @@ const KEYS = {
   'setup-protect': 'protect',
 };
 
+// The Manual link of the wizard's header, by step.
+const HELP = { router: 'routers', access: 'locks', done: 'take' };
+const help = manualLink('setup', 'setup');
+$('setup-title').after(help);
+const waitHelp = manualLink('setup', 'setup');
+$('setup-wait-title').after(waitHelp);
+
 function render(focus) {
   leaveRestore();
   const step = STEPS[at][0];
   renderSteps();
   const [title, ...body] = VIEW[step]();
   $('setup-title').textContent = title;
+  setTopic(help, d.again ? 'setupAgain' : HELP[step] || 'setup');
   $('setup-body').replaceChildren(...body);
   $('setup-foot').hidden = step === 'done';
   $('setup-back').hidden = at === 0 && !d.again;
@@ -536,6 +545,7 @@ function toCode(err) {
 
 function codePage() {
   $('setup-wait-title').textContent = 'Enter the setup code';
+  setTopic(waitHelp, 'setupCode');
   const input = el('input', {
     type: 'password',
     class: 'bl-input',
@@ -587,6 +597,7 @@ function waitPage() {
   const phone = layout() === 'phone';
   if (mode === 'code' && !phone) return codePage();
   $('setup-wait-title').textContent = phone ? 'Sode is not set up yet' : 'Setup is running in another browser';
+  setTopic(waitHelp, 'setup');
   const kids = [];
   if (taken && !phone) kids.push(el('p', { class: 'bl-text-strong', id: 'setup-taken' }, 'Another browser took control. This browser keeps your answers.'));
   else if (free && !phone) kids.push(el('p', { class: 'bl-text-strong', id: 'setup-free' }, 'The other browser closed or lost its connection.'));

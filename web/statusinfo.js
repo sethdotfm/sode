@@ -129,10 +129,11 @@ const serverRows = (health) => {
   return el('div', 'sode-statusinfo__rows', row('Server link', srv), row('Server run time', run));
 };
 
-// The link state of every router, to tell a conn event that changed one from the others.
+// Which routers are up, to tell a conn event that changes a strip from the others. A router that is down goes to
+// connecting and back at each try, and that changes no strip.
 const linkSig = () =>
   linkList()
-    .map((r) => `${r.uid}:${r.link}`)
+    .map((r) => `${r.uid}:${r.link === 'up'}`)
     .join(' ');
 
 const uptimeOf = (m) => ({ start: m.start, trans: m.trans, counts: m.counts, from: m.from, to: m.to, slot: m.slot, now: m.now });
@@ -159,6 +160,7 @@ const wins = new Map();
 // { uid, data } to draw, or null when the reply is not this box's or a second ask went out.
 function uptimeAsks() {
   const wants = new Map();
+  let timer = 0;
   const ask = (uid) => {
     if (!logReadable(access, S.cfg?.locks)) return;
     const win = wins.get(uid);
@@ -188,7 +190,15 @@ function uptimeAsks() {
       }
       return { uid: w.uid, data };
     },
-    clear: () => wants.clear(),
+    // Many routers can change in one moment, and the server closes a page that sends too much (wsMsgsPerSec).
+    soon(go) {
+      clearTimeout(timer);
+      timer = setTimeout(go, 200);
+    },
+    clear() {
+      clearTimeout(timer);
+      wants.clear();
+    },
   };
 }
 
@@ -368,7 +378,7 @@ function makeBox(root) {
   on('conn', () => {
     if (!isOpen()) return;
     // A link that changed asks again, so its drop is in the strip at once.
-    if (links !== (links = linkSig())) askOpen();
+    if (links !== (links = linkSig())) asks.soon(askOpen);
     paint();
   });
   on('access', () => {
@@ -506,7 +516,7 @@ function makeHover(root, listOpen) {
   });
   on('conn', () => {
     if (!open) return;
-    if (links !== (links = linkSig())) askShown();
+    if (links !== (links = linkSig())) asks.soon(askShown);
     render();
   });
   on('access', () => {

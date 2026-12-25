@@ -1,2 +1,0 @@
-- When Sode stops in the middle of a save that removes a user or a router, the next start completes it. The panels, Protect records, Default artwork and saved names then follow, as for a save that ends well. When a file cannot be written, the save and its row in the Communication Log now say what is not complete. Settings says so in one line.
-- A new user who gets the name of a removed user does not get the panels shared with the removed user. This is so also when Sode could not write each panel at the removal.

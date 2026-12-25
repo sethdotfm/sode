@@ -142,10 +142,24 @@ func TestChromeManualPhone(t *testing.T) {
 		}
 		b.shot("found-" + at)
 	}
+	// A key never breaks inside its name.
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true})
+	for _, page := range []string{"keyboard", "grid-panels", "history"} {
+		b.open(srv.URL + "/manual/" + page + ".html?scale=130")
+		b.waitFor("the page "+page, `document.readyState === 'complete' && !!document.querySelector('.sode-manual__text kbd')`)
+		b.eval(`document.fonts.ready.then(() => new Promise((ok) => setTimeout(ok, 300)))`)
+		if bad := b.eval(`[...document.querySelectorAll('.sode-manual__text kbd')].filter((k) => k.getClientRects().length > 1 || k.scrollHeight > 2 * parseFloat(getComputedStyle(k).fontSize) + 8).map((k) => k.textContent).join(', ')`); bad != "" {
+			t.Errorf("%s: broken keys: %v", page, bad)
+		}
+		if wide := b.eval(`document.documentElement.scrollWidth - innerWidth`).(float64); wide > 0 {
+			t.Errorf("%s: the page scrolls sideways by %.0f px", page, wide)
+		}
+		b.shot("keys-" + page)
+	}
 	b.check()
 }
 
-// The three places that link to the manual: the Palette, the Lock menu and each Settings section.
+// The manual from the Palette's own row, the Lock menu and each Settings section. manuallinks_browser_test.go has the rest.
 func TestChromeManualLinks(t *testing.T) {
 	b := startBrowser(t)
 	a := simApp(t, startSim(t), func(c *config.Config) { c.Users[0].Role = config.RoleAdministrator })
@@ -170,13 +184,14 @@ func TestChromeManualLinks(t *testing.T) {
 	b.waitFor("Manual in the Lock menu", `!!document.getElementById('lock-chip-manual')?.offsetParent`)
 	b.shot("menu")
 	b.eval(`document.getElementById('lock-chip-manual').click(); true`)
-	b.waitFor("the manual in a new tab", `window.sodeOpened === '`+srv.URL+`/manual/ _blank'`)
+	b.waitFor("the manual in a new tab", `window.sodeOpened === '`+srv.URL+`/manual/index.html _blank'`)
 
+	b.eval(`window.sodeOpened = ''; true`)
 	b.eval(ctrlShiftP)
 	b.waitFor("the Palette", paletteShown)
 	paletteFind(b, "help", "page:manual")
 	b.shot("palette")
 	paletteKey(b, "Enter", false)
-	b.waitFor("the front page of the manual", `location.pathname === '/manual/' && !!document.querySelector('main h1')`)
+	b.waitFor("the front page of the manual in a new tab", `window.sodeOpened === '`+srv.URL+`/manual/index.html _blank' && location.pathname === '/'`)
 	b.check()
 }

@@ -61,9 +61,9 @@ var policy = map[string]rule{
 	}},
 	"userSignOut": {crit: critNever, role: roleAnyone, handle: func(a *App, c *client, _ *inMsg) {
 		who := c.u.user.Load()
-		a.SignOut(c)
+		err := a.SignOut(c)
 		if who != nil {
-			a.command(c, "userSignOut", "ok", "", nil)
+			a.command(c, "userSignOut", outcome(err), "", err)
 		}
 	}},
 	// the page's ping while its user is active (idle.go); never refused, never logged

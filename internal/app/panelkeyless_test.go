@@ -138,7 +138,7 @@ func TestKeylessPageIsListedByItsNameAndAddress(t *testing.T) {
 	id := makePanel(t, a, cy, `{"name":"Studio A","slug":"studio-a"}`)
 	lines, _ := keylessHold(t, a, "studio-a", "?instance=Lobby")
 	r := keylessRow(t, a, id, cy, "Lobby")
-	if r["addr"] != "127.0.0.1" || r["signIn"] != "none" || r["stream"] != true || r["streamSince"] == nil || r["keyless"] == "" {
+	if r["addr"] != nil || r["signIn"] != "none" || r["stream"] != true || r["streamSince"] == nil || r["keyless"] == "" {
 		t.Fatalf("row %v", r)
 	}
 	// Listed only: keyless rows are not instances, so the panel's counts and alarms ignore them.
@@ -163,7 +163,7 @@ func TestKeylessNameFallsBackToTheAddressThenItsLastName(t *testing.T) {
 	cy := userKey(t, a, "Cy")
 	id := makePanel(t, a, cy, `{"name":"Studio A","acts":"api"}`)
 	keylessHold(t, a, id, "")
-	keylessRow(t, a, id, cy, "127.0.0.1")
+	keylessRow(t, a, id, cy, instAlias("127.0.0.1"))
 	monHold(t, a, id, instanceKey(t, a, id, cy, "Hall"), "Hall")
 	keylessRow(t, a, id, cy, "Hall")
 }
@@ -324,7 +324,7 @@ func TestKeylessPageAssignedToAUserModePanelGetsNoKey(t *testing.T) {
 	from := makePanel(t, a, cy, `{"name":"Studio A"}`)
 	to := makePanel(t, a, cy, `{"name":"Desk","slug":"desk"}`)
 	lines, _ := keylessHold(t, a, from, "")
-	kid := keylessRow(t, a, from, cy, "127.0.0.1")["keyless"].(string)
+	kid := keylessRow(t, a, from, cy, instAlias("127.0.0.1"))["keyless"].(string)
 	if code, m := keylessAssign(a, to, cy, kid, `,"name":"Front desk"`); code != 200 {
 		t.Fatalf("assign: %d %v", code, m)
 	}
@@ -348,13 +348,13 @@ func TestKeylessPageNamedByAnIPv6AddressGetsAKey(t *testing.T) {
 		l.got <- true
 		line <- l.b
 	}()
-	kid := keylessRow(t, a, from, cy, addr)["keyless"].(string)
+	kid := keylessRow(t, a, from, cy, instAlias(addr))["keyless"].(string)
 	if code, m := keylessAssign(a, to, cy, kid, ""); code != 200 {
 		t.Fatalf("assign: %d %v", code, m)
 	}
 	var msg map[string]any
 	json.Unmarshal(<-line, &msg)
-	if msg["key"] == nil || msg["instance"] != instanceName(addr) {
+	if msg["key"] == nil || msg["instance"] != instAlias(addr) {
 		t.Fatalf("message %v", msg)
 	}
 }

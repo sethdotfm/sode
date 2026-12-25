@@ -3,7 +3,7 @@ info:
   title: Sode API
   version: "1"
   description: |
-    Read and command access to one SW-P-08 router through Sode. The API is always on. Sode serves this document at /api/v1/openapi.yaml, always open. The guide with worked
+    Read and command access to SW-P-08 routers through Sode. The API is always on. Sode serves this document at /api/v1/openapi.yaml, always open. The guide with worked
     examples is docs/api.md in the Sode repository.
 
     Auth. Send a key as `Authorization: Bearer <key>` (`sode_` plus 43 URL-safe characters; treat it
@@ -511,7 +511,7 @@ paths:
       operationId: listLayouts
       tags: [reads]
       summary: Panel layouts
-      description: Scope `layouts`. Read-only. The content is not defined yet; the list is empty until then.
+      description: Scope `layouts`. The list is always empty. For panels, use `GET /panels`.
       responses:
         "200":
           description: Layouts
@@ -994,7 +994,8 @@ paths:
       summary: Default artwork
       description: |
         Scope `panels`. One shared set for everyone. A key whose Visibility is Hidden sees only the
-        defaults of items inside its Rights (a Preset only when the whole preset is).
+        defaults of items inside its Rights (a Preset only when the whole preset is). A panel's key
+        gets only the defaults of the items that its panel shows.
       responses:
         "200":
           description: Defaults
@@ -1093,7 +1094,7 @@ paths:
       summary: The Icon library
       description: |
         Scope `panels`. One install-wide set of SVG and PNG icons that any cell's Icon A can name as
-        `lib:<id>`.
+        `lib:<id>`. A panel's key gets only the icons that its panel draws.
       responses:
         "200":
           description: Icons
@@ -1204,6 +1205,7 @@ paths:
       description: |
         Scope `panels`. Served with the same headers as a panel's artwork. 404 `not_found` for an id
         the library does not hold; a cell naming it draws no Icon A.
+        A panel's key also gets 404 for an icon that its panel does not draw.
       responses:
         "200":
           description: The icon, in its stored type
@@ -1436,6 +1438,12 @@ paths:
         other value needs a user's key and must be within the caller's own rights (403
         `user_required`, `administrator_only`). If Sode refuses it, the panel stays as it was.
         Only an Administrator widens a client past its creator, in Settings.
+
+        An assistant key keeps or narrows who can open the panel, else 403 `assistant_key_refused`
+        and the panel stays as it was. This applies to `acts` (in the order `session`, `api`, `both`,
+        `public`), `share`, `hideFromDirectory` and `settings.kiosk`. A panel with allowed networks
+        cannot change to `session`, since the networks go with the client. The same answer comes from
+        a Push, a Checkpoint set push and a checkpoint restore that turn `settings.kiosk` off.
 
         A body with `cells` and no `pages` changes only Page 1's cells and keeps the other Pages.
 
@@ -1967,6 +1975,8 @@ paths:
         are stored masked and canonical, at most 16. An empty list lifts the limit. A request with
         the panel's key from an address outside the list is 403 `network_not_allowed`.
         The setting does not touch the key, and is not checked against the caller's own address.
+        An assistant key can set a first list, or one whose entries are each inside an entry of the
+        stored list. Else it gets 403 `assistant_key_refused`.
       requestBody:
         required: true
         content:
@@ -2402,6 +2412,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
     delete:
@@ -2417,6 +2428,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
   /panels/{id}/instances/hide:
@@ -2438,6 +2450,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
     delete:
@@ -2451,6 +2464,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
   /panels/{id}/artwork:
@@ -2657,7 +2671,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     Forbidden:
-      description: "`scope`: the key lacks the scope. `outside_rights`: a route or preset is outside the rights, and nothing was sent. `https_required`. `not_owner`: a panel the caller is allowed only to use. `user_required`: a panel needs a user's key to own it. `trusted_required`: only a Trusted user can make a panel act as an API client or change its rights. `tie_lines_off`: a route across routers, and the caller has no Use tie lines right or is a panel at Off; nothing was sent. A user who is not Trusted also gets it when they save a template to Everyone without the Advanced Settings PIN"
+      description: "`scope`: the key lacks the scope. `outside_rights`: a route or preset is outside the rights, and nothing was sent. `https_required`. `not_owner`: a panel the caller is allowed only to use. `user_required`: a panel needs a user's key to own it. `trusted_required`: only a Trusted user can make a panel act as an API client or change its rights. `tie_lines_off`: a route across routers, and the caller has no Use tie lines right or is a panel at Off; nothing was sent. `trusted_required` is also for a user who is not Trusted and saves a template or a Checkpoint set to Everyone"
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -2785,6 +2799,11 @@ components:
                 - assistant_key_needed
                 - assistant_key_refused
                 - https_required
+                - host_not_allowed
+                - cross_site
+                - recheck
+                - pin_required
+                - public_panels_off
                 - bad_request
                 - too_large
                 - outside_rights
@@ -2811,7 +2830,9 @@ components:
                 - invalid_setup
                 - network_not_allowed
                 - protected
+                - offline
                 - router_down
+                - setup_pending
                 - internal
               description: |
                 401 key_required, invalid_key, key_revoked
@@ -2822,7 +2843,11 @@ components:
                 only to use), user_required (a panel needs a user's key). 403 trusted_required (a Trusted
                 user is needed, as for an Everyone template). 403 assistant_key_refused (no assistant
                 key can do this, such as delete a panel). 403 administrator_only (only an
-                Administrator can make the change, in Settings, such as Rights wider than your own). 400
+                Administrator can make the change, in Settings, such as Rights wider than your own).
+                403 host_not_allowed (`SODE_ALLOWED_HOSTS` does not name the host of the request).
+                403 cross_site (a call with no key that another site could send). 403 recheck (a page's
+                session key needs a PIN recheck on its page first). 403 pin_required (a user without a PIN
+                makes no panel API client or key). 403 public_panels_off (Public panels allowed is off). 400
                 bad_request. 413 too_large (body over 64 KiB for a take, 4 MB for a panel or
                 template, 2 MB for artwork). 415 unsupported_type (artwork that is not a JPEG, PNG,
                 GIF or SVG). 404 not_found (no such path, entry, visible preset, or a panel or
@@ -2839,7 +2864,8 @@ components:
                 artwork limit). 409 conflict also for a Protect that Sode has already or cannot set
                 yet. 409 protected (a
                 Protect or Router lock that Sode did not set holds the destination). 503 router_down
-                (Sode is not connected to the router). 409 name_taken (an Assign's target, or a renamed instance's panel,
+                (Sode is not connected to the router). 503 setup_pending (the setup wizard has not finished).
+                409 offline (a Reload, or a rename of a keyless page, and no page holds a stream). 409 name_taken (an Assign's target, or a renamed instance's panel,
                 already has an instance of that name; `suggest` is a free one). 422 nothing_to_do
                 (no route left to run), idempotency_mismatch. 429 rate_limited, take_cap,
                 too_many_streams. 500 internal (Sode could not write a panel to disk).
@@ -3165,6 +3191,8 @@ components:
             owner: { type: string, description: The user who owns it }
             client: { type: string, description: The API client of a panel that acts as one }
             art: { type: array, items: { $ref: "#/components/schemas/PanelArt" } }
+            broken: { type: array, items: { $ref: "#/components/schemas/MissingRef" }, description: Items on the panel that are no longer there }
+            moved: { type: array, items: { $ref: "#/components/schemas/MissingRef" }, description: Items whose name the router changed since the save }
             artDefaults:
               type: array
               items: { $ref: "#/components/schemas/ArtDefault" }
@@ -3203,12 +3231,12 @@ components:
                 type: object
                 required: [device, seen, online, stream, uptime]
                 properties:
-                  device: { type: string }
+                  device: { type: string, description: "Its name. An instance with no name goes by its address, and the API gives `browser` and ten characters in its place. The calls that name an instance accept that, until Sode starts again" }
                   seen: { type: string, format: date-time }
                   online: { type: boolean }
                   stream: { type: boolean, description: "It holds `/panels/{id}/instances/stream` now, so it is one of Sode's own panel pages and can be assigned" }
                   page: { type: boolean, description: "It has held `/panels/{id}/instances/stream` since Sode started. Only then are the fields below sent, from the last stream it opened" }
-                  addr: { type: string, description: The address the stream came from }
+                  addr: { type: string, description: "The address the stream came from. Only the Sode page of an Administrator gets it" }
                   signIn: { type: string, enum: [client, user, none], description: "Who opened it: the panel's API client, a user, or nobody signed in" }
                   user: { type: string, description: "The user's name, when `signIn` is `user`" }
                   trusted: { type: boolean, description: "That user is Trusted now, so they can open every panel. Sent only when true" }
@@ -3239,11 +3267,11 @@ components:
                 `/panels/{id}/instances/keyless` for this panel, by id or short name, or did in the last 24 hours
               items:
                 type: object
-                required: [keyless, device, addr, signIn, stream, seen]
+                required: [keyless, device, signIn, stream, seen]
                 properties:
                   keyless: { type: string, description: "The id an Assign names in `keyless`" }
-                  device: { type: string, description: "Its own name, else the last name a stream from its address carried, else the address" }
-                  addr: { type: string }
+                  device: { type: string, description: "Its own name, else the last name a stream from its address carried, else the address, as in `instances`" }
+                  addr: { type: string, description: "Only the Sode page of an Administrator gets it" }
                   signIn: { type: string, enum: [none, ended], description: "`ended`: its key answered `key_revoked` or `key_expired`" }
                   stream: { type: boolean, description: It holds the announcement now and can be assigned }
                   seen: { type: string, format: date-time }
@@ -3511,7 +3539,7 @@ components:
         level: { type: integer, description: UI level }
         kind: { type: string, enum: [protect, routerLock], description: "A Protect (only the device that set it clears it) or a Router lock (set from DashBoard or a panel)" }
         device: { type: integer, description: The device number that set it }
-        sodeUser: { type: string, description: "Only on a Protect that Sode set: the Sode user or API client that set it" }
+        sodeUser: { type: string, description: "Only on a Protect that Sode set: the Sode user or API client that set it, or `a browser` when nobody was signed in" }
     ProtectResult:
       type: object
       required: [ok, dst, levels]
@@ -3543,6 +3571,16 @@ components:
                 type: array
                 items: { type: string }
                 description: "Only when the destinations are on another router than the source: the ids of the tie lines that the route goes through, upstream first"
+        broken: { type: array, items: { $ref: "#/components/schemas/MissingRef" }, description: "Items that are no longer there. A fire leaves these parts out and lists them in `leftOut`" }
+        moved: { type: array, items: { $ref: "#/components/schemas/MissingRef" }, description: "Items whose name the router changed since the save" }
+    MissingRef:
+      type: object
+      required: [kind, ref]
+      properties:
+        kind: { type: string, enum: [router, source, destination, level, preset, tie] }
+        ref: { $ref: "#/components/schemas/RouterRef" }
+        now: { type: string, description: The name that the router has at that number now }
+        tie: { type: string, description: "Kind `tie` only: the id of the tie line" }
     RouterRef:
       type: object
       description: One source or destination on one router
@@ -3597,6 +3635,7 @@ components:
         key: { type: string, description: "The key name, verified" }
         owner: { type: string, description: "For a panel's own API client, the user who made it; `client` then reads \"Seth (Panel p-1a2b3c4d)\"" }
         via: { type: string, description: "The caller's own note, unverified" }
+        assistant: { type: boolean, description: "True when the key was an assistant key" }
     Entry:
       type: object
       description: One route of a take. Optional fields appear only when they apply.
@@ -3604,8 +3643,9 @@ components:
       properties:
         id: { type: integer }
         time: { type: string, format: date-time }
-        client: { type: string, description: "Who did it, a user, an API actor with key name, or an address" }
+        client: { type: string, description: "Who did it: a user, an API actor with key name, or `a browser` with nobody signed in. Sode gives the address of a browser only to the page of an Administrator, never on the API" }
         actor: { $ref: "#/components/schemas/Actor" }
+        browserOf: { type: string, description: "A take made while stepped in to another user: the user that the browser belongs to, or `a browser` with nobody signed in. `client` is then the user stepped in to" }
         src: { type: integer, description: "-1 = nothing routed: another system disconnected the levels" }
         srcName: { type: string }
         dst: { type: integer }
@@ -3618,7 +3658,7 @@ components:
         now: { type: array, items: { type: array, items: { type: integer }, minItems: 2, maxItems: 2 }, description: "[UI level, src] the router reported for the failed levels afterwards, -1 = nothing routed; absent when it gave no answer" }
         already: { type: array, items: { type: integer }, description: Levels that were already on src }
         late: { type: array, items: { type: integer }, description: Levels that were failed until the router confirmed them after the take gave up }
-        unsent: { type: array, items: { type: integer }, description: Levels never sent }
+        unsent: { type: array, items: { type: integer }, description: Levels never sent. `sendErr` or `err` says why }
         sendErr: { type: string, description: Why a level was not sent }
         cut: { type: boolean, description: "The router changed under the take, so its failed levels just got no answer" }
         undo: { type: integer, description: The id of the entry this one undid }
@@ -3629,7 +3669,8 @@ components:
         presetId: { type: string, description: "That preset's hidden id, which Rights name" }
         panel: { type: string, description: "The panel whose page made the take: its name, else its short name. A Session-mode page names itself" }
         panelId: { type: string, description: "That panel's id, which a rename leaves; the Undo cell matches by it" }
-        instance: { type: string, description: "The instance of that panel, its device name" }
+        instance: { type: string, description: "The instance of that panel, its device name. The page of a Public panel has no name of its own, so it is `a browser`" }
+        who: { type: string, description: "For Sode's own page: a mark that is the same for two entries of the same hidden browser. The API never sends it" }
         ext: { type: boolean, description: An External change }
         found: { type: boolean, description: "External only, changed without a Connected and seen when Sode re-read the router" }
         follow: { type: integer, description: "External only, the id of the take this seems to follow" }
@@ -3719,7 +3760,10 @@ components:
         src: { type: integer, description: "-1 when none" }
         srcName: { type: string }
         why: { type: string }
-        by: { type: string }
+        by: { type: string, description: "Who caused the row: a user, a key name or an address. The address of a browser is `a browser` here and in `note` and `err`, since only an Administrator sees it" }
+        addr: { type: string, description: "The address of the browser of a sign-in, for an Administrator on `/log`. The API never sends it" }
+        addrProxy: { type: boolean, description: "`addr` is that of a proxy. The API never sends it" }
+        clientAddr: { type: boolean, description: "`by` is the address of an API client and not of a browser" }
         tries: { type: integer }
         result: { type: string }
         err: { type: string }
@@ -3728,6 +3772,7 @@ components:
         ackMs: { type: number, description: How long the router needed to ACK }
         router: { type: string, description: "The router UID, on router messages and `link` rows only" }
         routerTitle: { type: string, description: "The router title when the row was written" }
+        assistant: { type: boolean, description: "True when an assistant key caused the row" }
         id: { type: integer, description: "A Settings saves row (kind `settings`) only: its own number. Its seq is the seq that came next when it was written." }
         save:
           type: object
@@ -3754,3 +3799,4 @@ components:
             critical: { type: boolean }
             interruptions: { type: array, items: { type: string }, description: "What the save ended or narrowed, for an Administrator" }
             hiddenInterruptions: { type: integer, description: "How many Interruptions a reader below Administrator does not see" }
+            import: { type: object, description: "An import only: `mode`, and the counts for each category in `categories`. No values" }

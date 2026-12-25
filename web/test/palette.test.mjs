@@ -109,6 +109,11 @@ const src = (more = {}) => ({
   ...more,
 });
 
+test('catalogue: no Manual row where the page cannot offer the manual', () => {
+  assert.ok(rowByKey(catalogue(src()), 'page:manual'));
+  assert.equal(rowByKey(catalogue(src({ page: 'panel', manual: false })), 'page:manual'), null);
+});
+
 test('pageOf: the page under the app root', () => {
   assert.equal(pageOf(''), 'main');
   assert.equal(pageOf('/'), 'main');

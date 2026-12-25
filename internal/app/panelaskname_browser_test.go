@@ -50,7 +50,7 @@ func TestChromePanelAskInstanceNameOff(t *testing.T) {
 
 	b.open(base + frag)
 	b.waitFor("the panel opened", `document.getElementById('panel-title')?.textContent === 'Wall'`)
-	waitDevice("127.0.0.1")
+	waitDevice(instAlias("127.0.0.1"))
 	quiet("Instance Name")
 
 	b.eval(`localStorage.setItem('sode-panel-device', 'Kiosk 3')`)

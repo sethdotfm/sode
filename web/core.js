@@ -673,7 +673,7 @@ function publishDownHeight() {
   document.documentElement.style.setProperty('--sode-down-h', `${h}px`);
 }
 // Redraw only when content changes: each redraw would re-announce the alert.
-export function renderDown(box, c) {
+export function renderDown(box, c, linkOf = () => null) {
   box.hidden = !c.down;
   if (typeof ResizeObserver !== 'undefined' && typeof document !== 'undefined' && !banners.has(box)) {
     downObs ??= new ResizeObserver(publishDownHeight);
@@ -683,7 +683,9 @@ export function renderDown(box, c) {
     downObs.observe(box);
   }
   if (downObs) publishDownHeight();
-  const key = c.down ? JSON.stringify([c.down, routerData('').addr, routerData('').title]) : '';
+  // A router's link goes to connecting and back at each try. The banner does not show it, and a new draw takes the focus
+  // and the press from its link.
+  const key = c.down ? JSON.stringify([c.down, routerData('').addr, routerData('').title], (k, v) => (k === 'link' ? undefined : v)) : '';
   if (box.dataset.key === key) return;
   box.dataset.key = key;
   if (!c.down) return box.replaceChildren();
@@ -715,7 +717,7 @@ export function renderDown(box, c) {
   );
   box.replaceChildren(
     ...[
-      el('div', 'sode__down-title', icon('unplug', false), title),
+      el('div', 'sode__down-head', el('div', 'sode__down-title', icon('unplug', false), title), linkOf(c.down)),
       links &&
         el(
           'div',

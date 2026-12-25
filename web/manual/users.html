@@ -67,43 +67,119 @@
 </nav>
 <main class="sode-manual__text" id="manual-text">
 <h1>Users and locks</h1>
-<p>A user is a person with a name and a PIN. History shows the name of the user who made each take.</p>
+<p>A user is a person with a name, a Role and a PIN. History shows the name of the user who made each take. Sode can have 12 users.</p>
 <h2 id="sign-in">Sign in</h2>
 <ol>
-<li>Press <strong>Sign in</strong> at the top of the page.</li>
-<li>Type your name, or pick it from the list.</li>
+<li>Press <strong>Sign in</strong> at the top left. A locked page shows the sign-in at once.</li>
+<li>Type your name, or select it from the list. Press <kbd>Enter</kbd>.</li>
 <li>Type your PIN.</li>
 </ol>
-<p>Your settings, presets and filter sets that you save to <strong>Me</strong> go with you to each browser. To change your PIN, open Settings &gt; Preferences &gt; <strong>My user</strong>.</p>
-<p><strong>Step in</strong> lets you work for a short time in the browser of a different person. It ends after 5 minutes with no activity.</p>
+<p>The sign-in is for this tab, and it ends when you close the tab. If you have <strong>Never sign out</strong>, the browser keeps you signed in. To sign out, open the menu beside the lock icon.</p>
+<h2 id="step-in">Step in</h2>
+<p>Use Step in to work for a short time in the browser of a different person. Open the menu beside the lock icon, press <strong>Step in</strong>, and type your name and PIN.</p>
+<p>You act as yourself in that one tab. Press <strong>Step out</strong> to end it. It also ends after 5 minutes with no activity, at a Lock, or when the page closes.</p>
 <h2 id="roles">Roles</h2>
 <div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Role table">
 <table class="bl-table">
 <thead><tr><th scope="col">Role</th><th scope="col">What it can do</th></tr></thead>
 <tbody>
 <tr><td>Standard user</td><td>Patch, and change their own settings, presets and panels</td></tr>
-<tr><td>Trusted user</td><td>Also change the defaults, presets and panels of everyone</td></tr>
-<tr><td>Administrator</td><td>Also change routers, users, locks and the server</td></tr>
+<tr><td>Trusted user</td><td>Also change the defaults, presets and filter sets of Everyone</td></tr>
+<tr><td>Administrator</td><td>Also change routers, tie lines, users, locks and the server, and clear History</td></tr>
 </tbody>
 </table>
 </div>
-<p>A person who is not signed in is a Guest. An Administrator adds users in Settings &gt; Access &gt; Users &gt; <strong>Manage users</strong>.</p>
+<p>One Administrator with a PIN must always stay. A user without a PIN acts as a Standard user, with no more Rights than a Guest.</p>
+<h2 id="add">Add or change a user</h2>
+<p>You must be an Administrator.</p>
+<ol>
+<li>Open Settings &gt; Access &gt; Users, and press <strong>Manage users</strong>.</li>
+<li>Press <strong>Add user</strong>. Type a name and a PIN, and select a Role.</li>
+<li>Close the dialog, and press <strong>Save</strong> in Settings. Read the review and save it.</li>
+<li>Type your own PIN when Sode asks for it.</li>
+</ol>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="User option table">
+<table class="bl-table">
+<thead><tr><th scope="col">In a user row</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td>No PIN</td><td>The user has no PIN after the save. Without a PIN, the user acts as a Standard user and cannot open a locked page</td></tr>
+<tr><td>Never sign out</td><td>The browser keeps this user signed in after a reload or a restart. Use it for a wall browser</td></tr>
+<tr><td>Edit profile</td><td>Opens the <a href="#profiles">profile</a> of the user</td></tr>
+<tr><td>Edit rights</td><td>Opens the <a href="#rights">Rights</a> of the user, with <strong>No auto-lock</strong></td></tr>
+<tr><td>Sign out all</td><td>Signs the user out in each browser</td></tr>
+<tr><td>Remove</td><td>Removes the user and their API keys, and signs them out</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="pins">PINs</h2>
+<ul>
+<li>A PIN has 4 to 8 digits. <strong>Longest PIN</strong> in Manage users changes the limit, up to 12.</li>
+<li>To change your own PIN, open Settings &gt; Preferences &gt; My user &gt; <strong>Change my PIN</strong>. Your <a href="assistants.html#keys">API keys</a> stop.</li>
+<li>To set a PIN for a different user, type it in their row in Manage users. Each open page of that user signs out.</li>
+<li>A user with no PIN can set the first one in My user. While a page lock is on, an Administrator must set it.</li>
+<li>After 5 wrong PINs for one name, Sode waits 30 seconds. The wait doubles with each wrong PIN, up to 5 minutes. To stop this wait, turn off <strong>Wait after wrong PINs</strong> in Settings &gt; Access &gt; Locks. An Administrator, and a name that no user has, still wait.</li>
+</ul>
+<p>Sode keeps only a hash of a PIN, so nobody can read it back. If you do not know yours, refer to <a href="troubleshooting.html#pin">You do not know the PIN</a>.</p>
+<h2 id="guest">Guests</h2>
+<p>A person who is not signed in is a Guest. The <a href="#rights">Rights</a> tab has a Guest entry, so you can limit what a Guest can take. <strong>Guest role</strong> in Settings &gt; Access &gt; Locks sets the Role of Guests to Standard user or Trusted user.</p>
+<p>To make each person sign in, turn on a <a href="#locks">page lock</a>.</p>
 <h2 id="rights">Rights</h2>
-<p>Rights limit the sources, destinations, levels and presets that a user can command. They also control Protect and tie lines. Set them in Manage users, in the <strong>Rights</strong> tab. The Guest has Rights too.</p>
+<p>Rights limit what a user, a Guest or an app can command. A new user can take each source to each destination.</p>
+<ol>
+<li>In Manage users, open the <strong>Rights</strong> tab.</li>
+<li>Select a user, a Guest or an API client.</li>
+<li>For each router, set Sources, Destinations and Levels to <strong>All</strong> or <strong>Only these</strong>.</li>
+<li>Set the presets, Protect and <strong>Use tie lines</strong>.</li>
+<li>Close the dialog, and press <strong>Save</strong> in Settings.</li>
+</ol>
+<figure>
+<a href="img/rights.webp"><img src="img/rights.webp" width="1280" height="800" alt="The Rights tab of Manage users with limits for a user on two routers" loading="lazy"></a>
+<figcaption class="bl-hint">The Rights of one user, with a group for each router.</figcaption>
+</figure>
+<p>For <strong>Only these</strong>, type numbers and ranges, such as <code>1,4,10-20</code>. The user still sees the other names on the page, but cannot take them. <strong>Visibility</strong> can also hide them from the API.</p>
+<p>A limit on one router does not change a different router. When you add a router, a user with a limit gets nothing on it until you allow it. A line in the tab says what each user will get.</p>
+<h2 id="approval">Approval and PIN recheck</h2>
+<p>If your Role is too low for a save, Sode asks for an Approval. There are two ways:</p>
+<ul>
+<li>A person with the correct Role types their name and PIN in your browser, and presses <strong>Approve</strong>.</li>
+<li>You press <strong>Request approval</strong>. A card opens in the browser of each person who can approve. They have 2 minutes.</li>
+</ul>
+<p>The Approval is for that one action, and the log names both people. It works for a Settings save, Clear History and freeing a Protect, never for a take.</p>
+<p>An Administrator types their own PIN again before a Critical action, such as a change to a router or a Role. That PIN recheck holds for 1 minute.</p>
 <h2 id="lock">The Lock</h2>
-<p>Press <kbd>Ctrl+l</kbd>, or open the menu beside your name and press <strong>Lock</strong>. The page stays covered until you type your PIN. With no user signed in, you press the letter that the Lock shows.</p>
-<h2 id="locks">Page locks</h2>
-<p>An Administrator can make the main page, the Communication Log or the panels ask for a sign-in. This is in Settings &gt; Access &gt; <strong>Locks</strong>. The same section sets the auto-lock, which locks an idle page.</p>
-<p>A page lock guards actions. A locked browser can still receive names and routes. For the details, refer to <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#users-and-locks-optional">Users and locks</a> in the reference.</p>
+<p>Press <kbd>Ctrl+l</kbd>, or open the menu beside the lock icon and press <strong>Lock</strong>. The page stays covered until you type your PIN. A reload does not remove the Lock.</p>
+<p>With nobody signed in, the Lock shows a letter to press. That guards only against an accidental key.</p>
+<h2 id="locks">Page locks and auto-lock</h2>
+<p>A page lock makes a page ask for a sign-in. An Administrator sets it in Settings &gt; Access &gt; <strong>Locks</strong>, for the main page, the Communication Log and the panels.</p>
+<ul>
+<li>Before you turn one on, give each user a PIN. A user without a PIN cannot open a locked page.</li>
+<li>A <a href="buttons-panels.html#access">Public panel</a> stays open. To stop that too, turn off <strong>Public panels allowed</strong>.</li>
+<li><strong>Auto-lock after</strong> puts up the Lock on an idle page. 0 is never. </li>
+<li>To keep a wall browser open, tick <strong>No auto-lock</strong> for its user. It is in Manage users, in the <strong>Rights</strong> tab. <kbd>Ctrl+l</kbd> still locks that browser.</li>
+</ul>
+<p>A page lock guards actions, not data. A locked browser still receives names, routes and History. If that data is secret, keep Sode on a private network.</p>
+<h2 id="profiles">Profiles</h2>
+<p>A profile has the settings, presets and filter sets that a user saved for <strong>Me</strong>. It goes with the user to each browser.</p>
+<ul>
+<li>To see yours, open Settings &gt; Preferences &gt; My user &gt; <strong>My profile</strong>.</li>
+<li><strong>Copy this browser to My user</strong> puts the choices of this browser in your profile.</li>
+<li>A Trusted user or an Administrator can open the profile of a different user.</li>
+</ul>
 </main>
 <nav class="sode-manual__toc" aria-label="On this page">
 <p class="bl-label">On this page</p>
 <ul>
 <li><a href="#sign-in">Sign in</a></li>
+<li><a href="#step-in">Step in</a></li>
 <li><a href="#roles">Roles</a></li>
+<li><a href="#add">Add or change a user</a></li>
+<li><a href="#pins">PINs</a></li>
+<li><a href="#guest">Guests</a></li>
 <li><a href="#rights">Rights</a></li>
+<li><a href="#approval">Approval and PIN recheck</a></li>
 <li><a href="#lock">The Lock</a></li>
-<li><a href="#locks">Page locks</a></li>
+<li><a href="#locks">Page locks and auto-lock</a></li>
+<li><a href="#profiles">Profiles</a></li>
 </ul>
 </nav>
 </div>
