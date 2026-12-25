@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   tieIndexes,
   openAt,
+  storedAt,
+  storedRequestPicks,
   nextQuestion,
   questionIds,
   questionHead,
@@ -226,4 +228,11 @@ test('a take whose answer was lost is not a take that was never sent', () => {
   assert.equal(takeLost({ ok: false, err: 'The Server link is down.', sent: true }), true);
   assert.equal(takeLost({ ok: false, err: 'The Server link is down.' }), false);
   assert.equal(takeLost({ status: 409, body: {} }), false);
+});
+
+test('the stored tie lines of a preset go in one plan, a Redo and a route with a question do not', () => {
+  const routes = [{}, { tie: true, stored: ['t1'] }, { tie: true, stored: ['t2'], last: true }, { tie: true }, { tie: true, stored: ['t3'] }];
+  assert.deepEqual(storedAt(routes, [], new Set()), [1, 4]);
+  assert.deepEqual(storedAt(routes, [], new Set([4])), [1]);
+  assert.deepEqual(storedRequestPicks(routes, [], [1, 4]), [undefined, { ids: ['t1'] }, { cleared: true }, { cleared: true }, { ids: ['t3'] }]);
 });

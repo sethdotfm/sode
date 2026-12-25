@@ -6,7 +6,7 @@
 // A group can carry badge, a node after its name (Staged, Via).
 import { el } from './core.js';
 import { tone } from './tones.js';
-import { previewModel, swatchGrid } from './previewrules.js';
+import { previewModel, swatchGrid, sharedLevels, sameLevels } from './previewrules.js';
 import { levelSlot } from './levelbox.js';
 
 // The levels sit under the destination's name, not in a column of their own, so a phone at Scale 100 fits the table.
@@ -68,19 +68,37 @@ const headNode = (m) =>
     ...m.parts.flatMap(([n, words], i) => [i ? ', ' : null, el('span', 'bl-num', String(n)), ` ${words}`]).filter(Boolean),
   );
 
-// previewNodes: the head line and the table, for a take given as previewModel takes it.
-export function previewNodes(take, draw) {
+// previewNodes: the head line and the table, for a take given as previewModel takes it. short: the levels that most rows
+// share show one time over the table, and a row shows its own only when they differ (sharedLevels).
+export function previewNodes(take, draw, { short = false } = {}) {
   const m = previewModel(take);
+  const same = short ? sharedLevels(m.rows) : null;
+  const every = same && m.rows.every((r) => sameLevels(r, same));
+  const rowDraw = same ? { ...draw, bar: (levels, row) => (sameLevels(row, same) ? null : draw.bar(levels, row)) } : draw;
   const table = el(
     'table',
     'bl-table bl-table--compact sode-preview__table',
     el('thead', null, el('tr', null, ...HEADS.map((h) => el('th', { scope: 'col' }, h)))),
-    el('tbody', null, ...m.rows.map((r) => rowNode(r, draw))),
+    el('tbody', null, ...m.rows.map((r) => rowNode(r, rowDraw))),
   );
   // Nothing in the table takes focus, so the region does: a keyboard scrolls it (llms.txt, bl-grid-body).
   return [
     headNode(m),
-    el('div', 'bl-panel sode-preview', el('div', { class: 'sode-preview__scroll', role: 'region', tabindex: '0', 'aria-label': 'Routes of the take' }, table)),
+    ...(same
+      ? [
+          el(
+            'div',
+            'sode-preview__shared',
+            el('span', 'bl-label', every ? 'Levels of each route' : 'Levels, if a route does not show its own'),
+            draw.bar(same.levels, same),
+          ),
+        ]
+      : []),
+    el(
+      'div',
+      `bl-panel sode-preview${short ? ' sode-preview--short' : ''}`,
+      el('div', { class: 'sode-preview__scroll', role: 'region', tabindex: '0', 'aria-label': 'Routes of the take' }, table),
+    ),
   ];
 }
 

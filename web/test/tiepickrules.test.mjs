@@ -38,6 +38,7 @@ import {
   chooseOtherRoute,
   otherRoutesOf,
   storedState,
+  storedPick,
   storedText,
   tieIdsOf,
   otherRoutePicked,
@@ -632,4 +633,16 @@ test('the destinations head says Routers when they are on more than one router',
   assert.equal(destsWord(1, ['A']), 'Destination on Router A');
   assert.equal(destsWord(2, ['B']), 'Destinations on Router B');
   assert.equal(destsWord(3, ['A', 'B']), 'Destinations on Routers A, B');
+});
+
+test('a stored path needs no question when it can go, and the Confirm says the rest', () => {
+  const hop = (id, more) => ({ tie: { id }, usable: true, sends: true, ...more });
+  const route = (more, h) => ({ paths: [{ hops: [hop('t1', h), { usable: true, sends: true }], affected: [], usable: true, ...more }] });
+  const hit = { affected: [{ router: 'b', n: 9, levels: [1] }] };
+  assert.equal(storedPick(route(), ['t1'], false), 0);
+  assert.equal(storedPick(route(), ['t2'], true), -1, 'the tie line is gone');
+  assert.equal(storedPick(route({ protected: true }), ['t1'], true), -1, 'Protected');
+  assert.equal(storedPick(route({}, { reserve: 'Wall' }), ['t1'], true), -1, 'Reserved');
+  assert.equal(storedPick(route(hit), ['t1'], true), 0);
+  assert.equal(storedPick(route(hit), ['t1'], false), -1, 'the take Confirm does not list them');
 });
