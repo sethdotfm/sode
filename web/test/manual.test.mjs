@@ -117,8 +117,8 @@ test('the compose file of First setup is the one of the README', () => {
 });
 
 test('the Access table of First setup has the words of the wizard', () => {
-  const [head, ...rows] = tableOf(read('setup.html'), 'Access preset table');
-  assert.equal(head[0], SHEET_CORNER);
+  const [, ...rows] = tableOf(read('setup.html'), 'Access preset table');
+  assert.ok(read('setup.html').includes(` ${SHEET_CORNER}</p>`));
   assert.deepEqual(
     rows.map((r) => r[0]),
     PRESET_ROWS.map(([, text]) => text),
