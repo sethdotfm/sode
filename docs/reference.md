@@ -1,6 +1,8 @@
 # Sode reference
 
-Details that the README leaves out. The README has the quickstart.
+The tables and exact rules of Sode: settings, files, keys and variables. The [README](../README.md) has the quickstart. The manual (`web/manual/`, also in Sode at `/manual/`) explains each job step by step. The [API guide](api.md) has the HTTP API and the [MCP guide](mcp.md) has AI assistants.
+
+In this document: [Deployment](#deployment), [Using it](#using-it), [Keys](#keys), [Settings](#settings), [Data files](#data-files), [Start and stop](#start-and-stop), [Users and locks](#users-and-locks-optional), [Monitoring](#monitoring-uptime-kuma), [Communication log](#communication-log) and [Simulator](#simulator).
 
 ## Deployment
 
@@ -12,7 +14,7 @@ A page's HTML has an `ETag` and `Cache-Control: no-cache`, so the browser asks f
 
 Set `trustedProxies` (`SODE_TRUSTED_PROXIES`) to the proxy's address so history shows real client IPs. The server logs a warning when it sees `X-Forwarded-For` and the setting is empty. The proxy must pass WebSocket connections (`/ws`) and keep them open while idle for at least 15 seconds. The server sends a small heartbeat every 5 seconds. The page treats a connection that has been silent for 15 seconds as dead and reconnects. If the connection has been quiet for more than about 7 seconds, the page refuses a patch ("NOT sent") instead of losing it.
 
-Require HTTPS (Settings > Proxy, `requireHttps`, an advanced setting) refuses every request except `/healthz` and `/api/health` unless it comes from an address in `trustedProxies` with `X-Forwarded-Proto: https`. Sode ignores the header from anyone else. Refusals are 403 with a body that says why. While it is on, responses carry `Strict-Transport-Security: max-age=3600`. It will not save with an empty `trustedProxies`. Sode refuses a save that turns it on unless that request itself arrived securely. Turning it on or off writes an `api` row to the Communication Log. If a bad proxy setup locks you out, run `docker compose exec sode /sode -reset-https && docker compose restart sode`.
+Require HTTPS (Settings > Server > Proxy, `requireHttps`) refuses every request except `/healthz` and `/api/health` unless it comes from an address in `trustedProxies` with `X-Forwarded-Proto: https`. Sode ignores the header from anyone else. Refusals are 403 with a body that says why. While it is on, responses carry `Strict-Transport-Security: max-age=3600`. It will not save with an empty `trustedProxies`. Sode refuses a save that turns it on unless that request itself arrived securely. Turning it on or off writes an `api` row to the Communication Log. If a bad proxy setup locks you out, run `docker compose exec sode /sode -reset-https && docker compose restart sode`.
 
 ### Install as an app
 
@@ -20,7 +22,7 @@ Sode is a web app. Use *Install* in Chrome or Edge, or *Add to Home Screen* in S
 
 ## Using it
 
-Type a source, Tab, a destination, Tab, levels, Enter, then press the churning confirm key. For the shortcut list, press `?` in keyboard mode. Esc with empty boxes starts it, and Alt+Shift+k (⌥⇧k on a Mac) starts and ends it.
+Type a source, Tab, a destination, Tab, levels, Enter, then press the churning confirm key. All keys are in [Keys](#keys).
 
 ### Levels
 
@@ -36,15 +38,15 @@ Ctrl-click a destination in History, in a Followed by list or in the Destination
 
 ### Presets
 
-A preset is a saved plan of sources to destinations, fired in one confirm. **Edit**, or **Presets…** when there are none, opens the editor. Each entry in a preset is a source, destinations and levels. Levels can be numbers or names, and blank levels mean the default levels. **Add from Patch Boxes…** and **Add from History…** add entries for you. Save for **Me**, **This browser** or **Everyone**. A new preset starts on **Me** when you are signed in, else on **This browser**. Everyone needs a Trusted user or an Administrator, as filter sets do.
+A preset is a saved plan of sources to destinations, fired in one Confirm. **More** on the Presets strip (Ctrl+g) opens the Presets dialog, which lists all presets with a search box. Each route in a preset is a source, destinations and levels. Blank levels mean the default levels. The **Add routes** menu adds routes from the patch boxes, from History or as text. **Save for** is **Me**, **This browser** or **Everyone**. A new preset starts on **Me** when you are signed in, else on **This browser**. Everyone needs a Trusted user or an Administrator, as filter sets do.
 
-**Save as preset** makes a preset from the routes that a Take would send, and sends nothing. It is in the Grid popup and in the three dots menu of a History row. It makes a new preset, or it adds the routes to a preset or replaces its routes. On the phone it is beside Go. Its Save for starts as in the editor.
+**Save as preset** makes a preset from the routes that a Take would send, and sends nothing. It is in the Grid popup and in the three dots menu of a History row. It makes a new preset, or it adds the routes to a preset or replaces its routes. On the phone it is beside Go. Its Save for starts as in the Presets dialog.
 
-Sode stores presets as numbers, so a rename on the router changes nothing. A number the router no longer has is left out and listed in the confirm. A preset fires as one take, so it is one Group in History, marked "Preset: name", and Undo all undoes it. Quick search finds it by that name too.
+Sode stores presets as numbers, so a rename on the router changes nothing. A number the router no longer has is left out and listed in the Confirm. A preset fires as one take, so it is one Group in History, marked "Preset: name", and Undo all undoes it. Quick search finds it by that name too.
 
-The Presets strip above History shows your first nine presets, in your order, each with its digit. Alt+1 to 9 (Option on a Mac) open the confirm of the preset at that place, and Enter takes. An empty key does nothing. To change the order, drag a preset in the Presets dialog, or press Alt+Up or Alt+Down. A new preset goes at the end. A signed-in user has the same order in each browser; a Guest's order stays in the browser. Ctrl+g (⌘g on a Mac, **More** on the strip) opens a popup that lists all presets with a search box. Arrows or Ctrl+j/k move, Enter fires through the usual confirm, and Esc closes. In keyboard mode, `p` jumps to the preset chips.
+The Presets strip above History shows your first nine presets, in your order, each with its digit. To change the order, drag a preset in the Presets dialog, or press Alt+Up or Alt+Down. A new preset goes at the end. A signed-in user has the same order in each browser; a Guest's order stays in the browser.
 
-A preset is one confirm of several routes. So Sode sends it the way the **Multi destination** setting of the router says (Settings > Routers, the Takes group). See `SODE_FIRE_MODE` in the settings table below.
+A preset is one Confirm of several routes. So Sode sends it the way the **Multi destination** setting of the router says (Settings > Routers, the Takes group). See `fireMode` in [Each entry of routers](#each-entry-of-routers).
 
 ### Last take and next
 
@@ -60,7 +62,7 @@ When one destination gets several changes on the same levels, each within 30 sec
 
 ### Home key
 
-Alt+Shift+h (⌥⇧h on a Mac) is the Home key. It works on every page and from inside a box or a dialog. On another page it opens Home in the same tab. On Home it closes the Palette, the Grid popup, the open dialog and Settings, then puts the focus in the Source box. It does not clear the patch boxes or the staged routes: Esc does that. Unsaved changes in Settings, the panel editor, or the preset editor get the usual warning on the first press. The second press discards them. Under the Lock, on a Kiosk panel and during setup it does nothing.
+Alt+Shift+h (⌥⇧h on a Mac) works on every page and from inside a box or a dialog. On another page it opens Home in the same tab. On Home it closes the Palette, the Grid popup, the open dialog and Settings, then puts the focus in the Source box. It does not clear the patch boxes or the staged routes: Esc does that. Unsaved changes in Settings, the panel editor, or the preset editor get the usual warning on the first press. The second press discards them. Under the Lock, on a Kiosk panel and during setup it does nothing.
 
 ### Scale and Density
 
@@ -88,13 +90,174 @@ With two or more routers, a number or a range needs a router. Pick it in **Route
 
 Commas separate terms. A name matches if it fits any plain term and no `!` term. A filter of only `!` terms matches everything but those.
 
-**Globally hidden destinations** (Settings > History) uses the same language to hide noisy destinations, such as a shader's monitor, from everyone's History. Sode still records them.
+**Globally hidden destinations** (Settings > Look and feel > History) uses the same language to hide noisy destinations, such as a shader's monitor, from everyone's History. Sode still records them.
+
+## Keys
+
+On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys use Control on a Mac too. Sode shows the same list on the main page and on a Grid panel with Ctrl+?.
+
+### Main page
+
+| Where | Key | What it does |
+|---|---|---|
+| Boxes | Tab | Next box |
+| Boxes | `+` or Ctrl*+Enter | Add the destination. On the empty box directly after an add: add the next destination |
+| Boxes | Ctrl*+click | Add a destination from History or the match list |
+| Boxes | Ctrl+s, Ctrl+d, Ctrl+f | Fill the source, destination or levels of the last take |
+| Boxes | Ctrl+Shift+s, Ctrl+Shift+d | Fill the next source or destination |
+| Boxes | Enter | Take: the staged routes and the route in the boxes, in one Confirm |
+| Boxes | Ctrl*+z, Ctrl*+Shift+z | Undo or redo the last take from this browser. Each press goes one take further |
+| Boxes | Ctrl+e | Open or close the Grid popup |
+| Boxes | Esc | Close the match list, then clear the boxes and the staged routes, then start keyboard mode |
+| Match lists | ↑, ↓, Ctrl*+j, Ctrl*+k | Move through the list |
+| Match lists | PgUp, PgDn | Move one page |
+| Match lists | Enter or Tab | Pick the highlighted match |
+| Presets | Alt+1 to Alt+9 | Open the Confirm of the preset on that key. An empty key does nothing |
+| Presets | Alt+Shift+1 to Alt+Shift+9, or Shift+click | Fill the boxes from the preset, no take |
+| Presets | Ctrl*+g | Open the Presets dialog |
+| Presets dialog | ↑, ↓, Ctrl*+j, Ctrl*+k | Select a preset |
+| Presets dialog | Enter, Shift+Enter in the search box | Take the selected preset, or fill the boxes from it |
+| Presets dialog | Alt+↑, Alt+↓ | Move the selected preset in the order |
+| Presets dialog | Enter, F2 on a route; Delete or Backspace | Edit the route; remove it |
+| Grid popup | Arrows, `h` `j` `k` `l` | Move the cursor |
+| Grid popup | Space | On a name: pick it. On a crosspoint: stage the route, or the Diagonal of the picks |
+| Grid popup | `v` | Draw a line from the cursor. Space stages it |
+| Grid popup | `s`, `d`, `f` | Source search, Destination search, Levels box |
+| Grid popup | `u` | Undo the last take from this browser |
+| Grid popup | Esc | Remove the line, then the picks, then close. The staged routes stay |
+| Anywhere | Alt+Shift+h | Home (see [Home key](#home-key)) |
+| Anywhere | Ctrl+Shift+p | Palette. Firefox on Windows and Linux keeps this key, so there type the Palette character first in an empty box |
+| Anywhere | Ctrl+, | Settings |
+| Anywhere | Ctrl+l | Lock |
+| Anywhere | Ctrl+Shift+l | Sign out, after a Confirm. While stepped in: Step out |
+| Anywhere | Alt+Shift+t | Theme, light or dark |
+| Anywhere | Ctrl+? | The list of keys |
+| Settings | Ctrl*+j, Ctrl*+k | Next or previous search result or section |
+
+### Keyboard mode
+
+| Key | What it does |
+|---|---|
+| Esc with empty boxes, or Alt+Shift+k | Start. Alt+Shift+k and a click end it |
+| `j`, `k`, ↓, ↑ | Next or previous row |
+| Shift+j, Shift+↓ | Next group |
+| Shift+k, Shift+↑ | Latest take |
+| `l`, →, Enter | Open the row |
+| `h`, ←, Shift+Enter | Close the row |
+| `u` | Undo |
+| `r` | Retry a Failed take, or redo any other |
+| `x`, Shift+x | Protect the destination in the boxes, or free Sode's Protect on it (Source box empty) |
+| `p` | Go to the preset chips. ← and → move, Enter opens, Esc goes back |
+| `s`, `d`, `f` | Go to the Source, Destination or Levels box |
+| Shift+s, Shift+d | Filter by source or destination |
+| `/` | Filters |
+| `,` | Settings |
+| `?` | The list of keys |
+| Esc | Back to the Source box |
+
+### Palette
+
+| Key | What it does |
+|---|---|
+| Enter | Open the row. A preset still asks for a Confirm |
+| Shift+Enter | Fill the boxes from a preset, or add a filter set to the stack |
+| Alt+p | Pin or unpin the row |
+| Alt+↑, Alt+↓ | Move a pin |
+| Esc, Backspace | Back one step, then close |
+
+### Grid panels
+
+| Where | Key | What it does |
+|---|---|---|
+| Grid | Arrows, `h` `j` `k` `l` | Move the cursor |
+| Grid | PgUp, PgDn, Alt+arrows | Move one window |
+| Grid | Home, End | The first source and destination; the last destination |
+| Grid | Ctrl*+Home, Ctrl*+End | The first or last source |
+| Source and Destination bars | Space, `x` | Pick the name; add it to the picks or remove it |
+| Grid | Shift+move | Pick the names that the cursor crosses |
+| Crosspoints | Space | Stage the route, or the Diagonal of the picks. Press again to take |
+| Crosspoints | `v` | Draw a line. Space stages it |
+| Crosspoints | Enter | Take the staged routes |
+| Crosspoints | Delete, Backspace, right-click, Alt+click | Remove one staged route |
+| Crosspoints | `g`, Shift+g | Go to the source of the row; go to the next destination that has the source |
+| Crosspoints | `u` | Stage the Undo of this panel |
+| Crosspoints | `f` | Levels box |
+| Crosspoints | Esc | Remove the line, then the picks, then the staged routes |
+| Find | `s`, `d` | Source or Destination search box |
+| Find | Enter, Shift+Enter, or `n`, Shift+n on the grid | Next or previous match |
+| Find | Ctrl+/ | Change between Find and Filter |
+| Find | Tab | The other search box |
+| Find | Esc | Clear the box and go back to the grid |
+
+### Panels page and panel editor
+
+| Where | Key | What it does |
+|---|---|---|
+| Panels page | Ctrl*+j, Ctrl*+k | Next or previous panel |
+| Panels page | Ctrl*+Enter | Open the panel |
+| Panels page | Ctrl*+e | Edit the panel |
+| Editor | Ctrl*+s | Save |
+| Editor | Ctrl*+a, Ctrl*+c, Ctrl*+x, Ctrl*+v | Select all, copy, cut, paste |
+| Editor | Ctrl*+z, Ctrl*+Shift+z | Undo or redo an edit |
+| Editor | Arrows, Shift+arrows | Move the selection, or make it larger |
+| Editor | Enter | Open the menu of the cell |
+| Editor | Delete, Backspace | Clear the cells |
+| Editor | Esc | Select nothing |
 
 ## Settings
 
-Open Settings with the **Settings** button at the bottom of the page. Sode stores them in `/data/config.yaml`. A save applies immediately. Changes to the router, matrix, levels or name options reconnect and re-read names and routes. When there is no config file yet, Sode opens the setup wizard, and these variables fill its fields. The wizard's Finish writes the file, and after that the file wins.
+Open Settings with the **Settings** button at the bottom of the page. Sode stores them in `/data/config.yaml`. A save applies immediately. Changes to the router address, matrix, levels, level offset or name options reconnect that router and read its names and routes again.
 
-The router's keys sit under `routers`, a list that holds one router. Each router also has a `uid`, which Sode makes when it adds the router and never changes, not even with the address. It has a `prefix`, one or two letters A to Z (`A` for the first router), hidden while there is one router. Rows marked "router" below are keys of that router. The others are top-level keys. The first key is `format: 2`. The top-level `installUid` names this install. Sode makes it on first start and never changes it, not even with a config import; Item links carry it. A file without `format` is from v1, and on start Sode moves the v1 files into `/data/v1/` and starts as a fresh install:
+### Environment variables
+
+The first table is for the process. These values are in no file and not in Settings. Restart Sode after a change.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SODE_LISTEN` | `:8080` | Address and port that Sode listens on |
+| `SODE_CONFIG` | none; `/data/config.yaml` in the image | The config file. The other data files go in the same directory. Without it, see [Not saved](#not-saved) |
+| `SODE_HISTORY` | none; `/data/history.jsonl` in the image | The History file |
+| `SODE_HISTORY_MB` | `128` | Limit of the History files in MB, a whole number of 1 or more |
+| `SODE_COMMLOG` | none; `/data/sent.jsonl` in the image | The Communication Log file. Without it, the last 20,000 rows stay in memory |
+| `SODE_COMMLOG_MB` | `64` | Limit of the Communication Log files in MB, a whole number of 1 or more |
+| `SODE_UPTIME` | none; `/data/uptime.jsonl` in the image | The router uptime file. Without it, the uptime stays in memory |
+| `SODE_SETTINGS_SAVES` | none; `/data/settings-saves.jsonl` in the image | The Settings saves record |
+| `SODE_DEBUG` | off | `true` writes all SW-P-08 traffic to the server output in hex |
+| `SODE_SETUP_CODE` | none | A code that the setup wizard asks for. The flag `-setup-code` wins |
+| `SODE_ALLOWED_HOSTS` | none | The host names that Sode answers. The flag `-allowed-hosts` wins |
+
+The second table fills the config. With `SODE_CONFIG` set and no config file yet, Sode opens the setup wizard and these values fill its fields. Its Finish writes the file, and after that the file wins and Sode does not use them. Without `SODE_CONFIG`, Sode reads them at each start. A key in the second column is in a router entry when the row says "router". The [Keys of config.yaml](#keys-of-configyaml) give the default and the meaning.
+
+| Variable | Key it fills |
+|---|---|
+| `SODE_ROUTER` | `address` (router) |
+| `SODE_MATRIX` | `matrix` (router) |
+| `SODE_LEVEL_COUNT` | `levels` (router) |
+| `SODE_LEVEL_WIRE_OFFSET` | `levelOffset` (router) |
+| `SODE_LEVEL_NUMBERING` | `levelNumbering` (router) |
+| `SODE_DEFAULT_LEVELS` | `defaultLevels` (router) |
+| `SODE_NUM_OFFSET` | `numberOffset` (router) |
+| `SODE_NAME_LEN` | `nameLength` (router) |
+| `SODE_NAMES` | `nameRequests` (router) |
+| `SODE_NAME_REREAD_S` | `nameRereadSeconds` (router) |
+| `SODE_TALLY_RESYNC_S` | `routeRereadSeconds` (router) |
+| `SODE_FIRE_MODE` | `fireMode` (router) |
+| `SODE_SALVO_GROUP` | `salvoGroup` (router) |
+| `SODE_CONFIRM_LOCKOUT_MS` | `confirmLockoutMs` |
+| `SODE_CONFIRM_ENTER` | `confirmEnter` |
+| `SODE_RESULT_DISMISS_S` | `resultDismissSeconds` |
+| `SODE_TIE_HOP_WEIGHT` | `tieHopWeight` |
+| `SODE_TRUSTED_PROXIES` | `trustedProxies`, separated by commas |
+| `SODE_MAX_PIN_LEN` | `maxPinLen` |
+| `SODE_ACCESS_PRESET` | Many: an [Access preset](#access-presets), `open`, `standard` or `secured`. The full names also work |
+
+**Setup code.** While setup is pending, any browser can run the setup wizard. Setup is pending on a first start, and after a v1 install moves to `/data/v1/`. With a code set, the wizard asks for it before it starts. A browser without the code cannot run setup, take control of it or restore a backup. Wrong codes wait as wrong PINs do. Use the variable, because other users of the host can see a flag in the process list.
+
+**Allowed hosts.** Give the names and addresses that people use to open Sode, separated by commas, for example `sode.example.com,10.0.0.20`. Do not add a scheme, port or path. Sode then refuses a request whose `Host` header names another host, which stops DNS rebinding. `/healthz` and `/api/health` stay open. A proxy must pass the original `Host` header; nginx needs `proxy_set_header Host $host;`.
+
+### Keys of config.yaml
+
+Change settings in Sode, not in the file. If you edit the file by hand, stop Sode first: a save writes the whole file again. Sode keeps a key that it does not know. A short file:
 
 ```yaml
 format: 2
@@ -109,64 +272,232 @@ routers:
 statusLabel: address
 ```
 
+#### Top level
 
-| Seed var | YAML key | Default | Meaning |
+| Key | Default | Meaning and limits |
+|---|---|---|
+| `format` | `2` | The version of the file. A file without it is not a v2 file (see [Start and stop](#start-and-stop)) |
+| `installUid` | made at the first start | Names this install. It never changes, not even with an import. Item links carry it |
+| `routers` | one empty router | Every router, in the order of Settings > Routers. The first one is the default router |
+| `statusLabel` | `address` | The text next to the Routers icon in the status bar: `address`, `name` or `none` |
+| `confirmLockoutMs` | `500` | How long the Confirm ignores its key after it opens, 0 to 10000 ms |
+| `confirmEnter` | `false` | Enter also confirms |
+| `resultDismissSeconds` | `8` | A success banner closes after this many seconds, 1 to 3600. 0 keeps it open. A failure always stays |
+| `trustedProxies` | empty | IP addresses or CIDRs of your proxy. Sode believes `X-Forwarded-For` from these only |
+| `requireHttps` | `false` | Refuse a request that did not arrive over HTTPS (see [Behind a proxy](#behind-a-proxy)) |
+| `hiddenDsts` | empty | Globally hidden destinations, a filter expression of up to 500 characters |
+| `hiddenDstsRouter` | empty | The `uid` of the router that numbers in `hiddenDsts` mean |
+| `filterSets` | empty | Everyone filter sets, at most 30 and 48 KiB |
+| `presets` | empty | Everyone presets, at most 30 and 48 KiB |
+| `tieLines` | empty | Tie lines, at most 200. They need two or more routers |
+| `tieHopWeight` | `1` | The cost of each hop that changes a tie line, 0 to 100, added to the number of Affected destinations |
+| `levelColors` | empty | A list of `#rrggbb`, one for each level from level 1. Blank keeps the default color |
+| `sourceColor`, `destinationColor`, `presetColor`, `takeColor` | empty | Role colors, `#rrggbb`. Blank keeps the usual color. Words on the color are black or white, at a contrast of 4.5:1 or more |
+| `browserDefaults` | see below | What a browser uses until a person chooses |
+| `users` | empty | Up to 12 users |
+| `newUserDefaults` | both off | The boxes that a new user starts with |
+| `locks` | all off | The page locks |
+| `autoLockMinutes` | `0` | Idle minutes before the Lock, up to 1440. 0 is never |
+| `pinWaits` | `true` | Wait after wrong PINs |
+| `maxPinLen` | `8` | Longest user PIN, 4 to 12 digits |
+| `guestRole` | `standard` | The Role of a Guest: `standard` or `trusted` |
+| `guestRights` | no limits | The Rights of a Guest and of a call with no key |
+| `guestApiScopes` | `names`, `tally`, `protected`, `status` | The Keyless scopes |
+| `api` | see below | The API settings |
+| `apiClients` | empty | At most 12 clients of an Administrator, and 12 for each user. Clients of panels do not count |
+| `publicPanels` | `true` | Public panels allowed. When off, no panel opens without a sign-in or a key |
+| `newPanelActs` | `public` | The Authentication mode that a new panel starts with: `session`, `api`, `both` or `public` |
+
+#### Each entry of routers
+
+| Key | Default | Meaning and limits |
+|---|---|---|
+| `uid` | made with the router | Hidden. It never changes, not even with the address |
+| `prefix` | `A` for the first | One or two letters A to Z. Sode hides it while there is one router |
+| `title` | empty | The router title, up to 32 characters |
+| `address` | empty | `host:port`. Empty leaves the router idle |
+| `matrix` | `0` | SW-P-08 matrix, 0 to 15 with `std` names or with `native`, else 0 to 255 |
+| `levels` | `17` | Number of levels, 1 to 256. Level + offset must stay in 0 to 255. Level 1 is video, the rest audio |
+| `levelOffset` | `-1` | The router's level number is level + offset. `-1` puts level 1 on the router's level 0 |
+| `levelNumbering` | `1` | How levels show and how you type them: `1` (1 to 17), `0` (0 to 16) or `va` (V, 1 to 16) |
+| `defaultLevels` | empty | The levels of a blank Levels box, always 1-based here. Empty is every level, also after the count changes |
+| `numberOffset` | `1` | Added to router numbers for display, 0 or 1. The Ultrix shows 1-based numbers |
+| `nameLength` | `12` | Name length to ask for: 4, 8, 12 or 16 |
+| `nameRequests` | `std` | `std` (cmd 100 and 102) or `ext` (cmd 228 and 230) |
+| `nameRereadSeconds` | `60` | Read the names again this often, 10 to 86400. 0 is off |
+| `routeRereadSeconds` | `300` | Read all routes and Protects again this often, 30 to 86400. 0 is off |
+| `fireMode` | `sequential` | How Sode sends a Confirm of several routes: `sequential`, one connect after another, or `native`, the router's own salvos (see below) |
+| `salvoGroup` | `127` | The router's salvo group for `native`, 0 to 127. All controllers share the staged list, so use a group that nothing else uses |
+| `protectDevice` | `0` | The device number of Sode's Protects, up to 4095. 0 turns them off. Panel IDs use the same numbers and the router does not check the sender, so use a number that no panel has |
+
+With `native`, Sode uses a SW-P-08 group send: cmd 120 or 248 to stage, then 121. The router must support it, and the Ross Ultrix does. On an Ultrix, 51 crosspoints took about 210 ms this way and about 840 ms as ordinary connects. If the router does not acknowledge the group send, Sode clears the group and sends the takes one after another.
+
+In Router salvo mode, Settings and the setup wizard show the Router salvo group in place of a `protectDevice` of 0. The wizard saves that number. Settings saves it only with another change to that router.
+
+#### browserDefaults
+
+| Key | Default | Values |
+|---|---|---|
+| `theme` | `system` | `system`, `light` or `dark` |
+| `scale` | `"100"` | `"100"`, `"115"`, `"130"` or `"150"` (percent) |
+| `density` | `"2"` | `"1"` (small), `"2"` or `"3"` (large) |
+| `layout` | `auto` | `auto`, `phone` or `desktop` |
+| `clock` | `"24"` | `"24"`, `"12"` or `locale` |
+| `flip` | `false` | Destination before source |
+| `hideHistory` | `false` | Hide History on the desktop main page |
+| `scrollTop` | `true` | Scroll to top on focus |
+| `searchFilters` | `false` | Search in History uses filters |
+| `setStack` | `and` | Stacked filters behavior: `and` or `or` |
+| `nextMode` | `number` | Next match behavior: `number` or `fuzzy` |
+| `stackGap` | `"30"` | Seconds to stack quick changes in History: `"0"` (off), `"10"`, `"30"`, `"60"`, `"120"` or `"300"` |
+| `paletteChar` | `">"` | One of `>~!/;:=#@$%^&*\|?<_()[]{}§°¬£€¤`, or `off` |
+
+#### locks
+
+| Key | Default | Meaning |
+|---|---|---|
+| `main` | `false` | Lock the main page |
+| `log` | `false` | Lock the Communication Log |
+| `panel` | `false` | Lock the panel pages |
+
+#### newUserDefaults
+
+| Key | Default | Meaning |
+|---|---|---|
+| `persistent` | `false` | A new user has Never sign out |
+| `noAutoLock` | `false` | A new user has No auto-lock |
+
+#### api
+
+| Key | Default | Meaning |
+|---|---|---|
+| `rateLimit` | `600` | Requests in a minute for each key. 0 is no limit |
+| `takeCap` | `4` | API takes in flight at one time |
+| `guestEnabled` | `false` | Keyless API: a call with no key gets in |
+| `logReads` | `false` | Log API reads: one `api` row for each read |
+| `assistantTakes` | `false` | An assistant key can use its `take` scope |
+
+#### Each entry of users
+
+| Key | Default | Meaning |
+|---|---|---|
+| `id` | made with the user | Hidden. It stays through a rename |
+| `name` | | Up to 24 characters |
+| `pin`, `len` | none | The PIN hash and the PIN length. Set a PIN in Sode, not here |
+| `pinNeeded` | `false` | The user keeps the Role for when they set a PIN |
+| `role` | | `standard`, `trusted` or `administrator` |
+| `persistent` | `false` | Never sign out |
+| `noAutoLock` | `false` | No auto-lock |
+| `rights` | no limits | The user's Rights |
+| `profile` | empty | What the user saved for Me, at most 48 KiB |
+
+#### profile of a user
+
+| Key | Meaning |
+|---|---|
+| `prefs` | The user's own values of `browserDefaults` |
+| `filterSets`, `presets` | Saved for Me, in the form of the top-level lists |
+| `presetOrder` | The order of the presets, up to 200 |
+| `palettePicks` | The last Palette picks, up to 5 |
+| `palettePins` | The Palette pins, up to 24 |
+
+#### Each entry of apiClients
+
+| Key | Meaning |
+|---|---|
+| `name` | The name of the client |
+| `scopes` | Its scopes ([api.md](api.md), Scopes) |
+| `rights` | Its Rights |
+| `panel` | The id of the panel that the client belongs to |
+| `owner` | The `id` of the user who owns the client. Empty for an Administrator's client |
+| `networks` | CIDRs that its keys work from. Empty is anywhere |
+
+#### rights and guestRights
+
+A key that is not there sets no limit, but for `protect`. An empty list allows nothing.
+
+| Key | Meaning |
+|---|---|
+| `sources`, `dsts` | The allowed sources and destinations |
+| `allSourcesOn`, `allDstsOn` | The `uid` of each router on which all sources or destinations are allowed |
+| `levels` | The allowed levels, for each router `uid` |
+| `presets` | The ids of the allowed Everyone presets |
+| `protect` | `true` allows Protects and `false` does not. Without the key, a Trusted user and an Administrator can Protect; a Standard user and an API client cannot |
+| `tieLines` | `false` takes away Use tie lines |
+| `visibility` | `readonly` shows what is outside the Rights; `hidden` does not |
+
+#### Each entry of presets
+
+| Key | Meaning |
+|---|---|
+| `id` | Hidden. It stays through a rename |
+| `name` | The preset name |
+| `items` | The routes, at most 100 sources and 200 destinations in all |
+| `broken`, `moved` | Marks that Sode sets: items that are gone, and names that moved |
+
+#### Each entry of items
+
+| Key | Meaning |
+|---|---|
+| `src` | One source |
+| `dsts` | Its destinations, at most 100 |
+| `levels` | Levels, 1 to 64. Empty is the default levels |
+| `ties` | The ids of the tie lines of a route across routers, at most 8 |
+
+#### Each entry of filterSets
+
+| Key | Meaning |
+|---|---|
+| `id`, `name` | The hidden id and the name |
+| `router` | The router `uid` that number terms mean |
+| `src`, `dst` | Filter expressions, up to 500 characters each |
+| `sode`, `ext` | Show takes from Sode; show Externals |
+| `hidden` | Show the globally hidden destinations |
+| `broken` | A mark that Sode sets |
+
+#### Each entry of tieLines
+
+| Key | Meaning |
+|---|---|
+| `id` | Hidden. Presets and panels store it |
+| `name` | The Tie line name, unique, up to 32 characters. Sode fills a blank one from the source name |
+| `from` | A destination, the upstream end |
+| `to` | A source on another router, the downstream end |
+| `moved` | A mark that Sode sets when a name on the router changed |
+
+#### A source or a destination
+
+| Key | Meaning |
+|---|---|
+| `router` | The router `uid` |
+| `n` | The number on the router, from 0 |
+| `shown` | The number as people see it. Only an export file has it, and an import does not read it |
+| `name` | The name at the last save |
+
+### Access presets
+
+An Access preset sets these at one time (Settings > Access > Locks, the setup wizard or `SODE_ACCESS_PRESET`). It also sets the auto-lock to never. It is a start: change each setting after it. An unknown name in `SODE_ACCESS_PRESET` stops the first start. Without `SODE_CONFIG`, the page locks stay off.
+
+| Setting | Open access | Standard access | Secured access |
 |---|---|---|---|
-| `SODE_ROUTER` | `address` (router) | | Router `host:port`. When empty, Sode stays idle until you set it in Settings |
-| `SODE_MATRIX` | `matrix` (router) | `0` | SW-P-08 matrix (0-15 with standard name requests) |
-| `SODE_LEVEL_COUNT` | `levels` (router) | `17` | Number of levels. Level 1 gets the video swatch, the rest audio |
-| `SODE_LEVEL_WIRE_OFFSET` | `levelOffset` (router) | `-1` | The router's level number = level + offset. `-1` puts level 1 on the router's level 0 |
-| `SODE_DEFAULT_LEVELS` | `defaultLevels` (router) | blank (every level) | Used when the levels box is blank. Always 1-based in the file. Blank stays blank, so it stays every level when the level count changes |
-| `SODE_LEVEL_NUMBERING` | `levelNumbering` (router) | `1` | How levels are shown and typed: `1` (1-17), `0` (0-16) or `va` (V, 1-16) |
-| `SODE_NAME_LEN` | `nameLength` (router) | `12` | Name length to request: 4, 8, 12 or 16 |
-| `SODE_NAMES` | `nameRequests` (router) | `std` | `std` (cmd 100/102) or `ext` (cmd 228/230) |
-| `SODE_FIRE_MODE` | `fireMode` (router) | `sequential` | How Sode sends a confirm of several takes: `sequential` (one connect after another, about 16 ms per crosspoint on the Ultrix) or `native` (the router's own salvos: a SW-P-08 group send, cmd 120/248 and 121, which needs a router that supports them; verified on the Ross Ultrix). Measured on the Ultrix on 2026-11-02, a group Go announces its crosspoints about 4 ms apart (51 in about 210 ms), against about 16 ms each for ordinary connects (51 in about 840 ms). Whether the switch itself is simultaneous is unproven. Level 17 and numbers past 1023 are staged with the extended stage command (248) in the same group send. If the router does not acknowledge it, Sode clears the router's own salvo group and sends the takes one after another as before |
-| `SODE_SALVO_GROUP` | `salvoGroup` (router) | `127` | The router's salvo group (0-127) that native salvos use. Every controller shares the router's staged list, so pick a group nothing else uses |
-| (none) | `protectDevice` (router) | `0` | Sode's device number for Protects (0 turns them off, at most 4095). The Protects group of each router in Settings > Routers. In Router salvo mode the form and the setup wizard show the Router salvo group in place of 0, until a person types a number. The setup wizard saves it, so a new install's default is the group. In Settings a save writes it only with another change to that router. Panel IDs and device numbers are one number space, and the router does not check who sends a number. So pick a number no panel uses (ADR 0012) |
-| `SODE_NUM_OFFSET` | `numberOffset` (router) | `1` | Added to router numbers for display (Ultrix shows 1-based) |
-| `SODE_CONFIRM_LOCKOUT_MS` | `confirmLockoutMs` | `500` | How long the confirm key is ignored after the dialog opens |
-| `SODE_RESULT_DISMISS_S` | `resultDismissSeconds` | `8` | A success banner closes itself after this many seconds (0 keeps it open). Failures always stay until closed |
-| `SODE_TIE_HOP_WEIGHT` | `tieHopWeight` | `1` | The cost of each hop that changes a tie line, added to the number of Affected destinations (0-100). Settings > Routers > Tie lines |
-| `SODE_CONFIRM_ENTER` | `confirmEnter` | `false` | Also allow Enter to confirm |
-| `SODE_NAME_REREAD_S` | `nameRereadSeconds` (router) | `60` | Re-read names this often (0 turns it off) |
-| `SODE_TALLY_RESYNC_S` | `routeRereadSeconds` (router) | `300` | Re-read all routes and which destinations are protected this often (0 turns it off) |
-| `SODE_TRUSTED_PROXIES` | `trustedProxies` | | IPs/CIDRs whose `X-Forwarded-For` Sode believes (your proxy) |
-| `SODE_MAX_PIN_LEN` | `maxPinLen` | `8` | Longest user PIN (4-12 digits). The lock pad stops there and submits on its own only at the longest length in use. Shorter PINs are sent with the check key or Enter. Also set in Settings > Users |
-| `SODE_ACCESS_PRESET` | | | An Access preset: `open` (Open access), `standard` (Standard access) or `secured` (Secured access); the full names also work. On a first start the setup wizard preselects it, and env-only mode applies it with the page locks off. An unknown name stops the first start |
-
-Settings-only keys (no seed var):
-
-- `title` (router): the router title, up to 32 characters.
-- `statusLabel` (`address`, `name` or `none`): the text next to the Routers icon in the status bar, one setting for every router. It is Status label at the top of Settings > Routers > Routers. It exports in the `routers` group of settings.yaml. Older releases kept it on each router. A file with no top-level `statusLabel` takes the first router's, and Sode does not write the router's key again.
-- `routers`: every router, in the order of the list in Settings > Routers. The first router is the default router (GLOSSARY.md). The one Save key `routers/order` (a list of router UIDs) changes the order.
-- `levelColors`
-- `sourceColor`, `destinationColor`, `presetColor`, `takeColor`: the Role colors of Settings > Look and feel > Role colors (Administrator), each `#rrggbb` or blank. A blank color is not written and keeps the kit's color. Source, Destination and Take take the place of the kit's role and commit colors on every page and panel. Preset fills Preset squares and the role strip of a preset chip. Words on a chosen fill are black or white, at 4.5:1 or more.
-- `filterSets`
-- `tieLines`: the tie lines of Settings > Routers > Tie lines (Administrator). Each has a hidden `id` and a `name`, the Tie line name (unique, up to 32 characters). `from` is a destination, `{router, n}`, and `to` is a source on another router. Each end also keeps its router `name` from the save. Sode fills a blank `name` from the source name. The section saves each change at once, apart from the Save button, and needs two or more routers.
-- `hiddenDsts`
-- `browserDefaults`: what a browser uses until it chooses its own under Settings > This browser. It holds theme, scale (`100`, `115`, `130` or `150`), density (`1`, `2` or `3`) and layout. It also holds clock, flip, hideHistory, scrollTop, searchFilters, setStack (`and` or `or`), nextMode (`number` or `fuzzy`) and stackGap. The stackGap field is a number of seconds written as text: `0` (off), `10`, `30` (the default), `60`, `120` or `300`. Scale and density are text, `100` and `2` by default (see Scale and Density above). The paletteChar field is the Palette character: one of `>~!/;:=#@$%^&*|?<_()[]{}§°¬£€¤`, or `off` for no character. The default is `>`.
-
-Process settings stay in env. They are `SODE_LISTEN` (`:8080`), `SODE_CONFIG` (`/data/config.yaml` in the image), `SODE_HISTORY` (`/data/history.jsonl`), `SODE_HISTORY_MB` (`128`), `SODE_COMMLOG` (`/data/sent.jsonl`), `SODE_COMMLOG_MB` (`64`), and `SODE_UPTIME` (`/data/uptime.jsonl`). `SODE_DEBUG=true` hex-dumps all SW-P-08 traffic. `SODE_SETTINGS_SAVES` (`/data/settings-saves.jsonl`) holds the Settings saves record. Without `SODE_UPTIME`, the router uptime is kept in memory only.
-
-History keeps its entries in `SODE_HISTORY` and in a second file beside it (`history.1.jsonl`). The two together stay under `SODE_HISTORY_MB` megabytes. At 128 MB that is more than 400,000 entries. When they are full, the oldest half goes. A row in the Communication Log then says how many entries went and up to which time. To keep a longer History, set a larger number before the files are full. The small file `history.jsonl.base` holds the number of the next entry after a clear. Keep it with the other two when you copy them.
-
-When Sode cannot write the History file, for example on a full disk, takes still work. The main page and `/log` show **History is not saved** with the reason and the count of entries that are only in memory. Sode tries to write again every 10 seconds, and the entries then go to the file. A restart before that loses them. At most 50,000 entries wait in memory. After that the oldest ones go, and a row in the Communication Log says so.
-
-When Sode cannot read a log file, or its entries do not fit, it keeps the file with `.bad-` and the time after its name. Sode then starts a new one. It never deletes a `.bad-` file, so delete it yourself when you do not need it.
-
-`SODE_SETUP_CODE` (or the command-line flag `-setup-code`, which wins) is off by default. While setup is pending, any browser can run the setup wizard. Setup is pending on a first start, and after a v1 install moves to `/data/v1/`. With a code set, the wizard asks for it before it starts. A browser without the code cannot run setup, take control of it or restore a backup. Wrong codes wait as wrong PINs do. Use the variable, because other users of the host can see a flag in the process list.
-
-`SODE_ALLOWED_HOSTS` (or the command-line flag `-allowed-hosts`, which wins) is empty by default, and Sode then answers any host name. Set it to the names and addresses that people use to open Sode, separated by commas, for example `sode.example.com,10.0.0.20`. Do not add a scheme, port or path. Sode then refuses a request whose `Host` header names another host, which stops DNS rebinding. `/healthz` and `/api/health` stay open. A proxy must pass the original `Host` header; nginx needs `proxy_set_header Host $host;`. It is not in Settings or the config file. To change it, change the variable and restart Sode.
+| Page locks | none | none | main page and panels |
+| Guest role | Trusted user | Standard user | Standard user |
+| Wait after wrong PINs | off | on | on |
+| Keyless API | on: names, tally, protected, status, presets and take | on: names, tally, protected and status | off |
+| Public panels allowed | on | on | off |
+| Mode for new panels | Public | Public | User |
+| New users | Never sign out, No auto-lock | Never sign out, No auto-lock | neither |
+| Use tie lines for a Guest | on | off | off |
 
 ### Not saved
 
-Without `SODE_CONFIG`, Sode reads its settings from the `SODE_*` variables and keeps every change in memory only. The main page shows a yellow Not saved banner, on a phone too. There is no setup wizard. Until you add a user, every browser is an Administrator and no lock or PIN recheck applies. `SODE_ACCESS_PRESET` writes its preset, but the page locks stay off. The first user you add must be an Administrator with a PIN. A restart starts empty again, and Item links and paired panels from before the restart stop working.
+Without `SODE_CONFIG`, Sode reads its settings from the `SODE_*` variables and keeps every change in memory only. The main page shows a yellow Not saved banner, on a phone too. There is no setup wizard. Until you add a user, every browser is an Administrator and no lock or PIN recheck applies. `SODE_ACCESS_PRESET` writes its preset, but the page locks stay off. The first user you add must be an Administrator with a PIN. A restart starts empty again. Item links and paired panels from before the restart stop working.
 
 To fix it, set `SODE_CONFIG` to a file on a volume that Sode keeps, for example `/data/config.yaml` (the image sets this), and restart Sode. The setup wizard then runs, and the `SODE_*` variables fill its fields.
 
 ### No Administrator
 
-Sode always keeps one Administrator with a PIN. Use this command if no Administrator knows their PIN, or if a hand-edited config file has users but no Administrator. Run it on the machine that runs Sode, in the directory with its `docker-compose.yml`:
+Sode always keeps one Administrator with a PIN. Use this command if no Administrator knows their PIN, or if a hand-edited config file has users but no Administrator. Run it on the machine that runs Sode, in the directory with its compose file:
 
 ```sh
 docker compose exec sode /sode -make-administrator "NAME" && docker compose restart sode
@@ -176,41 +507,126 @@ It asks for a new PIN on the terminal, and the PIN does not show as you type it 
 
 A config with users and no Administrator still starts. Sode refuses every Administrator action and names the command in the refusal. The main page shows a banner with the command. The phone layout of the main page does not show the banner, but Settings on the phone shows it.
 
-Every save keeps the file it replaces as `/data/config.yaml.prev`, and the first start of each release keeps the file as `/data/config.yaml.before-<version>` (for a rollback). Both hold PIN hashes, so they are mode 0600 like `config.yaml`; copy them with the same care. A failed backup is logged and never blocks a save or startup. If the file has keys that this release does not know (a rollback from a newer release), Sode first keeps a copy of it. The copy is `/data/config.yaml.unknown-<UTC time>`, mode 0600. It does this at startup and on `-make-administrator` or `-reset-https`, unless the newest such copy is the same. Sode never removes these copies.
+## Data files
+
+All of Sode's data is in the directory of the config file, `/data` in the image. Back up that directory, or use **Back up everything** (see [Export and import](#export-and-import)). Files are mode 0600. Without `SODE_CONFIG`, all but the four log files stay in memory only.
+
+| File | What it holds | Limit |
+|---|---|---|
+| `config.yaml` | The settings, users, presets, filter sets, tie lines and API clients | |
+| `config.yaml.prev` | The config before the last save | one |
+| `config.yaml.before-<version>` | The config at the first start of that release, for a rollback | one for each release |
+| `config.yaml.unknown-<UTC time>` | A copy of a config with keys that this release does not know, as after a rollback | Sode never removes it |
+| `history.jsonl`, `history.1.jsonl` | History | 128 MB together (`SODE_HISTORY_MB`), more than 400,000 entries. When full, the oldest half goes |
+| `history.jsonl.base` | The number of the next entry after a clear. Keep it with the other two | |
+| `sent.jsonl`, `sent.1.jsonl` | The Communication Log | 64 MB together (`SODE_COMMLOG_MB`). When full, the oldest half goes |
+| `settings-saves.jsonl` | The Settings saves record | 365 days and 5 MB |
+| `uptime.jsonl` | The router uptime of the first router | 365 days and 5 MB |
+| `uptime.jsonl.uid-<uid>` | The uptime of each other router | 365 days and 5 MB each. It goes with the router |
+| `uptime.jsonl.alive`, `uptime.jsonl.router` | The time Sode was last alive; the router of the main file | |
+| `tokens.json` | Hashes of the sign-ins | 8 for each user. One not used for 90 days ends, or for 48 hours when the sign-in is for one tab |
+| `keys.json` | Hashes of the API keys | 50 for each user, 200 for each client |
+| `keys-ended.json` | Keys that ended, so an old key gets the right error | 1024 |
+| `protects.json` | The Protects that Sode set | |
+| `followup.json` | What a stopped save or import must still complete | |
+| `names/<uid>.yaml` | The last names of each router, for a start without the router | |
+| `names/tielines.changes.yaml` | The last change of each tie line | |
+| `panels/<id>.yaml` | One panel | 500 panels, up to 24 by 24 squares |
+| `panels/<id>.art/` | The images of the panel | 2 MB and 1024 by 1024 pixels each, 64 MB for a panel |
+| `panels/<id>.checkpoints` | Its Checkpoints | 10, the oldest goes first |
+| `panelsets/` | Checkpoint sets | 200 |
+| `templates/` | Panel templates | 200, and 50 for each user |
+| `panelwatch.yaml` | The panels that Sode watches | |
+| `artdefaults.yaml`, `artdefaults.art/` | Default artwork | 2000 entries, 64 MB |
+| `icons.yaml`, `icons/` | The Icon library (see [Icon library files](#icon-library-files)) | 64 MB |
+| `inbox/` | Copies that users send to each other | 100 waiting for each user, 30 days |
+| `import-staging/` | An import in progress. Sode empties it at start | |
+| `v1/` | The files of a v1 install (see [Start and stop](#start-and-stop)) | |
+
+The config and its copies hold PIN hashes, so copy them with care. A failed backup of the config is a line in the server output, and it does not stop a save or a start.
+
+**History is not saved.** When Sode cannot write the History file, for example on a full disk, takes still work. The main page and `/log` show **History is not saved** with the reason and the count of entries that are only in memory. Sode tries again every 10 seconds. A restart before that loses the entries. At most 50,000 entries wait in memory. After that the oldest ones go, and a row in the Communication Log says so.
+
+**Damaged files.** Sode does not delete a file that it cannot use:
+
+| What | What Sode does |
+|---|---|
+| A log file with content that does not fit | Keeps it with `.bad-` and the time after its name, and starts a new one |
+| A different data file that is damaged | Keeps it with `.damaged-` and the UTC time after its name, and starts with an empty one |
+| A data file with some records that do not fit | Keeps a copy with `.damaged-` and the time, and uses the records that fit |
+| A damaged `keys-ended.json` | Does not start, and names the file |
+| A data file that it cannot read, for example with wrong permissions | Does not start, and names the file |
+
+## Start and stop
+
+| At start | What Sode does |
+|---|---|
+| `SODE_CONFIG` names no file, or an empty one | Opens the setup wizard. Nothing is saved before Finish |
+| `config.yaml` is from v1 | Moves the v1 files into `/data/v1/` (`v1-2` when that is there) and opens the setup wizard |
+| `config.yaml` has no `format` and is not from v1 | Stops, and tells you to add the line `format: 2` |
+| `config.yaml` has a newer `format` | Stops. Use the release that wrote it |
+| A value in the config or in a variable is not valid | Stops, and names each one |
+| The port is in use | Stops |
+
+With each stop, the reason is the last line of the server output (`docker compose logs sode`), and the exit code is 1. On a normal stop (SIGTERM or Ctrl+C), Sode waits up to 8 seconds for takes and saves in progress.
+
+| Flag | What it does |
+|---|---|
+| `-make-administrator NAME` | See [No Administrator](#no-administrator) |
+| `-reset-https` | Turns Require HTTPS off in the config file. Restart Sode after it |
+| `-setup-code CODE` | As `SODE_SETUP_CODE` |
+| `-allowed-hosts LIST` | As `SODE_ALLOWED_HOSTS` |
+| `-healthcheck` | Asks the running Sode for `/healthz`. Exit code 0 is up and 1 is down. The image uses it |
 
 ## Users and locks (optional)
 
-Users and locks are off by default. With no users and no locks, Sode behaves as before. Settings > Users has a Manage users button that opens its own dialog. Its changes save with the Save button of Settings. There you add people, each with a name and a 4-12 digit PIN. Two users can have the same PIN.
+The setup wizard makes the first Administrator. Settings > Access > Users has a Manage users button that opens its own dialog. Its changes save with the Save button of Settings. There you add people, each with a name and a 4-12 digit PIN. Two users can have the same PIN.
 
 Every sign-in asks for the name, then the PIN. The name box finds a user as you type and lists every user. Pick a name with the arrow keys and Enter, or click it. The browser remembers the last name. The Lock of a signed-in user asks for the PIN only.
 
-The Rights tab has a No auto-lock box for a user who runs a wall browser that the idle auto-lock must skip. Only an Administrator sets it, and the Lock button still works for that user. Manage users also has an API clients tab and a Rights tab. Rights limit which sources, destinations, levels and presets a user, an API client or Guest can command, for the browser and the API alike. With two or more routers, each router has its own limits for sources, destinations and levels. A new router has no sources or destinations for a user with a limit, until an Administrator allows them. A row's Edit user rights button opens that user in the Rights tab, and the Save button of Settings sends it all. A user's own API keys are under Settings > My user, in **My API keys**.
+The Rights tab has a No auto-lock box for a user who runs a wall browser that the idle auto-lock must skip. Only an Administrator sets it, and the Lock button still works for that user. Manage users also has an API clients tab and a Rights tab. Rights limit which sources, destinations, levels and presets a user, an API client or Guest can command, for the browser and the API alike. With two or more routers, each router has its own limits for sources, destinations and levels. A new router has no sources or destinations for a user with a limit, until an Administrator allows them. A row's **Edit rights** button opens that user in the Rights tab, and the Save button of Settings sends it all. A user's own API keys are under Settings > Preferences > My user, in **My API keys**.
 
 Settings > Access > Locks turns on locks per page type, for the main screen, the Communication Log and the panel pages, and sets the idle auto-lock. Only an Administrator changes them, like the rest of Locks. A locked page opens behind a lock screen with a number pad. It opens the moment the typed PIN matches, with no Enter. The server enforces locks per WebSocket connection.
 
 Until a connection signs in as a user, the server refuses its takes, name re-reads and history clearing. On the log page, it also refuses reads of the Communication Log and uptime graph. A save of shared settings, Everyone filter sets and Everyone presets needs a Trusted user or an Administrator. A save of users needs an Administrator. `/healthz` and `/api/health` stay open. The user's name replaces the IP in history and in the log.
 
-- **Lock again.** Press Ctrl+L, or open the Lock drop-down in the corner and pick Lock, or use Lock in Settings > This browser. With a user signed in, that raises the Lock and keeps the session. The server holds it, so a reload or a reconnect shows the PIN pad again. Sode sends nothing to the router from that session until the same user's PIN resumes it. Another user's PIN does not resume it and counts as a wrong try. Other tabs of the same session lock and resume with it. **Sign out** on the Lock ends the session and revokes its tokens. The idle minutes set in Settings (0 means never) raise the same Lock for every signed-in user, Never sign out users included. The one exception is a user marked No auto-lock. It never signs anyone out, and their PIN resumes the session with nothing lost. The page runs that timer, and the server holds the Lock it raises. A dropped connection of a user who is not signed in for good also locks, since that sign-in belongs to the connection.
+- **Lock again.** Press Ctrl+L, or open the Lock drop-down in the corner and pick Lock, or use Lock in Settings > Preferences > My user. With a user signed in, that raises the Lock and keeps the session. The server holds it, so a reload or a reconnect shows the PIN pad again. Sode sends nothing to the router from that session until the same user's PIN resumes it. Another user's PIN does not resume it and counts as a wrong try. Other tabs of the same session lock and resume with it. **Sign out** on the Lock ends the session and revokes its tokens. The idle minutes set in Settings (0 means never) raise the same Lock for every signed-in user, Never sign out users included. The one exception is a user marked No auto-lock. It never signs anyone out, and their PIN resumes the session with nothing lost. The page runs that timer, and the server holds the Lock it raises. A dropped connection of a user who is not signed in for good also locks, since that sign-in belongs to the connection.
 - **Roles.** Each user has a Role in Manage users: Standard user, Trusted user or Administrator. A Trusted user can save the shared settings of Look and feel that a Trusted user edits, Everyone filter sets and Everyone presets. Only an Administrator can clear history, change users, API clients and locks, or change anything that reconnects or weakens a guard. That covers the router address, matrix, levels or level offset, and how names are read. It also covers the fire mode and the router's salvo group, trusted proxies and the Wait after wrong PINs switch. A Role change applies immediately. A user without a PIN acts as a Standard user, or as the Guest role when that is higher. Their Rights are no wider than Guest Rights.
 - **Never sign out.** A user marked Never sign out gets a random session token when they sign in. The browser keeps it in localStorage. The server keeps only its hash in `tokens.json` next to the config file, up to 8 per user. Past that it drops the oldest. A token not used for 90 days expires, and a page that stays connected counts as using it. A reload or a dropped connection does not sign them out, and the idle timer locks them without signing them out. If you tick the box while they are already signed in, or they change their own PIN, their open page gets a token immediately. As a result, the next reload keeps them in. Sign out revokes the token. Lock and Ctrl+L keep it and mark the session locked, so the next reload still shows the PIN pad. Changing that user's PIN, removing the user or unticking the box ends every one of their sessions. A wall panel signs in one time as a trusted user who never signs out.
-- **Lock with nobody signed in.** Where no PIN lock is on and nobody is signed in, **Ctrl+L** (or Settings > This browser > Lock the screen) covers the page. It stays until you press the letter it shows, like a take's confirm, after the confirm lockout. On a touch screen, tap the button. It guards against keyboard mashing and is not a PIN. It covers only this browser page, and a reload clears it. While someone is signed in, the Lock is the server-held one described under Lock again. It is a PIN pad with no Cancel, and the letter does nothing. The auto-lock minutes also put the letter Lock up when nobody is signed in and the page is idle.
+- **Lock with nobody signed in.** Where no PIN lock is on and nobody is signed in, **Ctrl+L** (or Lock in Settings > Preferences > My user) covers the page. It stays until you press the letter it shows, like a take's confirm, after the confirm lockout. On a touch screen, tap the button. It guards against keyboard mashing and is not a PIN. It covers only this browser page, and a reload clears it. While someone is signed in, the Lock is the server-held one described under Lock again. It is a PIN pad with no Cancel, and the letter does nothing. The auto-lock minutes also put the letter Lock up when nobody is signed in and the page is idle.
 - **Wrong PINs** for users are counted per user name, so one person's wrong PINs do not slow down anyone else. Waits start at the 5th wrong PIN for that name and double from 30 seconds up to 5 minutes. A right PIN for that name stops its wait. Nothing locks for good. Sode forgets the count after an hour without a wrong PIN. Settings > Access > Locks > Wait after wrong PINs (on by default) turns the waits off, except for the names of Administrators, which always wait. Names that match no user always wait too. A PIN of a length no user has is only a wrong try, but the page only sends lengths some user has. With users of different lengths, the page sends a PIN half a second after the last digit.
 - **Administrator required.** You change users and locks as an Administrator, and a lock cannot be on without a user. If no Administrator knows their PIN, use the command under No Administrator. Sode stores each user under `users:` with a PIN hash, never the PIN. Set PINs in Settings, not by hand.
 - **Limits.** A lock guards actions, not data. The log lock also guards reading the log. Names, routes, recent history, user names and PIN lengths keep streaming to a locked browser, by design. Idle auto-lock is a client-side convenience in the page, and the server does not enforce it.
 
-## Profiles, sharing and export (optional)
+## Profiles and sharing (optional)
 
-With users set up, each user has a **profile**. It holds their own This browser settings, filter sets and presets, and Sode keeps it so it goes with them to any browser. Wherever you can save a setting, filter set or preset, you get a third choice, **Me**, beside **Everyone** and **This browser**. A browser's own choice wins, then the user's, then everyone's. For example, if Ana sets Light on one tablet, her other devices do not change unless she presses **Set as my default** (Settings > This browser).
+With users set up, each user has a **profile**. It holds their own This browser settings, filter sets and presets, and Sode keeps it so it goes with them to any browser. Wherever you can save a setting, filter set or preset, you get a third choice, **Me**, beside **Everyone** and **This browser**. A browser's own choice wins, then the user's, then everyone's. For example, if Ana sets Light on one tablet, her other devices do not change. **Save for me** beside the setting (Settings > Preferences > This browser) changes them all.
 
-Someone who is not signed in is a guest. A guest gets this browser's and everyone's settings and sees no Me options. With no users configured, none of this appears. To sign in with no locks on, use **Sign in** under Settings > This browser. That sign-in lasts until the tab closes, unless the user has Never sign out.
+Someone who is not signed in is a guest. A guest gets this browser's and everyone's settings and sees no Me options. With no users, none of this shows. To sign in with no locks on, use **Sign in** under Settings > Preferences > My user. That sign-in lasts until the tab closes, unless the user has Never sign out.
 
-A profile belongs to its user, but admins and trusted users can see and edit every profile. Each row of Manage users has an **Edit profile** button, and trusted users get the same buttons in Settings > Users. Everyone signed in has **My profile** and **Import & Export** under Settings > This browser. On the Lock, **Sign in as…** switches user.
+A profile belongs to its user, but admins and trusted users can see and edit every profile. Each row of Manage users has an **Edit profile** button, and trusted users get the same buttons in Settings > Access > Users. Everyone signed in has **My profile** under Settings > Preferences > My user. On the Lock, **Sign in as…** switches user.
 
-**Share and export.** A preset's or filter set's **Share** gives a link you can paste in chat. Opening the link shows what it holds next to what you have now, and you choose where to save it. It never applies itself unreviewed.
+**Share.** The **Item link** button of a preset gives a link that opens the Presets dialog on that preset. The link holds an id and not a copy, so it works only on the same install. **Send a copy** gives another user their own copy: it waits in their Inbox for 30 days until they accept or decline it.
 
-**Import & Export** under Settings > This browser writes your settings, filter sets and presets to a YAML file. It reads one back through the same review. The file is named `YYYY-MM-DD-Sode-Export-Site-User.yaml` unless you name it. Exports carry names beside numbers, so a freelancer's presets can land on another studio's router. Sode matches a source or destination by number when the name agrees, else by its name. It flags anything ambiguous or missing and never applies it silently.
+## Export and import
 
-**Export & Import.** Settings > Server > **Export & Import** (Administrators only, on a computer) opens a dialog with Export and Import tabs. Export lists nine categories: Settings (by section), Routers, Users, Presets, Filter sets, Panels, Artwork, API clients and This browser. Tick whole categories or single items; each item and category shows its size, and Export shows the size of the zip. A router always goes with an item that uses it, and the Icon library icons that a panel or Default artwork uses go with it. **Include PINs** (on by default) puts the users' PIN hashes in the file, so keep such a file private. **Back up everything** exports every category with PINs in one click. A backup can be as large as all the artwork that Sode holds. The import needs free space beside `config.yaml` for two times the size of the file. The Import tab comes in a later release.
+An export is one zip of YAML files and images. There are two dialogs, both on a computer only.
+
+| Dialog | Who | What it can hold |
+|---|---|---|
+| Settings > Server > Export & Import | Administrator | Settings (by section), Routers, Tie lines, Users, Presets, Filter sets, Panels, Artwork, API clients and This browser |
+| Settings > Preferences > My user > Export & Import | Each signed-in user | That user's Profile, Me presets and Me filter sets |
+
+**Export.** Tick categories or single items. Each one shows its size. A router always goes with an item that uses it, and so do the Icon library icons of a panel or of Default artwork. **Include PINs** (on by default) puts the PIN hashes of the users in the file, so keep such a file private. **Back up everything** exports each category with PINs in one click. No export holds API keys, sign-ins, History, the Communication Log or uptime.
+
+**Import.** Sode checks the file and shows a review, and writes nothing before you press Import.
+
+| Mode | What it does |
+|---|---|
+| Add import | Adds the items of the file. For an item that is here already, choose the new one, the current one, skip or a new name |
+| Replace import | Makes each ticked category the same as the file, and removes the items that the file does not have. Keep current Administrators is on by default |
+
+An import that changes something here, and each Replace import, asks for your PIN again. Exports have names beside numbers, so a file can go to a different install. The review matches each name to your router. You choose where one does not match. An item whose source, destination or level is not here arrives marked Broken. A user's own import only adds. The import needs free space beside `config.yaml` for two times the size of the file. The setup wizard can also restore a backup.
 
 ## Icon library files
 
@@ -222,14 +638,14 @@ Sode checks each file as it checks an upload. It must be PNG or SVG, at most 2 M
 
 ## API
 
-`/api/v1` lets other apps read names, tally, History and status, and fire takes and presets. Apps can also undo, redo and retry History entries, and follow live changes on a WebSocket stream. The API is always on. *Keyless API* lets a call with no key in, with the *Keyless scopes* inside Guest Rights. *Log API reads* writes one `api` row per read. *Assistant takes* lets assistant keys use the `take` scope. Keys, scopes, rights, visibility and limits are in [api.md](api.md), and the contract is `/api/v1/openapi.yaml`, open with no key.
+`/api/v1` lets other apps read names, tally, History and status, and fire takes and presets. Apps can also undo, redo and retry History entries, and follow live changes on a WebSocket stream. The API is always on. *Keyless API* lets a call with no key in, with the *Keyless scopes* inside Guest Rights. *Log API reads* writes one `api` row per read. *Assistant takes* lets assistant keys use the `take` scope. Keys, scopes, rights, visibility and limits are in [api.md](api.md), and the contract is `/api/v1/openapi.yaml`, open with no key. For AI assistants, see [mcp.md](mcp.md).
 
 ## Monitoring (Uptime Kuma)
 
 `GET /api/health` reports the server, the state of Sode as a whole and each router. It needs no PIN and shows no settings:
 
 ```json
-{"server":"up","state":"degraded","routers":[{"uid":"3f9c...","prefix":"A","title":"Main","router":"up","targetAddress":"10.0.0.1:8910"},{"uid":"7d21...","prefix":"B","title":"Stage 2","router":"down","targetAddress":"10.0.0.2:8910","err":"connection refused"}],"version":"Beta 1.3.1","uptimeSeconds":86400,"browsers":2}
+{"server":"up","state":"degraded","routers":[{"uid":"3f9c...","prefix":"A","title":"Main","router":"up","targetAddress":"10.0.0.1:8910"},{"uid":"7d21...","prefix":"B","title":"Stage 2","router":"down","targetAddress":"10.0.0.2:8910","err":"connection refused"}],"version":"Beta 2.0.0","uptimeSeconds":86400,"browsers":2}
 ```
 
 `state` is `healthy` when every router is up and `down` when every router is down. It is `degraded` when one or more routers are down and one or more are up. A router that is connecting counts as down. `routers` has one element for each router, in the order of Settings. Its `router` is `up`, `connecting` or `down`, and `err` appears when that router link has a problem. There are no flat router fields: read `state` and `routers`. The status code is 200 only while Sode is Healthy and 503 otherwise, so a plain HTTP(s) monitor alerts when any router is lost. A dead server shows as no answer. Uptime Kuma counts a 503 as down even for a JSON Query monitor. To watch the server alone, add `503` to that monitor's accepted status codes. For a JSON Query monitor, use `state` as the key and `healthy` as the expected value. `/healthz` only says that Sode answers: `{"server":"up"}`.
@@ -259,7 +675,24 @@ Crosspoints use extended commands: 0x82 connect, 0x84 connected and 0x95/0x97 ta
 
 ## Simulator
 
-The simulator (`go run ./cmd/swp08sim`, on :8910) has 200 sources, 120 destinations and 17 levels. `SIM_SOURCES`, `SIM_DESTS` and `SIM_LEVELS` change these sizes, for example `SIM_SOURCES=2500 SIM_DESTS=750` for a large router. It also reads `SIM_*` variables to fake misbehaving routers: `SIM_IGNORE_DSTS`, `SIM_SILENT_DSTS`, `SIM_SLOW_DSTS`, `SIM_EXTERNAL_FOLLOW`, `SIM_EXTERNAL_SECONDS` and `SIM_EXTERNAL_SILENT`. `SIM_EMPTY_DSTS=5,7` (0-based) starts those destinations with nothing routed on every level, until a connect gives them a source. `SIM_NO_SALVO=1` fakes a router that lacks the group send commands. `SIM_SALVO_ANNOUNCE=1` announces a group Go's routes with Connected, as the Ultrix sometimes does. `SIM_PROTECTS=12:2:9,20:1:112` (0-based dst:kind:device) starts those destinations Protected on every level. Kind 1 is a Protect and kind 2 a Router lock. Dst 12 starts with a Router lock by device 9, and `12:0:0` frees it. A connect to a Protected level gets an ACK and no other reply. `SIM_NAMES_FILE` names a file that the simulator reads again on every name request, so a test can rename while it runs. Lines are such as `src 12 CAM C` or `dst 0 PGM` (0-based); no name makes that number blank. See `cmd/swp08sim`.
+The simulator (`go run ./cmd/swp08sim`) is a fake router for tests and for a try-out. Numbers in its variables start at 0.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SIM_PORT` | `8910` | The port that it listens on |
+| `SIM_SOURCES`, `SIM_DESTS`, `SIM_LEVELS` | `200`, `120`, `17` | The size of the router |
+| `SIM_NAMES_FILE` | none | A file that it reads again on each name request, with lines such as `src 12 CAM C` or `dst 0 PGM`. No name makes that number blank |
+| `SIM_EMPTY_DSTS` | none | `5,7`: nothing is routed to these destinations at the start |
+| `SIM_PROTECTS` | none | `12:2:9,20:1:112` (destination:kind:device): Protected at the start on every level. Kind 1 is a Protect and 2 a Router lock. Destination 12 starts with a Router lock by device 9, and `12:0:0` frees it |
+| `SIM_IGNORE_DSTS` | none | `5,7`: acknowledge a connect to these, but do not do it |
+| `SIM_SILENT_DSTS` | none | `5,7`: do the connect, but do not announce it |
+| `SIM_SLOW_DSTS` | none | `9:6000` (destination:ms): announce the connect after this delay |
+| `SIM_NO_SALVO` | off | `1`: a router without the group send commands |
+| `SIM_SALVO_ANNOUNCE` | off | `1`: announce the routes of a group send, as the Ultrix sometimes does |
+| `SIM_EXTERNAL_SECONDS` | `0` | Make a route this often, as a router panel does. 0 is off |
+| `SIM_EXTERNAL_DST` | `3` | The destination of every second one of those routes |
+| `SIM_EXTERNAL_SILENT` | off | `1`: do not announce those routes, so Sode finds them only when it reads all routes again |
+| `SIM_EXTERNAL_FOLLOW` | none | `2>40,3>41`: destination 40 changes to the source of destination 2 a moment after it |
 
 ## Releases and image tags
 
