@@ -206,7 +206,7 @@ test('keyConfirm: a main-page plan of 128 routes lists every one', async () => {
   assert.equal(got.take[0].items.length, 128);
 });
 
-test('takePreview: the main page counts a route already there, and leaves out protected levels first', async () => {
+test('takePreview: the main page counts a route already there, and leaves out a destination with a protected level first', async () => {
   const m = await import('./all.mjs');
   const { previewModel } = await import('../previewrules.js');
   const { routerData } = m;
@@ -229,15 +229,14 @@ test('takePreview: the main page counts a route already there, and leaves out pr
   );
   const prot = new Map([[plan.items[2], { levels: [2], holds: [{ kind: 'other', who: 'Panel 1' }] }]]);
   const model = previewModel(m.takePreview({ ...plan, warnings: ['Source 9: not on the router'] }, prot));
-  assert.equal(model.head, '3 routes, 2 change, 1 already there, 1 partly left out, 1 left out');
+  assert.equal(model.head, '2 routes, 1 changes, 1 already there, 2 left out');
   assert.deepEqual(
     model.rows.map((r) => [r.dst?.label ?? '', r.state, r.levels]),
     [
       ['', 'out', undefined],
-      ['Mon 3', 'out', [2]],
+      ['Mon 3', 'out', [1, 2]],
       ['Mon 1', 'change', [1, 2]],
       ['Mon 2', 'there', [1, 2]],
-      ['Mon 3', 'change', [1]],
     ],
   );
   routerData('').tally = new Map();

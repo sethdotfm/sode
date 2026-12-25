@@ -21,7 +21,7 @@ func holdLevel(a *App, uid string, dst, level int, on bool) {
 	a.applyProtect(u, a.r(), swp08.Protect{Matrix: a.r().routerOf(uid).Matrix, Level: l.Wire, Dst: dst, Device: 77, Protected: on, Kind: swp08.KindProtect}, true)
 }
 
-// The Confirms say what these tests prove (refusedLevels in web/heldrules.js). A route with one held level is refused on
+// The Confirms say what these tests prove (refusedGroups in web/protectrules.js). A route with one held level is refused on
 // all its levels. The unit is the route: one source to one destination. So a destination with two sources can get one.
 func TestPartHeldRefusesTheWholeRoute(t *testing.T) {
 	const why = "destination is protected on levels 2"

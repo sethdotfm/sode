@@ -47,7 +47,8 @@ export const refusalText = (err, names) =>
 
 export const acrossText = (err, names) => acrossOffText(names.source(err.src), names.destination(err.dst));
 
-// Why a staged entry { dst, level, src } no longer applies, or ''. world is { env, rights, names (GET /names) }.
+// Why a staged entry { dst, level, src } no longer applies, or ''. world is { env, rights, names (GET /names), heldBy }.
+// heldBy(dst) is the host's own words for who holds it, which can say more than GET /protected (env.heldBy).
 // A read that has not come yet leaves nothing out, so a slow first poll never drops staged work.
 function whyOut(x, { env: all, rights, names }) {
   const env = envAt(all, placeOf(x.dst));
@@ -59,14 +60,18 @@ function whyOut(x, { env: all, rights, names }) {
   return '';
 }
 
-// The staged routes the confirm leaves out, as { src, dst, levels, why }, in the order first staged.
+// The staged routes the confirm leaves out, as { src, dst, levels, why, by }, in the order first staged. by is who holds a
+// protected destination. The row keeps it, since it stays in the Confirm when the hold ends.
 export function leftOut(st, world) {
   const by = new Map();
   for (const x of st.staged) {
     const why = whyOut(x, world);
     if (!why) continue;
     const k = `${x.dst}:${x.src}:${why}`;
-    if (!by.has(k)) by.set(k, { src: x.src, dst: x.dst, levels: [], why });
+    if (!by.has(k)) {
+      const holder = why === 'protected' && (world.heldBy?.(x.dst) || world.env.heldBy?.get(x.dst));
+      by.set(k, { src: x.src, dst: x.dst, levels: [], why, ...(holder ? { by: holder } : {}) });
+    }
     by.get(k).levels.push(x.level);
   }
   return [...by.values()].map((r) => ({ ...r, levels: r.levels.sort((a, b) => a - b) }));
@@ -86,7 +91,7 @@ const WHY = {
 
 // The reason of a left-out part in the preview table, whose row names the destination (leftOutPart).
 const WHY_PART = {
-  protected: () => 'Protected',
+  protected: (r) => r.by || 'Protected',
   rights: () => "Outside this panel's Rights",
   gone: () => 'The router does not report it',
 };
@@ -96,7 +101,7 @@ export const leftOutPart = (r, names) => ({
   dst: r.dst,
   dstName: names.destination(r.dst),
   levels: r.levels,
-  reason: `${names.source(r.src)}: ${WHY_PART[r.why]()}`,
+  reason: `${names.source(r.src)}: ${WHY_PART[r.why](r)}`,
 });
 
 export const leftOutLine = (r, names) => `${names.source(r.src)} to ${names.destination(r.dst)}, since ${WHY[r.why](r, names)}`;

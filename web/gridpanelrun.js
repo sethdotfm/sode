@@ -133,7 +133,7 @@ export function gridBody(ctx, first) {
   );
 
   // What the last polls said, for the staged routes that no longer apply.
-  const world = () => ({ env, rights: panel.rights, names: namesReply });
+  const world = () => ({ env, rights: panel.rights, names: namesReply, heldBy: ctx.heldBy });
   const staged = (s, d) => st.staged.filter((x) => x.src === s && x.dst === d).map((x) => x.level);
   const view = {
     get names() {
