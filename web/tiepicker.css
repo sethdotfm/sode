@@ -465,6 +465,10 @@
   flex-direction: column;
   gap: var(--bl-space-6);
 }
+/* The page scrolls. The route table has its own scroll too, so in a long plan it would give way to nothing. */
+.sode-tieconfirm__body > * {
+  flex: none;
+}
 .bl-btn.sode-tieconfirm__back {
   margin-inline-end: auto;
 }
@@ -671,10 +675,7 @@
 :root[data-layout="phone"] #tiepick .sode-foot {
   flex-wrap: nowrap;
 }
-/* The plan is in the one scroll of the page. Its own scroll would give way to nothing in a long page. */
-:root[data-layout="phone"] .sode-tieconfirm__body > * {
-  flex: none;
-}
+/* On a phone the plan is in the one scroll of the page. */
 :root[data-layout="phone"] .sode-tieconfirm .sode-preview__scroll {
   max-height: none;
 }
