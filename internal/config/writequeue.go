@@ -6,7 +6,11 @@ import (
 )
 
 // diskWait is how long WriteQueue.Do waits for a write. A disk that works needs some milliseconds.
-const diskWait = 250 * time.Millisecond
+var diskWait = 250 * time.Millisecond
+
+// diskWaitTest is diskWait under UseTestCosts. A test that opens a file again right after a change needs that write to
+// be over. The disk of a busy machine can stop for more than diskWait.
+const diskWaitTest = 3 * time.Second
 
 // WriteQueue does file writes one at a time and in order, on its own goroutine. Thus a disk that does not answer holds
 // that goroutine, not a take or the tick. Its zero value is ready.

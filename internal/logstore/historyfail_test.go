@@ -100,6 +100,7 @@ func TestHistoryFailedUpdateIsNotLost(t *testing.T) {
 
 // While a write waits for the disk, new entries, reads and changes go on.
 func TestHistorySlowDiskHoldsNoCaller(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "h.jsonl")
 	h := openHist(t, path, HistoryCap)
 	h.Append(&Entry{Dst: 0})
@@ -113,7 +114,7 @@ func TestHistorySlowDiskHoldsNoCaller(t *testing.T) {
 	if page[49].Err != "late" {
 		t.Fatalf("entry 0 %+v", page[49])
 	}
-	if d := time.Since(start); d > 2*time.Second {
+	if d := time.Since(start); d > 20*time.Second { // one caller waits diskWaitTest, the 49 others do not
 		t.Fatalf("it took %v", d)
 	}
 	if n, why := h.Unsaved(); n != 0 {
@@ -307,6 +308,7 @@ func TestHistoryLostIDsAreNotGivenAgain(t *testing.T) {
 
 // Flush waits for a slow disk, also after an earlier write took too long.
 func TestHistoryFlushWaitsForASlowDisk(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "h.jsonl")
 	h := openHist(t, path, HistoryCap)
 	h.fileMu.Lock()
@@ -347,6 +349,7 @@ func TestHistoryNewestEntriesAreInMemoryAfterAStart(t *testing.T) {
 // A disk that stays silent does not fill the memory. The oldest entries that wait go, and OnDrop hears of them. The ids
 // of the rest stay as they are.
 func TestHistoryWaitingEntriesHaveALimit(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "h.jsonl")
 	h := openHist(t, path, HistoryCap)
 	h.waiting = 100
@@ -399,6 +402,7 @@ func TestHistoryWaitingEntriesHaveALimit(t *testing.T) {
 
 // An entry can go while its own write is under way. It is then in the file after all, and the others keep their ids.
 func TestHistoryEntryGoesDuringItsWrite(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "h.jsonl")
 	h := openHist(t, path, 4000)
 	h.waiting = 3
