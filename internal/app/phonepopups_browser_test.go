@@ -396,7 +396,9 @@ func TestChromePhoneTiePicker(t *testing.T) {
 func TestChromePhoneDialogs(t *testing.T) {
 	b, _, _ := phonePage(t, true)
 	run := func(js string) { b.eval(js + `; true`) }
-	mod := func(file, call string) string { return `import('./` + file + `').then((m) => { m.` + call + `; return true; })` }
+	mod := func(file, call string) string {
+		return `import('./` + file + `').then((m) => { m.` + call + `; return true; })`
+	}
 	for _, c := range []struct {
 		what, open, root, shut string
 		mains                  []string

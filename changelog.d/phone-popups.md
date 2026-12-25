@@ -1,0 +1,4 @@
+- The Grid popup on a phone has Clear and Take in a bar under the grid, with their full words. Search and Levels open from the row over the grid, so more crosspoints show. A phone on a router with one level now has Clear and Take there too.
+- The Tie line picker on a phone shows its steps one under the other, at the full width, with long names whole. The confirm page after it shows the full plan. A phone shows no key names in them.
+- On a phone, the Presets, Protect and Save as preset dialogs fit the screen over the keyboard. In Presets, Delete, Duplicate, Item link and Send a copy are under the routes of the preset. The buttons at the foot of each dialog are larger.
+- The sign-in pad fits a small phone and a large Scale, with Sign in in view.
