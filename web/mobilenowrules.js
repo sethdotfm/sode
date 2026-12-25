@@ -18,15 +18,19 @@ export function nowLine(rows) {
 
 // Why Go sends nothing, or what it leaves out: { off, text }. title: the title of planBlocked's block, '' for none.
 // server: the Server link is up. down: the prefixes of the routers of the take with no link ('' for the only router).
-// holds: the short words of each destination that the server refuses. total: the destinations of the take.
+// holds: { label, text } of each destination that the server refuses. total: the destinations of the take.
 export function goStop({ title = '', server = true, down = [], holds = [], total = 0 }) {
   if (!server) return { off: true, text: 'The Server link is down' };
   if (down.length) {
     if (!down[0]) return { off: true, text: 'The Router link is down' };
     return { off: true, text: down.length === 1 ? `Router ${down[0]} is down` : `Routers ${down.join(', ')} are down` };
   }
-  if (title && !holds.length) return { off: true, text: title };
+  if (title && (!holds.length || holds.length < total)) return { off: true, text: title };
   if (!holds.length) return { off: false, text: '' };
-  if (holds.length < total) return { off: false, text: `${holds.length} of ${total} left out: protected` };
-  return { off: true, text: total === 1 ? holds[0] : `All ${total} destinations are protected` };
+  if (holds.length < total) {
+    const [h] = holds;
+    const text = holds.length === 1 ? `${h.label} left out: ${h.text}` : `${holds.length} of ${total} left out: ${holds.map((x) => x.label).join(', ')}`;
+    return { off: false, text };
+  }
+  return { off: true, text: total === 1 ? holds[0].text : `All ${total} destinations are protected` };
 }

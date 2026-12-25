@@ -287,6 +287,30 @@ func TestChromePhoneGoSaysWhyFirst(t *testing.T) {
 	b.waitFor("Go is off", state+`.startsWith('false|true|')`)
 	b.phoneTap("#m-go")
 	b.waitFor("the reason", `document.getElementById('m-sheet').hidden && !!document.querySelector('#m-result > *')`)
+	// On the small screens too: the reason, its help link and the composer are whole.
+	explain := func(name string) {
+		t.Helper()
+		for _, v := range phoneViews[:2] {
+			b.eval(`document.querySelector('#m-result button[aria-label^="Dismiss"], #m-result .sode__banner-x')?.click(); true`)
+			b.eval(fmt.Sprintf(`import('./device.js').then((m) => { m.setPref('scale', '%s'); return true; })`, v.scale))
+			b.phoneSize(v.w, v.kbd)
+			b.eval(`document.getElementById('m-lvl').focus(); true`)
+			b.stillBoxes("#m-go")
+			b.phoneTap("#m-go")
+			b.waitFor("the reason", `document.getElementById('m-sheet').hidden && !!document.querySelector('#m-result .sode-fix-link')`)
+			// A press on Go takes the focus from the field, so the keyboard closes.
+			b.phoneSize(v.w, v.h)
+			b.stillBoxes("#m-go")
+			b.shot(name + "-" + v.scale)
+			if bad := b.eval(phoneInView("#m-result .sode-fix-link", "#m-lvl", "#m-go", "#m-why")).(string); bad != "" {
+				t.Errorf("%s, %s: %s", name, v, bad)
+			}
+			b.eval(`new Promise((r) => setTimeout(() => r(true), 500))`)
+		}
+		b.eval(`import('./device.js').then((m) => { m.setPref('scale', '100'); return true; })`)
+		b.phoneSize(390, 844)
+	}
+	explain("protected")
 	holdDst(a, uids[0], 2, swp08.KindProtect, false)
 
 	stopB()
@@ -300,6 +324,21 @@ func TestChromePhoneGoSaysWhyFirst(t *testing.T) {
 		b.eval(`document.getElementById('m-go').click(); true`)
 	}
 	b.waitFor("a take on B is stopped", state+` === 'false|true|Router B is down'`)
+	explain("down")
+
+	// Some of the destinations: Go stays on, and the line names the one that is left out.
+	b.eval(`document.getElementById('m-cancel').click(); document.getElementById('m-src').focus(); true`)
+	b.call("Input.insertText", map[string]any{"text": "CAM 2"})
+	b.waitFor("matches", `!document.getElementById('m-matches').hidden`)
+	b.eval(`document.getElementById('m-go').click(); true`)
+	b.call("Input.insertText", map[string]any{"text": "A.3"})
+	b.waitFor("matches", `!document.getElementById('m-matches').hidden`)
+	b.eval(`document.getElementById('m-add').click(); true`)
+	b.call("Input.insertText", map[string]any{"text": "A.4"})
+	b.waitFor("matches", `!document.getElementById('m-matches').hidden`)
+	b.eval(`document.getElementById('m-go').click(); true`)
+	holdDst(a, uids[0], 2, swp08.KindProtect, true)
+	b.waitFor("Go is on and names DSM1", state+` === 'true|false|A.3 DSM1 left out: Protected by device 77'`)
 	b.check()
 }
 

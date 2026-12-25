@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { nowRows, nowLine, goStop, NOW_ROWS } from '../mobilenowrules.js';
 
 const row = (text, levels) => ({ text, levels });
+const hold = (label, text) => ({ label, text });
 
 test('one source is one line with its levels', () => {
   assert.equal(nowLine([row('CAM 7', 'all levels')]), 'Now CAM 7, all levels');
@@ -26,10 +27,15 @@ test('Go is off for a take that sends nothing, and the words say why', () => {
   assert.deepEqual(goStop({ down: [''], total: 1 }), { off: true, text: 'The Router link is down' });
   assert.deepEqual(goStop({ down: ['B'], total: 1 }), { off: true, text: 'Router B is down' });
   assert.deepEqual(goStop({ title: 'Not in your Rights', total: 1 }), { off: true, text: 'Not in your Rights' });
-  assert.deepEqual(goStop({ title: 'x', holds: ['Router lock by device 9'], total: 1 }), { off: true, text: 'Router lock by device 9' });
-  assert.deepEqual(goStop({ title: 'x', holds: ['a', 'b'], total: 2 }), { off: true, text: 'All 2 destinations are protected' });
+  assert.deepEqual(goStop({ title: 'x', holds: [hold('A', 'Router lock by device 9')], total: 1 }), { off: true, text: 'Router lock by device 9' });
+  assert.deepEqual(goStop({ title: 'x', holds: [hold('A', 'a'), hold('B', 'b')], total: 2 }), { off: true, text: 'All 2 destinations are protected' });
 });
 
-test('a take with some protected destinations stays on and counts what it leaves out', () => {
-  assert.deepEqual(goStop({ holds: ['a'], total: 3 }), { off: false, text: '1 of 3 left out: protected' });
+test('a take with some protected destinations stays on and names what it leaves out', () => {
+  assert.deepEqual(goStop({ holds: [hold('MON 1', 'Protected by Ana')], total: 3 }), { off: false, text: 'MON 1 left out: Protected by Ana' });
+  assert.deepEqual(goStop({ holds: [hold('MON 1', 'a'), hold('MON 2', 'b')], total: 3 }), { off: false, text: '2 of 3 left out: MON 1, MON 2' });
+});
+
+test('a take that the Confirm refuses is off, also when not each destination is protected', () => {
+  assert.deepEqual(goStop({ title: 'Outside your Rights', holds: [hold('MON 1', 'a')], total: 2 }), { off: true, text: 'Outside your Rights' });
 });

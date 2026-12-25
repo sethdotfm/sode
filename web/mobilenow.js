@@ -36,7 +36,12 @@ export function nowCard(dst, { more = 0, confirm = null, open = false, onToggle 
   const head = el(
     'div',
     'sode-m__now-head',
-    el('span', 'bl-label sode__label sode-m__now-dst', `Currently on ${dst.label}${more ? ` (+${more} more)` : ''}`),
+    el(
+      'span',
+      'bl-label sode__label sode-m__now-dst',
+      el('span', null, 'Currently on '),
+      el('span', 'sode-m__now-name', `${dst.label}${more ? ` (+${more} more)` : ''}`),
+    ),
     confirm && protectButton(dst, confirm, 'bl-btn'),
   );
   const out = el('div', 'sode-m__now-card', head, ...rows.map((g) => sourceRow(g, uid)));
@@ -72,7 +77,7 @@ export function stopOf(plan) {
     title: block?.title,
     server: !!S.ws && S.wsState === 'up',
     down: uids.filter(isDown).map(prefixOf),
-    holds: out.map((i) => prot.get(i).holds.map(holdShort).join(', ')),
+    holds: out.map((i) => ({ label: i.dst.label, text: prot.get(i).holds.map(holdShort).join(', ') })),
     total: plan.items.length,
   });
 }

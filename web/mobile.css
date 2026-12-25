@@ -100,6 +100,11 @@
   max-height: 36%;
   overflow: hidden auto;
 }
+/* The result says it again with the same help link, and the composer needs the room. */
+.sode-m:has(> .sode-m__result:not(:empty)) > :is(.sode-m__down, .sode__degraded) {
+  flex-shrink: 1000;
+  min-height: 0;
+}
 /* Tighter on a phone, so the banner does not take the screen. */
 .sode-m__down .sode__down-map {
   gap: var(--bl-space-3) 0;
@@ -273,13 +278,22 @@
   gap: var(--bl-space-3);
   justify-content: space-between;
 }
-/* The line under the card has the whole name. */
+/* The words give way before the name. */
 .sode-m__now-dst {
+  display: flex;
   flex: 1 1 0;
+  gap: 0.5ch;
+  min-width: 0;
+  white-space: nowrap;
+}
+.sode-m__now-dst > * {
+  flex: 0 1000 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+.sode-m__now-dst > .sode-m__now-name {
+  flex-shrink: 1;
 }
 .sode-m__now-row {
   align-items: center;
@@ -527,6 +541,27 @@
 [data-short] .sode-m__picks {
   --sode-level-size: var(--bl-control-h-sm);
   --sode-pick-w: max(24px, (100% - (var(--sode-bar-cols) - 1) * var(--bl-space-1)) / var(--sode-bar-cols) - 0.5px);
+}
+/* The Currently card needs the whole stage there, and the thread says no more than it does. */
+[data-short].sode-m--typing .sode-m__thread:has(~ .sode-m__now:not([hidden])) {
+  display: none;
+}
+/* A small phone: room for a result with its help link over the composer. It is the same with no result, so a press on Go
+   moves nothing here. */
+@media (max-height: 599.98px) {
+  .sode-m__pin {
+    gap: 0;
+    padding-top: var(--bl-space-2);
+  }
+  .sode-m__picker {
+    padding-top: var(--bl-space-1);
+  }
+  .sode-m__result {
+    padding-top: var(--bl-space-1);
+  }
+  .sode-m__bar {
+    padding-block: var(--bl-space-2);
+  }
 }
 .sode-m__picks .sode__lpick {
   min-width: 0;
