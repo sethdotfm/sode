@@ -1,0 +1,7 @@
+- Phone: Undo is in the History head and undoes your newest take from this browser. A row that comes in does not change what it undoes.
+- History: when rows move, the buttons in the rows do nothing for one second, on a computer too. Thus a press cannot undo the wrong row.
+- The Confirm of an Undo says whose change it is when it is not yours.
+- Phone: the result of a take moves no button.
+- Phone: a failed take, History is not saved and Not saved show while you type.
+- Phone: two long names over the level picks have a line each, and Select All is beside Last.
+- A take through tie lines that failed for some of its routes says "Take partly failed" with the count.

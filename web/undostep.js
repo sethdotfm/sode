@@ -1,5 +1,5 @@
-// The take that this browser can step back to, as a plan for the Confirm: Ctrl+Z (desktophistory.js) and the Undo in the
-// phone's History head (phoneundo.js).
+// The take that this browser can step back to, as a plan for the Confirm. Ctrl+Z (desktophistory.js) and the Undo in the
+// phone's History head (phoneundo.js) use it.
 import { S } from './core.js';
 import { attachFollows } from './history.js';
 import { rowActions } from './historyrows.js';

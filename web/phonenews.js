@@ -1,6 +1,6 @@
 // What a phone has to tell now: the result of a take, and the notes on what Sode did not save. At rest the result lies over
-// the end of the thread, so it moves no control. While a composer field has the focus the page has no room for a banner,
-// so the most urgent one is one line of words (docs/agents/web-layout.md, Phone main page).
+// the end of the thread, so it moves no control. While a composer field has the focus, the page has no room for a banner.
+// The most urgent one is then one line of words (docs/agents/web-layout.md, Phone main page).
 import { $, el, S, on } from './core.js';
 import { resultNode } from './banner.js';
 import { tone } from './tones.js';

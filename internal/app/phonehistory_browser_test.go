@@ -109,6 +109,39 @@ func TestChromeHistoryPressAfterRowsMove(t *testing.T) {
 	b.check()
 }
 
+// Key u undoes the row that the cursor was put on, wherever that row is now. A row that stacked under a new change is
+// another row, so the cursor leaves it and u does nothing.
+func TestChromeHistoryKeyUndoKeepsItsRow(t *testing.T) {
+	b, a, url := phoneApp(t)
+	sizeTo(b, 1280, 1600)
+	b0(b, url)
+	mine := otherRow(b, a, 20)
+	b.waitFor("the row", `document.querySelectorAll('#history [data-key]').length === 1`)
+	u := func() { realKey(b, "u", "KeyU", 85) }
+	b.eval(`document.activeElement.blur(); true`)
+	u() // the first key starts the keyboard mode on the newest row
+	b.waitFor("the cursor", `!!document.querySelector('#history .sode-cursor')`)
+	otherRow(b, a, 9)
+	u()
+	b.waitFor("the Confirm", desktopSheet+` !== ''`)
+	if got := evalText(b, desktopSheet); !strings.Contains(got, mine) {
+		t.Errorf("u undoes another row, want the one to %s: %s", mine, got)
+	}
+	realKey(b, "Escape", "Escape", 27)
+	b.waitFor("no Confirm", desktopSheet+` === ''`)
+	key := `(document.querySelector('#history .sode-cursor')?.dataset.key || '')`
+	was := evalText(b, key)
+	realKey(b, "k", "KeyK", 75)
+	b.waitFor("the cursor on the newest row", key+` !== '`+was+`'`)
+	otherRow(b, a, 9)
+	u()
+	b.eval(pause)
+	if got := evalText(b, desktopSheet); got != "" {
+		t.Errorf("after the row stacked, u asks: %s", got)
+	}
+	b.check()
+}
+
 // b0 makes sure that a page is open, so otherRow has one to wait on.
 func b0(b *tab, url string) *tab {
 	b.open(url + "/")

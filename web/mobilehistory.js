@@ -1,6 +1,6 @@
 // The phone's History rows. A tap opens a row: its levels, its changes and its actions. A swipe to the left shows Undo and
-// one to the right Redo (Retry for failed takes). A row moves when another comes in, so its buttons ignore a press just after
-// that (rowguard.js), and no row changes its place under a finger. The Undo that shows at all times is phoneundo.js.
+// one to the right Redo (Retry for failed takes). A row moves when another comes in, so its
+// buttons then ignore a press for a moment (rowguard.js). The Undo that shows at all times is phoneundo.js.
 import { $, el, on, labelNode, toggle, routerData, commitLook } from './core.js';
 import { levelBar } from './levelview.js';
 import { levelWords } from './mobilenow.js';
