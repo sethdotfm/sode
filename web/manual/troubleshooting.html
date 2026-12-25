@@ -90,7 +90,7 @@
 <p><strong>Cause.</strong> Your browser lost Sode. The network is down, or the server stopped. The banner gives the reason, and Sode does not know the state of the routers.</p>
 <ol>
 <li>Wait 10 seconds. The page connects again by itself, and Take comes back.</li>
-<li>If other browsers work, check the network of yours.</li>
+<li>If other browsers work, check the network of your computer.</li>
 <li>If no browser works, run <code>docker compose ps</code> on the computer that runs Sode.</li>
 <li>If it is not running, refer to <a href="#start">Sode does not start</a>.</li>
 </ol>
@@ -245,7 +245,7 @@
 <thead><tr><th scope="col">The log says</th><th scope="col">What to do</th></tr></thead>
 <tbody>
 <tr><td>"the file has no format key"</td><td>Add the line <code>format: 2</code> at the top of <code>config.yaml</code></td></tr>
-<tr><td>"made by a newer Sode"</td><td>You went back to an older release. Use the newer one, or put back the <code>config.yaml.before-</code> file of the old one</td></tr>
+<tr><td>"made by a newer Sode"</td><td>You went back to an older release. Refer to <a href="setup.html#update">Update Sode</a></td></tr>
 <tr><td><code>yaml: line 2: ...</code></td><td><code>config.yaml</code> has an error on that line. Correct it, or use <code>config.yaml.prev</code></td></tr>
 <tr><td>"a data file cannot be read"</td><td>Correct the permissions of the file. In Docker, user 65532 must own the files</td></tr>
 <tr><td>"the data file ... is damaged"</td><td><a href="#damaged">A damaged data file</a></td></tr>

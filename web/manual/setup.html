@@ -146,6 +146,14 @@
 <li>Run <code>docker compose up -d</code>. Each open page loads again by itself.</li>
 </ol>
 <p>No take goes to the router while Sode restarts. The router keeps its routes.</p>
+<p>To go back to an older release:</p>
+<ol>
+<li>Run <code>docker compose stop sode</code>.</li>
+<li>In <code>/data</code>, find <code>config.yaml.before-</code> with the number of the release that you leave.</li>
+<li>Put that file back as <code>config.yaml</code>. It is the file from before that release started.</li>
+<li>In <code>compose.yaml</code>, put the older version in the image name. Run <code>docker compose up -d</code>.</li>
+</ol>
+<p>The settings that you changed after the update are lost.</p>
 <h2 id="v1">Upgrade from v1</h2>
 <div class="bl-alert bl-alert--warn"><p><strong>Setup starts over.</strong> Sode v2 does not read the settings, users, presets, panels or History of v1.</p></div>
 <ol>
