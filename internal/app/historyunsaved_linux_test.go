@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -151,7 +152,13 @@ func TestChromeHistoryNotSavedBanner(t *testing.T) {
 func TestChromeButtonsStayInPlaceHistoryNotSaved(t *testing.T) {
 	b := startBrowser(t)
 	b.patience = 60 * time.Second
-	a := simApp(t, startSim(t))
+	a := simApp(t, startSim(t), func(c *config.Config) {
+		uid := c.Routers[0].UID
+		gone := config.Ref{Router: uid, N: 2, Name: "GONE 3"} // not the simulator's name, so a name read keeps the mark
+		c.Presets = []config.Preset{{ID: "p1", Name: "Studio", Items: []config.PresetItem{{
+			Src: config.Ref{Router: uid, N: 0}, Dsts: []config.Ref{{Router: uid, N: 1}, gone}}},
+			Broken: []config.Missing{{Kind: config.MissingDestination, Ref: gone}}}}
+	})
 	path, fix := failingHistory(t, a)
 	fix()
 	p := stillPage{tab: b, url: seamServer(t, a).URL}
@@ -215,6 +222,67 @@ func TestChromeButtonsStayInPlaceHistoryNotSaved(t *testing.T) {
 	// While a field of the composer has the focus, the matches have the room of the banner.
 	b.eval(`document.activeElement.blur(); true`)
 	both("phone, Levels", ".sode-m__composer", "#m-go")
+	// What is under a banner moves down, never sideways. The screen is high enough for the thread, so the banner
+	// makes it scroll.
+	const sides = `[...document.querySelectorAll('#m-thread .sode__presets-all, #m-recent [data-filters], #m-recent [data-search] input')].map((e) => {
+		const r = e.getBoundingClientRect();
+		return (e.getAttribute('aria-label') || e.textContent.trim()) + ' ' + [r.x, r.width].map((v) => v.toFixed(1)).join(' ');
+	}).join('\n')`
+	const scrolls = `(() => { const t = document.getElementById('m-thread'); return t.scrollHeight > t.clientHeight; })()`
+	sideways := func(what string, show, hide func(), shows string) {
+		t.Helper()
+		p.home(true)
+		for h := 700; ; h += 40 {
+			b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": h, "deviceScaleFactor": 1, "mobile": true})
+			b.waitFor("the height", fmt.Sprintf(`innerHeight === %d`, h))
+			b.stillBoxes("#m-go")
+			if b.eval(scrolls) == false {
+				break
+			}
+			if h > 4000 {
+				t.Fatalf("%s: the thread never fits", what)
+			}
+		}
+		was := b.eval(sides)
+		if n := strings.Count(fmt.Sprint(was), "\n") + 1; n != 4 {
+			t.Fatalf("%s: %d controls in the thread, want 4: %v", what, n, was)
+		}
+		show()
+		b.waitFor(what+" shows, and the thread scrolls", shows+` && `+scrolls)
+		b.stillBoxes("#m-go")
+		b.shot("phone-sideways")
+		if now := b.eval(sides); now != was {
+			t.Errorf("%s moved the thread sideways:\n%v\nwant\n%v", what, now, was)
+		}
+		hide()
+		b.waitFor(what+" goes", `!(`+shows+`)`)
+		b.stillBoxes("#m-go")
+		if now := b.eval(sides); now != was {
+			t.Errorf("%s went and moved the thread sideways:\n%v\nwant\n%v", what, now, was)
+		}
+	}
+	sideways("phone: the History is not saved banner", func() { readOnlyFrom(t, path); other() }, fix, shows)
+	// The Broken banner has the same place.
+	sideways("phone: the Broken banner", func() {
+		b.eval(`import('/core.js').then((m) => { m.emit('itemUsed', { kind: 'preset', scope: 'global', id: 'p1', name: 'Studio' }); return true; })`)
+	}, func() {
+		b.eval(`document.querySelector('[aria-label="Dismiss Studio"]:not(#patch-view *)').click(); true`)
+	}, `[...document.querySelectorAll('[data-broken]')].some((x) => x.getClientRects().length)`)
+	// The room of the bar cuts off nothing on the smallest phone at a large Scale.
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 320, "height": 640, "deviceScaleFactor": 1, "mobile": true})
+	b.eval(`import('/device.js').then((m) => { m.setPref('scale', '150'); return true; })`)
+	b.waitFor("Scale 150", `innerWidth === 320 && parseFloat(getComputedStyle(document.documentElement).fontSize) >= 24`)
+	b.stillBoxes("#m-go")
+	b.eval(`document.querySelector('#m-recent-list .sode-m__recent-row').scrollIntoView({ block: 'start', behavior: 'instant' }); true`)
+	b.stillBoxes("#m-go")
+	b.shot("phone-small")
+	if got := b.eval(`(() => {
+		const t = document.getElementById('m-thread'), right = t.getBoundingClientRect().left + t.clientLeft + t.clientWidth;
+		const out = [...t.querySelectorAll('button, input')].filter((e) => e.getClientRects().length && !e.closest('.sode__sets-run') && e.getBoundingClientRect().right > right + 0.5);
+		return (t.scrollWidth > t.clientWidth ? 'the thread scrolls sideways; ' : '') + out.map((e) => e.getAttribute('aria-label') || e.textContent.trim()).join(', ');
+	})()`); got != "" {
+		t.Errorf("small phone at Scale 150, cut off: %v", got)
+	}
 	b.check()
 }
 

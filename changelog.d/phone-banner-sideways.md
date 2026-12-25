@@ -1,0 +1,2 @@
+- Fixed: On the phone, Presets More, Filters and the History filter boxes no longer move sideways when a banner shows.
+- Fixed: On a narrow phone at Scale 150, the Changes button of a History card from another day is no longer cut off.
