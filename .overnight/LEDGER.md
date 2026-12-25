@@ -42,3 +42,4 @@
 - Final review of the whole branch: one must-fix (openapi.yaml lacked two Rights fields) and two optional findings, being fixed on `work/final`. The reviewer now covers access and five shared files that the first pass left. The part 2 fixes of stores run beside it.
 - The three findings of the final review are fixed and merged (b7ffbd62, local). The second pass compared 2288 HTTP and 1206 WebSocket access cells with the base: none is wider. It found one layout fault: the History banner moves buttons sideways on the phone. Being fixed on `work/final`.
 - fixes/stores f874c8e5 merged with no conflicts. Vet, staticcheck, short Go, Node 2291, Prettier, ESLint and probe 4 pass.
+- Final tree a986eec4 pushed, with the phone fix. All TestChromeButtonsStayInPlace checks pass on it. CI runs.
