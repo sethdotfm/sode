@@ -175,8 +175,8 @@ func (r Router) problems() []error {
 	if r.ProtectDevice < 0 || r.ProtectDevice > MaxProtectDevice {
 		bad("Protect device number must be 0 (off) to %d", MaxProtectDevice)
 	}
-	if r.Levels < 1 || r.Levels > 256 {
-		bad("levels must be 1-256")
+	if r.Levels < 1 || r.Levels > MaxLevels {
+		bad("levels must be 1-%d", MaxLevels)
 	} else if lo, hi := 1+r.LevelWireOffset, r.Levels+r.LevelWireOffset; lo < 0 || hi > 255 {
 		bad("level wire offset puts levels at wire %d-%d; they must fall within 0-255", lo, hi)
 	} else if _, err := ParseLevels(r.DefaultLevels, r.Levels); r.DefaultLevels != "" && err != nil {
