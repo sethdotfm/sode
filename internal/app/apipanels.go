@@ -319,6 +319,17 @@ func (a *App) apiPanelUpdate(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 	if !ok {
 		return
 	}
+	if !a.assistantMayStore(w, r, cl, old, p) {
+		return
+	}
+	if cl.Actor.Assistant {
+		// The check above is against old, so the write must find old: a body with no rev replaces any copy.
+		if p.Rev != 0 && p.Rev != old.Rev && !sameSaved(p, old) {
+			failStore(w, errPanelMoved, panelSaveFail)
+			return
+		}
+		p.Rev = old.Rev
+	}
 	putClient, ok := a.panelClientChange(w, cl, old, &p, want)
 	if !ok {
 		return

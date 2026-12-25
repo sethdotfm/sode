@@ -151,7 +151,7 @@ function keylessItem(p, k, rename, reload) {
       el('span', 'bl-badge', 'No key'),
       nameSlot(p, k, rename),
       re,
-      instNote(k.device === k.addr ? null : el('span', 'bl-text-muted sode-ov__muted', fromAddr(k.addr)), offlineAfter(k, rename || re)),
+      instNote(!k.addr || k.device === k.addr ? null : el('span', 'bl-text-muted sode-ov__muted', fromAddr(k.addr)), offlineAfter(k, rename || re)),
     ),
   );
 }

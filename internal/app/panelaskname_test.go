@@ -93,7 +93,7 @@ func TestUnnamedInstanceCountsUnderItsAddress(t *testing.T) {
 	if len(insts) != 1 {
 		t.Fatalf("instances %v", p["instances"])
 	}
-	if dev := insts[0].(map[string]any)["device"]; dev != "192.0.2.7" {
-		t.Fatalf("device %v, want the address %s", dev, "192.0.2.7")
+	if dev := insts[0].(map[string]any)["device"]; dev != instAlias("192.0.2.7") {
+		t.Fatalf("device %v, want the stand-in of the address %s", dev, "192.0.2.7")
 	}
 }

@@ -53,7 +53,7 @@ export function holdsOn(prot, by, dst, levels, device, me = '') {
 }
 
 // "Protected by you", "Protected by Ana in Sode", "Protected by API client Desk in Sode", "Protected by a guest in Sode
-// (10.0.0.9)", "Protected by another system
+// (10.0.0.9)" (the address is for an Administrator only), "Protected by another system
 // (device 112)", "Router lock by another system (device 9)". The words name the owner first, so the three owners read
 // apart at a glance. The badge's icon and color say the same (holdBadge in protects.js).
 export function holdLabel(h) {
@@ -128,11 +128,12 @@ export function protectUndoable(e, newest, offer) {
   return offer === (e.protect === 'set' ? 'clear' : 'set');
 }
 
-// What makes History rows of Sode's own Protect entries fold together: the same direction by the same person. An
+// What makes History rows of Sode's own Protect entries fold together: the same direction by the same person (`who` when
+// the address is hidden). An
 // undo stays apart, as a take's undo does, and so does another system's change. '' never folds.
 export function protectFoldKey(entries) {
   const [e] = entries;
-  const k = (x) => (x.protect && !x.ext && x.undo == null ? `${x.protect}\n${x.client}\n${x.browserOf || ''}` : '');
+  const k = (x) => (x.protect && !x.ext && x.undo == null ? `${x.protect}\n${x.client}\n${x.browserOf || ''}\n${x.who || ''}` : '');
   const key = k(e);
   return key && entries.every((x) => k(x) === key) ? key : '';
 }

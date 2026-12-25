@@ -4,12 +4,13 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"iter"
 	"net/http"
 
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// The Icon library over REST. List and read need `panels`, so any panel page or editor draws its icons. Upload
+// The Icon library over REST. List and read need `panels`. A panel's key reads only the icons that its panel draws. Upload
 // needs `panelsmanage`, a user's key, and a Trusted user. Not under /panels/, whose
 // {id} routes would conflict.
 
@@ -99,19 +100,9 @@ func (a *App) apiIconUses(w http.ResponseWriter, r *http.Request, _ *apiCtx) {
 	cells, panels := 0, 0
 	for _, p := range a.panels.list() {
 		n := 0
-		for c := range allCells(p.Pages) {
-			if c["art"] == ref {
+		for art := range artRefsOf(p) {
+			if art == ref {
 				n++
-			}
-		}
-		for _, e := range []*GridEdge{p.Sources, p.Destinations} {
-			if e == nil {
-				continue
-			}
-			for _, it := range e.Items {
-				if it.Art == ref {
-					n++
-				}
 			}
 		}
 		cells += n
@@ -120,6 +111,45 @@ func (a *App) apiIconUses(w http.ResponseWriter, r *http.Request, _ *apiCtx) {
 		}
 	}
 	apiJSON(w, map[string]int{"cells": cells, "panels": panels})
+}
+
+// artRefsOf gives the Icon A of each cell and each Grid item, as stored.
+func artRefsOf(p Panel) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		for c := range allCells(p.Pages) {
+			if art, _ := c["art"].(string); art != "" && !yield(art) {
+				return
+			}
+		}
+		for _, e := range []*GridEdge{p.Sources, p.Destinations} {
+			if e == nil {
+				continue
+			}
+			for _, it := range e.Items {
+				if it.Art != "" && !yield(it.Art) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// libIconsOf says which library icons cl can read. A panel's key gets those that its panel draws, also through Default
+// artwork.
+func (a *App) libIconsOf(cl *apiCtx) func(id string) bool {
+	if cl.Panel == "" {
+		return func(string) bool { return true }
+	}
+	used := map[string]bool{}
+	if p, ok := a.panels.Get(cl.Panel); ok {
+		for art := range artRefsOf(p) {
+			used[art] = true
+		}
+		for _, d := range a.panelArtDefaults(cl, p) {
+			used[d.Art] = true
+		}
+	}
+	return func(id string) bool { return used["lib:"+id] }
 }
 
 // The file rides base64 in JSON so the PIN can ride in the body, as every other Everyone change has it.
@@ -131,8 +161,14 @@ type iconIn struct {
 	Pin  string `json:"pin"`
 }
 
-func (a *App) apiIconList(w http.ResponseWriter, _ *http.Request, _ *apiCtx) {
-	apiJSON(w, map[string]any{"icons": a.icons.list()})
+func (a *App) apiIconList(w http.ResponseWriter, _ *http.Request, cl *apiCtx) {
+	can, out := a.libIconsOf(cl), []LibIcon{}
+	for _, ic := range a.icons.list() {
+		if can(ic.ID) {
+			out = append(out, ic)
+		}
+	}
+	apiJSON(w, map[string]any{"icons": out})
 }
 
 func (a *App) apiIconUpload(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
@@ -181,9 +217,9 @@ func readIconBody(w http.ResponseWriter, r *http.Request) ([]byte, error) {
 	return buf, nil
 }
 
-func (a *App) apiIconFile(w http.ResponseWriter, r *http.Request, _ *apiCtx) {
+func (a *App) apiIconFile(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	data, ic, found := a.icons.file(r.PathValue("icon"))
-	if !found {
+	if !found || !a.libIconsOf(cl)(r.PathValue("icon")) {
 		apiFail(w, http.StatusNotFound, "not_found", "no such icon in the Icon library")
 		return
 	}

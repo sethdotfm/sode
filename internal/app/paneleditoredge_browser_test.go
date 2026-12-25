@@ -36,6 +36,9 @@ func TestChromeEditorPasteEdge(t *testing.T) {
 	b.eval(`document.querySelector('.sode-lock__key[data-key="enter"]').click()`)
 	b.waitFor("lock gone", `!document.documentElement.dataset.sodeLock`)
 	b.waitFor("panel loaded", `document.getElementById('ed-name').value === 'Edge one'`)
+	if bad := b.eval(`[...document.querySelectorAll('.sode-ed__sq')].filter((n) => !['true', 'false'].includes(n.getAttribute('aria-selected'))).length`).(float64); bad != 0 {
+		t.Errorf("%v squares have an aria-selected that is not true or false", bad)
+	}
 
 	b.eval(`window.copied = '';
 		navigator.clipboard.writeText = async (t) => { window.copied = t };

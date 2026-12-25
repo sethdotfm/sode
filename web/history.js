@@ -517,5 +517,14 @@ onMsg('historyCleared', () => {
   emit('historyCleared');
 });
 onMsg('history', (m) => {
+  // The newest page again: the Role of this page changed, and with it who sees the address of a browser.
+  if (m.before < 0) {
+    S.hist = m.entries;
+    S.histMore = m.more;
+    S.histLoading = false;
+    for (const pg of pagers) pg.auto = 0;
+    emit('history');
+    return;
+  }
   if (takePage(m)) emit('history');
 });

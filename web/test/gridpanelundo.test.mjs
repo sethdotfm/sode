@@ -69,8 +69,14 @@ test('after the undo is sent or refused, nothing is staged and the id is gone', 
   assert.deepEqual([bad.staged, bad.undoId, bad.busy, bad.error.code], [[], null, false, 'take']);
 });
 
+test('a page with no Instance name says so, since Sode cannot know its takes', () => {
+  assert.equal(stageUndo(createStage(), null, env(), true).error.code, 'no-instance');
+  assert.equal(stageUndo(createStage(), null, env()).error.code, 'nothing-to-undo');
+});
+
 test('the status for an undo that cannot stage', () => {
   assert.equal(undoText({ code: 'nothing-to-undo' }), 'Nothing to undo');
+  assert.equal(undoText({ code: 'no-instance' }), 'Undo needs an Instance name');
   assert.equal(undoText({ code: 'undo-refused', message: 'outside Rights' }), 'Sode refused the Undo: outside Rights');
   assert.equal(undoText({ code: 'cap' }), '');
 });

@@ -58,7 +58,7 @@ func TestChromeKeylessPageIsAssignedAndRuns(t *testing.T) {
 	b.waitFor("Assign to", `!!document.querySelector('[data-act="assign"]')`)
 	b.eval(`document.querySelector('[data-act="assign"]').click()`)
 	row := `document.querySelector('#assign-list [data-keyless][data-instance="Lobby"]')`
-	b.waitFor("the keyless page in the list", `!!`+row+` && !`+row+`.disabled && `+row+`.closest('.sode-ov__cp').textContent.includes('Studio A') && `+row+`.closest('.sode-ov__cp').textContent.includes('From 127.0.0.1. Key ended. Up ')`)
+	b.waitFor("the keyless page in the list", `!!`+row+` && !`+row+`.disabled && `+row+`.closest('.sode-ov__cp').textContent.includes('Studio A') && `+row+`.closest('.sode-ov__cp').textContent.includes('Key ended. Up ') && !document.querySelector('#assign-list').textContent.includes('127.0.0.1')`)
 	b.eval(row + `.click()`)
 	// An Assign makes a key for the page, so a session key needs a PIN recheck first.
 	answerRecheck(b, "1234")

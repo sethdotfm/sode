@@ -994,7 +994,8 @@ paths:
       summary: Default artwork
       description: |
         Scope `panels`. One shared set for everyone. A key whose Visibility is Hidden sees only the
-        defaults of items inside its Rights (a Preset only when the whole preset is).
+        defaults of items inside its Rights (a Preset only when the whole preset is). A panel's key
+        gets only the defaults of the items that its panel shows.
       responses:
         "200":
           description: Defaults
@@ -1093,7 +1094,7 @@ paths:
       summary: The Icon library
       description: |
         Scope `panels`. One install-wide set of SVG and PNG icons that any cell's Icon A can name as
-        `lib:<id>`.
+        `lib:<id>`. A panel's key gets only the icons that its panel draws.
       responses:
         "200":
           description: Icons
@@ -1204,6 +1205,7 @@ paths:
       description: |
         Scope `panels`. Served with the same headers as a panel's artwork. 404 `not_found` for an id
         the library does not hold; a cell naming it draws no Icon A.
+        A panel's key also gets 404 for an icon that its panel does not draw.
       responses:
         "200":
           description: The icon, in its stored type
@@ -1436,6 +1438,12 @@ paths:
         other value needs a user's key and must be within the caller's own rights (403
         `user_required`, `administrator_only`). If Sode refuses it, the panel stays as it was.
         Only an Administrator widens a client past its creator, in Settings.
+
+        An assistant key keeps or narrows who can open the panel, else 403 `assistant_key_refused`
+        and the panel stays as it was. This applies to `acts` (in the order `session`, `api`, `both`,
+        `public`), `share`, `hideFromDirectory` and `settings.kiosk`. A panel with allowed networks
+        cannot change to `session`, since the networks go with the client. The same answer comes from
+        a Push, a Checkpoint set push and a checkpoint restore that turn `settings.kiosk` off.
 
         A body with `cells` and no `pages` changes only Page 1's cells and keeps the other Pages.
 
@@ -1967,6 +1975,8 @@ paths:
         are stored masked and canonical, at most 16. An empty list lifts the limit. A request with
         the panel's key from an address outside the list is 403 `network_not_allowed`.
         The setting does not touch the key, and is not checked against the caller's own address.
+        An assistant key can set a first list, or one whose entries are each inside an entry of the
+        stored list. Else it gets 403 `assistant_key_refused`.
       requestBody:
         required: true
         content:
@@ -3217,12 +3227,12 @@ components:
                 type: object
                 required: [device, seen, online, stream, uptime]
                 properties:
-                  device: { type: string }
+                  device: { type: string, description: "Its name. An instance with no name goes by its address, and the API gives `browser` and ten characters in its place. The calls that name an instance accept that, until Sode starts again" }
                   seen: { type: string, format: date-time }
                   online: { type: boolean }
                   stream: { type: boolean, description: "It holds `/panels/{id}/instances/stream` now, so it is one of Sode's own panel pages and can be assigned" }
                   page: { type: boolean, description: "It has held `/panels/{id}/instances/stream` since Sode started. Only then are the fields below sent, from the last stream it opened" }
-                  addr: { type: string, description: The address the stream came from }
+                  addr: { type: string, description: "The address the stream came from. Only the Sode page of an Administrator gets it" }
                   signIn: { type: string, enum: [client, user, none], description: "Who opened it: the panel's API client, a user, or nobody signed in" }
                   user: { type: string, description: "The user's name, when `signIn` is `user`" }
                   trusted: { type: boolean, description: "That user is Trusted now, so they can open every panel. Sent only when true" }
@@ -3253,11 +3263,11 @@ components:
                 `/panels/{id}/instances/keyless` for this panel, by id or short name, or did in the last 24 hours
               items:
                 type: object
-                required: [keyless, device, addr, signIn, stream, seen]
+                required: [keyless, device, signIn, stream, seen]
                 properties:
                   keyless: { type: string, description: "The id an Assign names in `keyless`" }
-                  device: { type: string, description: "Its own name, else the last name a stream from its address carried, else the address" }
-                  addr: { type: string }
+                  device: { type: string, description: "Its own name, else the last name a stream from its address carried, else the address, as in `instances`" }
+                  addr: { type: string, description: "Only the Sode page of an Administrator gets it" }
                   signIn: { type: string, enum: [none, ended], description: "`ended`: its key answered `key_revoked` or `key_expired`" }
                   stream: { type: boolean, description: It holds the announcement now and can be assigned }
                   seen: { type: string, format: date-time }
@@ -3525,7 +3535,7 @@ components:
         level: { type: integer, description: UI level }
         kind: { type: string, enum: [protect, routerLock], description: "A Protect (only the device that set it clears it) or a Router lock (set from DashBoard or a panel)" }
         device: { type: integer, description: The device number that set it }
-        sodeUser: { type: string, description: "Only on a Protect that Sode set: the Sode user or API client that set it" }
+        sodeUser: { type: string, description: "Only on a Protect that Sode set: the Sode user or API client that set it, or `a browser` when nobody was signed in" }
     ProtectResult:
       type: object
       required: [ok, dst, levels]
@@ -3629,9 +3639,9 @@ components:
       properties:
         id: { type: integer }
         time: { type: string, format: date-time }
-        client: { type: string, description: "Who did it, a user, an API actor with key name, or an address" }
+        client: { type: string, description: "Who did it: a user, an API actor with key name, or `a browser` with nobody signed in. Sode gives the address of a browser only to the page of an Administrator, never on the API" }
         actor: { $ref: "#/components/schemas/Actor" }
-        browserOf: { type: string, description: "A take made while stepped in to another user: the user, or the address, that the browser belongs to. `client` is then the user stepped in to" }
+        browserOf: { type: string, description: "A take made while stepped in to another user: the user that the browser belongs to, or `a browser` with nobody signed in. `client` is then the user stepped in to" }
         src: { type: integer, description: "-1 = nothing routed: another system disconnected the levels" }
         srcName: { type: string }
         dst: { type: integer }
@@ -3655,7 +3665,8 @@ components:
         presetId: { type: string, description: "That preset's hidden id, which Rights name" }
         panel: { type: string, description: "The panel whose page made the take: its name, else its short name. A Session-mode page names itself" }
         panelId: { type: string, description: "That panel's id, which a rename leaves; the Undo cell matches by it" }
-        instance: { type: string, description: "The instance of that panel, its device name" }
+        instance: { type: string, description: "The instance of that panel, its device name. The page of a Public panel has no name of its own, so it is `a browser`" }
+        who: { type: string, description: "For Sode's own page: a mark that is the same for two entries of the same hidden browser. The API never sends it" }
         ext: { type: boolean, description: An External change }
         found: { type: boolean, description: "External only, changed without a Connected and seen when Sode re-read the router" }
         follow: { type: integer, description: "External only, the id of the take this seems to follow" }

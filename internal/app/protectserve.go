@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -141,7 +142,7 @@ const (
 	byUser   = "user"   // a user who still exists, also through their own API client
 	byGone   = "gone"   // a user who is gone: By is the name when set
 	byClient = "client" // an API client with no owner
-	byGuest  = "guest"  // a guest: By is where they were (an IP address)
+	byGuest  = "guest"  // a guest: By is where they were (an IP address), blank for a page that is not an Administrator's
 )
 
 type protectMsg struct {
@@ -216,7 +217,35 @@ func (a *App) broadcastProtectsMu(uid string) {
 		ch = []protChange{}
 	}
 	u.router.pendProt = nil
-	a.broadcast(a.protectMsgOf(u, ch))
+	a.sendProtectsMu(u, ch)
+}
+
+// sendProtectsMu sends the protected message of router u to each page, in the form for its Role. Caller holds mu.
+func (a *App) sendProtectsMu(u *routerUnit, ch []protChange) {
+	m := a.protectMsgOf(u, ch)
+	var narrow any
+	if by, had := pageProtects(m.By); had {
+		n := m
+		n.By = by
+		narrow = n
+	}
+	a.sendForms(m, narrow)
+}
+
+// pageProtects is bys for a page that is not an Administrator's, and says if it differs from bys. The kind says that a
+// guest set the Protect, so the address has no words in its place.
+func pageProtects(bys []protectBy) ([]protectBy, bool) {
+	had := false
+	for i, b := range bys {
+		if !isAddr(b.By) {
+			continue
+		}
+		if !had {
+			bys, had = slices.Clone(bys), true
+		}
+		bys[i].By = ""
+	}
+	return bys, had
 }
 
 // protectMsgOf is the protected message of router u with the hold changes ch. Caller holds mu.

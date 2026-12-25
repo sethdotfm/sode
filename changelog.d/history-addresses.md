@@ -1,0 +1,1 @@
+- Changed: Only an Administrator gets the address of a browser in History. Other pages, signed in or not, and all API keys and assistants get "a browser", in old entries too. A take while stepped in from a browser with nobody signed in then says "by Bo (stepped in)".

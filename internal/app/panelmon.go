@@ -382,8 +382,9 @@ func (m *panelMon) touchLocked(id, device, pubKey, addr string) (*monInst, *monE
 }
 
 // publicSlotLocked frees a Public slot for a new instance from addr, and says whether it did. A lost instance of
-// addr itself goes first, then a lost one of an address that has more slots than addr. Then a live one goes, of an
-// address that keeps at least as many slots as addr gets. So no address holds the slots that another one needs. A watched instance keeps its slot.
+// addr itself goes first, then a lost one of an address that has more slots than addr, then any lost one. Then a live
+// one goes, of an address that keeps at least as many slots as addr gets. So no address holds the slots that another
+// one needs. A watched instance keeps its slot.
 func (m *panelMon) publicSlotLocked(id, addr string) bool {
 	set, by := m.inst[id], map[string]int{}
 	for _, in := range set {
@@ -395,8 +396,10 @@ func (m *panelMon) publicSlotLocked(id, addr string) bool {
 		n := by[in.pubAddr]
 		switch {
 		case in.lost && in.pubAddr == addr:
-			return 3
+			return 4
 		case in.lost && n > by[addr]:
+			return 3
+		case in.lost:
 			return 2
 		case !in.lost && n > by[addr]+1:
 			return 1
@@ -463,12 +466,19 @@ func (a *App) monSweep() {
 
 func (a *App) monFields(m map[string]any, cl *apiCtx, p Panel, edit bool) {
 	m["online"] = a.mon.online(p.ID)
+	full := a.seesAddrs(cl)
+	names := func(devices []string) []string {
+		if full {
+			return devices
+		}
+		return instAliases(devices)
+	}
 	m["watching"] = cl.Actor.Kind == actorUser && a.mon.watching(cl.Actor.User, p.ID)
 	user := ""
 	if cl.Actor.Kind == actorUser {
 		user = cl.Actor.User
-		m["watchingInstances"] = a.mon.watchedInstances(user, p.ID)
-		m["hiddenInstances"] = a.mon.hiddenInstances(user, p.ID)
+		m["watchingInstances"] = names(a.mon.watchedInstances(user, p.ID))
+		m["hiddenInstances"] = names(a.mon.hiddenInstances(user, p.ID))
 	}
 	m["instancesOnline"], m["instancesKnown"] = a.mon.counts(user, p.ID)
 	if edit {
@@ -477,9 +487,18 @@ func (a *App) monFields(m map[string]any, cl *apiCtx, p Panel, edit bool) {
 			if id := rows[i].userID; rows[i].SignIn == "user" {
 				rows[i].Trusted, rows[i].User = a.trusted(id), a.r().cfg.UserName(id)
 			}
+			if !full {
+				rows[i].Device, rows[i].Addr = instAlias(rows[i].Device), ""
+			}
 		}
 		m["instances"] = rows
-		m["keyless"] = a.mon.keylessOf(p)
+		keyless := a.mon.keylessOf(p)
+		for i := range keyless {
+			if !full {
+				keyless[i].Device, keyless[i].Addr = instAlias(keyless[i].Device), ""
+			}
+		}
+		m["keyless"] = keyless
 	}
 }
 

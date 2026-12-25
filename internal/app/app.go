@@ -130,8 +130,9 @@ type App struct {
 
 	apiS apiState // apiauth.go
 
-	ownImports ownImportSlots // ownimport.go
-	stageSlot  chan struct{}  // stagelimits.go; one import or restore of Settings at a time
+	ownImports ownImportSlots             // ownimport.go
+	stageSlot  chan struct{}              // stagelimits.go; one import or restore of Settings at a time
+	restoring  atomic.Pointer[uploadHold] // stagelimits.go; the newest upload of a restore
 
 	streams map[*apiStream]struct{} // apistream.go, guarded by mu
 
@@ -277,6 +278,10 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 	a.damaged = append(a.damaged, sent.Damaged()...)
 	// From here on Sode can write the stores.
 	a.tokens.prune(cfg)
+	if !a.setupPendingCfg(cfg) { // before setup is done, the first save makes them
+		a.tokens.makeMarks()
+		a.keys.makeMarks()
+	}
 	a.rescanIcons(sodeActor)
 	a.sweepStages()
 	for _, u := range a.units() {

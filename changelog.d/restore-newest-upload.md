@@ -1,0 +1,1 @@
+- Changed: In the setup wizard, a new restore upload ends the one before it. Take control also ends the upload of the other browser.

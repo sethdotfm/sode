@@ -1,12 +1,14 @@
 package app
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
 	"sync/atomic"
 	"time"
 
+	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/internal/logstore"
 )
 
@@ -64,7 +66,14 @@ func (a *App) historyDropped(n int, last time.Time, lost bool) {
 // histChangedMu tells each page of a change in History, after the store has the change. Caller holds mu.
 func (a *App) histChangedMu(m any) {
 	a.histGen.Add(1)
-	a.broadcast(m)
+	var narrow any
+	if r, ok := m.(recentMsg); ok && r.E != nil {
+		if e, had := pageEntry(*r.E); had {
+			narrow = recentMsg{T: r.T, E: &e, Update: r.Update}
+		}
+	}
+	a.sendForms(m, narrow)
+	a.streamFan(m)
 }
 
 const historyPage = 10
@@ -133,7 +142,17 @@ func (a *App) history(c *client, before, n int) {
 	if err != nil {
 		log.Printf("history: %v", err)
 	}
-	a.reply(c, historyMsg{T: "history", Before: before, Entries: entries, More: a.morePages(entries)})
+	admin := a.role(c) == config.RoleAdministrator
+	if !admin {
+		entries, _ = pageEntries(entries)
+	}
+	b, _ := json.Marshal(historyMsg{T: "history", Before: before, Entries: entries, More: a.morePages(entries)})
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	// After a change of the Role in the meantime, syncAddrsMu has replaced the page's History.
+	if (a.roleMu(c) == config.RoleAdministrator) == admin {
+		a.deliver(c, b)
+	}
 }
 
 func (a *App) morePages(page []logstore.Entry) bool {

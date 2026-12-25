@@ -716,7 +716,9 @@ var mcpPanelTools = []mcpTool{
 			"Before you remove a Page, tell the user which cells go with it. " +
 			"cells changes squares by page, r and c. A cell that keeps its kind keeps its artwork, caption and size. " +
 			"A cell with only r and c clears the square. " + mcpModes +
-			"A smaller rows or cols removes the cells that do not fit. You cannot delete a panel: a person does that.",
+			"A smaller rows or cols removes the cells that do not fit. " +
+			"You can keep or narrow who can open a panel, never widen it: not with acts, share, hideFromDirectory or settings.kiosk. " +
+			"You cannot delete a panel. A person does these.",
 		InputSchema: obj(map[string]any{
 			"panel": panelArg,
 			"set": map[string]any{"type": "object", "properties": map[string]any{

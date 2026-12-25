@@ -258,7 +258,7 @@ func (a *App) apiProtected(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 			row := apiProtectedRow{Dst: d, Level: l, Kind: holdKindWord(h.kind), Device: h.dev}
 			// The rule of protectLevelsMu. A Sode hold with no record has no name, so sodeUser stays empty.
 			if b, ok := by[d]; ok && sodesHold(h, rc.ProtectDevice, b.Device) {
-				row.SodeUser = b.By
+				row.SodeUser = hideAddrs(b.By)
 			}
 			rows = append(rows, row)
 		}

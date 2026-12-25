@@ -142,6 +142,20 @@ func TestChromeManualPhone(t *testing.T) {
 		}
 		b.shot("found-" + at)
 	}
+	// A key never breaks inside its name.
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true})
+	for _, page := range []string{"keyboard", "grid-panels", "history"} {
+		b.open(srv.URL + "/manual/" + page + ".html?scale=130")
+		b.waitFor("the page "+page, `document.readyState === 'complete' && !!document.querySelector('.sode-manual__text kbd')`)
+		b.eval(`document.fonts.ready.then(() => new Promise((ok) => setTimeout(ok, 300)))`)
+		if bad := b.eval(`[...document.querySelectorAll('.sode-manual__text kbd')].filter((k) => k.getClientRects().length > 1 || k.scrollHeight > 2 * parseFloat(getComputedStyle(k).fontSize) + 8).map((k) => k.textContent).join(', ')`); bad != "" {
+			t.Errorf("%s: broken keys: %v", page, bad)
+		}
+		if wide := b.eval(`document.documentElement.scrollWidth - innerWidth`).(float64); wide > 0 {
+			t.Errorf("%s: the page scrolls sideways by %.0f px", page, wide)
+		}
+		b.shot("keys-" + page)
+	}
 	b.check()
 }
 

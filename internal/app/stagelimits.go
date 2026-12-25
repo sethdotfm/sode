@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"sync/atomic"
 	"time"
 )
 
@@ -56,6 +57,45 @@ func (a *App) upload(w http.ResponseWriter, r *http.Request) stageFunc {
 			_ = rc.SetReadDeadline(time.Time{}) // else it ends the request during the import
 		}
 		return b, func() { clean(); free() }, err
+	}
+}
+
+var errUploadReplaced = &exportErr{http.StatusConflict, "upload_ended", "This upload ended, because a newer one started or another browser runs setup now."}
+
+// uploadHold is one upload that can end before its last byte.
+type uploadHold struct {
+	r     io.Reader
+	ended atomic.Bool
+	wake  func() // ends a read that waits
+}
+
+func (h *uploadHold) end() {
+	if h != nil {
+		h.ended.Store(true)
+		h.wake()
+	}
+}
+
+func (h *uploadHold) Read(b []byte) (int, error) {
+	if h.ended.Load() {
+		return 0, errUploadReplaced
+	}
+	return h.r.Read(b)
+}
+
+// uploadNewest is upload for the restore in setup. Only the browser that runs setup has the key for it, so a newer one
+// ends the one before it and gets the slot. A browser that no longer runs setup also loses its upload (setup.go).
+func (a *App) uploadNewest(w http.ResponseWriter, r *http.Request) stageFunc {
+	stage, rc := a.upload(w, r), http.NewResponseController(w)
+	return func(body io.Reader) (*exportBundle, func(), error) {
+		h := &uploadHold{r: body, wake: func() { _ = rc.SetReadDeadline(time.Now()) }}
+		a.restoring.Swap(h).end()
+		b, done, err := stage(h)
+		a.restoring.CompareAndSwap(h, nil)
+		if err != nil && h.ended.Load() {
+			err = errUploadReplaced
+		}
+		return b, done, err
 	}
 }
 
