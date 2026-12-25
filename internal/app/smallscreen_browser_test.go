@@ -35,7 +35,16 @@ const smallFault = `((root) => {
 		const mine = n.parentElement.closest('label');
 		const g = document.createRange();
 		g.selectNodeContents(n);
-		for (const t of g.getClientRects()) {
+		// A list in the body scrolls on its own: only what it shows counts.
+		let [top, bottom] = [-Infinity, Infinity];
+		for (let p = n.parentElement; p !== root; p = p.parentElement) {
+			if (getComputedStyle(p).overflowY === 'visible' || p.matches('.bl-modal__body')) continue;
+			const c = p.getBoundingClientRect();
+			[top, bottom] = [Math.max(top, c.top), Math.min(bottom, c.bottom)];
+		}
+		for (const q of g.getClientRects()) {
+			const t = { left: q.left, right: q.right, width: q.width, top: Math.max(q.top, top), bottom: Math.min(q.bottom, bottom) };
+			if (t.bottom <= t.top) continue;
 			if (t.width < 2) continue;
 			if (t.right > innerWidth + 1 || t.left < -1) { bad.push('"' + n.data.trim().slice(0, 40) + '" is cut off at ' + px(t)); break; }
 			const over = all.find((e) => e !== mine && !mine?.contains(e) && inBody(e) === inBody(n.parentElement) && hit(e.getBoundingClientRect(), t));
