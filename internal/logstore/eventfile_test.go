@@ -63,7 +63,7 @@ func countWhy(t *testing.T, l *SentLog, why string) int {
 	return n
 }
 
-// Router messages rotate away and the event rows stay. The two files read as one log: each page holds exactly the
+// Router messages rotate away and the event rows stay. The two files read as one log. Each page holds exactly the
 // rows under its cursor, in the order of the writes, also after a reopen.
 func TestSentLogEventRowsOutliveRouterMessages(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "sent.jsonl")

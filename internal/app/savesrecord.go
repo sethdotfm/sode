@@ -303,7 +303,7 @@ func hiddenSection(id string) bool {
 	return !ok || !t.shown
 }
 
-// noAddrBy is By of a sign-in row for a reader who may not see the address that is there.
+// noAddrBy is By of a sign-in row for a reader who is not allowed to see the address that is there.
 const noAddrBy = "a browser"
 
 // signInBy: By of a sign-in row is an address when nobody was signed in, also in rows from before Addr. The older whys

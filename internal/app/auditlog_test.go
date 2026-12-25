@@ -167,7 +167,7 @@ func (s *syncBuf) lines(part string) (out []string) {
 	return out
 }
 
-// With no writer, as when the disk does not answer: a full queue holds nobody, the takes go out, and the server's log
+// With no writer, as when the disk does not answer: a full queue holds nobody and the takes go out. The server's log
 // says how many rows are lost, one line in each period.
 func TestFullQueueSaysSoAndStopsNoTake(t *testing.T) {
 	a, f := protectApp(t)

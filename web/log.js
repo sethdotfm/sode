@@ -5,7 +5,7 @@ import { clockPref } from './device.js';
 import { filterFn } from './filter.js';
 import { readJSON, writeJSON } from './store.js';
 import { newPager, rowKey, byNewest } from './logpager.js';
-import { KINDS, KIND_IDS, WHY_LABEL, kindLabel, normalizeKinds, allKinds, pressKind, addNewKinds } from './logkinds.js';
+import { KINDS, KIND_IDS, WHY_LABEL, kindLabel, addrText, normalizeKinds, allKinds, pressKind, addNewKinds } from './logkinds.js';
 import { isEvent, problem, logPasses, sortKeys, cmpKeyed, newestFirst as newestOf, sortRows, pressRouter, linkResult } from './logfilter.js';
 import { initDownloads } from './logdownload.js';
 import { routerName } from './routerlinkrules.js';
@@ -393,6 +393,7 @@ function row(e, fresh = false) {
       e.assistant ? aiBadge('sode-log__why-part') : '',
       e.by ? el('span', 'bl-text-muted sode-log__why-part', e.by) : '',
       e.note ? el('span', 'bl-text-muted sode-log__why-part', e.note) : '',
+      addrText(e) ? el('span', 'bl-text-muted sode-log__why-part', addrText(e)) : '',
       e.kind === 'server' && e.err ? el('span', 'bl-text-muted sode-log__why-part', e.err) : '',
       e.save ? saveFields(e.save) : '',
     ),

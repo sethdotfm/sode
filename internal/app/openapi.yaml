@@ -3719,7 +3719,7 @@ components:
         src: { type: integer, description: "-1 when none" }
         srcName: { type: string }
         why: { type: string }
-        by: { type: string }
+        by: { type: string, description: "Who caused the row: a user, a key name or an address. A sign-in row has the words `a browser` in the place of an address, since only an Administrator sees where a sign-in came from" }
         tries: { type: integer }
         result: { type: string }
         err: { type: string }

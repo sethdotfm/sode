@@ -118,7 +118,7 @@ The rank is what an operator needs after an incident. First come facts about acc
 
 ## Recommendations for the owner
 
-Each one needs an owner decision, so nothing here is built.
+Each one needs an owner decision. The last section says which ones are built.
 
 - **From where.** Add the address to the `userSignIn` row. One row then joins the user name and the address, and the later rows of that browser can stay as they are. Two things to decide first. Each reader of `/log` can see it, a Guest too while the log lock is off, so it is best to show it only to an Administrator, as `forReader` does for Hidden sections. And it is wrong behind a proxy that `trustedProxies` does not name, so show the note "address of the proxy" in that case.
 - **Retention.** The Communication Log is capped by size, and router messages (link checks, name reads) push out the sign-in and key rows. Keep the event rows in their own file, as the Settings saves are, for 365 days. The Settings saves keep their limits.
@@ -152,4 +152,18 @@ Not built:
 - 19 (what a swap put where), 30 (which Default artwork) and 53 (the new owner of a removed user's panels). Each is a small fact that the state after it still shows.
 - 32 (a hidden instance) changes one user's own view only.
 - 46 for an idle session with no page open: nobody is there to lock out, and the sweep works on tokens, not on users.
-- 40 and 65 wait for the owner (Recommendations).
+- 65 waits for the owner (Recommendations).
+
+### The owner's decisions
+
+The owner decided on "From where" and "Retention" on 2026-12-24. The tests are in `internal/app/auditlog_test.go` and `internal/logstore/eventfile_test.go`.
+
+| Decision | Now | Test |
+|---|---|---|
+| From where (40, 41) | A `userSignIn` row, ok or refused, has the address of the browser. Only an Administrator gets it, on `/log`, in its live rows and in the downloads. An API key never does. Behind a proxy that `trustedProxies` does not name, the row says that the address is that of a proxy | `TestSignInAddressIsForAnAdministrator`, `TestManyRefusedSignInsRowHasTheAddress`, `TestProxyAddr` |
+| Retention | Event rows are in `sent.events.jsonl` for 365 days and at most 64 MB. Over that, connects, API reads and link changes go first, then the oldest of the others | `TestSentLogEventRowsOutliveRouterMessages`, `TestSentLogReadsEventRowsOfAnOldInstall`, `TestSentLogEventRowsStayAYear`, `TestSentLogEventCapDropsFloodsFirst`, `TestSentLogFullEventFileThatCannotBeWritten`, `TestSentLogDamagedEventFile` |
+| Dropped rows | The server log has a line with the count, at most one a minute | `TestFullQueueSaysSoAndStopsNoTake` |
+
+Not decided, so not built: tamper evidence, an export to syslog or stdout, and a row for changes on disk (65).
+
+Other rows still show an address to each reader of `/log`: a browser that connects or drops, and an action by a browser with nobody signed in. A reader can compare the time of a connect row with that of a sign-in row.

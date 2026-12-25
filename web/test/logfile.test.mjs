@@ -200,3 +200,14 @@ test('a zip that holds each file', async () => {
   const got = unzip(new Uint8Array(await blob.arrayBuffer()));
   assert.deepEqual(got, { 'log.csv': files[0].text, 'uptime-states.csv': '' });
 });
+
+test('a sign-in row gives its address in the note, one time, and says when it is that of a proxy', () => {
+  const signIn = { ...connect, kind: 'command', cmd: -1, why: 'userSignIn', by: 'Ana', note: 'at the Lock of Ana', addr: '10.0.0.9' };
+  const note = (e) => logCSV([{ ...signIn, ...e }], {});
+  assert.match(note({}), /"at the Lock of Ana\nfrom 10\.0\.0\.9"/);
+  assert.match(note({ addrProxy: true }), /from 10\.0\.0\.9, the address of the proxy/);
+  const refused = note({ by: '10.0.0.9', note: 'as Ana' });
+  assert.equal(refused.split('10.0.0.9').length, 2);
+  assert.match(note({ by: '10.0.0.9', note: 'as Ana', addrProxy: true }), /as Ana\nthe address of the proxy/);
+  assert.doesNotMatch(note({ addr: undefined }), /from/);
+});

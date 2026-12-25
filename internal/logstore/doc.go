@@ -1,6 +1,6 @@
 // Package logstore holds Sode's four log stores and their records. They are History (Entry and the tie records), the
-// Communication Log store (SentLog, with its event rows in eventfile.go), the router link Uptime and the Settings
-// saves log (SaveLog). Each store has its own lock and takes no lock of its caller.
+// Communication Log store (SentLog), the router link Uptime and the Settings saves log (SaveLog). The event rows of
+// SentLog are in eventfile.go. Each store has its own lock and takes no lock of its caller.
 //
 // Lock rule: a method that writes a file is never called with App.mu held. Each store says on its type which of its
 // methods write. Uptime's State, Note, Range, Record and Snapshot do not wait on disk, so they are safe under App.mu.

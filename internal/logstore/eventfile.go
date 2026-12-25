@@ -16,7 +16,7 @@ import (
 
 // The event rows of the Communication Log (Cmd under 0) in their own file, so router messages do not push them out.
 // They stay for KeepAge. Over eventCap, the rows that anybody or any poll can write in large numbers go first
-// (floods), so a flood pushes out its own kind and not the sign-ins.
+// (floods). Thus a flood pushes out its own kind and not the sign-ins.
 
 // eventCap holds about 700 rows a day for KeepAge.
 const eventCap = 64 << 20
