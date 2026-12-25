@@ -348,3 +348,11 @@ test('a Protect on a tie line stops its route in the Confirm of a mixed take', (
   // A tie line that already carries the source is not switched, so its Protect does not count (refuseHeld, tietake.go).
   assert.equal(m.planNow(planOf(false)).size, 0);
 });
+
+test('the levels bar of a Group across routers is of the router with the most levels', () => {
+  const e = (router, levels) => ({ router, levels });
+  const f = { entries: [e('aaa', [1]), e('bbb', [3, 4])] };
+  assert.equal(m.groupRouter(f), 'bbb');
+  assert.deepEqual(m.groupLevels(f), [3, 4]);
+  assert.equal(m.groupRouter({ entries: [e('aaa', [1]), e('aaa', [2])] }), 'aaa');
+});

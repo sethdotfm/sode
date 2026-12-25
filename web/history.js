@@ -326,13 +326,18 @@ export const groupRowEntries = (f) => {
 };
 export const groupPartial = (f) => !!f.shown && f.shown.length < groupRowEntries(f).length;
 
-// The router of a Group whose entries are all on one router, else blank (the first router).
+// The router that the levels bar of a Group shows: the one with the most levels, the first of equals. A router with one
+// level always takes the whole signal, so its bar would say nothing about the other routes.
 export const groupRouter = (f) => {
-  const r = f.entries[0]?.router || '';
-  return f.entries.every((e) => (e.router || '') === r) ? r : '';
+  const count = (e) => routerData(e.router || '').levels.length;
+  return f.entries.reduce((best, e) => (count(e) > count(best) ? e : best), f.entries[0])?.router || '';
 };
-export const groupLevels = (f) =>
-  [...new Set(f.entries.flatMap((e) => e.levels))].filter((u) => routerData(groupRouter(f)).levelBy.has(u)).sort((a, b) => a - b);
+// That router's own levels only: level 3 of another router is another level.
+export const groupLevels = (f) => {
+  const r = groupRouter(f);
+  const on = new Set(f.entries.filter((e) => (e.router || '') === r).flatMap((e) => e.levels));
+  return [...on].filter((u) => routerData(r).levelBy.has(u)).sort((a, b) => a - b);
+};
 
 export function groupIds(f) {
   const ids = f.entries.map((e) => e.id);

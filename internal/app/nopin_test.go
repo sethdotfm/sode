@@ -450,3 +450,26 @@ func TestProfileNotSentOrSavedOnLogPageUnderMainLock(t *testing.T) {
 		t.Error("browser copy saved from the Log page under the main page lock")
 	}
 }
+
+// The page that Cy is on has no lock, but a PIN set there would open the locked page.
+func TestFirstPinRefusedWhileAnotherPageIsLocked(t *testing.T) {
+	for name, locks := range map[string]config.Locks{"log": {Log: true}, "panel": {Panel: true}} {
+		t.Run(name, func(t *testing.T) {
+			a, _ := noPinApp(t)
+			cfg := a.r().cfg.Clone()
+			cfg.Locks = locks
+			if err := a.ApplyConfig(cfg); err != nil {
+				t.Fatal(err)
+			}
+			c := &client{ip: "10.0.0.5"}
+			registerAll(a, c)
+			a.Hi(c, "main", "")
+			if err := a.UserUnlockAs(c, "Cy", ""); err != nil {
+				t.Fatal(err)
+			}
+			if err := a.UserSetPin(c, "", "5678"); err == nil || !strings.Contains(err.Error(), "Manage users") {
+				t.Fatalf("first PIN with the %s lock on: %v", name, err)
+			}
+		})
+	}
+}

@@ -1,1 +1,0 @@
-- Changed: While the main page lock is on, a user without a PIN does not set their first PIN. An Administrator sets it in Manage users.

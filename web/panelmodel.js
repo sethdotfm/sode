@@ -62,6 +62,14 @@ function shared(st, all, srcLevels, dstLevels, dst) {
   return inSet(inSet(inSet(inSet(env.levels, levelsOn(env.rights?.levels, env.router)), panelLevels(st, env)), srcLevels), dstLevels);
 }
 
+// A preset route with blank levels takes those of the cell or the panel. With neither, it takes the router's Default
+// levels. An empty Levels box on a Grid panel does the same (gridpanellevels.js otherRouterLevels).
+function presetLevels(st, all, it, cell, dst) {
+  const env = envAt(all, placeOf(dst));
+  if (it.levels?.length) return inSet(env.levels, it.levels);
+  return cell.levels || panelLevels(st, env) ? null : (env.defaults ?? null);
+}
+
 const quiet = (env) => env.rights?.visibility === 'hidden';
 
 // The first route piece the Rights refuse, as an error, or null. Hidden Visibility makes it quiet.
@@ -197,7 +205,7 @@ function pressPresetOne(st, cell, env, now) {
       const denied = outsideRights(env, it.src, dst);
       if (denied) return fail(st, denied, now);
       if (acrossRouters(it.src, dst) && !env.ties) return fail(st, { code: 'across-routers', src: it.src, dst }, now);
-      const levels = shared(st, env, inSet(envAt(env, placeOf(dst)).levels, it.levels?.length ? it.levels : null), cell.levels, dst);
+      const levels = shared(st, env, presetLevels(st, env, it, cell, dst), cell.levels, dst);
       if (!levels.length) return fail(st, { code: 'no-common-levels', src: it.src, dst }, now);
       // A route across routers keeps the preset's tie lines: the panel sends them under its Reserved rule
       // (paneltierules.js storedClash).

@@ -1,3 +1,6 @@
+import { confirmRoutes } from './gridpanelstage.js';
+import { leftOut, keepLive, leftOutLine, leftOutPart } from './gridpanelrights.js';
+
 // The plan a Grid panel's confirm shows, from the routes it will send. Pure. Names are the current Router names.
 // names is namesFrom (panelrules.js). Items are in destination number order, as a person reads a list. With tally (the last
 // GET /tally answer), each item also has now: what the destination has on the take's levels before the take. Each end
@@ -11,6 +14,24 @@ export function planOf(routes, names, tally = null) {
   const out = [...items.values()].sort((a, b) => a.dst - b.dst);
   if (tally) for (const item of out) item.now = currentlyOf(item, tally, names);
   return { verb: 'take', items: out };
+}
+
+// livePlan reads an open Confirm's plan again, so it shows and sends the routes that apply now. It changes the plan in
+// place, as planNow (plans.js) does. plan.stage is the staged routes at open, plan.was what was left out then. A route
+// that was left out stays out. The server sends an Undo whole, so only its names and Currently change.
+export function livePlan(plan, world, names, tally) {
+  if (plan.replace) return;
+  if (plan.undoId !== undefined) {
+    plan.items = planOf(plan.routes, names, tally).items;
+    return;
+  }
+  const was = [...plan.was, ...leftOut(plan.stage, world)];
+  plan.routes = confirmRoutes(keepLive(plan.stage, world)) || [];
+  plan.items = planOf(plan.routes, names, tally).items;
+  plan.warnings = was.map((r) => leftOutLine(r, names));
+  plan.out = was.map((r) => leftOutPart(r, names));
+  // The tie lines were planned for the routes of then.
+  if (plan.tie) plan.moved = JSON.stringify(plan.routes) !== plan.tieFor;
 }
 
 // As the main page's bySource (routes.js): one row per source, in level order. src is null when the tally does not

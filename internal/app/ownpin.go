@@ -32,14 +32,14 @@ func (a *App) RemoveOwnPin(c *client, oldPin string) error {
 	return a.setOwnPin(c, oldPin, "", true)
 }
 
-// firstPinOpen: false for a user without a PIN while the main page lock is on, on every page type. An
-// Administrator then sets it in Manage users.
+// firstPinOpen: false for a user without a PIN while a page lock is on, on every page type. A PIN set on an open page
+// would open the locked one. An Administrator then sets it in Manage users.
 func firstPinOpen(cfg config.Config, u config.User) bool {
-	return u.HasPin() || !gateMain.on(cfg.Locks)
+	return u.HasPin() || !cfg.Locks.Any()
 }
 
 func errFirstPinLocked(u config.User) error {
-	return fmt.Errorf("%s has no PIN, and the main page lock is on: an Administrator sets the first PIN in Manage users", u.Name)
+	return fmt.Errorf("%s has no PIN, and a page lock is on: an Administrator sets the first PIN in Manage users", u.Name)
 }
 
 func (a *App) setOwnPin(c *client, oldPin, newPin string, remove bool) error {

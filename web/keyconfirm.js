@@ -13,7 +13,8 @@ import { NO_TAKE, onRouterChange, drawnAs, pinFoot, unpin, redrawBody } from './
 // undo's follows box says Space ticks it. enter(): Enter also confirms. cfg(): settings with confirmLockoutMs, else
 // S.cfg. viaKeys: answered from the keyboard. refocus: a close puts focus back where it was. onOpen(body) runs after the
 // body is drawn. now(plan), if given, reads the names of the plan again and gives its prot of now. With it the open
-// confirm shows each change of the router (confirmlive.js). stopped(plan): Take stays off.
+// confirm shows each change of the router (confirmlive.js). polled: the page polls and has no router events, so it calls
+// refresh() after each read. stopped(plan): Take stays off.
 // The open confirm, which a Lock closes.
 let shown = null;
 on('locking', () => shown?.close());
@@ -48,6 +49,7 @@ export function keyConfirm({
   onClose,
   onOpen,
   now = null,
+  polled = false,
   stopped = () => false,
 }) {
   let cur = null; // { plan, prot, text, key, lock }
@@ -114,10 +116,11 @@ export function keyConfirm({
     if (onTakeButton || !kept) focusBox($('confirm-dialog'));
     return true;
   }
-  if (now) onRouterChange(changed);
+  if (now && !polled) onRouterChange(changed);
 
   const api = {
     isOpen: () => cur != null,
+    refresh: changed,
 
     open(plan, prot) {
       const a = document.activeElement;

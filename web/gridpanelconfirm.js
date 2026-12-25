@@ -65,6 +65,10 @@ function nowRows(tally, item, boxed) {
 
 const routesText = (n) => (n === 1 ? '1 staged route' : `${n} staged routes`);
 
+// Every route of an open Confirm can stop applying, or the tie lines were planned for other routes (livePlan).
+const stopText = (plan) => (plan.moved ? 'The staged routes changed. Press Esc, then Take again.' : 'Nothing to take: no staged route applies now.');
+export const gridStopped = (plan) => !plan.replace && (!plan.items.length || !!plan.moved);
+
 const routeCount = (n) => (n === 1 ? '1 route' : `${n} routes`);
 
 // A take as the preview table wants it (preview.js), as the main page's takePreview (plans.js) gives it. A plan made
@@ -110,6 +114,7 @@ function takeRows(tally, plan) {
 // Undo; with replace set too, it only asks to drop that many staged routes for the Undo.
 export function gridSummary(plan, tally) {
   if (plan.replace) return [el('div', null, 'Drop ', strong(routesText(plan.replace)), " and stage this panel's Undo?")];
+  if (gridStopped(plan)) return [el('div', null, stopText(plan)), ...takeRows(tally, plan).slice(1)];
   const n = plan.items.length;
   const label = (lbl, name) => lbl || { num: '', name };
   const srcs = new Map();
@@ -151,8 +156,8 @@ export function gridSummary(plan, tally) {
   ];
 }
 
-// onTake(plan) sends; onClose(plan) is a cancel. settings() is the panel read's confirm, or null before a read.
-export function gridConfirm({ tally, settings, onTake, onClose }) {
+// onTake(plan) sends; onClose(plan) is a cancel. live(plan) reads an open plan again (livePlan, gridpanelplan.js). settings() is the panel read's confirm, or null before a read.
+export function gridConfirm({ tally, settings, live, onTake, onClose }) {
   const cfg = () => {
     const c = settings();
     return c ? { confirmLockoutMs: c.lockoutMs, confirmEnter: c.enter } : S.cfg;
@@ -164,6 +169,9 @@ export function gridConfirm({ tally, settings, onTake, onClose }) {
   return keyConfirm({
     cfg,
     verb: (plan) => plan.verb,
+    now: live,
+    polled: true,
+    stopped: gridStopped,
     summary: (plan) => gridSummary(plan, tally()),
     onOpen(body) {
       bar?.stop();
