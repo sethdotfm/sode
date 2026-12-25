@@ -280,29 +280,50 @@ func TestChromeTieLiveConfirm(t *testing.T) {
 	b.waitFor("the words of the Rights", `document.querySelector('.sode-tieconfirm__body').textContent.startsWith('Outside your Rights') && document.getElementById('tieconfirm-take').disabled`)
 	b.eval(freeRights)
 
-	// A Protect on the destination, then one on the tie line, shows as a left-out row. The router has them, so the server
-	// refuses the take too.
-	protect := func(uid string, dst int) {
+	// A Protect on the destination, then one on the tie line, shows as a left-out row. With no route left to send, Take
+	// stays off past the lockout and the page says why. It comes back when the Protects go.
+	protect := func(uid string, dst int, on bool) {
 		u, _ := a.unit(uid)
 		a.mu.Lock()
 		for _, l := range a.r().levelsOf(uid).byUI {
-			a.applyProtect(u, a.r(), swp08.Protect{Matrix: a.r().cfg.Routers[0].Matrix, Level: l.Wire, Dst: dst, Device: 77, Protected: true, Kind: swp08.KindProtect}, true)
+			a.applyProtect(u, a.r(), swp08.Protect{Matrix: a.r().cfg.Routers[0].Matrix, Level: l.Wire, Dst: dst, Device: 77, Protected: on, Kind: swp08.KindProtect}, true)
 		}
 		a.mu.Unlock()
 	}
 	b.waitFor("the lockout ends", unlocked)
 	row := `document.querySelector('#tieconfirm .sode-preview tbody tr[data-state="out"]')?.textContent || ''`
-	protect(uids[1], 3)
-	b.waitFor("the Protect of the destination", `(`+row+`).includes('Protected by another system (device 77)') && document.getElementById('tieconfirm-take').disabled`)
+	stopped := `document.getElementById('tieconfirm-take').disabled && document.querySelector('#tieconfirm .sode__prompt').textContent.includes('Nothing to take')`
+	protect(uids[1], 3, true)
+	b.waitFor("the Protect of the destination", `(`+row+`).includes('Protected by another system (device 77)') && `+stopped)
+	b.eval(`new Promise((r) => setTimeout(() => r(true), 900))`) // past the lockout
+	if !b.eval(stopped).(bool) {
+		t.Error("Take came back with its only route left out")
+	}
 	b.shot("protect")
-	protect(uids[0], 5)
-	b.waitFor("the Protect of the tie line", `(`+row+`).includes('TIE 1: Protected by another system (device 77)')`)
+	protect(uids[0], 5, true)
+	b.waitFor("the Protect of the tie line", `(`+row+`).includes('TIE 1: Protected by another system (device 77)') && `+stopped)
 	if after := b.eval(spots).(string); after != before {
 		t.Errorf("a Protect moved a button: %s, then %s", before, after)
 	}
-	b.waitFor("the lockout ends", unlocked)
+	protect(uids[0], 5, false)
+	protect(uids[1], 3, false)
+	b.waitFor("Take comes back", unlocked)
+	if after := b.eval(spots).(string); after != before {
+		t.Errorf("the end of the Protects moved a button: %s, then %s", before, after)
+	}
+
+	// The router has a Router lock that the page does not know yet. The server refuses the take, and the result says why.
+	u, _ := a.unit(uids[1])
+	a.mu.Lock()
+	u.router.protect[3] = map[int]protHold{}
+	for _, l := range a.r().levelsOf(uids[1]).levels {
+		u.router.protect[3][l.UI] = protHold{dev: 77, kind: swp08.KindRouterLock}
+	}
+	a.mu.Unlock()
 	b.tieConfirm()
-	b.waitFor("the server refuses the take", `document.getElementById('result').textContent.includes('Take failed') && document.getElementById('result').textContent.includes('TIE 1')`)
+	b.waitFor("the result names the Router lock", `document.getElementById('result').textContent.includes('Take failed') && document.getElementById('result').textContent.includes('Router lock by another system (device 77)')`)
+	b.eval(`new Promise((r) => setTimeout(() => r(true), 500))`) // the banner slides in
+	b.shot("refused")
 	for _, at := range []struct {
 		uid      string
 		dst, src int

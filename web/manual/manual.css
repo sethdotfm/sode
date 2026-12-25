@@ -61,6 +61,9 @@ body {
 .sode-manual__text td {
   overflow-wrap: normal;
 }
+.sode-manual__text kbd {
+  white-space: nowrap;
+}
 .sode-manual__text > * {
   margin-block: var(--bl-space-5) 0;
 }

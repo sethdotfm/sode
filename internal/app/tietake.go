@@ -1,11 +1,13 @@
 package app
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/sethdotfm/sode/internal/logstore"
@@ -333,7 +335,7 @@ func (t *tieTake) refuseHeld(a *App, rt *runtime) {
 				if s.req.Tie.tie != "" {
 					what = t.name(s.req.Tie.tie)
 				}
-				why[i] = fmt.Sprintf("not sent: %s is protected on levels %s", what, levelList(rt.levelsOf(s.req.Router), held))
+				why[i] = fmt.Sprintf("not sent: %s is protected on levels %s: %s", what, levelList(rt.levelsOf(s.req.Router), held), a.heldBy(rt, s.req, held))
 				break
 			}
 		}
@@ -368,6 +370,28 @@ func (a *App) heldLevels(rt *runtime, req routeReq) []int {
 		}
 	}
 	return held
+}
+
+// heldBy names who holds the levels of the destination of req. Caller holds mu.
+func (a *App) heldBy(rt *runtime, req routeReq, levels []int) string {
+	u, ok := a.unit(req.Router)
+	if !ok {
+		return ""
+	}
+	dev := rt.routerOf(u.uid()).ProtectDevice
+	rec, _ := a.protects.get(rt.routerOf(u.uid()).UID, req.Dst)
+	var who []string
+	for _, l := range levels {
+		h := u.router.protect[req.Dst][l]
+		by := holderWords(h)
+		if sodesHold(h, dev, rec.Device) {
+			by = "Protected by " + cmp.Or(recName(rt.cfg, rec), "Sode")
+		}
+		if !slices.Contains(who, by) {
+			who = append(who, by)
+		}
+	}
+	return strings.Join(who, "; ")
 }
 
 // fillHops writes the answer of each hop before the last into the mark of the destination step s, before s runs.

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { gridKeyAction, findBoxAction } from '../gridpanelkeys.js';
 
 const key = (k, over = {}) => ({ key: k, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...over });
@@ -117,7 +118,7 @@ test('n and N step the matches only while a box has text, so the keys are otherw
   assert.equal(gridKeyAction(code('KeyN'), ctx({ finding: true, inControl: true })), null);
 });
 
-test('in a search box: Enter and Shift+Enter step, Esc clears, Tab and Shift+Tab go to the other box, Ctrl+/ switches the mode', () => {
+test('in a search box: Enter and Shift+Enter step, Esc leaves, Tab and Shift+Tab go to the other box, Ctrl+/ switches the mode', () => {
   assert.equal(findBoxAction(key('Enter')), 'nextMatch');
   assert.equal(findBoxAction(key('Enter', { shiftKey: true })), 'prevMatch');
   assert.equal(findBoxAction(key('Escape')), 'leave');
@@ -238,4 +239,11 @@ test('Delete and Backspace unstage the route at the cursor, only on a crosspoint
   assert.equal(gridKeyAction(key('Delete'), ctx({ staged: 0 })), null);
   assert.equal(gridKeyAction(key('Delete'), ctx({ bar: 'srcs' })), null);
   assert.equal(gridKeyAction(key('Backspace'), ctx({ inControl: true })), null);
+});
+
+test('the key list of the panel page says what Esc does in a search box', async () => {
+  const html = await readFile(new URL('../panel.html', import.meta.url), 'utf8');
+  const box = html.slice(html.indexOf('The other search box'), html.indexOf('>Anywhere<'));
+  assert.equal(findBoxAction({ key: 'Escape', code: 'Escape' }), 'leave');
+  assert.match(box, /<kbd>Esc<\/kbd><\/dt><dd>Go back to the cursor\. The box keeps its text\. Press again to clear it</);
 });
