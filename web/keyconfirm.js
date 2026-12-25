@@ -14,7 +14,7 @@ import { NO_TAKE, onRouterChange, drawnAs, pinFoot, unpin, redrawBody } from './
 // S.cfg. viaKeys: answered from the keyboard. refocus: a close puts focus back where it was. onOpen(body) runs after the
 // body is drawn. now(plan), if given, reads the names of the plan again and gives its prot of now. With it the open
 // confirm shows each change of the router (confirmlive.js). polled: the page polls and has no router events, so it calls
-// refresh() after each read. stopped(plan): Take stays off.
+// refresh() after each read. stopped(plan, prot): Take stays off. stopText(plan, prot): why, in the room of the prompt.
 // The open confirm, which a Lock closes.
 let shown = null;
 on('locking', () => shown?.close());
@@ -51,6 +51,7 @@ export function keyConfirm({
   now = null,
   polled = false,
   stopped = () => false,
+  stopText = () => '',
 }) {
   let cur = null; // { plan, prot, text, key, lock }
   let lastKey = '';
@@ -81,8 +82,12 @@ export function keyConfirm({
     const keyEl = el('strong', null, key.toUpperCase());
     const cap = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
     const verb = verbOf(plan);
+    const off = stopped(plan, prot);
     $('confirm-title').textContent = `Confirm ${verb}`;
-    $('confirm-body').replaceChildren(...nodes, el('div', 'sode__prompt', ...(stopped(plan) ? ['Esc to cancel.'] : prompt(keyEl, plan))));
+    $('confirm-body').replaceChildren(
+      ...nodes,
+      el('div', 'sode__prompt', ...(off ? [[stopText(plan, prot), 'Esc to cancel.'].filter(Boolean).join(' ')] : prompt(keyEl, plan))),
+    );
     onOpen?.($('confirm-body'));
     $('confirm-ok').replaceChildren(`${verb[0].toUpperCase()}${verb.slice(1)} `, cap);
     $('confirm-ok').setAttribute('aria-keyshortcuts', key.toUpperCase());
@@ -93,7 +98,7 @@ export function keyConfirm({
       prot,
       text,
       key,
-      lock: stopped(plan)
+      lock: off
         ? NO_TAKE
         : lockout(() => {
             cap.classList.remove('sode__key--locked');

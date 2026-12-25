@@ -1,0 +1,2 @@
+- Fixed: an open Confirm turns Take off, with the reason, when each destination becomes protected or gets a Router lock. Take comes back when that ends, with a new letter. The phone does the same with its slider.
+- Fixed: History and the result now say "not sent" and why for a route that Sode did not send. They said "no answer" before.

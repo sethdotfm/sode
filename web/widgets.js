@@ -426,7 +426,14 @@ export function arrivals() {
 export function failureRows(e) {
   const why = failureGroups(e);
   if (!why.length) return [];
-  return [el('div', 'bl-label sode__label', 'Not confirmed'), ...why.map((g) => srcRow(g.levels, g.text))];
+  const [lost, unsent] = [why.filter((g) => !g.unsent), why.filter((g) => g.unsent)];
+  // A reason is a sentence, so it wraps and is not cut off as a source is.
+  return [
+    ...(lost.length ? [el('div', 'bl-label sode__label', 'Not confirmed'), ...lost.map((g) => srcRow(g.levels, g.text))] : []),
+    ...(unsent.length
+      ? [el('div', 'bl-label sode__label', 'Not sent'), ...unsent.map((g) => el('div', 'sode__route', levelBar(g.levels, e.router), el('span', null, g.text)))]
+      : []),
+  ];
 }
 
 // A press on a source of a stacked row gives the source on the router of the row.

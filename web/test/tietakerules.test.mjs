@@ -200,7 +200,7 @@ test('a 409 tie_line_changed opens the first route that changed; every choice go
 
 test('a failed route names its hop, else its error', () => {
   assert.equal(failedText({ hops: [{ tieName: 'TIE 1', result: 'failed' }] }), 'the hop to TIE 1 failed');
-  assert.equal(failedText({ hops: [{ tieName: 'TIE 1', result: 'failed' }], error: 'not sent: the hop to TIE 2 failed' }), 'the hop to TIE 1 failed');
+  assert.equal(failedText({ hops: [{ tieName: 'TIE 1', result: 'failed' }], error: 'not sent: the hop to TIE 2 failed' }), 'not sent: the hop to TIE 1 failed');
   const held = 'not sent: the destination is protected on levels 1: Router lock by another system (device 9)';
   assert.equal(failedText({ hops: [{ tieName: 'TIE 1', result: 'failed' }], error: held }), held);
   assert.equal(failedText({ error: 'timeout' }), 'timeout');
