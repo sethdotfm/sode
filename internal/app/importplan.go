@@ -149,7 +149,12 @@ func (p *planBase) step(name string, inConfig bool, run func(*config.Config, *im
 	}
 	if err == nil && inConfig {
 		cand.Normalize()
-		err = validateSave(p.live, cand)
+		check := cand
+		if p.req.restore && len(cand.Users) == 0 {
+			// Users come in a later step, and a page lock needs one. The commit validates the whole config.
+			check.Locks = config.Locks{}
+		}
+		err = validateSave(p.live, check)
 	}
 	if err != nil {
 		cat.Refused = err.Error()
