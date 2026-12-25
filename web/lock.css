@@ -487,6 +487,10 @@
 .sode__pinprompt:has(.sode-namepick__list:not([hidden])) .bl-modal__body {
   overflow: visible;
 }
+/* The table asks for the width of the dialog and not of the window: Scale makes the rows wider in the same window. */
+.sode__users-panel {
+  container: sode-users / inline-size;
+}
 .sode__users-list {
   display: flex;
   flex-direction: column;
@@ -501,7 +505,7 @@
 .sode__users-head {
   display: none;
 }
-@media (min-width: 50rem) {
+@container sode-users (width >= 69rem) {
   .sode__users-table {
     column-gap: var(--bl-space-5);
     display: grid;
