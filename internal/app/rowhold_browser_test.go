@@ -53,6 +53,22 @@ func idle(b *tab, ms int) {
 	b.eval(fmt.Sprintf(`new Promise((r) => setTimeout(() => r(true), %d))`, ms))
 }
 
+// watchRows keeps what the History list gets, so a lost press says why. rowsSaw gives it and starts again.
+const watchRows = `(() => {
+	window.rowsSaw = [];
+	const add = (x) => rowsSaw.push(Math.round(performance.now()) + ' ' + x);
+	for (const k of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click'])
+		window.addEventListener(k, (e) => {
+			if (k === 'pointermove' && e.pointerType !== 'mouse') return;
+			add(k + ' ' + e.pointerType + ' ' + Math.round(e.clientX) + ',' + Math.round(e.clientY) + ' on ' + e.target.tagName + ' of ' + (e.target.closest?.('[data-key]')?.dataset.key || e.target.id));
+			if (k === 'click') setTimeout(() => e.defaultPrevented && add('the click was stopped'));
+		}, true);
+	new MutationObserver(() => add('draw')).observe(document.getElementById('m-recent-list'), { childList: true });
+	return true;
+})()`
+
+func rowsSaw(b *tab) string { return evalText(b, `rowsSaw.splice(0).join(' | ')`) }
+
 const (
 	rowHoldPresses = 10
 	rowDst         = `.querySelector('.sode-chip--dst').textContent.trim()`
@@ -89,18 +105,24 @@ func TestChromeHistoryBusyRouterPresses(t *testing.T) {
 			}
 			b.phoneOpen(phoneViews[3], url)
 			b.waitFor("rows", `document.querySelectorAll('#m-recent-list > li').length >= 4`)
+			b.eval(watchRows)
 			good := 0
 			for i := range rowHoldPresses {
+				rowsSaw(b)
 				b.swipeLeft(fmt.Sprintf(`document.querySelectorAll('#m-recent-list > li')[%d].querySelector('.sode-m__recent-route')`, i%3))
 				idle(b, 300+i*70)
 				const row = `document.querySelector('.sode-m__recent-row--open')`
 				if b.eval(`!!`+row) != true {
+					t.Logf("swipe %d opened no row: %s", i, rowsSaw(b))
 					continue
 				}
 				dst := evalText(b, row+rowDst)
 				x, y := touchAt(b, row+`.querySelector('.sode-m__undo')`)
 				b.phoneTapAt(x, y)
-				judge("swipe", "undo", dst, opens(phoneSheet), &good)
+				was := good
+				if judge("swipe", "undo", dst, opens(phoneSheet), &good); good == was {
+					t.Logf("the press after swipe %d opened no Confirm: %s", i, rowsSaw(b))
+				}
 				b.shot("swipe")
 				cancel()
 				b.eval(`import('./mobilehistory.js').then((m) => { m.closeSwipes(); return true; })`)
