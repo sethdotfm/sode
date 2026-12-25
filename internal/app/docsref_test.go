@@ -338,3 +338,36 @@ func TestAPIGuideNamesEveryToolScope(t *testing.T) {
 	}
 	sameWords(t, "api.md tools", code, doc)
 }
+
+// The Access table of the manual's First setup page gives each Yes and No that the wizard shows. The words of its rows
+// are held by web/test/manual.test.mjs.
+func TestManualAccessTable(t *testing.T) {
+	b, err := os.ReadFile("../../web/manual/setup.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, part, _ := strings.Cut(string(b), `aria-label="Access preset table">`)
+	part, _, _ = strings.Cut(part, "</table>")
+	cell := regexp.MustCompile(`<td>(Yes|No)</td>`)
+	var got [][]string
+	for _, row := range strings.Split(part, "</tr>") {
+		var r []string
+		for _, m := range cell.FindAllStringSubmatch(row, -1) {
+			r = append(r, m[1])
+		}
+		if r != nil {
+			got = append(got, r)
+		}
+	}
+	var want [][]string
+	for _, key := range []string{"takeNoSignIn", "tieNoSignIn", "sharedNoSignIn", "panelLinks", "appsRead", "appsTake"} {
+		var r []string
+		for _, p := range config.AccessPresets {
+			r = append(r, map[bool]string{true: "Yes", false: "No"}[setupRows(p.Values)[key]])
+		}
+		want = append(want, r)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("the manual has %v, the wizard shows %v", got, want)
+	}
+}

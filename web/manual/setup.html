@@ -70,12 +70,35 @@
 <p>You need a computer that runs Docker, and the address and SW-P-08 port of your router. If you upgrade from Sode v1, read <a href="#v1">Upgrade from v1</a> first.</p>
 <h2 id="start">Start Sode</h2>
 <ol>
-<li>Make a directory, and put the <code>compose.yaml</code> from the <a href="https://github.com/sethdotfm/sode#quickstart">Quickstart on GitHub</a> in it.</li>
+<li>Make a directory. In it, make a file with the name <code>compose.yaml</code> and the text below.</li>
 <li>In that file, set <code>SODE_ROUTER</code> to your router, such as <code>10.0.0.50:8910</code>.</li>
 <li>In that directory, run <code>docker compose up -d</code>.</li>
 <li>Open <code>http://localhost:8080</code> on that computer, or its address from a different one.</li>
 </ol>
+<pre id="compose"><code>services:
+  sode:
+    image: ghcr.io/sethdotfm/sode:latest
+    restart: unless-stopped
+    ports: ["8080:8080"]
+    volumes: ["sode-data:/data"]
+    environment:
+      SODE_ROUTER: 10.0.0.50:8910   # your router's SW-P-08 host:port
+      # SODE_ALLOWED_HOSTS: sode.example.com # optional: answer only these host names
+      # SODE_SETUP_CODE: pick-a-code # optional: the setup wizard asks for it
+
+volumes:
+  sode-data:
+</code></pre>
 <p>The variable only fills the wizard. After setup, you change the router in <a href="settings.html#routers">Settings</a>.</p>
+<h2 id="offline">On a computer with no internet</h2>
+<p>Docker must get the Sode image from the internet one time. If the computer has no internet, bring the image as a file:</p>
+<ol>
+<li>On a computer that has internet and the same type of processor, run <code>docker pull ghcr.io/sethdotfm/sode:latest</code>.</li>
+<li>There, run <code>docker save -o sode-image.tar ghcr.io/sethdotfm/sode:latest</code>.</li>
+<li>Copy <code>sode-image.tar</code> to the computer for Sode. Run <code>docker load -i sode-image.tar</code> there.</li>
+<li>Do the steps of <a href="#start">Start Sode</a>. Docker uses the image that you loaded.</li>
+</ol>
+<p>To update Sode on that computer, bring the new image in the same way. Then run <code>docker compose up -d</code>.</p>
 <h2 id="wizard">The setup wizard</h2>
 <p>The first browser that opens Sode gets the wizard. A phone does not run it. If a different browser runs it now, you can take control.</p>
 <ol>
@@ -88,16 +111,21 @@
 <a href="img/setup.webp"><img src="img/setup.webp" width="1280" height="800" alt="The Access step of the setup wizard with the three Access presets side by side" loading="lazy"></a>
 <figcaption class="bl-hint">The Access step.</figcaption>
 </figure>
+<p>The step shows this table:</p>
 <div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Access preset table">
 <table class="bl-table">
-<thead><tr><th scope="col">Access preset</th><th scope="col">Without sign-in</th></tr></thead>
+<thead><tr><th scope="col">A person who is not signed in can:</th><th scope="col">Open access</th><th scope="col">Standard access</th><th scope="col">Secured access</th></tr></thead>
 <tbody>
-<tr><td>Open access</td><td>A person can patch, use tie lines and change the presets for Everyone. Apps can also take without a key.</td></tr>
-<tr><td>Standard access</td><td>A person can patch, but not across routers. Apps can read names and routes without a key.</td></tr>
-<tr><td>Secured access</td><td>A person must sign in to patch. No panel is public, and no app gets in without a key.</td></tr>
+<tr><td>Change routes</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+<tr><td>Change routes across routers</td><td>Yes</td><td>No</td><td>No</td></tr>
+<tr><td>Change shared presets and filter sets</td><td>Yes</td><td>No</td><td>No</td></tr>
+<tr><td>Open public panels</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+<tr><td>Read names and tally from another app, without a key</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+<tr><td>Take from another app, without a key</td><td>Yes</td><td>No</td><td>No</td></tr>
 </tbody>
 </table>
 </div>
+<p>Shared presets are those saved for <a href="presets.html#make">Everyone</a>. <strong>Tally</strong> is what feeds each destination now: its source on each level. An app without a key uses the <a href="assistants.html#keyless">Keyless API</a>.</p>
 <p>An Access preset only fills in settings. You can change each one later in <a href="settings.html#access">Access</a>.</p>
 <p>Next: add your <a href="users.html#add">users</a>, then <a href="take.html">take a route</a>.</p>
 <h2 id="restore">Restore a backup in the wizard</h2>
@@ -113,8 +141,43 @@
 <p>Any browser on the network can run the wizard before you do. To prevent this, set <code>SODE_SETUP_CODE</code> in <code>compose.yaml</code> before the first start. The wizard then asks for that code first.</p>
 <p>To make Sode answer only to its own names, set <code>SODE_ALLOWED_HOSTS</code>, such as <code>sode.example.com</code>. Put a comma between two names. Include each name or address that people type.</p>
 <h2 id="proxy">HTTPS and a proxy</h2>
-<p>Sode serves HTTP only. For HTTPS, put a proxy in front of it that also passes WebSocket connections. Then type the address of the proxy in <a href="settings.html#server">Trusted proxies</a>.</p>
-<p>With HTTPS, a browser can also install Sode as an app and open the page while Sode is down. For the details, refer to <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#behind-a-proxy">Behind a proxy</a> in the reference.</p>
+<p>Sode serves HTTP only. For HTTPS, put a proxy in front of it. The proxy must do all of this:</p>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Proxy table">
+<table class="bl-table">
+<thead><tr><th scope="col">The proxy must</th><th scope="col">Why</th></tr></thead>
+<tbody>
+<tr><td>Pass WebSocket connections</td><td>Each open page uses one, at <code>/ws</code>. Without it, the page never connects</td></tr>
+<tr><td>Keep an idle connection open for 15 seconds or more</td><td>Sode sends a signal each 5 seconds. A shorter limit closes the page connection</td></tr>
+<tr><td>Pass the original <code>Host</code> header</td><td>Sode refuses the connection of a page if the two names do not agree. In nginx, use <code>proxy_set_header Host $host;</code></td></tr>
+<tr><td>Set <code>X-Forwarded-For</code></td><td>The logs then show the address of each person, not of the proxy</td></tr>
+<tr><td>Set <code>X-Forwarded-Proto</code> to <code>https</code></td><td><strong>Require HTTPS</strong> reads it</td></tr>
+</tbody>
+</table>
+</div>
+<ol>
+<li>Type the address of the proxy in Settings &gt; Server &gt; <a href="settings.html#server">Trusted proxies</a>, and save. Sode reads the two <code>X-Forwarded</code> headers from that address only.</li>
+<li>Open Sode through the proxy, at its <code>https</code> address.</li>
+<li>To refuse HTTP, turn on <strong>Require HTTPS</strong> and save.</li>
+</ol>
+<p>With HTTPS, a browser can also install Sode as an app and open the page while Sode is down.</p>
+<h2 id="variables">Variables of the server</h2>
+<p>Put these under <code>environment</code> in <code>compose.yaml</code>. After a change, run <code>docker compose up -d</code>.</p>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Variable table">
+<table class="bl-table">
+<thead><tr><th scope="col">Variable</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td><code>SODE_ROUTER</code></td><td>The address and port of the router. It fills the wizard</td></tr>
+<tr><td><code>SODE_ACCESS_PRESET</code></td><td><code>open</code>, <code>standard</code> or <code>secured</code>. It fills the wizard</td></tr>
+<tr><td><code>SODE_TRUSTED_PROXIES</code></td><td>The addresses of your proxies, with commas. It fills the setting at the first start</td></tr>
+<tr><td><code>SODE_SETUP_CODE</code></td><td>The wizard asks for this code</td></tr>
+<tr><td><code>SODE_ALLOWED_HOSTS</code></td><td>The only names and addresses that Sode answers to</td></tr>
+<tr><td><code>SODE_HISTORY_MB</code></td><td>The limit of the History files, <code>128</code> MB at the start</td></tr>
+<tr><td><code>SODE_COMMLOG_MB</code></td><td>The limit of the router messages in the log, <code>64</code> MB at the start</td></tr>
+<tr><td><code>SODE_DEBUG</code></td><td><code>true</code> writes all router messages to the server log</td></tr>
+</tbody>
+</table>
+</div>
+<p>All other settings are in <a href="settings.html">Settings</a>. The <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#environment-variables">reference on GitHub</a> has the full list.</p>
 <h2 id="files">The files of Sode</h2>
 <p>Sode keeps all its files in <code>/data</code>, which is the Docker volume <code>sode-data</code>.</p>
 <div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="File table">
@@ -176,11 +239,13 @@
 <p class="bl-label">On this page</p>
 <ul>
 <li><a href="#start">Start Sode</a></li>
+<li><a href="#offline">On a computer with no internet</a></li>
 <li><a href="#wizard">The setup wizard</a></li>
 <li><a href="#restore">Restore a backup in the wizard</a></li>
 <li><a href="#again">Run setup again</a></li>
 <li><a href="#code">Setup code and host names</a></li>
 <li><a href="#proxy">HTTPS and a proxy</a></li>
+<li><a href="#variables">Variables of the server</a></li>
 <li><a href="#files">The files of Sode</a></li>
 <li><a href="#update">Update Sode</a></li>
 <li><a href="#v1">Upgrade from v1</a></li>

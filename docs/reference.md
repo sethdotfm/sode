@@ -108,7 +108,8 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | Boxes | Enter | Take: the staged routes and the route in the boxes, in one Confirm |
 | Boxes | Ctrl*+z, Ctrl*+Shift+z | Undo or redo the last take from this browser. Each press goes one take further |
 | Boxes | Ctrl+e | Open or close the Grid popup |
-| Boxes | Esc | Close the match list, then clear the boxes and the staged routes, then start keyboard mode |
+| Boxes | Backspace | In the empty Destination box: take the last added destination back into the box |
+| Boxes | Esc | Close the match list. Then clear the boxes and the staged routes. Then Keyboard mode |
 | Match lists | ↑, ↓, Ctrl*+j, Ctrl*+k | Move through the list |
 | Match lists | PgUp, PgDn | Move one page |
 | Match lists | Enter or Tab | Pick the highlighted match |
@@ -119,20 +120,25 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | Presets dialog | Enter, Shift+Enter in the search box | Take the selected preset, or fill the boxes from it |
 | Presets dialog | Alt+↑, Alt+↓ | Move the selected preset in the order |
 | Presets dialog | Enter, F2 on a route; Delete or Backspace | Edit the route; remove it |
+| Presets dialog | Esc | Clear the search, then close |
 | Grid popup | Arrows, `h` `j` `k` `l` | Move the cursor |
 | Grid popup | Space | On a name: pick it. On a crosspoint: stage the route, or the Diagonal of the picks |
 | Grid popup | `v` | Draw a line from the cursor. Space stages it |
+| Grid popup | Enter | Take: the staged routes and the route in the boxes, in one Confirm |
 | Grid popup | `s`, `d`, `f` | Source search, Destination search, Levels box |
-| Grid popup | `u` | Undo the last take from this browser |
-| Grid popup | Esc | Remove the line, then the picks, then close. The staged routes stay |
+| Grid popup | `u`, Ctrl*+z, Ctrl*+Shift+z | Undo the last take from this browser; redo it |
+| Grid popup | Esc | Remove the line, then the search, then the picks, then close. The staged routes stay |
+| Preset editor | Enter in the Patch boxes | Add the plan as a row |
 | Anywhere | Alt+Shift+h | Home (see [Home key](#home-key)) |
 | Anywhere | Ctrl+Shift+p | Palette. Firefox on Windows and Linux keeps this key, so there type the Palette character first in an empty box |
 | Anywhere | Ctrl+, | Settings |
 | Anywhere | Ctrl+l | Lock |
 | Anywhere | Ctrl+Shift+l | Sign out, after a Confirm. While stepped in: Step out |
 | Anywhere | Alt+Shift+t | Theme, light or dark |
+| Anywhere | F1 | Manual, in a new tab, at the topic of the open dialog or of the part with the focus. Works on every page but a panel |
 | Anywhere | Ctrl+? | The list of keys |
 | Settings | Ctrl*+j, Ctrl*+k | Next or previous search result or section |
+| Settings | Esc | Clear the search box with the focus, then close Settings |
 
 ### Keyboard mode
 
@@ -153,7 +159,7 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | `/` | Filters |
 | `,` | Settings |
 | `?` | The list of keys |
-| Esc | Back to the Source box |
+| Esc | Back to Source, at the top of the page |
 
 ### Palette
 
@@ -163,7 +169,9 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | Shift+Enter | Fill the boxes from a preset, or add a filter set to the stack |
 | Alt+p | Pin or unpin the row |
 | Alt+↑, Alt+↓ | Move a pin |
-| Esc, Backspace | Back one step, then close |
+| `>` | First in an empty Source or Destination box: open the Palette. Settings > This browser sets the character |
+| Esc | Clear the search, then back one step, then close |
+| Backspace | In the empty box: back one step. It does not close the Palette |
 
 ### Grid panels
 
@@ -174,20 +182,26 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | Grid | Home, End | The first source and destination; the last destination |
 | Grid | Ctrl*+Home, Ctrl*+End | The first or last source |
 | Source and Destination bars | Space, `x` | Pick the name; add it to the picks or remove it |
-| Grid | Shift+move | Pick the names that the cursor crosses |
+| Source and Destination bars | Shift+move | Pick a range along the bar |
 | Crosspoints | Space | Stage the route, or the Diagonal of the picks. Press again to take |
+| Crosspoints | Shift+move | Pick the names that the cursor crosses: sources for a move across, destinations for a move up or down |
 | Crosspoints | `v` | Draw a line. Space stages it |
 | Crosspoints | Enter | Take the staged routes |
 | Crosspoints | Delete, Backspace, right-click, Alt+click | Remove one staged route |
 | Crosspoints | `g`, Shift+g | Go to the source of the row; go to the next destination that has the source |
 | Crosspoints | `u` | Stage the Undo of this panel |
 | Crosspoints | `f` | Levels box |
-| Crosspoints | Esc | Remove the line, then the picks, then the staged routes |
+| Crosspoints | Esc | Remove the Drawn line. Press again to clear the search, then the picks, then the staged routes |
 | Find | `s`, `d` | Source or Destination search box |
-| Find | Enter, Shift+Enter, or `n`, Shift+n on the grid | Next or previous match |
+| Find | Enter, Shift+Enter, Ctrl*+j, Ctrl*+k, or `n`, Shift+n on the grid | Next or previous match |
 | Find | Ctrl+/ | Change between Find and Filter |
 | Find | Tab | The other search box |
-| Find | Esc | Clear the box and go back to the grid |
+| Find | Esc | Go back to the cursor. The box keeps its text. Press again to clear it |
+| Anywhere | `?`, Ctrl+? | The list of keys |
+| Anywhere | Alt+Shift+h | Home. Not on a Kiosk panel |
+| Anywhere | Alt+Shift+t | Theme, light or dark. Not on a Kiosk panel, or on a panel with its own theme |
+| Anywhere | Ctrl+Shift+p | Palette, as your own sign-in. Not on a Kiosk panel |
+| Anywhere | Ctrl+Shift+l | Sign out, after a Confirm. While stepped in: Step out. Not on a Kiosk panel |
 
 ### Panels page and panel editor
 

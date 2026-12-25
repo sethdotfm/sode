@@ -1,0 +1,1 @@
+- Changed: the manual now has the compose file, the filter terms, the proxy settings and the server variables, so a room with no internet needs nothing else. It explains the Inbox, tally, Matrix, Router salvo and Hop weight.

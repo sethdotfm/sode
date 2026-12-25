@@ -85,18 +85,20 @@
 <table class="bl-table">
 <thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead>
 <tbody>
-<tr><td>Address, Matrix</td><td>Where Sode connects. The port is a part of the address</td></tr>
+<tr><td>Address</td><td>Where Sode connects, with the port, such as <code>10.0.0.50:8910</code></td></tr>
+<tr><td>Matrix</td><td>Some routers have more than one crosspoint grid at one address, each with a number. That number is the matrix. Most routers have one, with the number 0</td></tr>
 <tr><td>Levels, Level offset</td><td>How many levels there are, and how Sode numbers them on the wire. Refer to <a href="troubleshooting.html#levels">The levels are off by one</a></td></tr>
 <tr><td>Level numbering</td><td>What you see and type: from 1, from 0, or video and audio (V + A)</td></tr>
 <tr><td>Default levels</td><td>The levels that an empty Levels box takes</td></tr>
 <tr><td>Source and destination numbers</td><td>If the first source is number 1 or number 0</td></tr>
 <tr><td>Name requests, Name character limit</td><td>How Sode asks for names, and how long they are</td></tr>
 <tr><td>Re-read names, Re-read routes</td><td>How often Sode reads them again: 60 seconds and 300 seconds at the start</td></tr>
-<tr><td>Multi destination take behavior</td><td>One after another, or with a <strong>Router salvo</strong>, so that all destinations change at the same time</td></tr>
+<tr><td>Multi destination</td><td>How Sode sends a take with many routes. <strong>One after another</strong> sends each route alone. For <strong>Router salvo</strong>, refer to the text below</td></tr>
 <tr><td>Sode's device number</td><td>The number that Sode uses to set a <a href="protect.html#on">Protect</a>. 0 is off</td></tr>
 </tbody>
 </table>
 </div>
+<p>A <strong>Router salvo</strong> is a list of routes that the router holds and then switches together. So all destinations change at the same time. Your router must have this function. Set <strong>Router salvo group</strong> to a number that no other system uses, since all systems share these lists.</p>
 <p>A change to the address, matrix or levels connects the router again. A take that is in progress then fails, and the review says so.</p>
 <h2 id="swap">Swap a source or destination</h2>
 <p>Presets, filter sets and panels keep the number of a source, not only its name. If you move a source to a different number on the router, change all of them in one step:</p>
@@ -119,7 +121,7 @@
 <li>Give it a name, and add it.</li>
 </ol>
 <p>A tie line is saved at once, with no Save. Sode suggests a tie line when the two ends have the same name. Examine each suggestion before you accept it, since two equal names do not prove a cable.</p>
-<p><strong>Hop weight</strong> sets how much Sode prefers a path with fewer tie line changes.</p>
+<p><strong>Hop weight</strong> helps Sode choose the best path. Each path has a cost: the number of <a href="#across">Affected destinations</a>, plus the Hop weight for each tie line that must change. The path with the lowest cost comes first. The weight is 1 at the start. With a higher number, Sode prefers a path that changes fewer tie lines.</p>
 <h2 id="across">Take a route across routers</h2>
 <p>You need the <strong>Use tie lines</strong> right.</p>
 <ol>
@@ -132,6 +134,7 @@
 <a href="img/tie-picker.webp"><img src="img/tie-picker.webp" width="1280" height="800" alt="The Tie line picker with two tie lines, what they carry and which destinations will change" loading="lazy"></a>
 <figcaption class="bl-hint">Each row shows what the tie line carries now and how many destinations change.</figcaption>
 </figure>
+<p>A card also says when the tie line last changed. For <strong>No change known</strong> and the other words, refer to <a href="take.html#tie-lines">the marks in the picker</a>.</p>
 <p>Sode then shows the first source and the tie line, such as "A.13 CAM 1 Via CG2 Fill". A tie line carries one source at a time.</p>
 <h2 id="other">Other route</h2>
 <p>If a cable is not a tie line in Sode, press <strong>Other route</strong> in the Tie line picker. You type its two ends, and Sode uses it for that one take only. For a cable that stays, add a tie line.</p>

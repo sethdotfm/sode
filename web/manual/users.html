@@ -102,9 +102,10 @@
 <table class="bl-table">
 <thead><tr><th scope="col">In a user row</th><th scope="col">What it does</th></tr></thead>
 <tbody>
+<tr><td>No PIN</td><td>The user has no PIN after the save. Without a PIN, the user acts as a Standard user and cannot open a locked page</td></tr>
 <tr><td>Never sign out</td><td>The browser keeps this user signed in after a reload or a restart. Use it for a wall browser</td></tr>
 <tr><td>Edit profile</td><td>Opens the <a href="#profiles">profile</a> of the user</td></tr>
-<tr><td>Edit rights</td><td>Opens the <a href="#rights">Rights</a> of the user</td></tr>
+<tr><td>Edit rights</td><td>Opens the <a href="#rights">Rights</a> of the user, with <strong>No auto-lock</strong></td></tr>
 <tr><td>Sign out all</td><td>Signs the user out in each browser</td></tr>
 <tr><td>Remove</td><td>Removes the user and their API keys, and signs them out</td></tr>
 </tbody>
@@ -116,7 +117,7 @@
 <li>To change your own PIN, open Settings &gt; Preferences &gt; My user &gt; <strong>Change my PIN</strong>. Your <a href="assistants.html#keys">API keys</a> stop.</li>
 <li>To set a PIN for a different user, type it in their row in Manage users. Each open page of that user signs out.</li>
 <li>A user with no PIN can set the first one in My user. While a page lock is on, an Administrator must set it.</li>
-<li>After 5 wrong PINs for one name, Sode waits 30 seconds. The wait doubles with each wrong PIN, up to 5 minutes.</li>
+<li>After 5 wrong PINs for one name, Sode waits 30 seconds. The wait doubles with each wrong PIN, up to 5 minutes. <strong>Wait after wrong PINs</strong> in Settings &gt; Access &gt; Locks turns this off. An Administrator, and a name that no user has, still wait.</li>
 </ul>
 <p>Sode keeps only a hash of a PIN, so nobody can read it back. If you do not know yours, refer to <a href="troubleshooting.html#pin">You do not know the PIN</a>.</p>
 <h2 id="guest">Guests</h2>
@@ -153,7 +154,8 @@
 <ul>
 <li>Before you turn one on, give each user a PIN. A user without a PIN cannot open a locked page.</li>
 <li>A <a href="buttons-panels.html#access">Public panel</a> stays open. To stop that too, turn off <strong>Public panels allowed</strong>.</li>
-<li><strong>Auto-lock after</strong> puts up the Lock on an idle page. 0 is never. A user with <strong>No auto-lock</strong> is skipped.</li>
+<li><strong>Auto-lock after</strong> puts up the Lock on an idle page. 0 is never. </li>
+<li>To keep a wall browser open, tick <strong>No auto-lock</strong> for its user. It is in Manage users, in the <strong>Rights</strong> tab. <kbd>Ctrl+l</kbd> still locks that browser.</li>
 </ul>
 <p>A page lock guards actions, not data. A locked browser still receives names, routes and History. If that data is secret, keep Sode on a private network.</p>
 <h2 id="profiles">Profiles</h2>

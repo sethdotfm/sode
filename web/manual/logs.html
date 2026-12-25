@@ -114,7 +114,7 @@
 <p>Router messages have their own limit of 64 MB, and then the oldest go. So they do not push out the events. Settings saves stay for 365 days. To change the limit of router messages, set <code>SODE_COMMLOG_MB</code>. For the log of the server itself, run <code>docker compose logs sode</code>.</p>
 <h2 id="monitor">Monitor Sode</h2>
 <p>A monitor can read <code>/api/health</code> with no sign-in. It answers 200 while each router is up, and 503 when one or more are down. No answer means that Sode is down.</p>
-<p>The answer has a <code>state</code> of <code>healthy</code>, <code>degraded</code> or <code>down</code>, and a line for each router with its error. Refer to <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#monitoring-uptime-kuma">Monitoring</a> in the reference.</p>
+<p>The answer has a <code>state</code> of <code>healthy</code>, <code>degraded</code> or <code>down</code>, and a line for each router with its error. To watch only the server, use <code>/healthz</code>. It answers 200 while Sode runs.</p>
 </main>
 <nav class="sode-manual__toc" aria-label="On this page">
 <p class="bl-label">On this page</p>
