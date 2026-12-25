@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -101,6 +102,24 @@ func TestRestoreRoundTrip(t *testing.T) {
 		if _, ok := want[name]; !ok {
 			t.Errorf("%s is only in the second backup", name)
 		}
+	}
+}
+
+// The plan takes Settings before Users, and a page lock needs a user.
+func TestRestoreKeepsPageLocks(t *testing.T) {
+	src, tok := exportApp(t)
+	seedEverything(t, src)
+	lifeCommit(t, src, func(c *config.Config) { c.Locks.Main, c.Locks.Panel = true, true })
+	want := src.r().cfg.Locks
+	file := exported(t, src, tok, backupReq(true))
+	b := setupApp(t)
+	_, key := restoreKey(t, b)
+	restored(t, postRestore(t, b, key, file, ""))
+	if got := b.r().cfg.Locks; !reflect.DeepEqual(got, want) {
+		t.Fatalf("locks %+v, want %+v", got, want)
+	}
+	if len(b.r().cfg.Users) == 0 {
+		t.Fatal("no users came back")
 	}
 }
 
