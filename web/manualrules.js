@@ -21,7 +21,6 @@ export const TOPICS = Object.freeze({
   // Panels
   usePanel: 'buttons-panels.html#use',
   panels: 'buttons-panels.html#make',
-  editor: 'buttons-panels.html#cells',
   panelAccess: 'buttons-panels.html#access',
   panelInstances: 'buttons-panels.html#wall',
   // People
@@ -72,7 +71,7 @@ export function manualHref(topic) {
 
 // The topic of a whole page (pageOf in palettecatalogue.js), for the page header and F1. A panel page has none: a wall
 // panel must not leave its page.
-export const PAGE_TOPICS = Object.freeze({ main: 'take', log: 'log', panels: 'panels', editor: 'editor', directory: 'usePanel' });
+export const PAGE_TOPICS = Object.freeze({ main: 'take', log: 'log', panels: 'panels', editor: 'panels', directory: 'usePanel' });
 
 // Whether a page can offer the manual. A kiosk never does. A panel page does only for a signed-in user: a person at a
 // Public panel has no use for it (docs/panels-design.md, The manual).
@@ -82,7 +81,7 @@ export const manualOffered = ({ page, kiosk, user }) => !kiosk && (page !== 'pan
 const MORE_WORDS = {
   'troubleshooting.html#pin': 'lost pin forgot pin forgotten pin reset pin',
   'troubleshooting.html#router': 'router offline no connection',
-  'take.html#many': 'salvo multiple',
+  'take.html#many': 'multiple destinations',
 };
 
 const wordsOf = (text) =>

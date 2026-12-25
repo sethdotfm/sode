@@ -1,5 +1,5 @@
-// F1 opens the manual in a new tab, at the topic of what the person looks at: the open dialog, the Settings section or
-// the part of the page with the focus, else the page. A panel page has no F1, since a wall panel must not leave its page.
+// F1 opens the manual in a new tab. The topic is that of the open dialog, else of the part with the focus, else of the
+// page. A panel page has no F1, since a wall panel must not leave its page.
 import { chord } from './keys.js';
 import { tone } from './tones.js';
 import { pageRefusal } from './palette.js';

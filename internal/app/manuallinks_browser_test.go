@@ -155,8 +155,8 @@ func TestChromeManualOnLock(t *testing.T) {
 	b.check()
 }
 
-// The messages with How to fix this: a destination outside the user's Rights, a router down, and the Server link down with
-// and without the service worker's copy.
+// The messages with How to fix this: a destination outside the user's Rights, a router down and the Server link down. The
+// last one opens the service worker's copy.
 func TestChromeManualOnMessages(t *testing.T) {
 	b := startBrowser(t)
 	sim, stopSim := startSimStoppable(t)
@@ -229,8 +229,8 @@ func TestChromeManualOnPanels(t *testing.T) {
 	b.shot("gone")
 }
 
-// The Offline cover has the link for a signed-in user, and a click just after the cover shows does nothing: it can be the
-// second press on a cell.
+// The Offline cover has the link for a signed-in user. A click in its first second does nothing, since it can be the second
+// press on a cell.
 func TestChromeManualOnOfflineCover(t *testing.T) {
 	b := startBrowser(t)
 	sim, stopSim := startSimStoppable(t)
