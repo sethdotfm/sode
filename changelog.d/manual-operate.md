@@ -1,0 +1,1 @@
+- Changed: the operator pages of the manual are now checked in the running app. They have each key, the Tie line picker, staged routes and what each result means. They also tell you about Put back, Router locks and a panel that is Offline.
