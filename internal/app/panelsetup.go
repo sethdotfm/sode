@@ -86,7 +86,7 @@ func (a *App) apiPanelSetup(w http.ResponseWriter, r *http.Request, _ *apiCtx) {
 	ip := clientIP(r, rt.proxies)
 	now := time.Now()
 	if wait := a.authWait(ip, now); wait > 0 {
-		a.authFailed(ip, now)
+		a.authFailed(r, ip, now)
 		apiRetry(w, wait, "too many failed attempts from this address; wait before trying again")
 		return
 	}
@@ -99,12 +99,12 @@ func (a *App) apiPanelSetup(w http.ResponseWriter, r *http.Request, _ *apiCtx) {
 	c, has := clientOfPanel(rt.cfg, p)
 	owner := keyOwner{Kind: actorClient, Name: c.Name}
 	if !ok || !has || !actsHasClient(p.Acts) || !a.keys.hasSetup(owner, req.Setup, now) {
-		a.authFailed(ip, now)
+		a.authFailed(r, ip, now)
 		apiFail(w, http.StatusUnauthorized, "invalid_setup", "this setup link was already used, has expired or was replaced; ask for a new one")
 		return
 	}
 	if !networkAllowed(c.Networks, ip) {
-		a.refuseNetwork(w, ip, c.Name, now)
+		a.refuseNetwork(w, r, ip, c.Name, now)
 		return
 	}
 	instance, won, err := a.keys.takeSetup(owner, req.Setup, now)
@@ -113,7 +113,7 @@ func (a *App) apiPanelSetup(w http.ResponseWriter, r *http.Request, _ *apiCtx) {
 		return
 	}
 	if !won {
-		a.authFailed(ip, now)
+		a.authFailed(r, ip, now)
 		apiFail(w, http.StatusUnauthorized, "invalid_setup", "this setup link was already used, has expired or was replaced; ask for a new one")
 		return
 	}

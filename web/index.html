@@ -685,7 +685,7 @@
     <fieldset class="sode__group bl-section" data-section="locks" data-topic="access">
       <legend>Locks</legend>
       <div class="bl-field sode__field">
-        <label data-sode-tip="From the 4th wrong PIN: wait doubles, up to 5 min. Administrator names always wait." class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-pin-waits" data-key="pinWaits" data-type="bool"><span class="bl-check__label">Wait after wrong PINs</span></label>
+        <label data-sode-tip="From the 5th wrong PIN: the wait doubles, up to 5 min. Administrator names always wait." class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-pin-waits" data-key="pinWaits" data-type="bool"><span class="bl-check__label">Wait after wrong PINs</span></label>
       </div>
       <div class="bl-fields sode__fields">
         <div class="bl-field sode__field" data-find="lock-pages" data-label="Page locks">
@@ -985,7 +985,7 @@
         <dt><kbd>s</kbd> <kbd>d</kbd> <kbd>f</kbd></dt><dd>Source search, Destination search, Levels box</dd>
         <dt><kbd>u</kbd> <kbd data-key="mod+z">Ctrl+z</kbd></dt><dd>Undo the last take or Free Protect from this browser</dd>
         <dt><kbd data-key="mod+shift+z">Ctrl+Shift+z</kbd></dt><dd>Redo the last take that the undo key undid</dd>
-        <dt><kbd>Esc</kbd></dt><dd>Remove the line, then the picks, then close. The staged routes stay</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Remove the line, then the search, then the picks, then close. The staged routes stay</dd>
       </dl>
       <div class="bl-label sode__label">Match lists (Source, Destination)</div>
       <dl>
@@ -997,15 +997,17 @@
       <dl>
         <dt><kbd data-key="alt+1">Alt+1</kbd> to <kbd data-key="alt+9">Alt+9</kbd></dt><dd>Open the Confirm of the preset on key 1 to 9. Enter takes. An empty key does nothing</dd>
         <dt><kbd data-key="alt+shift+1">Alt+Shift+1</kbd> to <kbd data-key="alt+shift+9">Alt+Shift+9</kbd></dt><dd>Fill the Patch boxes from the preset on that key, no take</dd>
-        <dt><kbd data-key="mod+g">Ctrl+g</kbd></dt><dd>Presets dialog (More). <kbd data-key="enter">Enter</kbd> takes the selected preset, <kbd data-key="shift+enter">⇧Enter</kbd> fills the Patch boxes</dd>
+        <dt><kbd data-key="mod+g">Ctrl+g</kbd></dt><dd>Presets dialog (More)</dd>
         <dt><kbd>⇧</kbd>+click</dt><dd>Fill the Patch boxes from a preset, no take</dd>
         <dt><kbd>p</kbd></dt><dd>In Keyboard mode: the preset chips (← → to move, Enter opens, Esc back)</dd>
       </dl>
-      <div class="bl-label sode__label">Presets popup</div>
+      <div class="bl-label sode__label">Presets dialog</div>
       <dl>
-        <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd data-key="mod+j">Ctrl+j</kbd> <kbd data-key="mod+k">Ctrl+k</kbd></dt><dd>Move</dd>
-        <dt><kbd>Enter</kbd></dt><dd>Fire</dd>
-        <dt><kbd>⇧Enter</kbd></dt><dd>Fill the Patch boxes, no take</dd>
+        <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd data-key="mod+j">Ctrl+j</kbd> <kbd data-key="mod+k">Ctrl+k</kbd></dt><dd>In the search box: next, previous preset</dd>
+        <dt><kbd>Enter</kbd></dt><dd>In the search box: open the Confirm of the selected preset</dd>
+        <dt><kbd>⇧Enter</kbd></dt><dd>In the search box: fill the Patch boxes, no take</dd>
+        <dt><kbd data-key="alt+up">Alt+↑</kbd> <kbd data-key="alt+down">Alt+↓</kbd></dt><dd>Move the selected preset in the list</dd>
+        <dt><kbd>Enter</kbd> <kbd>Delete</kbd></dt><dd>On a route: edit it, remove it</dd>
         <dt><kbd>Esc</kbd></dt><dd>Clear the search, then close</dd>
       </dl>
       <div class="bl-label sode__label">Keyboard mode (History)</div>
@@ -1033,6 +1035,7 @@
       <div class="bl-label sode__label">Settings</div>
       <dl>
         <dt><kbd data-key="mod+j">Ctrl+j</kbd> <kbd data-key="mod+k">Ctrl+k</kbd></dt><dd>Next, previous search result or section</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Clear the search box with the focus, then close Settings</dd>
       </dl>
       <div class="bl-label sode__label">Anywhere</div>
       <dl>
@@ -1042,6 +1045,7 @@
         <dt><kbd data-key="ctrl+shift+l">Ctrl+Shift+l</kbd></dt><dd>Sign out, after a Confirm. While you are stepped in: Step out</dd>
         <dt><kbd data-key="alt+shift+t">Alt+Shift+t</kbd></dt><dd>Theme: light or dark. Works on every page</dd>
         <dt><kbd data-key="ctrl+?">Ctrl+?</kbd></dt><dd>This list</dd>
+        <dt><kbd>F1</kbd></dt><dd>Manual, in a new tab, at the topic of the open dialog or of the part with the focus. Works on every page but a panel</dd>
         <dt><kbd data-key="ctrl+shift+p">Ctrl+Shift+p</kbd></dt><dd>Palette. Firefox on Windows and Linux keeps this key for a private window, so there type the Palette character (default <kbd>&gt;</kbd>) first in an empty Source or Destination box</dd>
       </dl>
       <div class="bl-label sode__label">Palette</div>
@@ -1051,7 +1055,8 @@
         <dt><kbd>⇧Enter</kbd></dt><dd>Fill the Patch boxes from a preset, no take. Add a filter set to the stack</dd>
         <dt><kbd data-key="alt+p">Alt+p</kbd></dt><dd>Pin or unpin the row: in Me, or in This browser for a Guest. Pins show first when nothing is typed</dd>
         <dt><kbd data-key="alt+up">Alt+↑</kbd> <kbd data-key="alt+down">Alt+↓</kbd></dt><dd>Move a pin in the Pinned list. A drag moves it too</dd>
-        <dt><kbd>Esc</kbd> <kbd>Backspace</kbd></dt><dd>Back one step, then close</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Clear the search, then back one step, then close</dd>
+        <dt><kbd>Backspace</kbd></dt><dd>In the empty box: back one step. It does not close the Palette</dd>
       </dl>
     </div>
     <div class="bl-modal__footer sode-foot">

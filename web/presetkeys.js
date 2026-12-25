@@ -1,5 +1,5 @@
 // Page-level keys of the Presets strip. Alt+1-9 (Option on a Mac) open the preset on that Preset key, by position. With Shift
-// they fill the boxes from it. Ctrl/Cmd+G opens the Presets popup. Windows/Linux bare-Alt cancel.
+// they fill the boxes from it. Ctrl/Cmd+G opens the Presets dialog. Windows/Linux bare-Alt cancel.
 
 import { S, emit } from './core.js';
 import { chord, modChord, mac } from './keys.js';

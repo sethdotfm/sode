@@ -59,6 +59,17 @@
   width: 100%;
   z-index: calc(var(--bl-z-toast) + 2); /* over the Lock (toast) and its chip (toast + 1), menus and dialogs */
 }
+.sode__down-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-3);
+  justify-content: space-between;
+}
+/* It adds no height: a phone gives the banner a quarter of its screen at most. */
+.sode__down-head > .sode-fix-link {
+  margin-block: calc(var(--bl-space-3) * -1);
+}
 .sode__down-title {
   align-items: center;
   display: flex;
@@ -865,6 +876,20 @@
   float: right;
   margin-bottom: calc(var(--bl-space-3) * -2);
   min-height: var(--bl-target-min);
+}
+/* The Manual link of a dialog header (manuallink.js), at its end. Its press area adds no height to the header. */
+.sode-manual-link {
+  align-items: center;
+  display: inline-flex;
+  flex: none;
+  margin-block: calc(var(--bl-space-3) * -1);
+  margin-inline-start: auto;
+  min-height: var(--bl-target-min);
+}
+/* How to fix this, beside the text of a banner or an alert. */
+.sode-fix-link {
+  flex: none;
+  white-space: nowrap;
 }
 .sode__topic {
   margin: 0;

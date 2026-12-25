@@ -67,38 +67,63 @@
 </nav>
 <main class="sode-manual__text" id="manual-text">
 <h1>AI assistants and the API</h1>
-<p>A different app can read and command Sode. An AI assistant uses the same way in, with a key that you make.</p>
+<p>A different app can read and command Sode with a key that you make. An AI assistant is such an app, with a key that can do less.</p>
 <h2 id="assistant">Connect an AI assistant</h2>
+<p>Sode uses MCP (Model Context Protocol). The AI app must reach Sode on your network, and it must let you set a header.</p>
 <ol>
 <li>Open Settings &gt; Preferences &gt; My user &gt; <strong>My API keys</strong>.</li>
 <li>Type a key name and your PIN, and tick <strong>Assistant key</strong>.</li>
-<li>Press <strong>Make key</strong>. Sode shows the key one time.</li>
-<li>Give the address and the key to the connector settings of the AI app. The <a href="https://github.com/sethdotfm/sode/blob/main/docs/mcp.md#2-connect-the-ai-app">guide for AI assistants</a> has the steps.</li>
+<li>Look at the scopes. Leave Takes off if the assistant must only read.</li>
+<li>Press <strong>Make key</strong>, and copy the key. Sode shows it one time.</li>
+<li>For Claude Code on macOS or Linux, paste the command that Sode shows. It asks for the key.</li>
+<li>For a different app, type the MCP address and the key in its connector settings.</li>
 </ol>
-<p>Never put the key in a chat.</p>
+<p>The address ends in <code>/api/v1/mcp</code>, and the header is <code>Authorization: Bearer</code> with the key.</p>
+<p>Never put the key in a chat. If you did, revoke it in My API keys and make a new one. The <a href="https://github.com/sethdotfm/sode/blob/main/docs/mcp.md">guide for AI assistants</a> has more examples.</p>
 <h2 id="can">What an assistant can do</h2>
 <ul>
-<li><strong>Always:</strong> find names, say what feeds a destination, and make and change panels.</li>
+<li><strong>At the start:</strong> find names, say what feeds a destination, read presets and History, and make and change panels.</li>
 <li><strong>Only with permission:</strong> take a route or a preset, and undo.</li>
 <li><strong>Never:</strong> set or free a Protect, delete a panel, or change settings, users or keys.</li>
 </ul>
-<p>It never has more Rights than you. To let it take, you tick that scope on the key. An Administrator must also turn on <strong>Assistant takes</strong> in Settings &gt; Access &gt; API.</p>
-<p>Sode tells the assistant to ask you before each take. Sode cannot check that it did. History shows an <strong>AI</strong> mark on what an assistant did.</p>
+<p>It never has more <a href="users.html#rights">Rights</a> than you. History and the log show an <strong>AI</strong> badge on what it did.</p>
+<h2 id="takes">Let an assistant take</h2>
+<p>All of these must be true:</p>
+<ol>
+<li>You ticked <strong>Takes, Undo, Redo and Retry</strong> when you made the key. To add it later, make a new key.</li>
+<li>An Administrator turned on <strong>Assistant takes</strong> in Settings &gt; Access &gt; API. It is off at the start.</li>
+<li>Your own Rights permit the take.</li>
+</ol>
+<div class="bl-alert bl-alert--warn"><p>Sode tells the assistant to ask you before each take, but Sode cannot check that it did. If your AI app can ask before each tool call, keep that on.</p></div>
+<p>To stop all assistants at once, turn off <strong>Assistant takes</strong>. To stop one, revoke its key.</p>
 <h2 id="api">The API</h2>
-<p>The API is at <code>/api/v1</code>. The file <code>/api/v1/openapi.yaml</code> on your server lists each address, and it needs no key.</p>
-<ul>
-<li>A user makes a key in <strong>My API keys</strong>. It has the Rights of that user.</li>
-<li>An Administrator makes an API client in Manage users, for an app or a panel. It has its own Rights.</li>
-<li><strong>Keyless API</strong> lets an app in with no key. The Keyless scopes set what it can do.</li>
-</ul>
-<p>The <a href="https://github.com/sethdotfm/sode/blob/main/docs/api.md">API guide</a> has the first call, the scopes and the errors.</p>
+<p>The API is at <code>/api/v1</code>, and it is always on. The file <code>/api/v1/openapi.yaml</code> on your server lists each address, and it needs no key. The <a href="https://github.com/sethdotfm/sode/blob/main/docs/api.md">API guide</a> has the first call and the errors.</p>
+<p>In the API, the number of a source or destination always starts at 0, also when your page starts at 1.</p>
+<h2 id="keys">Keys</h2>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Key table">
+<table class="bl-table">
+<thead><tr><th scope="col">Key</th><th scope="col">Who makes it</th><th scope="col">What it can do</th><th scope="col">When it stops</th></tr></thead>
+<tbody>
+<tr><td>User key</td><td>You, in My API keys</td><td>Act as you, with your Rights</td><td>You change your PIN, or your user goes</td></tr>
+<tr><td>Assistant key</td><td>You, in My API keys</td><td>The scopes that you ticked</td><td>The same</td></tr>
+<tr><td>API client key</td><td>An Administrator, in Manage users &gt; <strong>API clients</strong></td><td>The Rights and scopes of that client</td><td>Somebody revokes it or removes the client</td></tr>
+</tbody>
+</table>
+</div>
+<p>For a device on a wall or an app that runs all day, use an API client. A new PIN does not stop it. Each key can also have an end date.</p>
+<h2 id="keyless">Keyless API</h2>
+<p><strong>Keyless API</strong> in Settings &gt; Access &gt; API lets an app in with no key. The app has only the <strong>Keyless scopes</strong> that you tick, inside the Rights of a <a href="users.html#guest">Guest</a>.</p>
+<p>If Takes is one of those scopes, any device on the network can take. Turn the Keyless API off if you do not use it.</p>
 </main>
 <nav class="sode-manual__toc" aria-label="On this page">
 <p class="bl-label">On this page</p>
 <ul>
 <li><a href="#assistant">Connect an AI assistant</a></li>
 <li><a href="#can">What an assistant can do</a></li>
+<li><a href="#takes">Let an assistant take</a></li>
 <li><a href="#api">The API</a></li>
+<li><a href="#keys">Keys</a></li>
+<li><a href="#keyless">Keyless API</a></li>
 </ul>
 </nav>
 </div>

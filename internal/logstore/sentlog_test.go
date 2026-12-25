@@ -194,7 +194,7 @@ func TestSentLogTotalWaitsForNoWrite(t *testing.T) {
 	}
 	l.mu.Lock() // as Append holds it for its write
 	defer l.mu.Unlock()
-	if got, want := l.Total(), l.next-l.old.first; got != want || got < 2 || got >= 20 {
+	if got, want := l.Total(), l.next-l.old.seqs[0]; got != want || got < 2 || got >= 20 {
 		t.Fatalf("total %d, want %d", got, want)
 	}
 }

@@ -2,6 +2,7 @@ package stress
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -101,6 +102,12 @@ func (g *rig) evidence() (*evidence, error) {
 	if ev.rows, err = readLines[logstore.Sent](filepath.Join(g.dir, "commlog.jsonl")); err != nil {
 		return nil, err
 	}
+	events, err := readLines[logstore.Sent](filepath.Join(g.dir, "commlog.events.jsonl"))
+	if err != nil {
+		return nil, err
+	}
+	ev.rows = append(ev.rows, events...)
+	slices.SortFunc(ev.rows, func(a, b logstore.Sent) int { return cmp.Compare(a.Seq, b.Seq) })
 	for _, r := range g.routers {
 		d, err := r.dump()
 		if err != nil {

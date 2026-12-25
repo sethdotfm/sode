@@ -673,7 +673,7 @@ function publishDownHeight() {
   document.documentElement.style.setProperty('--sode-down-h', `${h}px`);
 }
 // Redraw only when content changes: each redraw would re-announce the alert.
-export function renderDown(box, c) {
+export function renderDown(box, c, linkOf = () => null) {
   box.hidden = !c.down;
   if (typeof ResizeObserver !== 'undefined' && typeof document !== 'undefined' && !banners.has(box)) {
     downObs ??= new ResizeObserver(publishDownHeight);
@@ -715,7 +715,7 @@ export function renderDown(box, c) {
   );
   box.replaceChildren(
     ...[
-      el('div', 'sode__down-title', icon('unplug', false), title),
+      el('div', 'sode__down-head', el('div', 'sode__down-title', icon('unplug', false), title), linkOf(c.down)),
       links &&
         el(
           'div',

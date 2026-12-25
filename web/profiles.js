@@ -28,6 +28,7 @@ const mineSec = el(
 body.append(mineSec);
 const dlg = modal({
   titleId: 'profiles-title',
+  manual: 'profiles',
   title: 'Profile',
   cls: 'bl-modal--lg sode__filters sode__profiles-dlg',
   body: [body, err],

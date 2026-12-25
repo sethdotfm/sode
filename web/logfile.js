@@ -1,6 +1,6 @@
 // The /log download files, made in the page from the rows the server sent (docs/agents/comm-log.md). Pure (node
 // tests). The server took out the values the reader's Role cannot see before it sent the rows.
-import { WHY_LABEL, kindLabel, EVENT_KINDS } from './logkinds.js';
+import { WHY_LABEL, kindLabel, addrText, EVENT_KINDS } from './logkinds.js';
 import { show, list, saveSummary } from './logsaves.js';
 
 // The columns of the old Download CSV. Keep the names and order, since spreadsheets made from older files use them.
@@ -50,9 +50,10 @@ function fieldLine(f) {
   return f.note ? `${text} (${f.note})` : text;
 }
 
-// The row's note, the words for the page's AI badge, then for a Settings saves row its summary and one line per field.
+// The row's note, the address of a sign-in, the words for the page's AI badge. Then for a Settings saves row its
+// summary and one line per field.
 function noteText(e) {
-  const out = e.note ? [e.note] : [];
+  const out = [e.note, addrText(e)].filter(Boolean);
   if (e.assistant) out.push('made with an assistant key');
   if (e.save) {
     out.push(saveSummary(e.save), ...(e.save.fields || []).map(fieldLine));

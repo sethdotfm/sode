@@ -36,6 +36,7 @@ const noteEl = el('span', { class: 'bl-hint sode__hint', 'aria-live': 'polite' }
 const applyBtn = btn('sode__review-apply', 'Apply', () => apply());
 const dlg = modal({
   titleId: 'rv-title',
+  manual: 'import',
   title: 'Review import',
   cls: 'bl-modal--lg sode__filters sode__rv',
   body: el('div', 'bl-modal__body sode__filters-body', fromEl, targetBox, prefsBox, rowsBox, sumEl, noteEl),
