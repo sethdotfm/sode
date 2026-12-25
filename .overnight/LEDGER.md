@@ -7,7 +7,7 @@
 | #1054 | 3 main page | running | fixes/main-page | brief in body; reviewed, fixed, PR open; left: Grid panel Confirms are not live; after #1053; merge conflict with two-routers in tworouters.test.mjs, both kept |
 | #1055 | 4 panels | running | fixes/panels | brief in body; reviewed, fixed, PR open |
 | #1056 | 5 takes | running | fixes/takes | brief in body; reviewed, fixed, PR open |
-| #1057 | 6 stores | running | fixes/stores | brief in body; built; part 1 reviewed, 10 findings fixed; part 2 reviewed, fixing 4 must-fix and the rest; after #1052 and #1053 |
+| #1057 | 6 stores | running | fixes/stores | brief in body; built; part 1 reviewed, 10 findings fixed; part 2 reviewed, 4 must-fix and the rest fixed; after #1052 and #1053 |
 | #1058 | 7 ci | running | fixes/ci | brief in body; reviewed, fixed, PR open; when a slot is free |
 | #1059 | 8 rights | running | fixes/rights | brief in body; reviewed, fixed, PR open; after #1052 |
 | #885 | first run | merged | overnight/stress | in PR 1051, which waits for the owner |
@@ -28,7 +28,7 @@
 - PR 1064 main page: green, no flaky warning (9134234d).
 - PR 1063 panels at 45b436ad: green. Flaky: TestChromeRouterListManyRouters (third time over the PRs). Cause not proven; the ci branch has a version of the check that logs it.
 - PR 1066 rights: green, no flaky warning (b2edd1c0).
-- PR 1068 stores: green, no flaky warning (1c5edd28). The part 2 review fixes come on it.
+- PR 1068 stores: green, no flaky warning (1c5edd28). The part 2 review fixes are pushed (f874c8e5), CI runs again.
 
 ## Combined branch
 
@@ -41,3 +41,4 @@
 - Seam probes 1 to 5 pass on the seven streams; probe 4 (files of the base) and the two new checks pass again with stores. `work/seams` merged.
 - Final review of the whole branch: one must-fix (openapi.yaml lacked two Rights fields) and two optional findings, being fixed on `work/final`. The reviewer now covers access and five shared files that the first pass left. The part 2 fixes of stores run beside it.
 - The three findings of the final review are fixed and merged (b7ffbd62, local). The second pass compared 2288 HTTP and 1206 WebSocket access cells with the base: none is wider. It found one layout fault: the History banner moves buttons sideways on the phone. Being fixed on `work/final`.
+- fixes/stores f874c8e5 merged with no conflicts. Vet, staticcheck, short Go, Node 2291, Prettier, ESLint and probe 4 pass.
