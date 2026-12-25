@@ -2,3 +2,4 @@
 - The Tie line picker on a phone shows its steps one under the other, at the full width, with long names whole. The confirm page after it shows the full plan. A phone shows no key names in them.
 - On a phone, the Presets, Protect and Save as preset dialogs fit the screen over the keyboard. In Presets, Delete, Duplicate, Item link and Send a copy are under the routes of the preset. The buttons at the foot of each dialog are larger.
 - The sign-in pad fits a small phone and a large Scale, with Sign in in view.
+- On a small phone with a large Scale, the router list shows each state in full.

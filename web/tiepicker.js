@@ -27,7 +27,7 @@
 import { el, on, icon, commitLook, request, srcItem, dstItem, labelNode, routerData, tallyText, setTip, whyTip } from './core.js';
 import { chord, keyLabel } from './keys.js';
 import { focusBox } from './dialogkeys.js';
-import { layout, onLayout } from './layout.js';
+import { layout, onLayout, keepFocusInView } from './layout.js';
 import { quiet } from './manuallink.js';
 import { modal } from './modal.js';
 import { lockout } from './lockout.js';
@@ -151,6 +151,7 @@ function build() {
   split.addEventListener('click', () => splitHop());
   const more = el('div', { class: 'sode-tiepick__more', 'data-density': '3' });
   ui = { root, dialog, help, head, body, top, map, sum, one, more, clear, split, cancel, take, trap, pKey, dKey };
+  keepFocusInView(body);
   placeParts();
 }
 

@@ -222,8 +222,8 @@ func TestChromePhoneGridPopup(t *testing.T) {
 		if w := b.eval(`document.querySelector('#grid-pop [data-kind=srcs] input').getBoundingClientRect().width / innerWidth`).(float64); w < 0.9 {
 			t.Errorf("%s: a search box has %.2f of the width", v, w)
 		}
-		b.phoneKeyboard(map[int]int{844: 336, 568: 253}[v.h])
 		b.eval(`document.querySelector('#grid-pop [data-kind=dsts] input').focus(); true`)
+		b.phoneKeyboard(map[int]int{844: 336, 568: 253}[v.h])
 		b.phoneLook("grid-search-kbd-"+v.String(), root, append(mains, `#grid-pop [data-kind=dsts] input`)...)
 		b.phoneKeyboard(0)
 		press(".sode-gridpop .sode-gridpanel__lv")
@@ -349,9 +349,9 @@ func TestChromePhoneTiePicker(t *testing.T) {
 	b.eval(`document.getElementById('tiepick-oneoff').click(); true`)
 	for _, v := range phoneViews {
 		b.phoneSize(v)
+		b.eval(`(() => { const f = document.getElementById('tiepick-oneoff-from'); f.blur(); f.focus(); return true; })()`)
 		b.phoneKeyboard(map[int]int{844: 336, 568: 253}[v.h])
-		b.eval(`document.getElementById('tiepick-oneoff-to').scrollIntoView({ block: 'center' }); true`)
-		look("picker-other-kbd", v, "#tiepick-oneoff-to")
+		look("picker-other-kbd", v, "#tiepick-oneoff-from")
 		b.phoneKeyboard(0)
 	}
 	b.phoneSize(phoneViews[0])
@@ -448,7 +448,14 @@ func TestChromePhoneDialogs(t *testing.T) {
 	b.phoneSize(phoneViews[0])
 	run(`document.querySelector('#m-routers .bl-status, #m-routers button').click()`)
 	b.eval(`new Promise((r) => setTimeout(() => r(true), 300))`)
-	b.shot("routers-390")
+	for _, v := range phoneViews {
+		b.phoneSize(v)
+		b.phoneLook("routers-"+v.String(), ".sode-m__head > .sode-statusinfo")
+		if w := evalText(b, `[...document.querySelectorAll('.sode-m__head > .sode-statusinfo, .sode-m__head .sode-routerlist')].filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => n.className + ' ' + n.scrollWidth + '>' + n.clientWidth).join(', ')`); w != "" {
+			t.Errorf("%s: the router list is wider than its box: %s", v, w)
+		}
+	}
+	b.phoneSize(phoneViews[0])
 	run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
 	b.phoneType("src", "SATELLITE")
 	b.phoneType("dst", "PGM")

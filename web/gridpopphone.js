@@ -2,6 +2,7 @@
 // and Close. Search and the levels each open their part under the row, one at a time. A bar under the grid has what is
 // picked or staged, Clear and Take, in reach of a thumb. A refusal is over that bar, so no crosspoint moves.
 import { el, icon } from './core.js';
+import { keepFocusInView } from './layout.js';
 import { levelsButton } from './gridpanelheadview.js';
 
 // parts: { band, finds, levels, grid, note, rows, done, close }, nodes of the popup. foot is the host of the body's
@@ -23,6 +24,7 @@ export function popPhone({ band, finds, levels, grid, note, rows, done, close })
   search.addEventListener('click', () => show(open === 'finds' ? '' : 'finds'));
   lv.node.addEventListener('click', () => show(open === 'levels' ? '' : 'levels'));
   const drawer = el('div', { class: 'sode-gridpop__drawer', 'data-density': '3', hidden: true });
+  keepFocusInView(drawer);
   const foot = el('div', { class: 'sode-gridpop__foot', 'data-density': '3' });
   grid.after(foot);
   const home = [finds, note, rows, done].map((n) => [n, n.nextSibling]);
