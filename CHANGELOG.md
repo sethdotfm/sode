@@ -239,7 +239,7 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - An AI assistant, such as Claude, can work with Sode through MCP at `/api/v1/mcp`. Make an assistant key in My API keys.
 - An assistant acts as you, within your Rights. At the start it can find names, read routes and History, and make or change panels.
 - An assistant can take only if you ticked Takes on its key and an Administrator turned on Assistant takes. It is off by default.
-- An assistant can never set or free a Protect, delete a panel, or open a panel to more people.
+- An assistant can never set or free a Protect, delete a panel, or open an existing panel to more people.
 - An AI badge in History and the Communication Log marks what an assistant did.
 - Each signed-in user can make their own API clients, within their own Rights. A user can have 50 keys and an API client 200.
 - An Administrator picks the scopes of the keyless API. A call with no key gets the Guest Rights, never the Guest role.
