@@ -27,6 +27,7 @@
 import { el, on, icon, commitLook, request, srcItem, dstItem, labelNode, routerData, tallyText, setTip, whyTip } from './core.js';
 import { chord, keyLabel } from './keys.js';
 import { focusBox } from './dialogkeys.js';
+import { layout, onLayout } from './layout.js';
 import { quiet } from './manuallink.js';
 import { modal } from './modal.js';
 import { lockout } from './lockout.js';
@@ -85,8 +86,13 @@ const prefix = (uid) => routerData(uid).prefix;
 export const chainText = (c) => chainWords(c, (o) => srcOf(o).label, prefix);
 
 // The standard chips of a source and a destination (routes.js endShow), and the Via mark of a tie line (viaview.js).
-export const endChip = (it, kind) => endShow(kind, labelNode(it));
-export const viaChip = (name) => viaWordMark(name);
+// On a phone the name wraps in the chip (tiepicker.css), since no tip says the rest of a cut one.
+function whole(chip) {
+  if (layout() === 'phone') chip.firstChild.classList.remove('bl-truncate');
+  return chip;
+}
+export const endChip = (it, kind) => whole(endShow(kind, labelNode(it)));
+export const viaChip = (name) => whole(viaWordMark(name));
 // chainChips gives what a tie line carries as chips: the source, then each tie line it comes Via. Text when there is
 // no one source to show.
 export function chainChips(c) {
@@ -143,8 +149,31 @@ function build() {
   take.addEventListener('click', () => send());
   clear.addEventListener('click', () => clearRoute());
   split.addEventListener('click', () => splitHop());
-  ui = { root, dialog, help, head, body, top, map, sum, one, clear, split, take, trap, pKey, dKey };
+  const more = el('div', 'sode-tiepick__more');
+  ui = { root, dialog, help, head, body, top, map, sum, one, more, clear, split, cancel, take, trap, pKey, dKey };
+  placeParts();
 }
+
+// The phone's footer has Cancel and the main button only, in reach of a thumb. Its other buttons are with Other route,
+// after the steps (tiepicker.css). A region of Density 3 gives a finger's size.
+function placeParts() {
+  if (!ui) return;
+  const phone = layout() === 'phone';
+  const { more, one, split, clear, cancel, sum, body } = ui;
+  const foot = cancel.parentNode;
+  if (phone) {
+    more.dataset.density = foot.dataset.density = '3';
+    more.append(one.node, split, clear);
+    sum.before(more);
+  } else {
+    delete foot.dataset.density;
+    body.append(one.node);
+    cancel.before(split, clear);
+    more.remove();
+  }
+  if (cur) paint({ quiet: true });
+}
+onLayout(placeParts);
 
 // otherRouteForm: the Other route button and its form. The labels name the routers when the picker opens.
 function otherRouteForm() {
@@ -191,8 +220,11 @@ function showOtherRoute(show) {
   const { one } = ui;
   one.form.hidden = !show;
   one.toggle.setAttribute('aria-expanded', String(show));
-  if (show) one.from.input.focus();
-  else focusBox(ui.dialog, { preventScroll: true });
+  if (show) {
+    one.from.input.focus();
+    // On a phone the form is in the page, under the steps. With the keyboard up, a frame later.
+    if (layout() === 'phone') one.form.scrollIntoView({ block: 'nearest' });
+  } else focusBox(ui.dialog, { preventScroll: true });
 }
 
 // resetOtherRoute clears the form for the route of a new picker.
@@ -364,7 +396,7 @@ function open(o, st, plans) {
   ui.clear.textContent = o.clearText || 'Clear this route';
   ui.split.hidden = !o.split;
   ui.dKey.hidden = !o.split;
-  ui.take.textContent = `${o.use || (review(o) ? 'Review' : 'Next')} (${keyLabel('enter')})`;
+  ui.take.replaceChildren(o.use || (review(o) ? 'Review' : 'Next'), el('span', 'sode__keyname', ` (${keyLabel('enter')})`));
   ui.one.node.hidden = !!o.use;
   ui.map.reset();
   startLock();
@@ -511,6 +543,7 @@ function stepModel(s) {
   const next = p.hops[s + 1];
   const hopWords = `Router ${prefix(hop.router)} to Router ${prefix(next.router)}`;
   const shield = mayShield();
+  const phone = layout() === 'phone';
   const pressed = protectOn(st, hop.tie.id) && protectable(hop);
   const cs = choices(st, s);
   const rows = cs.map((c) => {
@@ -539,7 +572,7 @@ function stepModel(s) {
     s,
     label: `Tie lines from Router ${prefix(hop.router)} to Router ${prefix(next.router)}`,
     head: {
-      sig: JSON.stringify([s, hopWords, shield, hop.tie.id, pressed, protectable(hop)]),
+      sig: JSON.stringify([s, hopWords, shield, hop.tie.id, pressed, protectable(hop), phone]),
       // The step number has its own line, so a long router name wraps under it and never leaves one word alone.
       make: () => [
         el(
@@ -568,6 +601,7 @@ function shieldNode(s, hop, pressed) {
   );
   b.type = 'button';
   b.dataset.tie = id;
+  if (layout() === 'phone') b.dataset.density = '3';
   b.disabled = !protectable(hop);
   b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
   setTip(b, `Protect the upstream destination of ${name} after the take (${keyLabel('p')})`, 'end');

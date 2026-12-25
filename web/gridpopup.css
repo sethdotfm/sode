@@ -137,7 +137,7 @@
 .sode-gridpop__foot > .sode-gridpop__rows ~ .sode-gridpanel__note {
   align-items: flex-start;
 }
-.sode-gridpop__foot > .bl-btn {
+.sode-gridpop__foot > :is(.sode-gridpanel__clear, .sode-gridpanel__take, .sode-gridpop__done) {
   align-self: center;
   flex: none;
   height: var(--bl-control-h-lg);
@@ -162,7 +162,7 @@
     grid-column: 1 / -1;
     grid-row: 1;
   }
-  :root[data-layout="phone"] .sode-gridpop__foot > .bl-btn {
+  :root[data-layout="phone"] .sode-gridpop__foot > :is(.sode-gridpanel__clear, .sode-gridpanel__take, .sode-gridpop__done) {
     grid-column: 1;
     grid-row: 2;
     min-width: 0;

@@ -229,6 +229,10 @@
   text-align: start;
   white-space: pre-line;
 }
+/* The name of a key in a button or a line. A phone has no keys to show. */
+:root[data-layout="phone"] .sode__keyname {
+  display: none;
+}
 /* The main page's Source, Destination and Levels boxes; a Grid panel's Levels box is the same box (gridpanel.css). */
 .bl-input.sode__input {
   height: var(--sode-h-field);

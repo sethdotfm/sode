@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
 )
@@ -44,6 +45,7 @@ const phoneFault = `((root, mains) => {
 			const s = getComputedStyle(p), c = p.getBoundingClientRect();
 			const clips = (o) => o === 'hidden' || o === 'clip', scrolls = (o) => o === 'auto' || o === 'scroll';
 			const cut = rects.find((r) => (x && clips(s.overflowX) && (r.right > c.right + 1 || r.left < c.left - 1)) || (y && clips(s.overflowY) && (r.bottom > c.bottom + slack || r.top < c.top - slack)));
+			if (scrolls(s.overflowY) && p.clientHeight < Math.min(40, p.scrollHeight)) { bad.push('"' + n.data.trim().slice(0, 40) + '" is in a box of ' + p.clientHeight + ' px'); break; }
 			if (cut) { bad.push('"' + n.data.trim().slice(0, 40) + '" is cut off'); break; }
 			if (scrolls(s.overflowX)) x = false;
 			if (scrolls(s.overflowY)) y = false;
@@ -86,6 +88,20 @@ func (b *tab) phoneKeyboard(px int) {
 	b.t.Helper()
 	b.eval(fmt.Sprintf(`(() => { const d = document.documentElement, up = %d; d.toggleAttribute('data-kbd', up > 0); d.style.setProperty('--vvh', innerHeight - up + 'px'); return true; })()`, px))
 	b.eval(`new Promise((r) => setTimeout(() => r(true), 150))`)
+}
+
+// touchDrag moves one finger from (x, y) to (x2, y2).
+func (b *tab) touchDrag(x, y, x2, y2 float64) {
+	b.t.Helper()
+	at := func(kind string, pts ...map[string]any) {
+		b.call("Input.dispatchTouchEvent", map[string]any{"type": kind, "touchPoints": append([]map[string]any{}, pts...)})
+	}
+	at("touchStart", map[string]any{"x": x, "y": y})
+	for i := 1.0; i <= 8; i++ {
+		time.Sleep(16 * time.Millisecond)
+		at("touchMove", map[string]any{"x": x + (x2-x)*i/8, "y": y + (y2-y)*i/8})
+	}
+	at("touchEnd")
 }
 
 // phoneLook saves a picture and fails for each fault of phoneFault.
@@ -153,13 +169,15 @@ func phonePage(t *testing.T, protect bool) (*tab, *App, string) {
 		}
 	})
 	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
-	stillPage{tab: b, url: srv.URL}.home(true)
+	p := stillPage{tab: b, url: srv.URL}
 	if protect {
-		b.eval(`import('./views.js').then(() => { document.getElementById('m-settings').click(); return true; }).catch(() => { document.getElementById('m-settings').click(); return true; })`)
-		b.eval(`document.querySelector('#settings-toc [data-section="my-user"], #settings-toc [href="#my-user"]')?.click(); true`)
+		p.home(false)
+		b.eval(`document.getElementById('settings-open').click(); true`)
 		signInSettings(b)
-		stillPage{tab: b, url: srv.URL}.home(true)
+		b.eval(`document.getElementById('settings-exit').click(); true`)
+		b.waitFor("the main page", `document.documentElement.dataset.view !== 'settings'`)
 	}
+	p.home(true)
 	return b, a, srv.URL
 }
 
@@ -282,16 +300,95 @@ func TestChromePhoneGridPopupOneLevel(t *testing.T) {
 	b.check()
 }
 
-// The Tie line picker and its confirm page.
+// The Tie line picker: the steps are one under the other in one scroll, no word is cut and the main button is in view.
 func TestChromePhoneTiePicker(t *testing.T) {
-	b, _, _ := phonePage(t, false)
+	b, _, _ := phonePage(t, true)
+	mains := []string{"#tiepick-take", "#tiepick-cancel"}
+	const root = "#tiepick-dialog"
 	b.phoneType("src", "SATELLITE")
-	b.phoneType("dst", "TRUCK")
+	b.phoneType("dst", "TRUCK", "REPLAY 1", "REPLAY 2")
 	b.eval(`document.getElementById('m-go').click(); true`)
 	b.waitFor("the picker", `document.getElementById('tiepick')?.hidden === false && document.querySelectorAll('.sode-tiepick__choice').length === 7`)
+	b.waitFor("Review unlocks", `!document.getElementById('tiepick-take').disabled`)
+	look := func(what string, v phoneView, more ...string) {
+		t.Helper()
+		b.phoneLook(what+"-"+v.String(), root, append(mains, more...)...)
+		if n := b.eval(`(() => { const e = document.querySelector('.sode-tiepick__body'); return e.scrollWidth - e.clientWidth; })()`).(float64); n > 1 {
+			t.Errorf("%s-%s scrolls %v px sideways", what, v, n)
+		}
+	}
 	for _, v := range phoneViews {
 		b.phoneSize(v)
-		b.phoneLook("picker-"+v.String(), "#tiepick-dialog", "#tiepick-take", "#tiepick-cancel")
+		b.eval(`document.querySelector('.sode-tiepick__body').scrollTop = 0; true`)
+		look("picker", v)
+		b.eval(`document.getElementById('tiepick-split').scrollIntoView({ block: 'center' }); true`)
+		look("picker-end", v, "#tiepick-oneoff", "#tiepick-split")
 	}
+	b.phoneSize(phoneViews[0])
+
+	// A finger that starts on a tie line scrolls the steps.
+	b.phoneSize(phoneViews[3])
+	b.eval(`document.querySelector('.sode-tiepick__body').scrollTop = 0; true`)
+	b.touchDrag(160, 300, 160, 120)
+	b.waitFor("a finger scrolls the steps", `document.querySelector('.sode-tiepick__body').scrollTop > 60`)
+
+	// A tap on the last tie line chooses it, and the Path box says so.
+	b.eval(`document.querySelectorAll('.sode-tiepick__choice')[6].scrollIntoView({ block: 'center' }); true`)
+	tap(b, `document.querySelectorAll('.sode-tiepick__choice')[6]`)
+	b.waitFor("the last tie line is chosen", `document.querySelector('.sode-tiepick__sum').textContent.includes('TIE 7')`)
+	// Protect the tie line, the one with the long name too.
+	b.eval(`document.querySelectorAll('.sode-tiepick__choice')[1].click(); document.querySelector('.sode-tiepick__shield').click(); true`)
+	b.waitFor("Protect is on", `document.querySelector('.sode-tiepick__shield').getAttribute('aria-pressed') === 'true'`)
+	for _, v := range phoneViews {
+		b.phoneSize(v)
+		b.eval(`document.querySelector('.sode-tiepick__shield').scrollIntoView({ block: 'center' }); true`)
+		look("picker-protect", v, ".sode-tiepick__shield")
+	}
+
+	// Other route, with the keyboard up and with an answer that says no.
+	b.phoneSize(phoneViews[0])
+	b.eval(`document.getElementById('tiepick-oneoff').click(); true`)
+	for _, v := range phoneViews {
+		b.phoneSize(v)
+		b.phoneKeyboard(map[int]int{844: 336, 568: 253}[v.h])
+		b.eval(`document.getElementById('tiepick-oneoff-to').scrollIntoView({ block: 'center' }); true`)
+		look("picker-other-kbd", v, "#tiepick-oneoff-to")
+		b.phoneKeyboard(0)
+	}
+	b.phoneSize(phoneViews[0])
+	b.eval(`document.getElementById('tiepick-oneoff-use').click(); true`)
+	b.waitFor("the form says why", `document.getElementById('tiepick-oneoff-why').textContent !== ''`)
+	b.eval(`document.getElementById('tiepick-oneoff-use').scrollIntoView({ block: 'center' }); true`)
+	look("picker-other-no", phoneViews[0], "#tiepick-oneoff-use")
+	b.eval(`document.getElementById('tiepick-oneoff').click(); import('./device.js').then((m) => { m.setPref('theme', 'light'); return true; })`)
+	look("picker-light", phoneViews[0])
+
+	// One tie line for each destination: three questions, then the confirm page with three routes.
+	b.eval(`import('./device.js').then((m) => { m.setPref('theme', 'dark'); return true; })`)
+	b.eval(`document.getElementById('tiepick-split').click(); true`)
+	for i := range 3 {
+		b.waitFor("the question of one destination", `document.getElementById('tiepick').hidden === false && document.getElementById('tiepick-split').hidden && !document.getElementById('tiepick-take').disabled`)
+		if i == 0 {
+			for _, v := range phoneViews {
+				b.phoneSize(v)
+				look("picker-each", v)
+			}
+			b.phoneSize(phoneViews[0])
+		}
+		b.eval(`document.getElementById('tiepick-take').click(); true`)
+		if i < 2 {
+			b.waitFor("the next question", `document.querySelector('#tiepick .sode-tiepick__count').textContent.includes('`+[]string{"B.3", "B.4"}[i]+`')`)
+		}
+	}
+	b.waitFor("the confirm page", `document.getElementById('tieconfirm')?.hidden === false && !document.getElementById('tieconfirm-take').disabled`)
+	for _, v := range phoneViews {
+		b.phoneSize(v)
+		b.eval(`document.querySelector('.sode-tieconfirm__body').scrollTop = 0; true`)
+		b.phoneLook("confirm-"+v.String(), "#tieconfirm-dialog", "#tieconfirm-take", "#tieconfirm-back", "#tieconfirm-cancel")
+		b.eval(`(() => { const e = document.querySelector('.sode-tieconfirm__body'); e.scrollTop = e.scrollHeight; return true; })()`)
+		b.phoneLook("confirm-end-"+v.String(), "#tieconfirm-dialog", "#tieconfirm-take", "#tieconfirm-back", "#tieconfirm-cancel")
+	}
+	b.eval(`import('./device.js').then((m) => { m.setPref('theme', 'light'); return true; })`)
+	b.phoneLook("confirm-light", "#tieconfirm-dialog", "#tieconfirm-take")
 	b.check()
 }
