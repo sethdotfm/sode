@@ -3,7 +3,7 @@ info:
   title: Sode API
   version: "1"
   description: |
-    Read and command access to one SW-P-08 router through Sode. The API is always on. Sode serves this document at /api/v1/openapi.yaml, always open. The guide with worked
+    Read and command access to SW-P-08 routers through Sode. The API is always on. Sode serves this document at /api/v1/openapi.yaml, always open. The guide with worked
     examples is docs/api.md in the Sode repository.
 
     Auth. Send a key as `Authorization: Bearer <key>` (`sode_` plus 43 URL-safe characters; treat it
@@ -511,7 +511,7 @@ paths:
       operationId: listLayouts
       tags: [reads]
       summary: Panel layouts
-      description: Scope `layouts`. Read-only. The content is not defined yet; the list is empty until then.
+      description: Scope `layouts`. The list is always empty. For panels, use `GET /panels`.
       responses:
         "200":
           description: Layouts
@@ -2657,7 +2657,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     Forbidden:
-      description: "`scope`: the key lacks the scope. `outside_rights`: a route or preset is outside the rights, and nothing was sent. `https_required`. `not_owner`: a panel the caller is allowed only to use. `user_required`: a panel needs a user's key to own it. `trusted_required`: only a Trusted user can make a panel act as an API client or change its rights. `tie_lines_off`: a route across routers, and the caller has no Use tie lines right or is a panel at Off; nothing was sent. A user who is not Trusted also gets it when they save a template to Everyone without the Advanced Settings PIN"
+      description: "`scope`: the key lacks the scope. `outside_rights`: a route or preset is outside the rights, and nothing was sent. `https_required`. `not_owner`: a panel the caller is allowed only to use. `user_required`: a panel needs a user's key to own it. `trusted_required`: only a Trusted user can make a panel act as an API client or change its rights. `tie_lines_off`: a route across routers, and the caller has no Use tie lines right or is a panel at Off; nothing was sent. `trusted_required` is also for a user who is not Trusted and saves a template or a Checkpoint set to Everyone"
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -2785,6 +2785,11 @@ components:
                 - assistant_key_needed
                 - assistant_key_refused
                 - https_required
+                - host_not_allowed
+                - cross_site
+                - recheck
+                - pin_required
+                - public_panels_off
                 - bad_request
                 - too_large
                 - outside_rights
@@ -2811,7 +2816,9 @@ components:
                 - invalid_setup
                 - network_not_allowed
                 - protected
+                - offline
                 - router_down
+                - setup_pending
                 - internal
               description: |
                 401 key_required, invalid_key, key_revoked
@@ -2822,7 +2829,11 @@ components:
                 only to use), user_required (a panel needs a user's key). 403 trusted_required (a Trusted
                 user is needed, as for an Everyone template). 403 assistant_key_refused (no assistant
                 key can do this, such as delete a panel). 403 administrator_only (only an
-                Administrator can make the change, in Settings, such as Rights wider than your own). 400
+                Administrator can make the change, in Settings, such as Rights wider than your own).
+                403 host_not_allowed (`SODE_ALLOWED_HOSTS` does not name the host of the request).
+                403 cross_site (a call with no key that another site could send). 403 recheck (a page's
+                session key needs a PIN recheck on its page first). 403 pin_required (a user without a PIN
+                makes no panel API client or key). 403 public_panels_off (Public panels allowed is off). 400
                 bad_request. 413 too_large (body over 64 KiB for a take, 4 MB for a panel or
                 template, 2 MB for artwork). 415 unsupported_type (artwork that is not a JPEG, PNG,
                 GIF or SVG). 404 not_found (no such path, entry, visible preset, or a panel or
@@ -2839,7 +2850,8 @@ components:
                 artwork limit). 409 conflict also for a Protect that Sode has already or cannot set
                 yet. 409 protected (a
                 Protect or Router lock that Sode did not set holds the destination). 503 router_down
-                (Sode is not connected to the router). 409 name_taken (an Assign's target, or a renamed instance's panel,
+                (Sode is not connected to the router). 503 setup_pending (the setup wizard has not finished).
+                409 offline (a Reload, or a rename of a keyless page, and no page holds a stream). 409 name_taken (an Assign's target, or a renamed instance's panel,
                 already has an instance of that name; `suggest` is a free one). 422 nothing_to_do
                 (no route left to run), idempotency_mismatch. 429 rate_limited, take_cap,
                 too_many_streams. 500 internal (Sode could not write a panel to disk).
