@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"os"
@@ -15,8 +16,8 @@ import (
 // size from the first start, and a mark goes over old bytes in place. So a full disk has the room for it. Limits:
 // docs/agents/users-locks.md, Ends on a full disk.
 //
-// Each slot is the hash (keyHash, tokenKey) of a secret that ended. A hash never becomes valid again, so an old mark
-// can stay in the file. Guarded by the fileMu of its store.
+// Each slot is the hash (keyHash, tokenKey) of a secret that ended, or the lockMark of a session. An ended hash never
+// becomes valid again, but a Lock ends. So saved takes the marks out of the file too. Guarded by the fileMu of its store.
 type endMarks struct {
 	path  string
 	owed  []string // by slot: a mark that the store file still needs, or ""
@@ -60,10 +61,40 @@ func (m *endMarks) keep(stored map[string]bool) {
 	}
 }
 
-// saved runs after the store file was written: it needs no mark now.
+// saved runs after the store file was written: it needs no mark now. If the file keeps the marks, the next save tries
+// again.
 func (m *endMarks) saved() {
-	m.keep(nil)
+	free := map[int]string{}
+	for i, h := range m.owed {
+		if h != "" {
+			free[i] = strings.Repeat("0", endMarkLen)
+		}
+	}
+	if len(free) > 0 && m.put(free) == nil {
+		m.keep(nil)
+	}
 	m.make()
+}
+
+// put writes slots in place.
+func (m *endMarks) put(slots map[int]string) (err error) {
+	f, err := os.OpenFile(m.path, os.O_WRONLY, 0)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, f.Close()) }()
+	for i, h := range slots {
+		if _, err := f.WriteAt([]byte(h), int64(i*endMarkLen)); err != nil {
+			return err
+		}
+	}
+	return f.Sync()
+}
+
+// lockMark is the mark of the Lock on the session with the token key k.
+func lockMark(k string) string {
+	h := sha256.Sum256([]byte("lock " + k))
+	return hex.EncodeToString(h[:])
 }
 
 // make gives the file its full size while there is room, with the marks that are still owed.
@@ -95,7 +126,7 @@ func (s *tokenStore) makeMarks() {
 }
 
 // add writes the hashes that have no mark yet. With an error, one or more have none.
-func (m *endMarks) add(hashes []string) (err error) {
+func (m *endMarks) add(hashes []string) error {
 	var todo []string
 	for _, h := range hashes {
 		if !slices.Contains(m.owed, h) {
@@ -108,23 +139,13 @@ func (m *endMarks) add(hashes []string) (err error) {
 	if !m.ready {
 		return errNoMark
 	}
-	f, err := os.OpenFile(m.path, os.O_WRONLY, 0)
-	if err != nil {
-		return err
-	}
-	defer func() { err = errors.Join(err, f.Close()) }()
 	at := map[int]string{}
 	for i, h := range m.owed {
 		if h == "" && len(at) < len(todo) {
 			at[i] = todo[len(at)]
 		}
 	}
-	for i, h := range at {
-		if _, err := f.WriteAt([]byte(h), int64(i*endMarkLen)); err != nil {
-			return err
-		}
-	}
-	if err := f.Sync(); err != nil {
+	if err := m.put(at); err != nil {
 		return err
 	}
 	for i, h := range at {

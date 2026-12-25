@@ -275,3 +275,43 @@ func TestEndMarks(t *testing.T) {
 		t.Errorf("%d marks after the repair, %v", len(has), d.stop)
 	}
 }
+
+func TestLockStaysWhenTheDiskIsFull(t *testing.T) {
+	a := panelsApp(t)
+	c, _ := signedIn(t, a, "10.0.0.1", "1234")
+	tok := a.issueSessionTab(c, true)
+	locked := func(when string, want bool) {
+		t.Helper()
+		s := loadTokens(a.cfgPath)
+		if _, ok := s.user(tok, a.r().cfg); !ok || s.locked(tok) != want {
+			t.Errorf("%s: known %v, locked %v, want %v", when, ok, s.locked(tok), want)
+		}
+	}
+	locked("signed in", false)
+	restore := noTokenRoom(a)
+	a.setHeld(c, true)
+	locked("locked with no room", true)
+	locked("a second start", true)
+	restore()
+	a.tokens.save()
+	locked("locked and saved", true)
+	a.setHeld(c, false)
+	locked("open and saved", false)
+	// The Lock of the browser stays on when only its end is not saved.
+	a.setHeld(c, true)
+	restore = noTokenRoom(a)
+	a.setHeld(c, false)
+	locked("open with no room", true)
+	restore()
+	a.tokens.save()
+	locked("the end saved again", false)
+	// A start that reads a mark writes the file, and then the mark is gone.
+	restore = noTokenRoom(a)
+	a.setHeld(c, true)
+	restore()
+	s := loadTokens(a.cfgPath)
+	s.retry()
+	s.setLocked(tok, false)
+	s.save()
+	locked("open after a start that read the mark", false)
+}

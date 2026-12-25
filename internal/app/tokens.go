@@ -29,7 +29,7 @@ type tokenStore struct {
 	// restart starts every clock over; a missing entry is stamped when first looked at.
 	seen    map[string]time.Time
 	damaged damagedFiles
-	stored  map[string]bool // the tokens that the file has (under fileMu)
+	stored  map[string]bool // the tokens that the file has, true with the Lock on (under fileMu)
 	marks   *endMarks       // nil = memory only
 }
 
@@ -74,8 +74,17 @@ func loadTokens(cfgPath string) *tokenStore {
 		s.toks = map[string]tokenRec{}
 	}
 	s.stored = tokenKeys(s.toks)
-	s.marks.keep(s.stored)
+	known := map[string]bool{}
+	for k := range s.stored {
+		known[k], known[lockMark(k)] = true, true
+	}
+	s.marks.keep(known)
 	for k, r := range s.toks {
+		if marked[lockMark(k)] {
+			r.Locked = true
+			s.toks[k] = r
+			s.failed = time.Now().Add(-keyRetryEvery) // as for an end
+		}
 		if marked[k] {
 			s.failed = time.Now().Add(-keyRetryEvery) // the file still has it, so the first tick writes
 		}
@@ -89,8 +98,8 @@ func loadTokens(cfgPath string) *tokenStore {
 
 func tokenKeys(toks map[string]tokenRec) map[string]bool {
 	out := make(map[string]bool, len(toks))
-	for k := range toks {
-		out[k] = true
+	for k, r := range toks {
+		out[k] = r.Locked
 	}
 	return out
 }
@@ -98,8 +107,8 @@ func tokenKeys(toks map[string]tokenRec) map[string]bool {
 var errSessionNotSaved = errors.New("the session does not work now, but Sode could not save the change. The session can work again after a restart. Sode tries to save again every 10 seconds. Check the disk of the server")
 
 // Never with mu held: save locks mu for the snapshot and releases it before the write, so a slow disk does not block
-// lookups. When the file cannot be written, each token that ended gets a mark. The error is errSessionNotSaved, when one
-// has none.
+// lookups. When the file cannot be written, each token that ended gets a mark, and so does each new Lock. The error is
+// errSessionNotSaved, when an end has none.
 func (s *tokenStore) save() error {
 	if s.path == "" {
 		return nil
@@ -115,15 +124,20 @@ func (s *tokenStore) save() error {
 	if werr != nil {
 		log.Printf("users: tokens not saved to %s: %v", s.path, werr)
 		failed = time.Now()
-		var gone []string
-		for k := range s.stored {
-			if !live[k] {
+		var gone, locks []string
+		for k, was := range s.stored {
+			if on, ok := live[k]; !ok {
 				gone = append(gone, k)
+			} else if on && !was {
+				locks = append(locks, lockMark(k))
 			}
 		}
 		if merr := s.marks.add(gone); merr != nil {
 			log.Printf("users: ended sessions not marked in %s: %v", s.marks.path, merr)
 			err = errSessionNotSaved
+		}
+		if merr := s.marks.add(locks); merr != nil {
+			log.Printf("users: Locks not marked in %s: %v", s.marks.path, merr)
 		}
 	} else {
 		s.stored = live
