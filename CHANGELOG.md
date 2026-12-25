@@ -111,6 +111,8 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - One Take sends the patch boxes and the staged routes, with one Confirm.
 - Every Confirm shows one table: each destination, its levels, the source it has now and the source it will get. What Sode leaves out comes first, with the reason.
 - An open Confirm follows the router. If a name, a source, a Protect or your Rights change, the table changes. The letter changes too, and the lockout starts again.
+- When each destination becomes protected while a Confirm is open, Take goes off and the Confirm says why.
+- Sode refuses a route when one of its levels is protected. The Confirm now shows that route as left out on all its levels, with who protects it.
 - Ctrl+e, or the Grid button beside the boxes, opens a Grid popup of every source and destination in your Rights. Stage routes there one at a time, as a Diagonal or as a Drawn line.
 - Staged routes stay in a list under the boxes after the popup closes. A reload or the Lock drops them.
 - The Destination box takes a list or a range, such as `11-13`, `Rec 1-4` or `MV 1-4 PIP 1-2`.
@@ -129,6 +131,7 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 
 - History keeps at most 128 MB, which is more than 400,000 entries. Over the limit, the oldest half goes, and the Communication Log says how many entries. `SODE_HISTORY_MB` changes the limit.
 - If Sode cannot write the History file, takes still work. The page says "History is not saved" and Sode tries again every 10 seconds.
+- A route that Sode did not send says "not sent" and why. Before, it said "no answer".
 - Quick changes to one destination show as one row, from any browser, panel or API client. The time between them is 30 seconds, and each person can change it.
 - A take that a later undo put back shows Undone. A Failed take shows Resolved after its Retry works.
 - A Failed row is red. A click on its badge takes the red off the row.
@@ -143,6 +146,7 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - A new preset starts on Me when you are signed in, and Duplicate makes your own copy.
 - Blank levels in a preset use the Default levels of the router, on panels and over the API too.
 - A preset can hold two or more rows for one destination, and levels up to 256.
+- One preset can hold at most 10,000 level numbers over all its routes. Leave the levels blank to take more.
 - Fewer destinations fit in all presets together, since each one now keeps its names. The limit is still 48 KiB.
 
 **New: Protects**
@@ -256,6 +260,7 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 
 - Sode has a manual at `/manual/`, with pictures and a search. It needs no internet connection and no sign-in. An LLM wrote this first draft.
 - F1 opens the manual at the topic of the open dialog or the part with the focus, on every page but a panel.
+- The manual has the compose file, the filter terms, the proxy settings and the main server variables, for a room with no internet.
 - Settings sections, dialogs, the setup wizard, the Lock and `/log` have links to their part of the manual.
 - The reference in `docs/reference.md` has a table of every variable, config key and data file.
 - Messages such as Lost link and Not saved have a How to fix this link.
@@ -277,6 +282,7 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - Enter directly after the last digit of a PIN no longer sends the PIN two times.
 - A save for This browser says "Not saved" when the storage of the browser is full or blocked.
 - On a panel, a slow read of the names no longer shows the page as Offline.
+- On a panel page, Save of the Instance name no longer moves the cells, so a double press on Save cannot take.
 - An artwork upload, a new owner or a user rename no longer makes open panel pages load again.
 - A panel page that was under the Lock for hours no longer sends all its waiting keepalives at the sign-in.
 - A Push that stops part way says where it stopped and which panels it changed.

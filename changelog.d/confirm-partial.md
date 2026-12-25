@@ -1,3 +1,0 @@
-- Fixed: a Confirm shows a route with one protected level as left out on all its levels, since Sode refuses the full route. It showed the other levels as if they went.
-- Changed: a Confirm on a Grid panel or in the Grid popup says who protects a destination that it leaves out.
-- Changed: when one destination gets two sources and only one route has a protected level, the Confirm opens and shows which route goes.
