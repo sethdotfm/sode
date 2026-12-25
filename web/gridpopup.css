@@ -147,6 +147,9 @@
 :root[data-layout="phone"] .sode-gridpop__foot > .sode-gridpanel__take {
   min-width: 7rem;
 }
+.sode-gridpop__foot > .sode-gridpop__done {
+  margin-inline-start: auto;
+}
 .sode-gridpop[data-adding] .sode-gridpop__foot > .sode-gridpanel__clear {
   display: none;
 }
@@ -173,6 +176,20 @@
 @container sode-gridpop (width < 20rem) {
   :root[data-layout="phone"] .sode-gridpop__foot > .sode-gridpanel__take {
     grid-column: 2;
+  }
+}
+@container sode-gridpop (width < 20rem) {
+  :root[data-layout="phone"] .sode-gridpop__foot > .sode-gridpop__done {
+    grid-column: 1 / -1;
+  }
+  .sode-gridpop__foot > .sode-gridpop__rows {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+@container sode-gridpop (width < 18rem) {
+  :root[data-layout="phone"] .sode-gridpop__adding-sub {
+    display: none;
   }
 }
 @container sode-gridpop (width < 16rem) {

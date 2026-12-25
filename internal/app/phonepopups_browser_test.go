@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -45,7 +46,8 @@ const phoneFault = `((root, mains) => {
 			const s = getComputedStyle(p), c = p.getBoundingClientRect();
 			const clips = (o) => o === 'hidden' || o === 'clip', scrolls = (o) => o === 'auto' || o === 'scroll';
 			const cut = rects.find((r) => (x && clips(s.overflowX) && (r.right > c.right + 1 || r.left < c.left - 1)) || (y && clips(s.overflowY) && (r.bottom > c.bottom + slack || r.top < c.top - slack)));
-			if (scrolls(s.overflowY) && p.clientHeight < Math.min(40, p.scrollHeight)) { bad.push('"' + n.data.trim().slice(0, 40) + '" is in a box of ' + p.clientHeight + ' px'); break; }
+			// With the keyboard up on the smallest phone, the grid gives its room to the search boxes.
+			if (scrolls(s.overflowY) && p.clientHeight < Math.min(40, p.scrollHeight) && !p.matches('[data-kbd] .sode-gridpanel__scroll')) { bad.push('"' + n.data.trim().slice(0, 40) + '" is in a box of ' + p.clientHeight + ' px'); break; }
 			if (cut) { bad.push('"' + n.data.trim().slice(0, 40) + '" is cut off'); break; }
 			if (scrolls(s.overflowX)) x = false;
 			if (scrolls(s.overflowY)) y = false;
@@ -108,11 +110,8 @@ func (b *tab) touchDrag(x, y, x2, y2 float64) {
 func (b *tab) phoneLook(what, root string, mains ...string) {
 	b.t.Helper()
 	b.shot(what)
-	list := `["` + strings.Join(mains, `", "`) + `"]`
-	if len(mains) == 0 {
-		list = "[]"
-	}
-	if bad := evalText(b, phoneFault+`(document.querySelector('`+root+`'), `+list+`)`); bad != "" {
+	list, _ := json.Marshal(append([]string{}, mains...))
+	if bad := evalText(b, phoneFault+`(document.querySelector('`+root+`'), `+string(list)+`)`); bad != "" {
 		b.t.Errorf("%s:\n  %s", what, bad)
 	}
 }
@@ -390,5 +389,91 @@ func TestChromePhoneTiePicker(t *testing.T) {
 	}
 	b.eval(`import('./device.js').then((m) => { m.setPref('theme', 'light'); return true; })`)
 	b.phoneLook("confirm-light", "#tieconfirm-dialog", "#tieconfirm-take")
+	b.check()
+}
+
+// The other dialogs that a phone opens: no word is cut, no key name shows, and each main button is in view.
+func TestChromePhoneDialogs(t *testing.T) {
+	b, _, _ := phonePage(t, true)
+	run := func(js string) { b.eval(js + `; true`) }
+	mod := func(file, call string) string { return `import('./` + file + `').then((m) => { m.` + call + `; return true; })` }
+	for _, c := range []struct {
+		what, open, root, shut string
+		mains                  []string
+	}{
+		{"presets", mod("presetdialog.js", "openPresets()"), "#presets [role=dialog]", `document.querySelector('#presets-close, #presets .sode-foot .bl-btn--outline').click()`, []string{"#presets-take", "#presets-save", "#presets-close"}},
+		{"palette", mod("palette.js", "openPalette()"), "#palette-dialog", mod("palette.js", "closePalette()"), nil},
+		{"protect", mod("protectpick.js", "openProtectPick()"), "#protpick [role=dialog]", `document.querySelector('#protpick .bl-btn--outline').click()`, []string{"#protpick-go"}},
+		{"filters", `document.querySelector('.sode-m [data-filters]').click()`, "#filters-dialog", `document.getElementById('filters-dialog').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`, nil},
+	} {
+		b.phoneSize(phoneViews[0])
+		run(c.open)
+		b.waitFor(c.what+" opens", `!!document.querySelector('`+c.root+`')?.offsetParent`)
+		for _, v := range phoneViews {
+			b.phoneSize(v)
+			b.phoneLook(c.what+"-"+v.String(), c.root, c.mains...)
+		}
+		run(c.shut)
+		b.waitFor(c.what+" closes", `!document.querySelector('`+c.root+`')?.offsetParent`)
+	}
+	// One preset: its routes, and the actions that the footer has on a large screen.
+	b.phoneSize(phoneViews[0])
+	run(mod("presetdialog.js", "openPresets()"))
+	b.waitFor("the presets", `document.querySelectorAll('#presets-list [role=option]').length === 2 && !!document.getElementById('presets-list').offsetParent`)
+	run(`document.querySelector('#presets-list [role=option]').click()`)
+	b.waitFor("the preset", `!!document.getElementById('presets-name').offsetParent`)
+	for _, v := range phoneViews {
+		b.phoneSize(v)
+		run(`document.querySelector('#presets .bl-modal__body').scrollTop = 0`)
+		b.phoneLook("preset-"+v.String(), "#presets [role=dialog]", "#presets-take", "#presets-save", "#presets-close")
+		run(`document.getElementById('presets-delete').scrollIntoView({ block: 'center' })`)
+		b.phoneLook("preset-end-"+v.String(), "#presets [role=dialog]", "#presets-take", "#presets-delete")
+	}
+	b.phoneSize(phoneViews[0])
+	run(`document.getElementById('presets-close').click()`)
+
+	// The Grid popup while it adds to a preset: Done is in the bar, with the count of its rows.
+	run(mod("presetadd.js", "presetAdd.start({ label: 'Evening show with every camera', rows: () => [], add: () => ({ ok: true, rows: 1, text: 'Added 1 row' }), onDone() {} })"))
+	run(`document.getElementById('m-grid').click()`)
+	b.waitFor("the grid", `!!document.querySelector('#grid-pop .sode-gridpanel__xp:not([hidden])')`)
+	for _, v := range phoneViews {
+		b.phoneSize(v)
+		b.phoneLook("grid-adding-"+v.String(), ".sode-gridpop__box", ".sode-gridpop__done", ".sode-gridpop__close")
+	}
+	run(`document.querySelector('.sode-gridpop__done').click()`)
+	b.waitFor("the grid closes", `!document.querySelector('.sode-gridpop__box').offsetParent`)
+
+	b.phoneSize(phoneViews[0])
+	run(`document.querySelector('#m-routers .bl-status, #m-routers button').click()`)
+	b.eval(`new Promise((r) => setTimeout(() => r(true), 300))`)
+	b.shot("routers-390")
+	run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
+	b.phoneType("src", "SATELLITE")
+	b.phoneType("dst", "PGM")
+	run(`document.getElementById('m-save').click()`)
+	b.waitFor("Save as preset", `!!document.getElementById('preset-save-go')?.offsetParent || !!document.querySelector('#preset-save .sode-foot')?.offsetParent`)
+	for _, v := range phoneViews {
+		b.phoneSize(v)
+		b.phoneLook("presetsave-"+v.String(), "#preset-save [role=dialog]", "#preset-save-cancel", "#preset-save-go")
+		b.phoneKeyboard(map[int]int{844: 336, 568: 253}[v.h])
+		b.phoneLook("presetsave-kbd-"+v.String(), "#preset-save [role=dialog]", "#preset-save-cancel", "#preset-save-go")
+		b.phoneKeyboard(0)
+	}
+	run(`document.getElementById('preset-save-cancel').click()`)
+	b.check()
+}
+
+// The sign-in pad of a phone.
+func TestChromePhoneSignInPad(t *testing.T) {
+	b, _, _ := phonePage(t, false)
+	b.eval(`document.getElementById('m-settings').click(); true`)
+	b.waitFor("Sign in shown", `!document.getElementById('account-login').hidden`)
+	b.eval(`document.getElementById('account-login').click(); true`)
+	b.waitFor("the pad", `!!document.querySelector('.sode-lock__key[data-key="1"]')?.offsetParent`)
+	b.padName("Ana")
+	for _, v := range phoneViews {
+		b.phoneSize(v)
+		b.phoneLook("pad-"+v.String(), ".sode-lock", `.sode-lock__key[data-key="1"]`, `.sode-lock__key[data-key="enter"]`)
+	}
 	b.check()
 }

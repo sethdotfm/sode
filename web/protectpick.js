@@ -45,7 +45,7 @@ export function openProtectPick() {
     class: 'bl-input sode-protpick__find',
     id: 'protpick-find',
     type: 'text',
-    placeholder: 'Find a destination',
+    placeholder: document.documentElement.dataset.layout === 'phone' ? 'Destination' : 'Find a destination',
     autocomplete: 'off',
     spellcheck: false,
     role: 'combobox',
@@ -72,7 +72,7 @@ export function openProtectPick() {
   const cancel = el('button', { class: 'bl-btn bl-btn--outline', type: 'button' }, 'Cancel');
   const hint = el(
     'div',
-    'bl-note sode-protpick__hint',
+    'bl-note sode-protpick__hint sode__keyname',
     el('kbd', null, keyLabel('ctrl+space')),
     ' picks. ',
     el('kbd', null, keyLabel('shift+click')),

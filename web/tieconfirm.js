@@ -7,7 +7,6 @@
 import { el, on, icon, routerData, routerOfItem, commitLook, labelNode } from './core.js';
 import { focusBox } from './dialogkeys.js';
 import { NO_TAKE, onRouterChange, drawnAs, pinFoot, unpin, redrawBody } from './confirmlive.js';
-import { layout, onLayout } from './layout.js';
 import { modal } from './modal.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
@@ -59,10 +58,6 @@ function build() {
   back.addEventListener('click', () => goBack());
   cancel.addEventListener('click', () => close());
   take.addEventListener('click', () => sendTake());
-  // The buttons are a finger's size on a phone (Density 3).
-  const size = () => (layout() === 'phone' ? (take.parentNode.dataset.density = '3') : delete take.parentNode.dataset.density);
-  onLayout(size);
-  size();
   ui = { root, dialog, count, body, back, cancel, take, trap };
 }
 

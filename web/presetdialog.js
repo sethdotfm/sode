@@ -18,6 +18,7 @@ import { fire, fillBoxes } from './presets.js';
 import { globalSaver, profileSaver, scopeWriter } from './globalsave.js';
 import { profileName, editTarget } from './profile.js';
 import { browserPresets, profilePresets } from './editortargets.js';
+import { layout, onLayout } from './layout.js';
 import { modal } from './modal.js';
 import { itemLinkBox } from './itemlinkview.js';
 import { NAME_MAX } from './exportfmt.js';
@@ -142,6 +143,7 @@ const editBox = el(
   el('div', 'sode-presets__scroll', routes.node, linkUI.box),
 );
 const main = el('div', 'sode-presets__main', backBtn, emptyMain, editBox);
+const more = el('div', { class: 'sode-presets__more', 'data-density': '3' });
 
 // The footer.
 const delBtn = btn('bl-btn--danger sode-presets__delete', 'Delete', () => deleteClick(), 'presets-delete');
@@ -182,6 +184,18 @@ const dlg = modal({
   describedBy: 'presets-note',
 });
 const { dialog, title: titleEl } = dlg;
+// A phone's footer has Close, Take and Save only, in reach of a thumb. The other actions are under the preset's routes.
+function placeActs() {
+  const acts = [delBtn, dupBtn, linkBtn, sendBtn];
+  if (layout() === 'phone') {
+    more.append(...acts);
+    editBox.append(more);
+  } else {
+    closeBtn.before(...acts);
+    more.remove();
+  }
+  if (open) drawList();
+}
 
 const saver = globalSaver({
   t: 'presets',
@@ -265,7 +279,7 @@ function drawList() {
       draft: r.draft,
       body: [
         r.draft ? '' : el('span', 'sode-presets__key', r.key ? el('kbd', { 'aria-label': keyLabel(`alt+${r.key}`) }, String(r.key)) : ''),
-        el('strong', 'bl-truncate sode-presets__name', r.name),
+        el('strong', `${layout() === 'phone' ? '' : 'bl-truncate '}sode-presets__name`, r.name),
         r.draft ? el('span', 'bl-badge sode-presets__badge', 'Not saved') : statusBadge(presetStatus(r.s).status) || '',
         el('span', 'bl-menu__hint sode-presets__scope', scopeLabel(r.scope)),
       ],
@@ -673,3 +687,6 @@ on('locking', () => {
 
 // For a test and the Palette: open the dialog on a preset by name.
 export const openPresets = (scope = '', name = '') => emit('presetsOpen', scope ? { scope, name } : null);
+
+placeActs();
+onLayout(placeActs);

@@ -149,24 +149,21 @@ function build() {
   take.addEventListener('click', () => send());
   clear.addEventListener('click', () => clearRoute());
   split.addEventListener('click', () => splitHop());
-  const more = el('div', 'sode-tiepick__more');
+  const more = el('div', { class: 'sode-tiepick__more', 'data-density': '3' });
   ui = { root, dialog, help, head, body, top, map, sum, one, more, clear, split, cancel, take, trap, pKey, dKey };
   placeParts();
 }
 
 // The phone's footer has Cancel and the main button only, in reach of a thumb. Its other buttons are with Other route,
-// after the steps (tiepicker.css). A region of Density 3 gives a finger's size.
+// after the steps (tiepicker.css).
 function placeParts() {
   if (!ui) return;
   const phone = layout() === 'phone';
   const { more, one, split, clear, cancel, sum, body } = ui;
-  const foot = cancel.parentNode;
   if (phone) {
-    more.dataset.density = foot.dataset.density = '3';
     more.append(one.node, split, clear);
     sum.before(more);
   } else {
-    delete foot.dataset.density;
     body.append(one.node);
     cancel.before(split, clear);
     more.remove();
