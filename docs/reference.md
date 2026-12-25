@@ -441,7 +441,7 @@ A key that is not there sets no limit, but for `protect`. An empty list allows n
 |---|---|
 | `src` | One source |
 | `dsts` | Its destinations, at most 100 |
-| `levels` | Levels, 1 to 64. Empty is the default levels |
+| `levels` | Levels, 1 to 256. Empty is the default levels |
 | `ties` | The ids of the tie lines of a route across routers, at most 8 |
 
 #### Each entry of filterSets
