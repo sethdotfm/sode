@@ -75,24 +75,69 @@
 <h2 id="use">Use a panel</h2>
 <ol>
 <li>Press a destination. The panel shows its source in green.</li>
-<li>Press a source. This stages the route, and the cell pulses.</li>
-<li>Press <strong>Take</strong>. <strong>Clear</strong> drops the staged routes.</li>
+<li>Press a source. This stages the route.</li>
+<li>Press <strong>Take</strong>. If the cell says <strong>Hold to take</strong>, hold it. If it says <strong>Press again</strong>, press it one more time.</li>
 </ol>
-<p>In Instant mode you do not press Take. A press on a source sends the route at once.</p>
-<p>When a panel cannot reach Sode, it says so and tries again by itself.</p>
+<p>A check mark shows that the router confirmed the route. A cell with <strong>Protected</strong> has a <a href="protect.html">Protect</a>, and the panel does not take to it.</p>
+<ul>
+<li><strong>Clear</strong> drops the staged routes.</li>
+<li>In Instant mode there is no Take. A press on a source sends the route at once.</li>
+<li><strong>Undo</strong> stages the reverse of the last take from this panel page. Then press <strong>Take</strong>. In Instant mode, Undo works at once.</li>
+<li>Undo works only when the page has an <strong>Instance name</strong>. The panel asks for the name at the top.</li>
+</ul>
+<h2 id="offline">When a panel is Offline</h2>
+<p>The panel shows <strong>Offline</strong> over the cells when it cannot reach Sode or the router. Presses do nothing. The panel tries again by itself, so you do not have to reload it.</p>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Panel message table">
+<table class="bl-table">
+<thead><tr><th scope="col">The panel says</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><td>The Server link is down</td><td>Wait, or look at the network of the device and at the Sode server.</td></tr>
+<tr><td>The Router link is down</td><td>Sode has no link to the router. Look at <a href="routers.html">Routers</a>.</td></tr>
+<tr><td>The last press was not sent</td><td>Press the source again. In Instant mode, a press does not wait longer than 5 seconds.</td></tr>
+<tr><td>Key rotated or revoked</td><td>Get a new link from the person who made the panel.</td></tr>
+<tr><td>Sign-in ended</td><td>Reload the page and sign in.</td></tr>
+<tr><td>Not Public now</td><td>An owner or an Administrator stopped Public use. The panel starts again when that changes.</td></tr>
+</tbody>
+</table>
+</div>
 <h2 id="make">Make a panel</h2>
 <ol>
-<li>Open <strong>Panels</strong> from the icon at the top left. Press <strong>New panel</strong>.</li>
-<li>Select a square. In the <strong>Cell</strong> tab, choose what it does.</li>
+<li>Press the <strong>Panels</strong> icon at the top left. Press <strong>New panel</strong>.</li>
+<li>Press a square. In the menu that opens, press <strong>Type</strong> and choose what the cell does.</li>
+<li>For a source, a destination or a preset, press <strong>Find</strong> and choose its name.</li>
+<li>In the <strong>Cell</strong> tab, change the text, the levels or the artwork.</li>
 <li>In the <strong>Panel</strong> tab, set the name, the size and the mode.</li>
-<li>In the <strong>Access</strong> tab, choose who can use it.</li>
+<li>In the <strong>Access</strong> tab, choose <a href="#access">who can use it</a>.</li>
 <li>Press <strong>Save</strong>, then <strong>Open panel</strong>.</li>
 </ol>
 <figure>
 <a href="img/editor.webp"><img src="img/editor.webp" width="1280" height="800" alt="The panel editor with the grid of cells and the Cell tab" loading="lazy"></a>
 <figcaption class="bl-hint">The panel editor.</figcaption>
 </figure>
-<p>A panel can have 16 Pages. A cell can go to a different Page. The <strong>Live Editor</strong> runs the panel in the editor, and a take there changes the router.</p>
+<ul>
+<li>To fill more cells with the next numbers, drag the corner of the selected cell.</li>
+<li>The <strong>Live Editor</strong> runs the panel in the editor. A take there changes the router.</li>
+<li><strong>Templates</strong> keeps a layout for other panels.</li>
+<li>After a save, each open copy of the panel counts down and then shows the new version. It waits while a route is staged.</li>
+</ul>
+<h2 id="cells">What a cell can do</h2>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Cell type table">
+<table class="bl-table">
+<thead><tr><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td>Source, Destination</td><td>Chooses one end of a route</td></tr>
+<tr><td>Preset</td><td>Stages the routes of a <a href="presets.html">preset</a></td></tr>
+<tr><td>Take, Clear, Undo</td><td>Sends, drops or undoes</td></tr>
+<tr><td>Current Source</td><td>Shows the source of a destination</td></tr>
+<tr><td>Panel Name, Instance Name, Page Name, Info</td><td>Shows text</td></tr>
+<tr><td>Go to Page, Next Page, Previous Page</td><td>Goes to a different Page</td></tr>
+</tbody>
+</table>
+</div>
+<p>With <strong>Fixed destinations</strong> in the Panel tab, a press on a source goes to those destinations. The panel then needs no destination cells.</p>
+<p>A panel can use <a href="routers.html#tie-lines">tie lines</a> only if <strong>Tie lines</strong> in the Panel tab is <strong>Reserved</strong>.</p>
+<h2 id="pages">Pages</h2>
+<p>A panel can have 16 Pages. Press <strong>Add Page</strong> in the editor. Add a Page cell to each Page, so that a person can go to the others. A Page that is off does not show on the panel.</p>
 <h2 id="access">Who can use it</h2>
 <div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Authentication mode table">
 <table class="bl-table">
@@ -105,16 +150,31 @@
 </tbody>
 </table>
 </div>
-<p><strong>Share</strong> gives you the link and a QR code. An Administrator can turn off all Public panels in Settings &gt; Access &gt; Panels.</p>
+<p><strong>Share</strong> gives you the link and a QR code, and sets which users see the panel. A person who has a link with a key can use the panel. Give that link only to the correct people.</p>
+<p>An Administrator can turn off all Public panels in Settings &gt; Access &gt; Panels.</p>
 <h2 id="wall">A wall tablet</h2>
-<p>In the Panel tab, turn on <strong>Kiosk mode</strong> and <strong>Keep the screen awake</strong>. The Panels page shows which tablets have the panel open. A Trusted user can send a tablet to a different panel from there, with <strong>Assign to</strong>.</p>
+<ol>
+<li>In the Panel tab, turn on <strong>Kiosk mode</strong> and <strong>Keep the screen awake</strong>. Press <strong>Save</strong>.</li>
+<li>Open the panel on the tablet.</li>
+<li>Type an instance name, such as the room.</li>
+</ol>
+<p>Kiosk mode hides the title bar, the Lock and the way to other pages. <kbd>Esc</kbd> does not end it. To end it, turn it off in the editor.</p>
+<p>For one device only, press the <strong>Kiosk mode</strong> button on the panel. This adds <code>kiosk=1</code> to the address. Remove it to end Kiosk mode there.</p>
+<ul>
+<li><strong>Keep the screen awake</strong> needs an <code>https</code> address.</li>
+<li>The Panels page shows which devices have a panel open. <strong>Notify me</strong> tells you when one goes Offline.</li>
+<li>A Trusted user can send a device to a different panel with <strong>Assign to</strong>.</li>
+</ul>
 <p>For a large router, a <a href="grid-panels.html">Grid panel</a> can be better.</p>
 </main>
 <nav class="sode-manual__toc" aria-label="On this page">
 <p class="bl-label">On this page</p>
 <ul>
 <li><a href="#use">Use a panel</a></li>
+<li><a href="#offline">When a panel is Offline</a></li>
 <li><a href="#make">Make a panel</a></li>
+<li><a href="#cells">What a cell can do</a></li>
+<li><a href="#pages">Pages</a></li>
 <li><a href="#access">Who can use it</a></li>
 <li><a href="#wall">A wall tablet</a></li>
 </ul>
