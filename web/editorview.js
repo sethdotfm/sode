@@ -84,7 +84,7 @@ export function createEditorGrid(host, on) {
       host.style.setProperty('--sode-rows', g.rows);
       host.dataset.readonly = readOnly ? '1' : '';
       const q = rectOf(g);
-      const inSel = (r, c, rs = 1, cs = 1) => q && !(r + rs - 1 < q.r1 || r > q.r2 || c + cs - 1 < q.c1 || c > q.c2);
+      const inSel = (r, c, rs = 1, cs = 1) => !!q && !(r + rs - 1 < q.r1 || r > q.r2 || c + cs - 1 < q.c1 || c > q.c2);
       for (let r = 1; r <= g.rows; r++) {
         for (let c = 1; c <= g.cols; c++) {
           const cell = cellAt(g, r, c);
