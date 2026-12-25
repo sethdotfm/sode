@@ -307,6 +307,7 @@ function onKey(e) {
 //   state(route): the picker's state from the route of the 409 body (pickState or reopenState).
 //   head: the hop of the question and its destinations ("A → B, for B.1 B.2"), or a function of the state that gives
 //   it, or ''.
+//   why: why the server refused the take before this question. The phone shows it, since the picker covers the result.
 //   final: the button opens the tie confirm page ("Review"); else it goes on to the next step of the take ("Next").
 //   review: the take ends on the tie confirm page, which asks about Reserved tie lines, so the picker does not.
 //   onPick(st, oneOffs): the person chose a path. clear(): Clear this route, or null for none; clearText its word.
@@ -457,6 +458,7 @@ function paint({ user = false, quiet = false } = {}) {
   const dsts = o.members?.length ? o.members.map((x) => x.dst) : [dst];
   const to = dsts.flatMap((d, i) => (i ? [', ', labelNode(d)] : [labelNode(d)]));
   ui.top.replaceChildren(
+    ...whyNode(o),
     el('div', 'sode-tiepick__route', 'Route ', labelNode(src), ' to ', ...to, `, ${levelsPhrase(route.levels, dst.router || '')}`),
     ...reasonsNode(route),
     ...reserveNode(st),
@@ -484,6 +486,13 @@ function storedNode(st) {
   if (!text) return [];
   const n = warn ? el('div', `${tone('warn', 'alert')} sode-tiepick__stored`, text) : el('p', 'bl-hint sode__hint sode-tiepick__stored', text);
   n.setAttribute('role', 'status');
+  return [n];
+}
+
+function whyNode(o) {
+  if (!o.why || layout() !== 'phone') return [];
+  const n = el('div', `${tone('error', 'alert')} sode-tiepick__why`, o.why);
+  n.setAttribute('role', 'alert');
   return [n];
 }
 

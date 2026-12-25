@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
 	"testing"
@@ -194,6 +195,18 @@ func (b *tab) phoneType(step string, names ...string) {
 	}
 }
 
+// phoneResult says why the found destination is not in view or its row cannot be pressed, or "".
+const phoneResult = `(() => {
+	const f = document.querySelector('#grid-pop .sode-gridpanel__scroll').getBoundingClientRect();
+	const d = [...document.querySelectorAll('#grid-pop .sode-gridpanel__dst')].find((n) => n.textContent.replace(/\s+/g, ' ').includes('Zoom Return 2') && n.offsetParent);
+	if (!d) return 'the result has no row';
+	const r = d.getBoundingClientRect(), y = (r.top + r.bottom) / 2;
+	if (r.top < f.top - 1 || r.bottom > f.bottom + 1) return 'the result is out of view: ' + [r.top, r.bottom, f.top, f.bottom].map(Math.round);
+	if (document.elementFromPoint(r.left + r.width / 2, y)?.closest('.sode-gridpanel__dst') !== d) return 'the result is covered';
+	if (!document.elementFromPoint(r.right + 20, y)?.closest('.sode-gridpanel__xp, .sode-gridpanel__field')) return 'no crosspoint of the result can be pressed';
+	return '';
+})()`
+
 // phoneRows is how many whole rows of crosspoints the Grid popup shows.
 const phoneRows = `(() => {
 	const f = document.querySelector('#grid-pop .sode-gridpanel__scroll').getBoundingClientRect();
@@ -224,7 +237,16 @@ func TestChromePhoneGridPopup(t *testing.T) {
 		}
 		b.eval(`document.querySelector('#grid-pop [data-kind=dsts] input').focus(); true`)
 		b.phoneKeyboard(map[int]int{844: 336, 568: 253}[v.h])
-		b.phoneLook("grid-search-kbd-"+v.String(), root, append(mains, `#grid-pop [data-kind=dsts] input`)...)
+		b.eval(`(() => { const t = document.querySelector('#grid-pop [data-kind=dsts] input'); t.value = 'Zoom Return 2'; t.dispatchEvent(new Event('input', { bubbles: true })); return new Promise((r) => setTimeout(() => r(true), 200)); })()`)
+		b.phoneLook("grid-search-kbd-"+v.String(), root, `#grid-pop [data-kind=dsts] input`)
+		// The result is in view over the keyboard, with a crosspoint that a finger can press.
+		if got := evalText(b, phoneResult); got != "" {
+			t.Errorf("%s with the keyboard up: %s", v, got)
+		}
+		if n := b.eval(`(() => { const w = document.querySelector('#grid-pop [data-kind=dsts]'), i = w.querySelector('input'); return i.getBoundingClientRect().right - parseFloat(getComputedStyle(i).paddingRight) - w.querySelector('.sode-gridpanel__find-count').getBoundingClientRect().left; })()`).(float64); n > 0 {
+			t.Errorf("%s: the count covers %v px of the typed name", v, n)
+		}
+		b.eval(`(() => { const t = document.querySelector('#grid-pop [data-kind=dsts] input'); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); t.blur(); return true; })()`)
 		b.phoneKeyboard(0)
 		press(".sode-gridpop .sode-gridpanel__lv")
 		b.phoneLook("grid-levels-"+v.String(), root, append(mains, "#panel-lvl", "#panel-lvl-all")...)
@@ -237,6 +259,28 @@ func TestChromePhoneGridPopup(t *testing.T) {
 	b.phoneLook("grid-search-typed", root, append(mains, "#grid-pop [data-kind=dsts] .sode-gridpanel__find-step")...)
 	b.eval(`(() => { const t = document.querySelector('#grid-pop [data-kind=dsts] input'); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
 	press(".sode-gridpop__search")
+
+	// A finger picks the result while the keyboard is up: the parts that come back must not move the press.
+	b.phoneSize(phoneViews[5])
+	press(".sode-gridpop__search")
+	b.eval(`document.querySelector('#grid-pop [data-kind=dsts] input').focus(); true`)
+	b.phoneKeyboard(253)
+	b.eval(`(() => { const t = document.querySelector('#grid-pop [data-kind=dsts] input'); t.value = 'Zoom Return'; t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+	b.waitFor("the first result", `!!document.querySelector('#grid-pop [data-kind=dsts][data-counted]')`)
+	tap(b, `document.querySelector('#grid-pop [data-kind=dsts] .sode-gridpanel__find-step[data-dir="1"]')`)
+	b.waitFor("the next result is in view", phoneResult+` === ''`)
+	b.eval(`(() => { const d = [...document.querySelectorAll('#grid-pop .sode-gridpanel__dst')].find((n) => n.textContent.replace(/\s+/g, ' ').includes('Zoom Return 2')); const r = d.getBoundingClientRect(); window.spot = document.elementFromPoint(r.right + 20, (r.top + r.bottom) / 2); return true; })()`)
+	tap(b, `window.spot`)
+	b.waitFor("the route to the result is staged", `/Zoom Return 2/.test([...document.querySelectorAll('#grid-pop .sode-gridpanel__dst')].filter((n) => /Staged/.test(n.textContent)).map((n) => n.textContent.replace(/\s+/g, ' ')).join())`)
+	if n := b.eval(`document.querySelectorAll('#grid-pop .sode-gridpanel__xp[data-s="staged"]:not([hidden])').length`).(float64); n != 1 {
+		t.Errorf("a press on the result staged %v routes, want 1", n)
+	}
+	b.phoneKeyboard(0)
+	b.phoneLook("grid-search-picked", root, mains...)
+	press("#panel-clear")
+	b.eval(`(() => { const t = document.querySelector('#grid-pop [data-kind=dsts] input'); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+	press(".sode-gridpop__search")
+	b.phoneSize(phoneViews[0])
 
 	// Two staged routes, by a finger. The first one moves no button.
 	gridShow(b, 1, 0)
@@ -484,5 +528,107 @@ func TestChromePhoneSignInPad(t *testing.T) {
 		b.phoneSize(v)
 		b.phoneLook("pad-"+v.String(), ".sode-lock", `.sode-lock__key[data-key="1"]`, `.sode-lock__key[data-key="enter"]`)
 	}
+	b.check()
+}
+
+// The states where the answer is no, and Protect with picks: the reason is whole and the main actions are in view.
+func TestChromePhoneRefusals(t *testing.T) {
+	b, a, _ := phonePage(t, true)
+	views := []phoneView{phoneViews[0], phoneViews[2], phoneViews[3], phoneViews[5]}
+	each := func(what, root, show string, mains ...string) {
+		t.Helper()
+		for _, v := range views {
+			b.phoneSize(v)
+			b.eval(`document.querySelector('` + show + `').scrollIntoView({ block: 'center' }); true`)
+			b.phoneLook(what+"-"+v.String(), root, mains...)
+		}
+		b.phoneSize(phoneViews[0])
+	}
+	settle := func() { b.eval(`new Promise((r) => setTimeout(() => r(true), 200))`) }
+
+	// No tie line goes from B to A.
+	b.phoneType("src", "TIE FROM A 3")
+	b.phoneType("dst", "PGM")
+	b.eval(`document.getElementById('m-go').click(); true`)
+	b.waitFor("the picker says that no path is usable", `!!document.querySelector('#tiepick .bl-alert--error')?.offsetParent`)
+	if b.eval(`document.getElementById('tiepick-take').disabled`) != true {
+		t.Error("the main button works with no usable path")
+	}
+	each("no-path", "#tiepick-dialog", "#tiepick .bl-alert--error", "#tiepick-cancel")
+	b.eval(`document.getElementById('tiepick-cancel').click(); true`)
+	b.waitFor("the picker closes", `document.getElementById('tiepick').hidden`)
+	b.eval(`document.getElementById('m-cancel').click(); true`)
+
+	// Another user moves the tie line, and the page does not hear of it before its take.
+	b.phoneType("src", "SATELLITE")
+	b.phoneType("dst", "TRUCK")
+	b.eval(`document.getElementById('m-go').click(); true`)
+	b.waitFor("the picker", `document.getElementById('tiepick').hidden === false && document.querySelectorAll('.sode-tiepick__choice').length === 7 && !document.getElementById('tiepick-take').disabled`)
+	b.eval(`(() => {
+		const send = WebSocket.prototype.send;
+		window.sodeDrop = true;
+		window.sodeDropped = 0;
+		WebSocket.prototype.send = function (d) {
+			if (window.sodeDrop && String(d).includes('"t":"tiePlan"')) { window.sodeDropped++; return; }
+			return send.call(this, d);
+		};
+		return true;
+	})()`)
+	ana, uids := userKey(t, a, "Ana"), routerUIDs(a)
+	body := fmt.Sprintf(`{"routes":[{"src":{"router":%q,"n":7},"dst":{"router":%q,"n":50},"levels":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]}]}`, uids[0], uids[0])
+	if rec := apiPost(a, "/api/v1/takes", ana, body, nil); rec.Code != http.StatusOK {
+		t.Fatalf("move TIE 1: %d %s", rec.Code, rec.Body)
+	}
+	b.waitFor("the page's plan is dropped", `window.sodeDropped > 0`)
+	b.eval(`window.sodeDrop = false; document.getElementById('tiepick-take').click(); true`)
+	b.waitFor("the tie confirm", `document.getElementById('tieconfirm')?.hidden === false && !document.getElementById('tieconfirm-take').disabled`)
+	b.eval(`document.getElementById('tieconfirm-take').click(); true`)
+	b.waitFor("the picker opens again with a mark", `document.getElementById('tiepick').hidden === false && !!document.querySelector('.sode-tiepick__mark')`)
+	b.waitFor("Review unlocks", `!document.getElementById('tiepick-take').disabled`)
+	settle()
+	if b.eval(`!!document.querySelector('#tiepick .sode-tiepick__why')`) != true {
+		t.Error("the picker does not say why it opened again")
+	} else {
+		each("refused-top", "#tiepick-dialog", "#tiepick .sode-tiepick__why", "#tiepick-take", "#tiepick-cancel")
+	}
+	each("refused", "#tiepick-dialog", "#tiepick .sode-tiepick__mark", "#tiepick-take", "#tiepick-cancel")
+	b.eval(`document.getElementById('tiepick-cancel').click(); true`)
+	b.waitFor("the picker closes", `document.getElementById('tiepick').hidden`)
+	settle()
+	b.shot("refused-after")
+
+	// Protect with one pick, then with a mix of a free and a protected destination, then the Confirm of it.
+	open := func(n int) {
+		b.eval(`import('./protectpick.js').then((m) => { m.openProtectPick(); return true; })`)
+		b.waitFor("Protect opens", `!!document.querySelector('#protpick [role=dialog]')?.offsetParent`)
+		b.eval(fmt.Sprintf(`(() => { for (let i = 0; i < %d; i++) [...document.querySelectorAll('#protpick .sode-protpick__row:not([aria-disabled])')][i].click(); return true; })()`, n))
+	}
+	place := `[...document.querySelectorAll('#protpick .bl-btn--outline, #protpick-go')].map((n) => { const r = n.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); }).join(' ')`
+	open(0)
+	free := evalText(b, place)
+	b.eval(`document.querySelector('#protpick .bl-btn--outline').click(); true`)
+	open(1)
+	b.waitFor("one pick", `document.getElementById('protpick-go').textContent === 'Protect 1'`)
+	if got := evalText(b, place); got != free {
+		t.Errorf("a pick moved Cancel or Protect: %s, then %s", free, got)
+	}
+	each("protect-one", "#protpick [role=dialog]", "#protpick-go", "#protpick .bl-btn--outline")
+	b.eval(`document.getElementById('protpick-go').click(); true`)
+	b.waitFor("the Confirm", `!document.getElementById('m-sheet').hidden`)
+	settle()
+	for _, v := range views {
+		b.phoneSize(v)
+		b.phoneLook("protect-confirm-"+v.String(), "#m-sheet", "#m-slide")
+	}
+	b.phoneSize(phoneViews[0])
+	b.waitFor("the slider unlocks", `!document.getElementById('m-slide').classList.contains('sode__slide--locked')`)
+	b.waitFor("the Protect goes", `(() => { document.getElementById('m-slide-handle').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); return document.getElementById('m-sheet').hidden; })()`)
+	settle()
+	open(3)
+	b.waitFor("a mix of picks", `/^Protect 2$/.test(document.getElementById('protpick-go').textContent) && /^Free 1$/.test([...document.querySelectorAll('#protpick .sode-foot button')].filter((n) => n.offsetParent).map((n) => n.textContent).find((x) => x.startsWith('Free')) || '')`)
+	if got := evalText(b, place); got != free {
+		t.Errorf("a mix of picks moved Cancel or Protect: %s, then %s", free, got)
+	}
+	each("protect-mix", "#protpick [role=dialog]", "#protpick-go", "#protpick .bl-btn--outline", "#protpick-go")
 	b.check()
 }

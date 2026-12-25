@@ -39,6 +39,34 @@
 .sode-presets__more > .sode-presets__delete {
   order: 1;
 }
+/* Each part of the Protect footer has its own place, so a pick moves no button when the count or Free comes. */
+:root[data-layout="phone"] .sode-protpick > .sode-foot {
+  column-gap: var(--bl-space-2);
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+:root[data-layout="phone"] .sode-protpick > .sode-foot > :is(#protpick-count, #protpick-alt) {
+  grid-column: 1;
+}
+:root[data-layout="phone"] .sode-protpick > .sode-foot > button {
+  margin-inline: 0;
+  width: 100%;
+  grid-column: 2;
+  grid-row: 1;
+}
+:root[data-layout="phone"] .sode-protpick > .sode-foot > #protpick-count {
+  height: auto;
+  justify-self: start;
+  margin: 0;
+  max-width: 100%;
+  gap: var(--bl-space-1);
+  padding-inline: var(--bl-space-2);
+  white-space: normal;
+  grid-row: 1;
+}
+:root[data-layout="phone"] .sode-protpick > .sode-foot > :is(#protpick-alt, #protpick-go) {
+  grid-row: 2;
+}
 /* The list has the room that the footer and the search leave, and never less than four rows. Then the body scrolls. */
 :root[data-layout="phone"] .sode-protpick {
   height: 100%;

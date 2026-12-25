@@ -3,3 +3,6 @@
 - On a phone, the Presets, Protect and Save as preset dialogs fit the screen over the keyboard. In Presets, Delete, Duplicate, Item link and Send a copy are under the routes of the preset. The buttons at the foot of each dialog are larger.
 - The sign-in pad fits a small phone and a large Scale, with Sign in in view.
 - On a small phone with a large Scale, the router list shows each state in full.
+- The confirm page of a take with tie lines shows its route table in a long plan. The table had no height, so a take of many routes hid them.
+- In the Grid popup on a phone, the found name and its crosspoints stay in view over the keyboard.
+- On a phone, the Tie line picker says why it opened again when a tie line changed before the take. A pick in Protect moves no button.
