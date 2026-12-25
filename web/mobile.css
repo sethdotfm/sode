@@ -127,6 +127,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--bl-space-5);
+  /* A banner above can make the thread scroll. Its controls then keep their place and width. */
+  scrollbar-gutter: stable;
 }
 .sode-m__fill {
   flex: 1 1 auto;
@@ -263,9 +265,11 @@
 .sode-m__recent-face * {
   touch-action: pan-y;
 }
+/* At a large Scale on a narrow phone, the status and Changes go under the time (WCAG 1.4.10). */
 .sode-m__recent-top {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
 }
 
