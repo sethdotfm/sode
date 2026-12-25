@@ -239,6 +239,9 @@ test('protectFoldKey: the same direction by the same person; no undo and no othe
   assert.notEqual(protectFoldKey([pe(1, 0)]), protectFoldKey([pe(2, 0, { protect: 'clear' })]));
   assert.notEqual(protectFoldKey([pe(1, 0)]), protectFoldKey([pe(2, 0, { client: 'Bo' })]));
   assert.notEqual(protectFoldKey([pe(1, 0)]), protectFoldKey([pe(2, 0, { browserOf: 'Bo' })]));
+  const hidden = (who) => pe(1, 0, { client: 'a browser', who });
+  assert.notEqual(protectFoldKey([hidden('1a')]), protectFoldKey([hidden('2b')]));
+  assert.equal(protectFoldKey([hidden('1a')]), protectFoldKey([hidden('1a')]));
   assert.equal(protectFoldKey([pe(1, 0, { undo: 4 })]), '');
   assert.equal(protectFoldKey([pe(1, 0, { ext: true })]), '');
   assert.equal(protectFoldKey([{ id: 1, src: 3, dst: 1 }]), '');

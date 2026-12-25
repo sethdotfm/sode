@@ -67,34 +67,86 @@
 </nav>
 <main class="sode-manual__text" id="manual-text">
 <h1>Routers and tie lines</h1>
-<p>One Sode server can control more than one router. Each router has a prefix of one or two letters. <code>B.42</code> is number 42 on router B.</p>
+<p>One Sode server controls one router or more. Only an Administrator can change routers and tie lines.</p>
 <h2 id="add">Add a router</h2>
 <ol>
-<li>Open Settings &gt; Routers. You must be an Administrator.</li>
-<li>Press <strong>Add router</strong>.</li>
-<li>Type its address and port, its title and its number of levels.</li>
-<li>Press <strong>Save</strong> and read the review.</li>
+<li>Open Settings &gt; Routers, and press <strong>Add router</strong>.</li>
+<li>Type a prefix, a title, the address with its port, and the number of levels.</li>
+<li>Wait for "Connected", with the count of sources and destinations.</li>
+<li>Press <strong>Save</strong>. Read the review, save it, and type your PIN.</li>
 </ol>
-<p>With one router, Sode hides the prefix. With two or more, you can type <code>B42</code> or <code>B.42</code> in a box. A number with no prefix goes to the router that the box shows.</p>
+<p>Then look at the <a href="users.html#rights">Rights</a>. A user with a limit gets nothing on the new router until you allow it.</p>
+<h2 id="numbers">Prefixes and numbers</h2>
+<p>Each router has a prefix of one or two letters. <code>B.42</code> is number 42 on router B. With one router, Sode hides the prefix.</p>
+<p>With two or more, type <code>B42</code> or <code>B.42</code> in a box. A number with no prefix goes to the router that the box shows below it.</p>
+<h2 id="options">The settings of a router</h2>
+<p>Open the row of the router in Settings &gt; Routers.</p>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Router setting table">
+<table class="bl-table">
+<thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td>Address, Matrix</td><td>Where Sode connects. The port is a part of the address</td></tr>
+<tr><td>Levels, Level offset</td><td>How many levels there are, and how Sode numbers them on the wire. Refer to <a href="troubleshooting.html#levels">The levels are off by one</a></td></tr>
+<tr><td>Level numbering</td><td>What you see and type: from 1, from 0, or video and audio (V + A)</td></tr>
+<tr><td>Default levels</td><td>The levels that an empty Levels box takes</td></tr>
+<tr><td>Source and destination numbers</td><td>If the first source is number 1 or number 0</td></tr>
+<tr><td>Name requests, Name character limit</td><td>How Sode asks for names, and how long they are</td></tr>
+<tr><td>Re-read names, Re-read routes</td><td>How often Sode reads them again: 60 seconds and 300 seconds at the start</td></tr>
+<tr><td>Multi destination take behavior</td><td>One after another, or with a <strong>Router salvo</strong>, so that all destinations change at the same time</td></tr>
+<tr><td>Sode's device number</td><td>The number that Sode uses to set a <a href="protect.html#on">Protect</a>. 0 is off</td></tr>
+</tbody>
+</table>
+</div>
+<p>A change to the address, matrix or levels connects the router again. A take that is in progress then fails, and the review says so.</p>
+<h2 id="swap">Swap a source or destination</h2>
+<p>Presets, filter sets and panels keep the number of a source, not only its name. If you move a source to a different number on the router, change all of them in one step:</p>
+<ol>
+<li>In the settings of the router, press <strong>Swap…</strong>.</li>
+<li>Select Source or Destination. Type the old number and the new number.</li>
+<li>Look at the list of items. Press <strong>Stage</strong>, then <strong>Save</strong>.</li>
+</ol>
+<p>Two marks tell you that an item needs this. <strong>Broken</strong> refers to something that is gone. <strong>Name moved</strong> has a name that is now at a different number.</p>
+<h2 id="remove">Order and remove</h2>
+<p>The first router in the list is the default router. To change the order, drag a row, or press <kbd>Alt</kbd> with an arrow key.</p>
+<p>To remove a router, open its row and press <strong>Remove</strong>. Sode lists the presets, filter sets and panels that will be Broken, and the tie lines that go with it. You cannot remove the last router.</p>
 <h2 id="tie-lines">Tie lines</h2>
 <p>A tie line is a cable from a destination on one router to a source on a different router. It goes one way and carries all levels. A cable in each direction is two tie lines.</p>
-<p>Sode cannot see a cable, so you must tell Sode about it. In Settings &gt; Routers &gt; <strong>Tie lines</strong>, press <strong>Add tie line</strong>, or accept one that Sode suggests. Sode suggests a pair when the two ends have the same name.</p>
+<p>Sode cannot see a cable, so you tell Sode about it:</p>
+<ol>
+<li>Open Settings &gt; Routers &gt; <strong>Tie lines</strong>, and press <strong>Add tie line</strong>.</li>
+<li>In <strong>From</strong>, select the destination that the cable leaves.</li>
+<li>In <strong>To</strong>, select the source where the cable arrives.</li>
+<li>Give it a name, and add it.</li>
+</ol>
+<p>A tie line is saved at once, with no Save. Sode suggests a tie line when the two ends have the same name. Examine each suggestion before you accept it, since two equal names do not prove a cable.</p>
+<p><strong>Hop weight</strong> sets how much Sode prefers a path with fewer tie line changes.</p>
 <h2 id="across">Take a route across routers</h2>
+<p>You need the <strong>Use tie lines</strong> right.</p>
 <ol>
 <li>Put a source on one router and a destination on a different one in the boxes. Press <kbd>Enter</kbd>.</li>
-<li>The Tie line picker opens. It shows each tie line, what the line carries now and which destinations will change.</li>
-<li>The best choice is selected. Press <kbd>Enter</kbd> to go on.</li>
-<li>Read the plan and press the letter.</li>
+<li>The Tie line picker opens with the best path selected. To select a different one, press <kbd>j</kbd> or <kbd>k</kbd>.</li>
+<li>Read <strong>Affected destinations</strong>. These change too, since the tie line feeds them now.</li>
+<li>Press <kbd>Enter</kbd>, read the plan, and press the letter.</li>
 </ol>
-<p>After the take, Sode shows the first source and the line, such as "A.1 CAM 1 Via TIE 3". You need the <strong>Use tie lines</strong> right.</p>
-<p>A tie line carries one source at a time. When you change it, each destination that it feeds changes too.</p>
+<figure>
+<a href="img/tie-picker.webp"><img src="img/tie-picker.webp" width="1280" height="800" alt="The Tie line picker with two tie lines, what they carry and which destinations will change" loading="lazy"></a>
+<figcaption class="bl-hint">Each row shows what the tie line carries now and how many destinations change.</figcaption>
+</figure>
+<p>Sode then shows the first source and the tie line, such as "A.13 CAM 1 Via CG2 Fill". A tie line carries one source at a time.</p>
+<h2 id="other">Other route</h2>
+<p>If a cable is not a tie line in Sode, press <strong>Other route</strong> in the Tie line picker. You type its two ends, and Sode uses it for that one take only. For a cable that stays, add a tie line.</p>
 </main>
 <nav class="sode-manual__toc" aria-label="On this page">
 <p class="bl-label">On this page</p>
 <ul>
 <li><a href="#add">Add a router</a></li>
+<li><a href="#numbers">Prefixes and numbers</a></li>
+<li><a href="#options">The settings of a router</a></li>
+<li><a href="#swap">Swap a source or destination</a></li>
+<li><a href="#remove">Order and remove</a></li>
 <li><a href="#tie-lines">Tie lines</a></li>
 <li><a href="#across">Take a route across routers</a></li>
+<li><a href="#other">Other route</a></li>
 </ul>
 </nav>
 </div>

@@ -88,6 +88,7 @@ export function openShare(panel, ctx) {
   const q = question({
     back: opener,
     titleId: 'share-title',
+    manual: 'panelAccess',
     title: `Share ${panel.name}`,
     cls: 'bl-modal--md sode-ov__share',
     body: [tabs.node, ...items.map((i) => i.panel)],

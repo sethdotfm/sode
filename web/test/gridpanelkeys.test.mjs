@@ -245,5 +245,5 @@ test('the key list of the panel page says what Esc does in a search box', async 
   const html = await readFile(new URL('../panel.html', import.meta.url), 'utf8');
   const box = html.slice(html.indexOf('The other search box'), html.indexOf('>Anywhere<'));
   assert.equal(findBoxAction({ key: 'Escape', code: 'Escape' }), 'leave');
-  assert.match(box, /<kbd>Esc<\/kbd><\/dt><dd>Go back to the grid and keep the text\. Press again to clear the search</);
+  assert.match(box, /<kbd>Esc<\/kbd><\/dt><dd>Go back to the cursor\. The box keeps its text\. Press again to clear it</);
 });

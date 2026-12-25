@@ -68,32 +68,64 @@
 <main class="sode-manual__text" id="manual-text">
 <h1>Logs and status</h1>
 <h2 id="status">The status at the top</h2>
-<p>The <strong>Server</strong> icon shows the link from your browser to Sode. The <strong>Router</strong> icon shows the link from Sode to the router. A red icon is a lost link.</p>
-<p>While a link is down, Sode does not send a take. It connects again by itself.</p>
+<p>The <strong>Server</strong> icon shows the link from your browser to Sode. The <strong>Router</strong> icon shows the link from Sode to the router. With two or more routers it says how many are down, such as "1 of 2 down".</p>
+<p>Put the pointer on an icon to see the address, the error and the uptime. Press it to open the router list. A plain icon is a link that works, and a red icon is a lost link.</p>
+<p>Sode connects again by itself. For each status word, refer to <a href="troubleshooting.html#words">Troubleshooting</a>.</p>
 <h2 id="log">The Communication Log</h2>
-<p>Open <strong>Communication Log</strong> at the foot of Settings. It lists each command and each message that Sode sent to a router, with the newest first. It also records who signed in, saved Settings, made an export, changed a panel or cleared History.</p>
+<p>Open <strong>Communication Log</strong> at the foot of Settings, or go to <code>/log</code>. It lists what people did and each message that Sode sent to a router, with the newest first.</p>
 <figure>
 <a href="img/log.webp"><img src="img/log.webp" width="1280" height="800" alt="The Communication Log with the uptime graph and the list of messages" loading="lazy"></a>
 <figcaption class="bl-hint">The Communication Log.</figcaption>
 </figure>
 <ul>
-<li>The buttons above the list choose what it shows, such as Commands or Router link.</li>
-<li><strong>Problems only</strong> shows what failed. A take that a lock or Rights refuse names its destinations.</li>
+<li><strong>Problems only</strong> shows what failed or was refused.</li>
+<li>From, To, the routers, the Source and the Destination filter the list. The page address keeps your filters, so a saved link opens the same view.</li>
 <li>An <strong>AI</strong> badge shows on each row that an assistant caused.</li>
-<li><strong>Download filtered rows</strong> saves what you see, for a problem report.</li>
 </ul>
+<h2 id="kinds">What each kind of row records</h2>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Row kind table">
+<table class="bl-table">
+<thead><tr><th scope="col">Kind</th><th scope="col">What it records</th></tr></thead>
+<tbody>
+<tr><td>Connects</td><td>Each crosspoint that Sode sent to a router, with the result</td></tr>
+<tr><td>Commands</td><td>Takes, Undo, Protects, sign-ins, exports, Clear History and other actions, with the person</td></tr>
+<tr><td>API</td><td>What an app or an assistant did, and changes to keys and panels</td></tr>
+<tr><td>Router link</td><td>When a Router link went down or came back, and when Sode started or stopped</td></tr>
+<tr><td>Settings saves</td><td>Each setting that a save changed, with the old and the new value</td></tr>
+<tr><td>Browsers</td><td>Each browser that connected or left</td></tr>
+<tr><td>Interrogates, Keepalives, Dumps, Name requests, Other</td><td>The questions that Sode asks the router all the time. These are off at the start</td></tr>
+</tbody>
+</table>
+</div>
+<p>A take that a lock or Rights refused names its destinations. A row never holds a PIN or a key.</p>
+<h2 id="sign-ins">Sign-ins and events</h2>
+<p>A sign-in row says who signed in, or for which user a sign-in was refused. If no user has the name that a person typed, the row does not show that name.</p>
+<p>An Administrator also sees the address of the browser. All other users, Guests and API keys see "a browser" in its place. If the row gives the address of your proxy, add that proxy to <a href="settings.html#server">Trusted proxies</a>.</p>
+<p>Sode keeps sign-ins, keys, exports and other events for 365 days, up to 64 MB. When that space is full, rows of connects and API reads go first, then refused tries.</p>
 <h2 id="uptime">Router uptime</h2>
-<p>The graph shows when the router link was up. Press a bar to see the messages of that time. Yellow is a part of the time down, or slow messages. Red is down.</p>
-<h2 id="monitor">A monitor</h2>
-<p>The address <code>/api/health</code> needs no sign-in. It answers 200 while each router is up, and 503 when one is down. Refer to <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#monitoring-uptime-kuma">Monitoring</a> in the reference.</p>
+<p>The graph shows when each Router link was up, for 1 hour to 30 days. Press a bar to see the rows of that time.</p>
+<ul>
+<li>Grey is up. Red is down.</li>
+<li>Yellow is partly down, or a time with failed or slow messages.</li>
+<li>Purple has no data, since Sode did not run then or did not know the router yet.</li>
+</ul>
+<h2 id="download">Downloads and limits</h2>
+<p><strong>Download filtered rows</strong> saves what you see. <strong>Download full log</strong> saves all rows. Both can hold names and addresses, so read a file before you share it.</p>
+<p>Router messages have their own limit of 64 MB, and then the oldest go. So they do not push out the events. Settings saves stay for 365 days. To change the limit of router messages, set <code>SODE_COMMLOG_MB</code>. For the log of the server itself, run <code>docker compose logs sode</code>.</p>
+<h2 id="monitor">Monitor Sode</h2>
+<p>A monitor can read <code>/api/health</code> with no sign-in. It answers 200 while each router is up, and 503 when one or more are down. No answer means that Sode is down.</p>
+<p>The answer has a <code>state</code> of <code>healthy</code>, <code>degraded</code> or <code>down</code>, and a line for each router with its error. Refer to <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#monitoring-uptime-kuma">Monitoring</a> in the reference.</p>
 </main>
 <nav class="sode-manual__toc" aria-label="On this page">
 <p class="bl-label">On this page</p>
 <ul>
 <li><a href="#status">The status at the top</a></li>
 <li><a href="#log">The Communication Log</a></li>
+<li><a href="#kinds">What each kind of row records</a></li>
+<li><a href="#sign-ins">Sign-ins and events</a></li>
 <li><a href="#uptime">Router uptime</a></li>
-<li><a href="#monitor">A monitor</a></li>
+<li><a href="#download">Downloads and limits</a></li>
+<li><a href="#monitor">Monitor Sode</a></li>
 </ul>
 </nav>
 </div>

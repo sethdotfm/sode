@@ -25,6 +25,10 @@ body {
   padding-top: calc(var(--sode-bar-h, var(--bl-toolbar-h)) + var(--bl-space-6) + var(--sode-down-h, 0px));
 }
 .sode-panel__open-panels {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-3);
   margin: 0;
 }
 /* A panel page's header. The page header of /panels and the editor is .sode-bar (base.css). */

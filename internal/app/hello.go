@@ -33,9 +33,38 @@ func (a *App) readHello() helloPage {
 // takes the change away from the pages that got it, and a page that opens never gets it. History keeps its newest 64
 // entries in memory, also after a start. So this read under mu waits for the disk only for a Group that is longer.
 func (a *App) hello(p helloPage) []byte {
+	return a.helloBytes(a.freshHello(p))
+}
+
+// hellosMu gives the hello of each page: one form for an Administrator's, one for the others (historyaddr.go). Caller
+// holds mu until it has them all.
+func (a *App) hellosMu(p helloPage) func(*client) []byte {
+	p = a.freshHello(p)
+	narrow := p
+	var split bool
+	narrow.recent, split = pageEntries(p.recent)
+	var forms [2][]byte
+	return func(c *client) []byte {
+		c.histFull = a.roleMu(c) == config.RoleAdministrator
+		i, page := 0, p
+		if split && !c.histFull {
+			i, page = 1, narrow
+		}
+		if forms[i] == nil {
+			forms[i] = a.helloBytes(page)
+		}
+		return forms[i]
+	}
+}
+
+func (a *App) freshHello(p helloPage) helloPage {
 	if p.gen != a.histGen.Load() {
 		p = a.readHello()
 	}
+	return p
+}
+
+func (a *App) helloBytes(p helloPage) []byte {
 	r := a.r()
 	m := a.helloOf(r)
 	m.Recent, m.More, m.Routers = p.recent, p.more, a.helloRouters(r)

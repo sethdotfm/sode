@@ -39,6 +39,7 @@ func TestChromeTiePickerTakesByMouse(t *testing.T) {
 	press()
 	b.waitFor("the picker shows the route, its step and the Affected destinations",
 		`(() => { const t = document.getElementById('tiepick').textContent; return t.includes('Step 1: Router A to Router B') && t.includes('Affected destinations') && t.includes('Currently'); })()`)
+	b.noManualKey("the Tie line picker")
 	b.waitFor("the confirm with the letter stays closed", `document.getElementById('confirm').hidden`)
 	b.eval(`document.getElementById('tiepick-dialog').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', code: 'Escape', bubbles: true, cancelable: true})); true`)
 	b.waitFor("Esc closes the picker", `document.getElementById('tiepick').hidden`)
@@ -49,6 +50,8 @@ func TestChromeTiePickerTakesByMouse(t *testing.T) {
 	b.waitFor("Take unlocks after the lockout", `!document.getElementById('tiepick-take').disabled`)
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
 	b.waitFor("the picker closes", `document.getElementById('tiepick').hidden`)
+	b.waitFor("the tie Confirm", `document.getElementById('tieconfirm')?.hidden === false`)
+	b.noManualKey("the tie Confirm")
 	b.tieConfirm()
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 3, 11)

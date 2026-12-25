@@ -108,7 +108,7 @@ export const dialogShown = () => topDialog(stack) !== null;
 // Tab from the last control of dialog goes to the first one, and Shift+Tab the other way. A scroll region and a slider
 // count too (tabindex 0).
 export function trapTab(dialog, e) {
-  const all = [...dialog.querySelectorAll('button, input, select, [tabindex="0"]')].filter((x) => !x.disabled && x.offsetParent);
+  const all = [...dialog.querySelectorAll('a[href], button, input, select, [tabindex="0"]')].filter((x) => !x.disabled && x.offsetParent);
   const first = all[0],
     last = all[all.length - 1];
   const outside = !dialog.contains(document.activeElement); // a press on the backdrop took the focus

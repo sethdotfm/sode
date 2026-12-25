@@ -17,7 +17,7 @@ export function mobileConfirm(reset) {
   function openSheet(plan) {
     if (guardTieUndo(plan, openSheet)) return;
     const { block, prot, tie } = planBlocked(plan);
-    if (block) return showResult(block.kind, block.title, block.text);
+    if (block) return showResult(block.kind, block.title, block.text, null, block.topic);
     if (tie) return tieTake(plan, prot, { onSent: (p) => VERBS[p.verb].resets && reset(), confirm: showSheet });
     showSheet(plan);
   }

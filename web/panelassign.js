@@ -157,6 +157,7 @@ export function openAssign(panel, ctx) {
   const q = question({
     back: opener,
     titleId: 'assign-title',
+    manual: 'panelInstances',
     title: `Assign to ${panel.name}`,
     cls: 'bl-modal--md sode-ov__share',
     body: [intro, ...(choice ? [choice.node] : []), find, list],

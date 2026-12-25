@@ -41,7 +41,7 @@ import { lineGestures } from './gridpanelgesture.js';
 import { levelTextOf } from './levels.js';
 import { el, LINK_DOWN, showNote } from './core.js';
 import { editHref } from './panelsrules.js';
-import { shortcutList } from './shortcuts.js';
+import { shortcutList, keyListTab } from './shortcuts.js';
 import { restPoint, tapMods, pickNote } from './gridpanelphone.js';
 import { onLayout } from './layout.js';
 import { gridHead } from './gridpanelheadview.js';
@@ -723,16 +723,13 @@ export function gridBody(ctx, first) {
     parts.keyList && document.getElementById('keys')
       ? shortcutList({ keyMode: () => false, fromHistory: () => false, enterKeys() {}, focusFirst: () => document.activeElement?.blur() })
       : null;
-  // As on the main page (desktopkeys.js): Esc and ? close it, and Tab stays on Close.
+  // As on the main page (desktopkeys.js): Esc and ? close it, and Tab stays in the list.
   function listKey(e) {
     e.stopPropagation();
     if (e.key === 'Escape' || e.key === '?' || gridKeyAction(e, {}) === 'keys') {
       e.preventDefault();
       keyList.close(true);
-    } else if (e.key === 'Tab') {
-      e.preventDefault();
-      document.getElementById('keys-close').focus();
-    }
+    } else if (e.key === 'Tab') keyListTab(e);
   }
 
   const onKey = (e) => {

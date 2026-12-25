@@ -94,11 +94,11 @@
 }
 /* The pad, the mode line and the foot fade in after the frame has grown, and out at once with it. Only the opacity
    moves: the pad is there at once, so a focus set as it opens lands. */
-.sode-lock :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot) {
+.sode-lock :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot, .sode-manual-link) {
   opacity: 0;
   transition: opacity calc(var(--sode-lock-motion) * 0.5) var(--bl-ease);
 }
-.sode-lock.is-on :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot) {
+.sode-lock.is-on :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot, .sode-manual-link) {
   opacity: 1;
   transition-delay: calc(var(--sode-lock-motion) * 0.5);
 }
@@ -385,6 +385,14 @@
 .sode-lock__foot[hidden] {
   display: none;
 }
+/* The Manual link: at the right of the row that the Lock keeps clear for the chip. */
+.sode-lock > .sode-manual-link {
+  margin: 0;
+  min-height: var(--bl-control-h-sm);
+  position: absolute;
+  right: 1.5rem;
+  top: calc(var(--bl-space-4) + var(--sode-down-h, 0px));
+}
 /* data-sode-lock-on is set and cleared with the overlay's is-on; data-sode-lock stays until the overlay is hidden and
    keeps the chip above it. Under the Lock the chip is top left inside the frame. A chip still in a page header keeps its
    place until dockChip measures it. The phone's chip shows only under a Lock, so it stays there on the way out too. */
@@ -487,6 +495,10 @@
 .sode__pinprompt:has(.sode-namepick__list:not([hidden])) .bl-modal__body {
   overflow: visible;
 }
+/* The table asks for the width of the dialog and not of the window: Scale makes the rows wider in the same window. */
+.sode__users-panel {
+  container: sode-users / inline-size;
+}
 .sode__users-list {
   display: flex;
   flex-direction: column;
@@ -501,7 +513,7 @@
 .sode__users-head {
   display: none;
 }
-@media (min-width: 50rem) {
+@container sode-users (width >= 69rem) {
   .sode__users-table {
     column-gap: var(--bl-space-5);
     display: grid;

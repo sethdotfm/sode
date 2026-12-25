@@ -146,9 +146,9 @@ func (a *App) commit(mutate func(*config.Config) error, o commitOpts) error {
 		}
 	}
 	if page != nil {
-		hello := a.hello(*page)
+		hello := a.hellosMu(*page)
 		for cl := range a.clients {
-			a.deliver(cl, hello)
+			a.deliver(cl, hello(cl))
 		}
 	} else {
 		a.commitListsMu(old.cfg, nr.cfg)

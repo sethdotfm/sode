@@ -84,6 +84,9 @@ type Entry struct {
 	// AlsoOthers counts the destinations of Also that the hidden visibility of a caller leaves out (apiView.Entry), as
 	// `others` in a 409 body. Sode sets it only on the copy that a hidden caller gets.
 	AlsoOthers int `json:"alsoOthers,omitempty"`
+	// Who is the same for two entries whose hidden Client and BrowserOf are the same. Sode sets it only on the copy that
+	// a page gets with an address taken out (internal/app/historyaddr.go), never in the file.
+	Who string `json:"who,omitempty"`
 }
 
 // LogLine is the entry as one line of Sode's own log. off turns 0-based numbers into the router's display numbers.

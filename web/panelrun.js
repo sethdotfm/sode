@@ -5,6 +5,7 @@ import { tone } from './tones.js';
 import { sessionFetch, jsonCall, startSession, signInAgain, onSessionKey, nameSessionKey } from './sessionkey.js';
 import { pageUi } from './panelmount.js';
 import { paintOffline, waitForSode } from './panelwait.js';
+import { fixLink } from './manuallink.js';
 import { startKeepalive, announceKeyless } from './panelkeepalive.js';
 import { withKey, guardFetch } from './sessionkeyrules.js';
 import { fromPanel } from './panelwatchrules.js';
@@ -210,7 +211,10 @@ function makeDoor(seg, ui, embedded, given, run) {
         }
         if (e.status === 401) d.announce(endedCode(e.code));
         showNote(ui.note, e.status === 403 && e.code === 'network_not_allowed' ? e.message : openFailText(e.status, !!d.key));
-        if (ui.toPanels) ui.toPanels.hidden = false;
+        if (ui.toPanels) {
+          ui.toPanels.append(fixLink('fixPanel'));
+          ui.toPanels.hidden = false;
+        }
         return null;
       }
     }

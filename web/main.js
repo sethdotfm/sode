@@ -17,6 +17,7 @@ import './presetstrip.js';
 import './palette.js';
 import './homekey.js';
 import './themekey.js';
+import './manualkey.js';
 import './palettehome.js';
 import './homeview.js';
 import './palettechar.js';

@@ -268,8 +268,9 @@ export function undoneText(u, names) {
 }
 
 // No answer from Sode wins: with no answer the router link is unknown.
+// server: the Server link is down, so Sode does not serve the manual either.
 export function offlineOf({ failed, routerUp }) {
-  if (failed) return { title: 'Offline', detail: `${LINK_WORDS.server} Presses do nothing.` };
+  if (failed) return { title: 'Offline', server: true, detail: `${LINK_WORDS.server} Presses do nothing.` };
   if (!routerUp) return { title: 'Offline', detail: `${LINK_WORDS.router} Presses do nothing.` };
   return null;
 }
