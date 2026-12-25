@@ -231,7 +231,7 @@ function advance() {
   if (!levels) return shake(inputs.lvl);
   inputs.lvl.blur();
   if (presetAdd.active()) return addBoxes();
-  sheet.open(patchPlan(M.sel.src, M.dsts, levels));
+  sheetFor(patchPlan(M.sel.src, M.dsts, levels));
 }
 
 // The boxes' patch as a preset row: { ok, text }. The boxes clear after an add.
@@ -505,6 +505,8 @@ function renderNow(typing) {
 }
 
 const sheetFor = (plan) => {
+  // The sheet's Cancel can come under the finger.
+  if (globalThis.event?.type === 'click') guardNext();
   closeSwipes();
   sheet.open(plan);
 };

@@ -52,7 +52,8 @@ export function phoneTyping(view, modes) {
     clearTimeout(end);
     end = setTimeout(release, ms, p);
   };
-  const start = () => {
+  const start = (e) => {
+    if (!e.isTrusted) return;
     clearTimeout(end);
     down = true;
   };
