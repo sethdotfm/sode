@@ -201,6 +201,13 @@ export function kindLabel(e) {
   return KIND_LABEL[e.kind] || e.kind;
 }
 
+// Where a sign-in came from. Only an Administrator gets `addr`. A refused row can have the address as its By already.
+export function addrText(e) {
+  if (!e.addr) return '';
+  const from = e.by === e.addr ? '' : `from ${e.addr}`;
+  return [from, e.addrProxy ? 'the address of the proxy' : ''].filter(Boolean).join(', ');
+}
+
 export const EVENT_KINDS = new Set(['browser', 'command', 'api', 'link', 'server', 'settings']);
 const EVENT_PROBLEM = { command: ['refused', 'locked', 'error', 'fallback'], api: ['refused', 'error'], link: ['down'] };
 // Only server rows count an err as a problem: a browser disconnect also carries one for an abnormal close.
