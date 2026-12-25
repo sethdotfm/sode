@@ -100,7 +100,8 @@ test('each image is used, has its size and a text, and is a link to its file', (
 const root = join(web, '..');
 const fromHtml = (s) =>
   s
-    .replace(/<[^>]*>/g, '')
+    .split(/<[^>]*>/)
+    .join('')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&amp;/g, '&');

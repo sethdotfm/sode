@@ -9,7 +9,8 @@ const CHORD = new RegExp(`(?:(?:Ctrl\\*?|Alt|Shift)\\+)*(?:\`[^\`]+\`|(?:${NAMES
 const ARROWS = ['↑', '↓', '←', '→'];
 const text = (html) =>
   html
-    .replace(/<[^>]*>/g, '')
+    .split(/<[^>]*>/)
+    .join('')
     .replaceAll('&gt;', '>')
     .replaceAll('&lt;', '<')
     .replaceAll('&amp;', '&');
