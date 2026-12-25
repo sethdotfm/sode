@@ -15,10 +15,12 @@ export function rowOf(entries) {
 
 export const planOf = (row, act) => rowActions(row)[act].plan;
 
-// { plan, label } or null. mine(entry) leaves entries out.
+// { plan, label } or null. mine(entry) leaves takes of this tab out. The whole list still counts for what is undone, since
+// another person can undo a take.
 export function undoStep(mine = () => true) {
-  const hist = S.hist.filter(mine);
-  const step = backStep(hist, ownTakes(), redoSteps(), (entries) => planEmpty(planOf(rowOf(entries), 'undo')));
+  const keys = new Set(S.hist.filter(mine).map(entryKey));
+  const own = ownTakes().filter((k) => keys.has(k));
+  const step = backStep(S.hist, own, redoSteps(), (entries) => planEmpty(planOf(rowOf(entries), 'undo')));
   if (!step) return null;
   const { plan, label } = rowActions(rowOf(step.entries)).undo;
   return { plan: { ...plan, step: 'back', stepIds: step.entries.map(entryKey) }, label };

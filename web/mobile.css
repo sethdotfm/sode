@@ -923,20 +923,29 @@
 [data-layout="phone"] .sode__search > .sode__hint {
   grid-column: 1 / -1;
 }
-/* A small phone at the largest Scale: one row of presets, and one History row shows. The rows say that they are History,
-   and the head has room for its two buttons only. */
+/* A small phone at the largest Scale: one preset with More beside it, so the newest History row shows its route. No room
+   for the two captions, which a screen reader still reads. */
 @media (max-width: 359.98px) and (max-height: 599.98px) {
   [data-layout="phone"][data-scale="150"] .sode-m__thread {
-    gap: var(--bl-space-3);
-    padding-block: var(--bl-space-3);
+    gap: var(--bl-space-2);
+    padding-block: var(--bl-space-1);
+  }
+  [data-layout="phone"][data-scale="150"] :is(.sode-m__recent, .sode-m__recent-face) {
+    gap: var(--bl-space-1);
+  }
+  [data-layout="phone"][data-scale="150"] .sode-m__recent-face {
+    padding-block: var(--bl-space-1);
   }
   [data-layout="phone"][data-scale="150"] .sode__presets {
     row-gap: var(--bl-space-2);
   }
   [data-layout="phone"][data-scale="150"] .sode__presets .sode__sets-run.sode__sets-run {
+    --sode-preset-w: 100%;
+    flex: 1 1 0;
     grid-template-rows: repeat(1, auto);
+    order: 0;
   }
-  [data-layout="phone"][data-scale="150"] #m-recent-head {
+  [data-layout="phone"][data-scale="150"] :is(#m-recent-head, .sode__presets > .sode__label) {
     height: 1px;
     overflow: hidden;
     position: absolute;

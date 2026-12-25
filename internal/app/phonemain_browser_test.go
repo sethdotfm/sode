@@ -428,7 +428,7 @@ func TestChromePhonePresetsShow(t *testing.T) {
 		if n := int(b.eval(whole).(float64)); n < v.want {
 			t.Errorf("%s: %d whole presets, want %d", v, n, v.want)
 		}
-		if bad := b.eval(phoneInView("#m-undo", "#m-filters", "#m-recent-list .sode__hist-time", "#m-recent-list .sode-m__recent-levels")).(string); bad != "" {
+		if bad := b.eval(phoneInView("#m-undo", "#m-filters", "#m-recent-list .sode__hist-time", "#m-recent-list .sode-m__recent-levels", "#m-recent-list .sode-chip--src", "#m-recent-list .sode-chip--dst")).(string); bad != "" {
 			t.Errorf("%s: no History row shows: %s", v, bad)
 		}
 		b.shot("presets-" + v.scale + fmt.Sprint(v.w))

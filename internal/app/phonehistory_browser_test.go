@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -55,6 +56,30 @@ func TestChromePhoneUndoIsMine(t *testing.T) {
 	b.shot("sheet")
 	if got := evalText(b, phoneSheet); !strings.Contains(got, "DSM1") || strings.Contains(got, other) {
 		t.Errorf("a tap on Undo after a row came in asks: %s", got)
+	}
+	b.check()
+}
+
+// An Undo by another person takes the target away. The button is then off, and does not go on to an older take.
+func TestChromePhoneUndoGoneIsOff(t *testing.T) {
+	b, a, url := phoneApp(t)
+	b.phoneOpen(phoneViews[3], url)
+	b.phoneTake()
+	b.waitFor("Undo", `!`+phoneUndo+`.disabled`)
+	first := evalText(b, `document.querySelector('#m-recent-list > li').dataset.key`)
+	b.phoneTake()
+	b.waitFor("the second take", `document.querySelector('#m-recent-list > li').dataset.key !== '`+first+`' && !`+phoneUndo+`.disabled`)
+	var last logstore.Entry
+	if err := json.Unmarshal([]byte(evalText(b, `import('./core.js').then((c) => JSON.stringify(c.S.hist[0]))`)), &last); err != nil {
+		t.Fatal(err)
+	}
+	undo := last
+	undo.ID, undo.Time, undo.Client, undo.Undo = 0, time.Now(), "Ana", &last.ID
+	a.record(&undo)
+	b.waitFor("the Undo of the other person", fmt.Sprintf(`import('./core.js').then((c) => c.S.hist[0].undo === %d)`, last.ID))
+	b.eval(pause)
+	if got := evalText(b, phoneUndo+`.disabled + ' ' + `+phoneUndo+`.getAttribute('aria-label')`); !strings.HasPrefix(got, "true") {
+		t.Errorf("after another person undid the take, Undo is still on: %s", got)
 	}
 	b.check()
 }
