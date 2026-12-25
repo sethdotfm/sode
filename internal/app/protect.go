@@ -463,7 +463,8 @@ func clearCheck(r *runtime, act Actor, rec *protectRec, own []int, admin bool) e
 	if !rec.ownedBy(user, client, act) && !admin {
 		who := "a Sode user"
 		if rec != nil {
-			who = rec.By
+			// Only a caller who is not an Administrator gets this.
+			who = hideAddrs(rec.By)
 		}
 		pe := refusal(403, "administrator_only", "%s set this Protect: freeing it needs an Administrator", who)
 		pe.admin = true

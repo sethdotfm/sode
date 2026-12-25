@@ -53,7 +53,7 @@ export function holdsOn(prot, by, dst, levels, device, me = '') {
 }
 
 // "Protected by you", "Protected by Ana in Sode", "Protected by API client Desk in Sode", "Protected by a guest in Sode
-// (10.0.0.9)", "Protected by another system
+// (10.0.0.9)" (the address is for an Administrator only), "Protected by another system
 // (device 112)", "Router lock by another system (device 9)". The words name the owner first, so the three owners read
 // apart at a glance. The badge's icon and color say the same (holdBadge in protects.js).
 export function holdLabel(h) {

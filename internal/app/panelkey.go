@@ -202,7 +202,7 @@ func (a *App) apiPanelKeys(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 		if k.Setup && !now.Before(k.Expires) {
 			continue // spent by time; the sweep that removes it is not worth waiting for
 		}
-		o := panelKeyOut{ID: k.ID, Name: k.Name, Created: k.Created, LastUsed: k.LastUsed, Setup: k.Setup}
+		o := panelKeyOut{ID: k.ID, Name: a.instShown(cl, k.Name), Created: k.Created, LastUsed: k.LastUsed, Setup: k.Setup}
 		if k.Setup {
 			o.Expires = k.Expires
 		} else {
@@ -234,7 +234,12 @@ func (a *App) apiPanelKeyMake(w http.ResponseWriter, r *http.Request, cl *apiCtx
 		apiFail(w, http.StatusBadRequest, "bad_request", `a link is made for a named instance: give instance a name such as "Lobby tablet"`)
 		return
 	}
+	held := a.keyNamed(owner, name)
 	a.cfgMu.Lock()
+	if held != name {
+		// The link has the name in its address, so the instance takes the stand-in as its name.
+		a.keys.renameInstance(owner, held, name)
+	}
 	m, err := a.keys.replaceInstance(owner, name, req.Setup, time.Now())
 	a.cfgMu.Unlock()
 	if errors.Is(err, errKeyCap) {
@@ -244,6 +249,9 @@ func (a *App) apiPanelKeyMake(w http.ResponseWriter, r *http.Request, cl *apiCtx
 	a.endStreams(m.gone, "key rotated")
 	if err == nil || len(m.gone) > 0 {
 		a.mon.forgetDevice(p.ID, name)
+		if held != name {
+			a.mon.forgetDevice(p.ID, held)
+		}
 	}
 	if err != nil {
 		if len(m.gone) > 0 {
@@ -294,6 +302,7 @@ func (a *App) apiPanelKeyRevoke(w http.ResponseWriter, r *http.Request, cl *apiC
 		apiFail(w, http.StatusBadRequest, "bad_request", "name the instance to revoke in the instance query parameter")
 		return
 	}
+	name = a.keyNamed(owner, name)
 	a.cfgMu.Lock()
 	gone, err := a.keys.dropLive(func(r keyRec) bool { return r.Owner.is(owner) && sameInstance(r, name) })
 	a.cfgMu.Unlock()

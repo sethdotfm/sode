@@ -75,6 +75,8 @@ test('the three owners: you, another Sode user, another system', () => {
   }
   const guest = new Map([[4, { dst: 4, by: '10.0.0.9', kind: 'guest', device: 126, levels: [1] }]]);
   assert.equal(holdLabel(holdsOn(p, guest, 4, all, 126).sode), 'Protected by a guest in Sode (10.0.0.9)');
+  // A page that is not an Administrator's gets no address.
+  assert.equal(holdLabel({ guest: true, sode: true, by: '' }), 'Protected by a guest in Sode');
   const gone = new Map([[4, { dst: 4, by: 'Cy', kind: 'gone', device: 126, levels: [1] }]]);
   assert.equal(holdLabel(holdsOn(p, gone, 4, all, 126, 'Cy').sode), 'Protected by Cy in Sode');
   const client = new Map([[4, { dst: 4, by: 'Desk', kind: 'client', device: 126, levels: [1] }]]);

@@ -96,9 +96,9 @@ func (a *App) sendForms(full, narrow any) {
 	}
 }
 
-// syncHistoryMu sends the newest page of History again when c became an Administrator's page, or stopped to be one.
-// The page then has no entry in the other form. Caller holds mu.
-func (a *App) syncHistoryMu(c *client) {
+// syncAddrsMu sends the newest page of History and the Protects again when c became an Administrator's page, or stopped to be one.
+// The page then has nothing in the other form. Caller holds mu.
+func (a *App) syncAddrsMu(c *client) {
 	admin := a.roleMu(c) == config.RoleAdministrator
 	if admin == c.histFull {
 		return
@@ -110,4 +110,16 @@ func (a *App) syncHistoryMu(c *client) {
 	}
 	b, _ := json.Marshal(historyMsg{T: "history", Before: -1, Entries: p.recent, More: p.more})
 	a.deliver(c, b)
+	for _, u := range a.unitsInOrder(a.r()) {
+		m := a.protectMsgOf(u, []protChange{})
+		by, had := pageProtects(m.By)
+		if !had {
+			continue
+		}
+		if !admin {
+			m.By = by
+		}
+		b, _ := json.Marshal(m)
+		a.deliver(c, b)
+	}
 }

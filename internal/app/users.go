@@ -227,7 +227,7 @@ func (a *App) pushAccessMu(c *client, hi bool) {
 	a.deliver(c, b)
 	a.pushProfileMu(c) // only to the user it belongs to
 	a.pushRightsMu(c)
-	a.syncHistoryMu(c)
+	a.syncAddrsMu(c)
 	a.pushPanelsOfflineMu(c)
 	a.cardsSyncMu()
 	a.pushInboxMu(c, nil)
