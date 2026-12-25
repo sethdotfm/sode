@@ -205,10 +205,7 @@ function build() {
   nameField.hidden = true;
   // Entry order: who, then the PIN (its dots, count and messages right above the keys), then the keys. The name sits
   // on the pad, so name and digits are typed in one place.
-  // Under the keys, in their column, so it is never over one when the Lock scrolls. A panel page has none: a wall panel
-  // must not leave its page.
-  const help = () => (PAGE === 'panel' ? null : manualLink('fixLocked', 'the Lock and PINs'));
-  padBody = el('div', 'sode-lock__body', nameField, dotsEl, state, msg, digits, help());
+  padBody = el('div', 'sode-lock__body', nameField, dotsEl, state, msg, digits);
 
   letterKey = el('kbd', 'sode__key sode__key--locked');
   letterBtn = el('button', 'bl-btn sode__letter-go', 'Dismiss');
@@ -225,22 +222,20 @@ function build() {
   signOutBtn.type = 'button';
   signOutBtn.hidden = true;
   signOutBtn.addEventListener('click', signOutFromFoot);
-  letterBody = el(
-    'div',
-    'sode-lock__body',
-    el('p', 'bl-text-strong sode-lock__letter-line', 'Press ', letterKey, ' to dismiss'),
-    letterBtn,
-    letterNote,
-    help(),
-  );
+  letterBody = el('div', 'sode-lock__body', el('p', 'bl-text-strong sode-lock__letter-line', 'Press ', letterKey, ' to dismiss'), letterBtn, letterNote);
   letterBody.hidden = true;
   letterFoot = el('div', 'sode-lock__foot', signOutBtn, signInAsBtn);
   letterFoot.hidden = true;
   // The pre-refresh Lock: no dialog box (lock.css). The foot is the column's last row, in flow, so it cannot land on the pad.
+  // In the corner, so it takes no height from the keys. A panel page has none: a wall panel must not leave its page.
+  const help = PAGE === 'panel' ? null : manualLink('fixLocked', 'the Lock and PINs');
+  // A focus that stays on the link would send the next Enter to it, not to the PIN.
+  help?.addEventListener('click', (e) => e.detail && root.focus({ preventScroll: true }));
   root = el(
     'div',
     { class: 'bl-modal-backdrop sode-lock', ...dialogAttrs(), 'aria-label': 'Locked', hidden: true },
     el('div', 'sode-lock__main', brand, modeLine, offlineLine, padBody, letterBody, letterFoot),
+    help,
   );
   document.body.append(root);
   sayOffline();

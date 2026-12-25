@@ -31,7 +31,7 @@ export function topicHere() {
 }
 
 // A Take confirm keeps its keys: a new tab over it would hide it.
-const confirming = () => ['confirm', 'm-sheet', 'tiepick'].some((id) => document.getElementById(id)?.hidden === false);
+const confirming = () => ['confirm', 'm-sheet', 'tiepick', 'tieconfirm'].some((id) => document.getElementById(id)?.hidden === false);
 
 document.addEventListener(
   'keydown',

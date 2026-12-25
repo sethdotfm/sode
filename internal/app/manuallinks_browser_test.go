@@ -129,15 +129,22 @@ func TestChromeManualOnLock(t *testing.T) {
 	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
 	b.waitFor("the link", `getComputedStyle(`+link+`).opacity === '1' && `+link+`?.getAttribute('href') === 'manual/troubleshooting.html#locked' && !!`+link+`.offsetParent`)
 	b.shot("lock")
-	const underKeys = `(() => { const k = [...document.querySelectorAll('.sode-lock__key')].filter((n) => n.offsetParent), a = ` + link + `.getBoundingClientRect(); return a.top - Math.max(...k.map((n) => n.getBoundingClientRect().bottom)); })()`
-	if low := b.eval(underKeys).(float64); low < 8 {
-		t.Errorf("the link is %.0f px under the keys, want 8 or more", low)
-	}
-	// In a window too short for the whole pad, the Lock scrolls and the link stays under the last key.
-	sizeTo(b, 1000, 520)
-	b.waitFor("a short window", `innerHeight === 520`)
-	if low := b.eval(underKeys).(float64); low < 8 {
-		t.Errorf("in a short window the link is %.0f px under the keys, want 8 or more", low)
+	// The keys have the same place and size without the link, also in a short window and at a large Scale.
+	const moved = `(() => {
+		const at = () => [...document.querySelectorAll('.sode-lock__key, .sode-lock__brand')].map((n) => { const r = n.getBoundingClientRect(); return [r.top, r.left, r.height].map(Math.round).join(); }).join(' ');
+		const a = ` + link + `, was = at(), h = a.closest('.sode-lock').scrollHeight, r = a.getBoundingClientRect();
+		const over = [...document.querySelectorAll('.sode-lock__key, .sode-lock__name, .sode-lock__brand')].some((n) => { const q = n.getBoundingClientRect(); return q.top < r.bottom && r.top < q.bottom && q.left < r.right && r.left < q.right; });
+		a.style.display = 'none';
+		const same = was === at() && h === a.closest('.sode-lock').scrollHeight;
+		a.style.display = '';
+		return (same ? '' : 'moves the keys') + (over ? 'is over a part' : '');
+	})()`
+	for _, h := range []int{800, 713, 520} {
+		sizeTo(b, 1280, h)
+		b.waitFor("the window size", fmt.Sprintf(`innerHeight === %d`, h))
+		if got := b.eval(moved); got != "" {
+			t.Errorf("at height %d the link %v", h, got)
+		}
 	}
 	sizeTo(b, 1280, 800)
 	for _, d := range "12" {
@@ -147,6 +154,11 @@ func TestChromeManualOnLock(t *testing.T) {
 	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyDown", "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13, "text": "\r"})
 	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyUp", "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13})
 	b.waitFor("Enter presses the link, and the two digits stay", `window.sodeClicks === 1 && document.querySelector('.sode-lock__dots').textContent === '●●'`)
+	x, y := touchAt(b, link)
+	for _, kind := range []string{"mousePressed", "mouseReleased"} {
+		b.call("Input.dispatchMouseEvent", map[string]any{"type": kind, "x": x, "y": y, "button": "left", "clickCount": 1})
+	}
+	b.waitFor("a click gives the focus back, so the next Enter is for the PIN", `window.sodeClicks === 2 && document.activeElement === document.querySelector('.sode-lock')`)
 	b.eval(catchOpen)
 	f1(b)
 	if got := b.eval(`window.sodeOpened`); got != "" {
@@ -254,5 +266,58 @@ func TestChromeManualOnOfflineCover(t *testing.T) {
 		t.Errorf("an early click on the link was stopped: %v, want true", got)
 	}
 	b.shot("cover")
+	b.check()
+}
+
+// noManualKey fails when F1 opens the manual over a take dialog.
+func (b *tab) noManualKey(over string) {
+	b.t.Helper()
+	b.eval(catchOpen)
+	f1(b)
+	if got := b.eval(`window.sodeOpened`); got != "" {
+		b.t.Errorf("F1 over %s opened %v", over, got)
+	}
+}
+
+// F1 opens nothing over the Confirm of a take. TestChromeTiePickerTakesByMouse has the Tie line picker and its Confirm.
+func TestChromeManualKeyNotOverConfirm(t *testing.T) {
+	b := startBrowser(t)
+	a := simApp(t, startSim(t))
+	srv := seamServer(t, a)
+	b.open(srv.URL + "/")
+	b.waitFor("the main page", `document.documentElement.dataset.conn === 'up'`)
+	b.eval(catchOpen)
+	b.eval(`document.getElementById('confirm').hidden = false; true`)
+	b.noManualKey("the Confirm")
+	b.eval(`document.getElementById('confirm').hidden = true; true`)
+	f1(b)
+	b.waitFor("F1 with no Confirm", `window.sodeOpened !== ''`)
+	b.check()
+}
+
+// The phone layout: the result's link is not on the row of Take, and the Lock's link is over no key.
+func TestChromeManualOnPhone(t *testing.T) {
+	b := startBrowser(t)
+	a := simApp(t, startSim(t), func(c *config.Config) { c.Locks = config.Locks{Main: true} })
+	srv := seamServer(t, a)
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true})
+	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
+	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
+	b.open(srv.URL + "/")
+	b.waitFor("the phone's pad", `document.documentElement.dataset.layout === 'phone' && `+padShown)
+	const rows = `(a, ns) => { const r = a.getBoundingClientRect(); return ns.filter((n) => n.offsetParent).some((n) => { const q = n.getBoundingClientRect(); return r.top < q.bottom && q.top < r.bottom; }); }`
+	if on := b.eval(`(` + rows + `)(document.querySelector('.sode-lock a[data-manual]'), [...document.querySelectorAll('.sode-lock__key, .sode-lock__name, .sode-lock__brand')])`); on != false {
+		t.Error("the Lock's link is on the row of a key, the Name box or the site name")
+	}
+	b.shot("lock")
+	b.signInAna()
+	b.eval(`import('./banner.js').then((m) => m.showResult('error', 'Outside your Rights', 'DSM1 is outside your Rights.', null, 'fixRights')).then(() => true)`)
+	const link = `[...document.querySelectorAll('a[href="manual/troubleshooting.html#rights"]')].find((n) => n.offsetParent)`
+	b.waitFor("the result's link", `!!`+link)
+	b.eval(link + `.scrollIntoView({ block: 'center', behavior: 'instant' }); true`)
+	b.shot("result")
+	if on := b.eval(`(` + rows + `)(` + link + `, [...document.querySelectorAll('button')].filter((n) => /^(Take|Clear)/.test(n.textContent.trim())))`); on != false {
+		t.Error("the result's link is on the row of Take or Clear")
+	}
 	b.check()
 }
