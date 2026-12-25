@@ -46,6 +46,11 @@ func (b *tab) swipeLeft(expr string) {
 	for i := 1.0; i <= 6; i++ {
 		b.call("Input.dispatchTouchEvent", map[string]any{"type": "touchMove", "touchPoints": []map[string]any{{"x": x - 18*i, "y": y}}})
 	}
+	// The finger stops before it goes up. Else Chrome on Linux reads a fling, and a tap that comes soon only ends it.
+	for range 3 {
+		idle(b, 40)
+		b.call("Input.dispatchTouchEvent", map[string]any{"type": "touchMove", "touchPoints": []map[string]any{{"x": x - 108, "y": y}}})
+	}
 	b.call("Input.dispatchTouchEvent", map[string]any{"type": "touchEnd", "touchPoints": []map[string]any{}})
 }
 
@@ -118,10 +123,21 @@ func TestChromeHistoryBusyRouterPresses(t *testing.T) {
 				}
 				dst := evalText(b, row+rowDst)
 				x, y := touchAt(b, row+`.querySelector('.sode-m__undo')`)
+				rowsSaw(b)
 				b.phoneTapAt(x, y)
+				got := opens(phoneSheet)
+				saw := rowsSaw(b)
+				if got == "" && !strings.Contains(saw, "click") && b.eval(`!!`+row) == true {
+					// The browser kept the tap for itself, so the page had no press to answer.
+					t.Logf("the browser sent no click after swipe %d: %s", i, saw)
+					dst = evalText(b, row+rowDst)
+					b.phoneTapAt(touchAt(b, row+`.querySelector('.sode-m__undo')`))
+					got = opens(phoneSheet)
+					saw = rowsSaw(b)
+				}
 				was := good
-				if judge("swipe", "undo", dst, opens(phoneSheet), &good); good == was {
-					t.Logf("the press after swipe %d opened no Confirm: %s", i, rowsSaw(b))
+				if judge("swipe", "undo", dst, got, &good); good == was {
+					t.Logf("the press after swipe %d opened no Confirm: %s", i, saw)
 				}
 				b.shot("swipe")
 				cancel()
