@@ -1,7 +1,0 @@
-- Phone: the matches, the field and Next stay in view while you type, also at Scale 150 on a small phone. Presets, History and the buttons at the top hide while a field has the focus.
-- Phone: what a destination has now is directly over the composer, with the source first and Protect beside it. The source and the destination stay over the level picks, and the picks are wider.
-- Phone: Go is off, with the reason in words, when the destination is protected or its router is down.
-- Phone: a tap on a History row opens its actions. Rows are shorter, and the filters are behind the Filters button.
-- Phone: more presets show, with larger buttons. Your name at the top has Lock and Sign out, and a guest gets Sign in there.
-- Phone: a lost link is one line while you type.
-- Phone: Cancel in the Confirm is larger, and the Filters dialog has no blank area.
