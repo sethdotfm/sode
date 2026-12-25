@@ -4,6 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { filterFn } from '../filter.js';
+import { PRESET_ROWS, SHEET_CORNER } from '../setupwizardrules.js';
 import { DIR, PAGES, bodyOf, pageHtml, searchJs } from './manualframe.mjs';
 
 const read = (f) => readFileSync(join(DIR, f), 'utf8');
@@ -92,4 +94,98 @@ test('each image is used, has its size and a text, and is a link to its file', (
       assert.ok(read(f).includes(`<a href="${src}">${tag}</a>`), `${f}: ${src} is not a link to its file`);
     }
   assert.deepEqual((existsSync(join(DIR, 'img')) ? readdirSync(join(DIR, 'img')) : []).map((f) => `img/${f}`).toSorted(), [...used].toSorted());
+});
+
+// The manual must be enough in a room with no internet, so it repeats some parts of other files. These hold the copies.
+const root = join(web, '..');
+const fromHtml = (s) =>
+  s
+    .replace(/<[^>]*>/g, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+const cells = (row) => [...row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/g)].map(([, c]) => fromHtml(c));
+const tableOf = (html, label) => {
+  const m = html.match(new RegExp(`aria-label="${label}">([\\s\\S]*?)</table>`));
+  assert.ok(m, `no table ${label}`);
+  return [...m[1].matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(([, r]) => cells(r));
+};
+
+test('the compose file of First setup is the one of the README', () => {
+  const yaml = readFileSync(join(root, 'README.md'), 'utf8').match(/```yaml\n([\s\S]*?)```/)[1];
+  assert.equal(fromHtml(read('setup.html').match(/<pre id="compose">([\s\S]*?)<\/pre>/)[1]), yaml);
+});
+
+test('the Access table of First setup has the words of the wizard', () => {
+  const [, ...rows] = tableOf(read('setup.html'), 'Access preset table');
+  assert.ok(read('setup.html').includes(` ${SHEET_CORNER}</p>`));
+  assert.deepEqual(
+    rows.map((r) => r[0]),
+    PRESET_ROWS.map(([, text]) => text),
+  );
+});
+
+test('each variable in the manual is in the reference', () => {
+  const known = new Set(readFileSync(join(root, 'docs', 'reference.md'), 'utf8').match(/\bSODE_[A-Z_]+\b/g));
+  for (const f of files) for (const v of read(f).match(/\bSODE_[A-Z_]+\b/g) || []) assert.ok(known.has(v), `${f}: ${v}`);
+});
+
+test('each filter in the manual does what the manual says', () => {
+  const rows = tableOf(read('history.html'), 'You type table').slice(1);
+  // [number, name] pairs that each row finds and does not find, in the order of the rows.
+  const cases = [
+    [
+      [65, 'X'],
+      [66, '65'],
+    ],
+    [
+      [50, 'X'],
+      [51, 'X'],
+    ],
+    [
+      [1, 'my pip 2'],
+      [1, 'PI'],
+    ],
+    [
+      [1, 'CAM 65'],
+      [65, 'X'],
+    ],
+    [
+      [1, 'cam 1'],
+      [1, 'CAM 10'],
+    ],
+    [
+      [1, 'DSM4'],
+      [1, 'X DSM4'],
+    ],
+    [
+      [1, 'X'],
+      [65, 'PIP'],
+    ],
+    [
+      [50, 'X'],
+      [51, 'X'],
+    ],
+    [
+      [1, 'X'],
+      [1, 'PIP'],
+    ],
+  ];
+  assert.equal(rows.length, cases.length);
+  rows.forEach(([typed], i) => {
+    for (const expr of typed.split(/, (?=1 thru|!65)| or /)) {
+      const finds = filterFn(expr);
+      assert.ok(finds, expr);
+      const [yes, no] = cases[i];
+      assert.equal(finds(...yes), true, `${expr} finds ${yes}`);
+      assert.equal(finds(...no), false, `${expr} does not find ${no}`);
+    }
+  });
+});
+
+test('the README links to pages that the manual has', () => {
+  const links = [...readFileSync(join(root, 'README.md'), 'utf8').matchAll(/https:\/\/sethdotfm\.github\.io\/sode\/manual\/([^)\s]*)/g)].map(([, p]) => p);
+  assert.ok(links.length > 5);
+  for (const p of links) assert.ok(p === '' || files.includes(p), p);
+  assert.match(readFileSync(join(root, '.github', 'workflows', 'pages.yml'), 'utf8'), /cp -R web\/manual _site\/manual\n/);
 });

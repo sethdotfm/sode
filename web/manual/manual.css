@@ -61,7 +61,8 @@ body {
 .sode-manual__text td {
   overflow-wrap: normal;
 }
-.sode-manual__text kbd {
+.sode-manual__text kbd,
+.sode-manual__text td:first-child code {
   white-space: nowrap;
 }
 .sode-manual__text > * {

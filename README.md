@@ -8,7 +8,7 @@
 
 Sode is a web page for patching video routers that speak SW-P-08, built and tested on a Ross Ultrix. You type a source, a destination and levels, press Enter, and confirm with one key, from any browser on the network. It runs as one small container beside your router, and it needs no internet connection.
 
-[![The Sode main page: the Source, Destination and Levels boxes, the Presets strip and History](web/manual/img/main.webp)](web/manual/take.html)
+[![The Sode main page: the Source, Destination and Levels boxes, the Presets strip and History](web/manual/img/main.webp)](https://sethdotfm.github.io/sode/manual/take.html)
 
 ## What it does
 
@@ -73,18 +73,18 @@ The Go commands have no setup wizard and keep changes in memory only.
 
 ## Documentation
 
-The manual is in Sode at `/manual/`, and in this repository in [web/manual](web/manual/). To read it with its layout, open `web/manual/index.html` from a checkout.
+Each Sode has the manual at `/manual/`, for example `http://localhost:8080/manual/`. It needs no internet connection. The links below go to [the same manual on the web](https://sethdotfm.github.io/sode/manual/). In a checkout, open `web/manual/index.html`.
 
 | You want to | Read |
 |---|---|
-| Set up Sode | [First setup](web/manual/setup.html) |
-| Take a route | [Take a route](web/manual/take.html), [Levels](web/manual/levels.html), [Keyboard](web/manual/keyboard.html) |
-| Undo a take | [History and Undo](web/manual/history.html) |
-| Save routes to fire again | [Presets](web/manual/presets.html) |
-| Make a page of buttons or a grid | [Buttons panels](web/manual/buttons-panels.html), [Grid panels](web/manual/grid-panels.html) |
-| Add people, PINs and limits | [Users and locks](web/manual/users.html) |
-| Add a second router | [Routers and tie lines](web/manual/routers.html) |
-| Find what is wrong | [Troubleshooting](web/manual/troubleshooting.html) |
+| Set up Sode | [First setup](https://sethdotfm.github.io/sode/manual/setup.html) |
+| Take a route | [Take a route](https://sethdotfm.github.io/sode/manual/take.html), [Levels](https://sethdotfm.github.io/sode/manual/levels.html), [Keyboard](https://sethdotfm.github.io/sode/manual/keyboard.html) |
+| Undo a take | [History and Undo](https://sethdotfm.github.io/sode/manual/history.html) |
+| Save routes to fire again | [Presets](https://sethdotfm.github.io/sode/manual/presets.html) |
+| Make a page of buttons or a grid | [Buttons panels](https://sethdotfm.github.io/sode/manual/buttons-panels.html), [Grid panels](https://sethdotfm.github.io/sode/manual/grid-panels.html) |
+| Add people, PINs and limits | [Users and locks](https://sethdotfm.github.io/sode/manual/users.html) |
+| Add a second router | [Routers and tie lines](https://sethdotfm.github.io/sode/manual/routers.html) |
+| Find what is wrong | [Troubleshooting](https://sethdotfm.github.io/sode/manual/troubleshooting.html) |
 | Look up a variable, a config key, a file or a key | [docs/reference.md](docs/reference.md) |
 | Write an app that uses Sode | [docs/api.md](docs/api.md) |
 | Connect an AI assistant | [docs/mcp.md](docs/mcp.md) |

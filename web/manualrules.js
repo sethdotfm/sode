@@ -9,7 +9,7 @@ export const TOPICS = Object.freeze({
   levels: 'levels.html#type',
   levelColors: 'levels.html#colors',
   presets: 'presets.html#make',
-  presetsSend: 'presets.html#edit',
+  presetsSend: 'presets.html#send',
   presetStrip: 'presets.html#take',
   protect: 'protect.html#set',
   freeProtect: 'protect.html#free',

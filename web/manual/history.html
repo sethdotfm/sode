@@ -100,7 +100,8 @@
 <li>On a phone, swipe the row to the left and press <strong>Undo</strong>.</li>
 </ul>
 <p>Undo gives each destination the source that it had before the take. It opens a Confirm, as a take does. You can also undo an External.</p>
-<p>If a different person changed the destination after your take, the Confirm tells you. The Undo then replaces their source.</p>
+<p>In the Confirm, the first lines show the source that comes back. <strong>Replacing</strong> shows the source that the destination has now, which the Undo takes away.</p>
+<p>If a different person changed the destination after your take, the Confirm says <strong>Changed since</strong>. The Undo then replaces their source.</p>
 <h2 id="redo">Redo</h2>
 <p><kbd>Ctrl+Shift+z</kbd> takes again what <kbd>Ctrl+z</kbd> undid. A new take ends that list. For a different row, open the menu with three dots and press <strong>Redo</strong>. On a phone, swipe the row to the right and press <strong>Redo</strong>.</p>
 <h2 id="failed">Failed takes</h2>
@@ -131,15 +132,18 @@
 <thead><tr><th scope="col">You type</th><th scope="col">You see</th></tr></thead>
 <tbody>
 <tr><td><code>65</code></td><td>Number 65</td></tr>
-<tr><td><code>1-50</code></td><td>Numbers 1 to 50</td></tr>
-<tr><td><code>PIP</code></td><td>Names that contain PIP</td></tr>
+<tr><td><code>1-50</code>, <code>1 thru 50</code> or <code>1 to 50</code></td><td>Numbers 1 to 50</td></tr>
+<tr><td><code>PIP</code></td><td>Names that contain PIP, in capital or small letters</td></tr>
+<tr><td><code>'65'</code></td><td>Names that contain 65. Use these quotes for text that looks like a number or has a comma. Type <code>''</code> for a quote in the text</td></tr>
 <tr><td><code>"CAM 1"</code></td><td>CAM 1, and not CAM 10</td></tr>
-<tr><td><code>!PIP</code></td><td>All but the names that contain PIP</td></tr>
+<tr><td><code>/^DSM\d/</code></td><td>Names that match this regular expression: DSM and then a digit, at the start of the name</td></tr>
+<tr><td><code>!PIP</code>, <code>!65</code> or <code>not 'PIP'</code></td><td>All but these</td></tr>
 <tr><td><code>1-50, PIP</code></td><td>One or the other</td></tr>
+<tr><td><code>1-50, !PIP</code></td><td>Numbers 1 to 50, but not those with PIP in the name</td></tr>
 </tbody>
 </table>
 </div>
-<p>With two or more routers, a number needs a router: choose it in <strong>Router for number terms</strong> in the Filters dialog. The <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#search-and-filters">reference</a> has the full list.</p>
+<p>With two or more routers, a number needs a router: choose it in <strong>Router for number terms</strong> in the Filters dialog. A name is found on each router.</p>
 <h2 id="hide">Hide destinations</h2>
 <p>A Trusted user can hide a destination from History for everyone, in Settings &gt; Look and feel &gt; <strong>History</strong>. Sode still records it.</p>
 </main>

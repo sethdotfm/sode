@@ -150,6 +150,9 @@
 <tr><td>2 change</td><td>The take changes the source of two other destinations.</td></tr>
 <tr><td>Reserved</td><td>An Administrator keeps this tie line for special use. The picker asks you one more time.</td></tr>
 <tr><td>Protected</td><td>The tie line has a Protect. You can use it only if it carries your source now.</td></tr>
+<tr><td>Changed 34 min ago</td><td>When the source of the tie line last changed. A change a short time ago can mean that somebody uses it now.</td></tr>
+<tr><td>Changed more than 34 min ago</td><td>Sode found the change later, so it can be older than this.</td></tr>
+<tr><td>No change known</td><td>Sode has no record of a change. This does not mean that the tie line is free.</td></tr>
 </tbody>
 </table>
 </div>
@@ -169,11 +172,12 @@
 <li>By default, Next goes to the next number. To follow the name instead, change <strong>Next match behavior</strong> in Settings &gt; Preferences &gt; This browser.</li>
 </ul>
 <h2 id="results">Results</h2>
-<p>The result shows under the boxes.</p>
+<p>The result shows under the boxes. The boxes empty when the take goes out, so you can start the next one.</p>
 <div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Result table">
 <table class="bl-table">
 <thead><tr><th scope="col">Result</th><th scope="col">Meaning</th><th scope="col">What to do</th></tr></thead>
 <tbody>
+<tr><td>Taking…</td><td>The take went out, and the router did not answer yet. The text gives the routes. The row in History comes with the answer.</td><td>Wait. Most answers come in less than a second. After some seconds with no answer, the take fails. Do not take the same route again before that. An Undo says <strong>Undoing…</strong>, and a Retry says <strong>Retrying…</strong>.</td></tr>
 <tr><td>Success</td><td>The router confirmed each route.</td><td>Nothing. In History, the row says OK.</td></tr>
 <tr><td>Take failed</td><td>The router did not confirm the route, or Sode did not send it. The text says what the destination is still on, or which system holds it.</td><td>Read the reason. Then press <strong>Retry</strong> in <a href="history.html#failed">History</a>.</td></tr>
 <tr><td>Take partly failed (1 of 2)</td><td>Some routes failed, or the Confirm left them out. The others are done.</td><td>Press <strong>Retry</strong> to send only the routes that failed.</td></tr>
