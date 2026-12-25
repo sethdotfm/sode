@@ -78,6 +78,20 @@ func TestMessageSizes(t *testing.T) {
 	if n := size(cfg.Presets); n > config.MaxPresetsBytes || n < config.MaxPresetsBytes/2 {
 		t.Errorf("max presets are %d bytes, cap %d", n, config.MaxPresetsBytes)
 	}
+	// The take of the largest preset, as web/plans.js sends it.
+	lv := make([]int, config.MaxPresetLevelTotal/config.MaxPresetTotal)
+	for i := range lv {
+		lv[i] = config.MaxLevels - i
+	}
+	items := make([]map[string]any, config.MaxPresetTotal)
+	for i := range items {
+		items[i] = map[string]any{"id": 1<<31 - 1, "src": 65534, "dst": 65000 + i, "levels": lv, "router": "b2b2b2b2"}
+	}
+	take := size(map[string]any{"t": "take", "items": items})
+	t.Logf("take of the largest preset: %d bytes", take)
+	if take+envelope >= wsReadLimit {
+		t.Errorf("the take of the largest preset is %d bytes, over the %d read limit", take, wsReadLimit)
+	}
 	// A save of every form key, each with its version, as the one Save sends it.
 	fields := map[string]any{}
 	for k := range saveFields {
