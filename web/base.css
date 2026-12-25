@@ -1168,6 +1168,7 @@
    the table's scroll box never cuts them. */
 .sode__tadd {
   margin-bottom: var(--bl-space-3);
+  overflow: visible;
   padding: var(--bl-space-3);
 }
 .sode__tedit {
@@ -1176,21 +1177,26 @@
   gap: var(--bl-space-3);
 }
 .sode__tedit-fields {
-  align-items: start;
+  align-items: stretch;
   display: grid;
   gap: var(--bl-space-3) var(--bl-space-4);
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.sode__tfind > .sode__menu {
+.sode__tfind .sode__menu {
   max-height: calc(var(--bl-control-h) * 6 + var(--bl-space-2) * 2);
+}
+/* In a row of the table the matches are in the flow, since the table's scroller would cut them. In the Add form they lie
+   over Add tie line and Cancel, which stay in place. */
+.sode__trow--edit .sode__tfind .sode__menu {
   position: static;
 }
-/* No gap for the blank Router title, so an empty end box is as tall as Tie line name. */
-.sode__tfind > .sode__tfind-end:empty {
-  display: none;
-}
-.sode__tedit-err:empty {
-  display: none;
+/* One line for the Router title and one for the error, blank too, so neither moves a control (AGENTS.md, Buttons stay
+   in place). */
+.sode__tfind-end {
+  min-height: 1lh;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sode__tedit-err {
   margin: 0;

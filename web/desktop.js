@@ -187,6 +187,7 @@ function renderConn() {
 needsLink($('patch'));
 
 function select(k, it) {
+  sent(false);
   sel[k] = it;
   if (k === 'dst') lastAdd = null;
   const b = boxes[k];
@@ -635,6 +636,12 @@ function tryConfirm() {
   openConfirm(patchPlan(sel.src, allDsts(), levels));
 }
 
+// A tie take keeps the boxes until the router answers. With what is under them on screen, "Taking" and a refusal would
+// be below the window's edge, so that goes out of sight (desktop.css) until the next press or edit in the boxes.
+const boxRow = document.querySelector('.sode__boxes');
+const sent = (on) => boxRow.toggleAttribute('data-sent', on);
+for (const ev of ['input', 'click']) boxRow.addEventListener(ev, () => sent(false));
+
 function openConfirm(plan) {
   // The Undo of a tie take asks the server first (tieundo.js); it comes back here with the plan to confirm.
   if (guardTieUndo(plan, openConfirm)) return;
@@ -645,6 +652,7 @@ function openConfirm(plan) {
     // The pickers come first. In a take of tie routes only, the last picker sends: a send clears the boxes as a patch
     // does. A take with a plain route then opens the confirm.
     return tieTake(plan, prot, {
+      onSending: () => sent(true),
       onSent: (p) => (VERBS[p.verb].resets ? clearAll() : back?.isConnected && back.focus()),
       onClose: () => (plan.verb === 'patch' ? toLevels() : back?.isConnected && back.focus()),
       confirm: (p, pr) => showConfirm(p, pr, back),

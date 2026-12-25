@@ -253,6 +253,44 @@ func TestChromeManageUsersRowsFitTheDialog(t *testing.T) {
 	b.check()
 }
 
+// Each field of a user has a visible name: the column heads over the wide table, and a label at each field where the rows
+// wrap.
+func TestChromeManageUsersFieldsHaveNames(t *testing.T) {
+	b := userDialogsAppAt(t, 1920, 900, 0)
+	for _, theme := range []string{"dark", "light"} {
+		for _, c := range []struct {
+			w     int
+			scale string
+		}{{1920, "100"}, {1440, "100"}, {1440, "130"}, {1024, "100"}, {820, "100"}, {1024, "150"}} {
+			sizeTo(b, c.w, 900)
+			b.eval(`import('/device.js').then((m) => { m.setPref('theme', '` + theme + `'); m.setPref('scale', '` + c.scale + `'); return true; })`)
+			b.eval(`(() => { if (!document.querySelector('.sode__users-dlg')?.offsetParent) document.getElementById('users-manage').click(); return true; })()`)
+			b.waitFor("Users dialog open with Bo", `[...document.querySelectorAll('.sode__users-dlg input[data-field="name"]')].some((i) => i.value === 'Bo' && i.offsetParent)`)
+			laidOut(b)
+			if got := evalText(b, `(() => {
+				const shown = (e) => !!e?.getClientRects().length;
+				const wide = shown(document.querySelector('.sode__users-head'));
+				const bad = [];
+				for (const row of document.querySelectorAll('.sode__users-row')) {
+					for (const [k, want] of [['name', 'Name'], ['pin', 'PIN'], ['role', 'Role']]) {
+						const f = row.querySelector('[data-field="' + k + '"]'), l = [...f.labels].find(shown);
+						if (wide && l) bad.push(want + ' has two names in the wide table');
+						if (wide) continue;
+						if (l?.textContent.trim() !== want) { bad.push(want + ' has no label'); continue; }
+						const a = l.getBoundingClientRect(), r = f.getBoundingClientRect();
+						if (a.bottom > r.top + 1 || r.top - a.bottom > 16 || Math.abs(a.left - r.left) > 2) bad.push(want + ' is not over its field');
+					}
+				}
+				return bad.join('; ');
+			})()`); got != "" {
+				t.Errorf("%s, %d px at Scale %s: %s", theme, c.w, c.scale, got)
+			}
+			b.shot(fmt.Sprintf("%s-%d-%s", theme, c.w, c.scale))
+		}
+	}
+	b.check()
+}
+
 // Apply an Access preset, My API clients, Export & Import and Copy this browser to My user.
 func TestChromeSettingsSmallDialogs(t *testing.T) {
 	b := userDialogsApp(t)
