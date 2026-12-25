@@ -6,20 +6,14 @@ import { setOffline } from './windowstate.js';
 import { fixLink, keptOffline } from './manuallink.js';
 
 const WAIT_MS = 2000;
-// The cover can come under a finger that taps the cells, so its link does nothing at first.
+// The cover can come under a finger that taps the cells, so its link does nothing for longer than others.
 const COVER_GUARD_MS = 1000;
 
-let coveredAt = 0;
 function paintHelp(ui, o) {
   if (!ui.offlineHelp) return;
   const was = ui.offlineHelp.firstElementChild;
   if (o && !was) {
-    coveredAt = performance.now();
-    const a = fixLink('fixPanelOffline');
-    a.addEventListener('click', (e) => {
-      if (performance.now() - coveredAt < COVER_GUARD_MS) e.preventDefault();
-    });
-    ui.offlineHelp.append(a);
+    ui.offlineHelp.append(fixLink('fixPanelOffline', '', COVER_GUARD_MS));
   } else if (!o) was?.remove();
   ui.offlineHelp.hidden = !o || (o.server && !keptOffline());
 }

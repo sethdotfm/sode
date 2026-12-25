@@ -46,7 +46,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.eval(links)
 	b.waitFor("/panels has Home and Settings, and the status at the right", `(() => {
 		const head = document.querySelector('.sode-panels__head'), conn = head.querySelector(':scope > .sode__conn');
-		return links(head) === './:#bl-i-house ./#settings:#bl-i-settings' && noBack() && !!conn && conn.getBoundingClientRect().right > inEnd(head) - 2
+		return links(head) === './:#bl-i-house ./#settings:#bl-i-settings manual/buttons-panels.html#make:#bl-i-book-open' && noBack() && !!conn && conn.getBoundingClientRect().right > inEnd(head) - 2
 			&& /^Sode \((Alt\+Shift\+|⌥⇧)h\)$/.test(document.querySelector('.sode-bar__home').dataset.sodeTip) && document.querySelector('.sode-bar__home').getAttribute('aria-keyshortcuts') === 'Alt+Shift+H';
 	})()`)
 	b.waitFor("the site name, the Lock bar and the status are on one line of a header across the window", `lined(document.querySelector('.sode-panels__head'))`)
@@ -65,7 +65,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.open(srv.URL + "/panels/editor?panel=" + id)
 	b.waitFor("the lists show", `!!document.getElementById('ed-sources-col')?.offsetParent`)
 	b.eval(links)
-	b.waitFor("the editor has Home, Panels and Settings", `links(document.querySelector('.sode-ed > .sode-panels__head')) === './:#bl-i-house panels:logo ./#settings:#bl-i-settings' && noBack()`)
+	b.waitFor("the editor has Home, Panels and Settings", `links(document.querySelector('.sode-ed > .sode-panels__head')) === './:#bl-i-house panels:logo ./#settings:#bl-i-settings manual/buttons-panels.html#cells:#bl-i-book-open' && noBack()`)
 	b.shot("editor")
 	b.eval(`{ const n = document.getElementById('ed-name'); n.value = 'Studio grid 2'; n.dispatchEvent(new Event('input', { bubbles: true })); } true`)
 	b.waitFor("an unsaved edit", `!document.getElementById('ed-save').disabled`)
@@ -81,7 +81,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 		const head = document.querySelector('.sode-ed > .sode-panels__head'), bar = document.getElementById('ed-live-bar');
 		if (!head?.getClientRects().length || !bar) return false;
 		const r = head.getBoundingClientRect(), b = bar.getBoundingClientRect();
-		return links(head) === './:#bl-i-house panels:logo ./#settings:#bl-i-settings | screen' && b.top >= r.bottom && r.top < 40 && lined(head)
+		return links(head) === './:#bl-i-house panels:logo ./#settings:#bl-i-settings manual/buttons-panels.html#cells:#bl-i-book-open | screen' && b.top >= r.bottom && r.top < 40 && lined(head)
 			&& !document.querySelector('#ed-live-view .sode-gridpanel__headrow') && !document.querySelector('#ed-live-view .sode__conn') && !!head.querySelector(':scope > .sode-gridpanel__slot');
 	})()`)
 	b.shot("live")
@@ -96,7 +96,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.eval(links)
 	b.waitFor("/log has the same header: Home and Settings, Inbox and the status at the right, on one line", `(() => {
 		const head = document.querySelector('.sode-log__head');
-		return head.classList.contains('sode-bar') && links(head) === './:#bl-i-house ./#settings:#bl-i-settings' && noBack() && !!head.querySelector('[data-inbox-button]') && lined(head);
+		return head.classList.contains('sode-bar') && links(head) === './:#bl-i-house ./#settings:#bl-i-settings manual/logs.html#log:#bl-i-book-open' && noBack() && !!head.querySelector('[data-inbox-button]') && lined(head);
 	})()`)
 	b.waitFor("on /log the Lock bar scrolls with the header", `sticks()`)
 	b.shot("log")

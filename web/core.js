@@ -715,7 +715,7 @@ export function renderDown(box, c, linkOf = () => null) {
   );
   box.replaceChildren(
     ...[
-      el('div', 'sode__down-title', icon('unplug', false), title, linkOf(c.down)),
+      el('div', 'sode__down-head', el('div', 'sode__down-title', icon('unplug', false), title), linkOf(c.down)),
       links &&
         el(
           'div',

@@ -145,7 +145,7 @@ func TestChromeManualPhone(t *testing.T) {
 	b.check()
 }
 
-// The three places that link to the manual: the Palette, the Lock menu and each Settings section.
+// The manual from the Palette's own row, the Lock menu and each Settings section. manuallinks_browser_test.go has the rest.
 func TestChromeManualLinks(t *testing.T) {
 	b := startBrowser(t)
 	a := simApp(t, startSim(t), func(c *config.Config) { c.Users[0].Role = config.RoleAdministrator })
@@ -170,13 +170,14 @@ func TestChromeManualLinks(t *testing.T) {
 	b.waitFor("Manual in the Lock menu", `!!document.getElementById('lock-chip-manual')?.offsetParent`)
 	b.shot("menu")
 	b.eval(`document.getElementById('lock-chip-manual').click(); true`)
-	b.waitFor("the manual in a new tab", `window.sodeOpened === '`+srv.URL+`/manual/ _blank'`)
+	b.waitFor("the manual in a new tab", `window.sodeOpened === '`+srv.URL+`/manual/index.html _blank'`)
 
+	b.eval(`window.sodeOpened = ''; true`)
 	b.eval(ctrlShiftP)
 	b.waitFor("the Palette", paletteShown)
 	paletteFind(b, "help", "page:manual")
 	b.shot("palette")
 	paletteKey(b, "Enter", false)
-	b.waitFor("the front page of the manual", `location.pathname === '/manual/' && !!document.querySelector('main h1')`)
+	b.waitFor("the front page of the manual in a new tab", `window.sodeOpened === '`+srv.URL+`/manual/index.html _blank' && location.pathname === '/'`)
 	b.check()
 }

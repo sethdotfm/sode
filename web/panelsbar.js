@@ -104,7 +104,7 @@ export function barLinks({ panels = false, leave = null, first = null, settings 
     panels && link(panelsLink()),
     own && paletteButton(),
     own && (settings ?? link(iconLink('sode-bar__settings', 'settings', 'Settings', './#settings'))),
-    PAGE !== 'main' && manualIcon(),
+    PAGE !== 'main' && PAGE !== 'panel' && manualIcon(),
   ].filter(Boolean);
 }
 

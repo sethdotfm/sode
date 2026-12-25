@@ -47,8 +47,16 @@ function link(topic, cls, text, name) {
 // The Manual link of a heading or a dialog header. name: what it explains, for a screen reader.
 export const manualLink = (topic, name, cls = 'sode-manual-link') => link(topic, `bl-hint ${cls}`, 'Manual', name);
 
-// The link of a message that a person meets under pressure. Its topic is a group of troubleshooting.html.
-export const fixLink = (topic, name = '') => link(topic, 'bl-btn bl-btn--outline bl-btn--sm sode-fix-link', 'How to fix this', name);
+// The link of a message that a person meets under pressure. Its topic is a group of troubleshooting.html. The message can
+// come under a second press, so a click in the first quietMs does nothing.
+export function fixLink(topic, name = '', quietMs = 400) {
+  const a = link(topic, 'bl-btn bl-btn--outline bl-btn--sm sode-fix-link', 'How to fix this', name);
+  const since = performance.now();
+  a.addEventListener('click', (e) => {
+    if (performance.now() - since < quietMs) e.preventDefault();
+  });
+  return a;
+}
 
 // Puts the link in the header of a dialog that the page's HTML holds. The text of titleId is its name.
 export function headerLink(titleId, topic) {
