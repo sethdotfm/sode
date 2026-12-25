@@ -32,7 +32,13 @@ function build() {
     Object.assign(b, { type: 'button', id });
     return b;
   };
-  const back = button('tieconfirm-back', 'bl-btn--outline sode-tiepick__cancel sode-tieconfirm__back', icon('arrow-left'), `Back (${keyLabel('escape')})`);
+  const back = button(
+    'tieconfirm-back',
+    'bl-btn--outline sode-tiepick__cancel sode-tieconfirm__back',
+    icon('arrow-left'),
+    'Back',
+    el('span', 'sode__keyname', ` (${keyLabel('escape')})`),
+  );
   const cancel = button('tieconfirm-cancel', 'bl-btn--outline sode-tiepick__cancel', 'Cancel');
   const take = button('tieconfirm-take', 'bl-btn--commit sode-tiepick__take');
   const m = modal({
@@ -102,7 +108,7 @@ function draw(o, nodes) {
   lastKey = key;
   // The letter is bold text in the sentence; its key cap is on the button, as in the take Confirm.
   const keyEl = el('strong', null, key.toUpperCase());
-  const cap = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
+  const cap = el('kbd', 'sode__key sode__key--locked sode__keyname', key.toUpperCase());
   const none = nothingGoes(o);
   const stopped = none || !!rightsNote(o.plan);
   const hint = o.back ? 'Esc goes back to the tie lines and keeps your choices.' : 'Esc cancels.';
@@ -111,8 +117,8 @@ function draw(o, nodes) {
     el(
       'div',
       'sode__prompt',
-      ...(none ? ['Nothing to take: each route is left out.'] : stopped ? [] : ['Press ', keyEl, ' to take.']),
-      el('span', 'bl-hint sode__hint', hint),
+      ...(none ? [el('span', null, 'Nothing to take: each route is left out.')] : stopped ? [] : [el('span', 'sode__keyname', 'Press ', keyEl, ' to take.')]),
+      el('span', 'bl-hint sode__hint sode__keyname', hint),
     ),
   );
   ui.take.replaceChildren('Take ', cap);

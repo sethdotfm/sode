@@ -174,27 +174,6 @@
   position: relative;
   touch-action: pan-y;
 }
-/* The phone: a step is a little narrower than the screen, so the next one shows at the edge, and a swipe stops on a
-   step. The phone keeps native bars, so a list keeps no room for a big bar. */
-:root[data-bl-layout="phone"] .sode-tiepick__choices {
-  padding-inline-end: var(--bl-space-2);
-}
-:root[data-bl-layout="phone"] .sode-tiepick__scroll {
-  scroll-snap-type: x mandatory;
-}
-:root[data-bl-layout="phone"] .sode-tiepick__map {
-  gap: var(--bl-space-6);
-}
-:root[data-bl-layout="phone"] .sode-tiepick__step {
-  scroll-snap-align: center;
-  width: min(22rem, 72vw);
-}
-:root[data-bl-layout="phone"] .sode-tiepick__end {
-  max-width: 7rem;
-}
-:root[data-bl-layout="phone"] .sode-tiepick__keys {
-  display: none;
-}
 /* A row is a kit panel that is a button: it keeps the panel's words and edge, and lays out its parts in a grid. */
 .sode-tiepick__choice {
   cursor: pointer;
@@ -486,6 +465,10 @@
   flex-direction: column;
   gap: var(--bl-space-6);
 }
+/* The page scrolls. The route table has its own scroll too, so in a long plan it would give way to nothing. */
+.sode-tieconfirm__body > * {
+  flex: none;
+}
 .bl-btn.sode-tieconfirm__back {
   margin-inline-end: auto;
 }
@@ -550,4 +533,173 @@
 /* The plan reads from the top, and the key to press sits at the foot, over Take. */
 .sode-tieconfirm__body > .sode__prompt {
   margin-top: auto;
+}
+
+/* The phone layout (tiepicker.js placeParts): both dialogs fill the screen over the keyboard (--vvh and --vvt from
+   mobile.js). The steps are one under the other in one scroll with no wires, since the Path box says the chain. */
+:root[data-layout="phone"] :is(#tiepick, #tieconfirm) {
+  bottom: auto;
+  height: var(--vvh, 100dvh);
+  padding: calc(var(--bl-space-2) + env(safe-area-inset-top)) var(--bl-space-2) calc(var(--bl-space-2) + env(safe-area-inset-bottom));
+  top: var(--vvt, 0);
+}
+:root[data-layout="phone"] :is(#tiepick, #tieconfirm) > .sode-tiepick {
+  height: 100%;
+  max-height: none;
+  width: 100%;
+}
+:root[data-layout="phone"] .sode-tiepick > .bl-modal__header {
+  flex-wrap: wrap;
+}
+:root[data-layout="phone"] .sode-tiepick__count {
+  flex-basis: 100%;
+  margin-inline-start: 0;
+  order: 1;
+}
+:root[data-layout="phone"] .sode-tiepick__count:empty,
+:root[data-layout="phone"] .sode-tiepick__keys {
+  display: none;
+}
+:root[data-layout="phone"] .sode-tiepick__count + .sode-manual-link {
+  margin-inline-start: auto;
+}
+:root[data-layout="phone"] .sode-tiepick__body {
+  container: sode-tiepick / size;
+  overflow-y: auto;
+  padding-bottom: 0;
+  overscroll-behavior: contain;
+}
+:root[data-layout="phone"] .sode-tiepick__scroll {
+  flex: none;
+  min-height: 0;
+  overflow: visible;
+  padding: 0;
+  touch-action: auto;
+}
+:root[data-layout="phone"] .sode-tiepick__map {
+  flex-direction: column;
+  gap: var(--bl-space-4);
+  height: auto;
+  padding: 0;
+  width: 100%;
+}
+/* The route line and the Path box name both ends. The destinations show when one of them has a mark. */
+.sode-tiepick__more,
+:root[data-layout="phone"] .sode-tiepick__wires,
+:root[data-layout="phone"] .sode-tiepick__endhead,
+:root[data-layout="phone"] .sode-tiepick__endcol:not(:has(.sode-tiepick__mark)) {
+  display: none;
+}
+:root[data-layout="phone"] .sode-tiepick__end {
+  max-width: 100%;
+}
+:root[data-layout="phone"] .sode-tiepick__step {
+  width: 100%;
+}
+:root[data-layout="phone"] .sode-tiepick__stephead {
+  flex-wrap: wrap;
+  height: auto;
+  padding: var(--bl-space-2) 0;
+}
+:root[data-layout="phone"] .sode-tiepick__shield {
+  height: auto;
+  min-height: var(--bl-control-h);
+  padding-block: var(--bl-space-2);
+  white-space: normal;
+}
+:root[data-layout="phone"] .sode-tiepick__choices {
+  flex: none;
+  overflow: visible;
+  padding-inline: 0;
+  touch-action: auto;
+}
+:root[data-layout="phone"] .sode-tiepick__choice {
+  scroll-margin-block: var(--bl-space-8) 9rem;
+}
+/* A name wraps in place of an ellipsis: a phone has no tip. */
+:root[data-layout="phone"] .sode-tiepick :is(.sode-chip, .sode__end) {
+  height: auto;
+  min-height: var(--bl-control-h-sm);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+:root[data-layout="phone"] .sode-tiepick .sode-tiepick__via {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+:root[data-layout="phone"] .sode-tiepick__tie {
+  overflow-wrap: anywhere;
+}
+:root[data-layout="phone"] .sode-tiepick :is(.sode-tiepick__ago, .sode-tiepick__state, .sode-tiepick__protect, .sode-tiepick__more .bl-btn) {
+  height: auto;
+  white-space: normal;
+}
+:root[data-layout="phone"] .sode-tiepick__more {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--bl-space-3);
+}
+:root[data-layout="phone"] .sode-tiepick__more > .sode-tiepick__oneoff:not([hidden]) {
+  display: contents;
+}
+:root[data-layout="phone"] .sode-tiepick__more .bl-btn {
+  height: auto;
+  min-height: var(--bl-control-h);
+}
+/* The form is in the page over its button's row, at full width. */
+:root[data-layout="phone"] .sode-tiepick__oneoff-form {
+  flex-basis: 100%;
+  order: 1;
+  position: static;
+  width: auto;
+}
+:root[data-layout="phone"] .sode-tiepick__sum .sode-tiepick__hits {
+  height: auto;
+  max-height: calc(3 * 1lh);
+}
+:root[data-layout="phone"] .sode-tiepick__head {
+  margin-inline-start: 0;
+}
+/* Cancel and Back share a line. The main button is beside them, or under them where the three do not fit. */
+:root[data-layout="phone"] .sode-tiepick .sode-foot > .bl-btn {
+  flex: 1 1 4.5rem;
+  height: var(--bl-control-h-lg);
+  margin: 0;
+  min-width: 0;
+  padding-inline: var(--bl-space-2);
+}
+:root[data-layout="phone"] .sode-tiepick .sode-foot > .sode-tiepick__take {
+  flex: 2 1 5rem;
+}
+:root[data-layout="phone"] #tiepick .sode-foot {
+  flex-wrap: nowrap;
+}
+/* On a phone the plan is in the one scroll of the page. */
+:root[data-layout="phone"] .sode-tieconfirm .sode-preview__scroll {
+  max-height: none;
+}
+/* The chosen path stays in view over the buttons while there is room for it and some rows. */
+@container sode-tiepick (height >= 34rem) and (width >= 20rem) {
+  :root[data-layout="phone"] .sode-tiepick__sum {
+    bottom: 0;
+    max-height: 40cqh;
+    overflow-y: auto;
+    position: sticky;
+    z-index: 3;
+  }
+}
+/* At a large Scale the state of a choice is under its name. */
+@container sode-tiepick (width < 17rem) {
+  :root[data-layout="phone"] .sode-tiepick__choice {
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+  }
+  :root[data-layout="phone"] .sode-tiepick__slot {
+    flex-flow: row-reverse wrap;
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+  :root[data-layout="phone"] .sode-tiepick__detail {
+    grid-column: 2;
+  }
 }

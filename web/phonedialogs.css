@@ -1,0 +1,95 @@
+/* The dialogs of the main page on the phone layout: Presets, Protect and Save as preset. Each one fills the screen over
+   the keyboard (--vvh and --vvt from mobile.js), its body scrolls and its footer stays in view. The Tie line picker has
+   its own rules (tiepicker.css). */
+:root[data-layout="phone"] :is(#presets, #protpick, #preset-save) {
+  bottom: auto;
+  height: var(--vvh, 100dvh);
+  padding: calc(var(--bl-space-2) + env(safe-area-inset-top)) var(--bl-space-2) calc(var(--bl-space-2) + env(safe-area-inset-bottom));
+  top: var(--vvt, 0);
+}
+:root[data-layout="phone"] :is(#presets, #protpick, #preset-save) > :is(.sode-presets, .sode-protpick, .sode-presetsave) {
+  max-height: 100%;
+  width: 100%;
+}
+:root[data-layout="phone"] :is(.sode-presets, .sode-protpick, .sode-presetsave) > .sode-foot > button {
+  flex: 1 1 3.2rem;
+  min-width: 0;
+  padding-inline: var(--bl-space-2);
+}
+/* Alt and a digit runs a preset: a phone shows no key. */
+:root[data-layout="phone"] .sode-presets__key {
+  display: none;
+}
+:root[data-layout="phone"] .sode-presets__row {
+  height: auto;
+}
+:root[data-layout="phone"] .sode-presets__name {
+  flex: 1 1 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.sode-presets__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-3);
+}
+.sode-presets__more > button {
+  flex: 1 1 8rem;
+}
+.sode-presets__more > .sode-presets__delete {
+  order: 1;
+}
+/* Each part of the Protect footer has its own place, so a pick moves no button when the count or Free comes. */
+:root[data-layout="phone"] .sode-protpick > .sode-foot {
+  column-gap: var(--bl-space-2);
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+:root[data-layout="phone"] .sode-protpick > .sode-foot > :is(#protpick-count, #protpick-alt) {
+  grid-column: 1;
+}
+:root[data-layout="phone"] .sode-protpick > .sode-foot > button {
+  margin-inline: 0;
+  width: 100%;
+  grid-column: 2;
+  grid-row: 1;
+}
+:root[data-layout="phone"] .sode-protpick > .sode-foot > #protpick-count {
+  height: auto;
+  justify-self: start;
+  margin: 0;
+  max-width: 100%;
+  gap: var(--bl-space-1);
+  padding-inline: var(--bl-space-2);
+  white-space: normal;
+  grid-row: 1;
+}
+:root[data-layout="phone"] .sode-protpick > .sode-foot > :is(#protpick-alt, #protpick-go) {
+  grid-row: 2;
+}
+/* The list has the room that the footer and the search leave, and never less than four rows. Then the body scrolls. */
+:root[data-layout="phone"] .sode-protpick {
+  height: 100%;
+}
+:root[data-layout="phone"] .sode-protpick__list {
+  flex: 1 0 11rem;
+  max-height: none;
+}
+:root[data-layout="phone"] .sode-protpick > .sode-modal-body {
+  min-height: 0;
+}
+:root[data-layout="phone"] .sode-protpick__row {
+  flex: none;
+  flex-wrap: wrap;
+  height: auto;
+}
+/* The name is beside its box, and who holds it is under the name. */
+:root[data-layout="phone"] .sode-protpick__row > :nth-child(2) {
+  flex: 1 1 0;
+  white-space: normal;
+}
+:root[data-layout="phone"] .sode-protpick__row > [data-owner] {
+  flex-basis: 100%;
+  height: auto;
+  white-space: normal;
+}

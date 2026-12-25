@@ -115,6 +115,7 @@ function ask(f, q, req, plans, all) {
   const prefix = (uid) => routerData(uid).prefix;
   const others = f.routes.some((r, i) => !q.members.includes(i) && !f.picks[i]?.cleared);
   const state = stateOf(f, q);
+  const why = f.reopen?.why;
   f.reopen = null;
   pickRoute({
     routes: () => planRequest(f.routes, f.picks).routes,
@@ -122,6 +123,7 @@ function ask(f, q, req, plans, all) {
     first: { route: plans[q.at], all },
     members: q.members.map((k) => ({ at: at(k), dst: f.routes[k].item.dst })),
     state,
+    why,
     oneOffs: f.oneOffs,
     head: (st) => [preset, questionHead(q, chosen(st), names, prefix)].filter(Boolean).join(': '),
     final: finalAt(f.routes, f.picks, q),
@@ -312,10 +314,11 @@ function reopen(f, body, at) {
   const names = (r?.changed || []).map((t) => t.name || t.id);
   const fresh = r?.newAffected || [];
   const what = names.length ? `${names.join(', ')} changed` : fresh.length ? 'The Affected destinations changed' : 'A tie line changed';
-  showResult('error', 'Tie line changed', `${what}. Sode sent nothing. Choose again.`);
+  const why = `${what}. Sode sent nothing. Choose again.`;
+  showResult('error', 'Tie line changed', why);
   if (k < 0) return;
   f.prev = f.picks.map((p) => p?.ids);
-  f.reopen = { k, ids: f.picks[k]?.ids, changed: (r?.changed || []).map((t) => t.id), fresh };
+  f.reopen = { k, ids: f.picks[k]?.ids, changed: (r?.changed || []).map((t) => t.id), fresh, why };
   f.picks = reopenPicks(f.picks);
   f.seq = 0;
   next(f);

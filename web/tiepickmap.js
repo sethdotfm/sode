@@ -5,6 +5,7 @@
 // (gridpanelview.js goTo).
 
 import { el } from './core.js';
+import { layout as pageLayout } from './layout.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 function svg(tag, cls) {
@@ -12,6 +13,8 @@ function svg(tag, cls) {
   if (cls) n.setAttribute('class', cls);
   return n;
 }
+// The phone stacks the steps in one scroll of the picker's body and shows no wires (tiepicker.css).
+const stacked = () => pageLayout() === 'phone';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const glide = (now) => (now || calm() ? 'instant' : 'smooth');
 function curve([x1, y1], [x2, y2]) {
@@ -80,6 +83,7 @@ export function tieMap() {
   // A chosen row scrolled out of its list ends its wire at the list's edge, so no wire runs over a step's head.
   const clipOf = (k) => (k < 0 || k >= order.length ? null : cols.get(order[k])?.list);
   function ends(k, settled) {
+    if (stacked()) return null;
     const a = litOf(k - 1);
     const b = litOf(k);
     return a && b ? [anchor(a, 'r', clipOf(k - 1), settled), anchor(b, 'l', clipOf(k), settled)] : null;
@@ -138,6 +142,7 @@ export function tieMap() {
   }
   function drawSeg(k) {
     setSeg(k);
+    if (!segs[k].last) return;
     for (const p of segs[k].paths.slice(0, 2)) {
       p.classList.remove('sode-tiepick__draw');
       void p.getBoundingClientRect();
@@ -151,7 +156,7 @@ export function tieMap() {
     if (!c) return;
     c.branch.replaceChildren();
     const k = order.indexOf(s);
-    const from = s === focus ? litOf(k - 1) : null;
+    const from = s === focus && !stacked() ? litOf(k - 1) : null;
     if (!from) return;
     const a = anchor(from, 'r');
     for (const r of c.rows.values()) {
@@ -174,6 +179,11 @@ export function tieMap() {
   // pad lets the first and the last row come to the middle of the list.
   function pad(c) {
     const rows = c.list.children;
+    if (stacked()) {
+      c.list.style.removeProperty('padding-top');
+      c.list.style.removeProperty('padding-bottom');
+      return;
+    }
     const h = c.list.clientHeight;
     const half = (row) => `${Math.max(0, (h - (row?.offsetHeight || 0)) / 2)}px`;
     c.list.style.paddingTop = half(rows[0]);
@@ -190,6 +200,11 @@ export function tieMap() {
     const c = cols.get(s);
     const row = c?.on || c?.list.firstElementChild;
     if (!row) return;
+    if (stacked()) {
+      // An open starts at the top of the steps. The Path box says what is chosen.
+      if (!now) row.scrollIntoView({ block: 'nearest', behavior: glide(now) });
+      return;
+    }
     c.spot = spot(c, row);
     const top = row.offsetTop - (c.list.clientHeight - row.offsetHeight) / 2;
     c.target = Math.max(0, Math.min(top, c.list.scrollHeight - c.list.clientHeight));
@@ -199,7 +214,7 @@ export function tieMap() {
   // showStep brings column s into the sideways view, with the same glide.
   function showStep(s, now) {
     const col = cols.get(s)?.col;
-    if (!col) return;
+    if (!col || stacked()) return;
     const l = col.offsetLeft;
     if (l >= scroll.scrollLeft && l + col.offsetWidth <= scroll.scrollLeft + scroll.clientWidth) return;
     scroll.scrollTo({ left: l - (scroll.clientWidth - col.offsetWidth) / 2, behavior: glide(now) });
