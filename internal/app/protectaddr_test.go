@@ -1,8 +1,10 @@
 package app
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -91,6 +93,17 @@ func TestProtectGivesNoBrowserAddress(t *testing.T) {
 		t.Errorf("the hold of a tie line plan: %+v", hold)
 	}
 
+	var held []int
+	a.mu.Lock()
+	for l := range a.firstUnit().router.protect[4] {
+		held = append(held, l)
+	}
+	by := a.heldBy(r, routeReq{Router: a.firstUnit().uid(), Dst: 4}, held)
+	a.mu.Unlock()
+	if by != "Protected by "+aBrowser {
+		t.Errorf("the refusal of a tie line take: %q", by)
+	}
+
 	// The browser that set them frees them, and so does any other guest.
 	protEntry(t, a.protectClear(browser, 4, nil, nil))
 	protEntry(t, a.protectClear(&client{ip: "10.0.0.51"}, 5, nil, nil))
@@ -122,6 +135,12 @@ func TestInstanceStandInHidesTheAddress(t *testing.T) {
 	for _, path := range []string{"/watch", "/instances/hide"} {
 		if rec := apiSend(a, "POST", "/api/v1/panels/"+id+path+q, cy, ""); rec.Code != 204 {
 			t.Fatalf("%s: %d %s", path, rec.Code, rec.Body)
+		}
+	}
+	// A page that was open over a restart has a stand-in that means nothing now.
+	for _, path := range []string{"/watch", "/instances/hide"} {
+		if rec := apiSend(a, "POST", "/api/v1/panels/"+id+path+"?instance="+url.QueryEscape("browser 0123456789"), cy, ""); rec.Code != 409 {
+			t.Errorf("%s with an old stand-in: %d %s", path, rec.Code, rec.Body)
 		}
 	}
 	if !a.mon.watchingInst(idOf(a, "Cy"), id, "127.0.0.1") {
@@ -185,6 +204,27 @@ func TestKeyNamedByAnAddress(t *testing.T) {
 	}
 	if s := keys(); strings.Contains(s, instAlias("10.7.7.8")) {
 		t.Errorf("the key is still there: %s", s)
+	}
+}
+
+// A Rotate that makes no key leaves the key of the device with the name it had.
+func TestRefusedRotateKeepsTheKeyName(t *testing.T) {
+	a := panelsApp(t)
+	cy := userKey(t, a, "Cy")
+	id := makePanel(t, a, cy, assignTarget)
+	instanceKey(t, a, id, cy, "10.7.7.7")
+	a.keys.mu.Lock()
+	i := slices.IndexFunc(a.keys.recs, func(r keyRec) bool { return r.Name == "10.7.7.7" })
+	owner := a.keys.recs[i].Owner
+	for n := range panelKeyMax {
+		a.keys.recs = append(a.keys.recs, keyRec{apiKey: apiKey{ID: fmt.Sprintf("%012x", n), Owner: owner, Name: fmt.Sprintf("Wall %d", n)}})
+	}
+	a.keys.mu.Unlock()
+	if rec := apiSend(a, "POST", "/api/v1/panels/"+id+"/key", cy, `{"instance":"`+instAlias("10.7.7.7")+`"}`); rec.Code != 409 {
+		t.Fatalf("rotate: %d %s", rec.Code, rec.Body)
+	}
+	if !slices.ContainsFunc(a.keys.instanceKeys(owner), func(r keyRec) bool { return r.Name == "10.7.7.7" }) {
+		t.Error("the key lost its name")
 	}
 }
 

@@ -30,7 +30,7 @@ import { limitFetch, withLimits, takeLimitMs, NAMES_LIMIT_MS } from './fetchlimi
 import * as F from './paneltally.js';
 import { instanceFrom } from './panellink.js';
 import { isPublic } from './panelsrules.js';
-import { initChrome } from './panelfull.js';
+import { initChrome, refusedChrome } from './panelfull.js';
 import { initName } from './panelname.js';
 
 // The small reads are polled while the WebSocket carries the tally. The poll finds a revoked key or a lost Sode API,
@@ -491,7 +491,10 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
   const openLimit = setTimeout(opened, OPEN_LIMIT_MS);
   if (!embedded) await waitForSode(ui, () => door.ended);
   let panel = await door.open();
-  if (!panel) return opened();
+  if (!panel) {
+    if (!embedded) refusedChrome(ui);
+    return opened();
+  }
   const { call, id } = door;
   const places = door.places;
   // The bodies work on item numbers (routerids.js). The Undo cell's answer comes in on them. A take goes out as router

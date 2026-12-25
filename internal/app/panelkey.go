@@ -241,6 +241,9 @@ func (a *App) apiPanelKeyMake(w http.ResponseWriter, r *http.Request, cl *apiCtx
 		a.keys.renameInstance(owner, held, name)
 	}
 	m, err := a.keys.replaceInstance(owner, name, req.Setup, time.Now())
+	if err != nil && held != name {
+		a.keys.renameInstance(owner, name, held) // a key that stays has the name that its device uses
+	}
 	a.cfgMu.Unlock()
 	if errors.Is(err, errKeyCap) {
 		apiFail(w, http.StatusConflict, "conflict", fmt.Sprintf("this panel already has %d instances; revoke one first", panelKeyMax))

@@ -194,7 +194,9 @@ func (a *App) setWatch(w http.ResponseWriter, r *http.Request, cl *apiCtx, on bo
 			apiFail(w, http.StatusBadRequest, "bad_request", "instance is a device name: ?instance=<instance name>")
 			return
 		}
-		inst = a.mon.instNamed(p.ID, inst)
+		if inst = a.mon.instNamed(p.ID, inst); a.mon.staleAlias(w, p.ID, inst) {
+			return
+		}
 	}
 	if err := a.mon.setWatchInst(cl.Actor.User, p.ID, inst, on); err != nil {
 		apiFail(w, http.StatusInternalServerError, "internal", "the watch list could not be saved: "+err.Error())

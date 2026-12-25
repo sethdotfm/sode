@@ -385,7 +385,7 @@ func (a *App) heldBy(rt *runtime, req routeReq, levels []int) string {
 		h := u.router.protect[req.Dst][l]
 		by := holderWords(h)
 		if sodesHold(h, dev, rec.Device) {
-			by = "Protected by " + cmp.Or(recName(rt.cfg, rec), "Sode")
+			by = "Protected by " + cmp.Or(hideAddrs(recName(rt.cfg, rec)), "Sode")
 		}
 		if !slices.Contains(who, by) {
 			who = append(who, by)

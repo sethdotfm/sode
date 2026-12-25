@@ -26,13 +26,19 @@ func hideAddrs(s string) string {
 		return s
 	}
 	return addrShape.ReplaceAllStringFunc(s, func(m string) string {
-		// The marks of the sentence can touch the address: "from 10.0.0.5: gone".
-		for _, cut := range []string{"", ".:"} {
-			core := strings.Trim(m, cut)
-			if isAddr(core) {
-				i := strings.Index(m, core)
-				return m[:i] + aBrowser + m[i+len(core):]
+		// The marks of the sentence can touch the address: "from 10.0.0.5: gone". They go one at a time, since an address
+		// can end with "::".
+		for end := len(m); end > 0; end-- {
+			if isAddr(m[:end]) {
+				return aBrowser + m[end:]
 			}
+			if c := m[end-1]; c != '.' && c != ':' {
+				break
+			}
+		}
+		if core := strings.Trim(m, ".:"); isAddr(core) {
+			i := strings.Index(m, core)
+			return m[:i] + aBrowser + m[i+len(core):]
 		}
 		return quad.ReplaceAllString(m, aBrowser)
 	})

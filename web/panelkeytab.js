@@ -62,7 +62,7 @@ export function keyTab({ panel, api }) {
 
   const status = el('p', 'bl-hint sode__hint');
   const list = el('ul', 'sode-ov__keys');
-  const modes = el('div', 'bl-btn-group');
+  const modes = el('div', 'bl-btn-group sode-ov__keymodes');
   modes.setAttribute('role', 'radiogroup');
   modes.setAttribute('aria-label', 'Kind of link');
   const actions = el('div', 'sode-ov__keyrow');
@@ -119,7 +119,7 @@ export function keyTab({ panel, api }) {
         r.id = `key-mode-${m}`;
         r.dataset.mode = m;
         r.checked = mode === m;
-        const l = el('label', 'bl-btn', text);
+        const l = el('label', 'bl-btn sode-ov__keymode', text);
         l.htmlFor = r.id;
         return [r, l];
       }),
