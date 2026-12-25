@@ -424,6 +424,9 @@
   flex-wrap: wrap;
   gap: var(--bl-space-3);
 }
+.sode-m__recent .sode__recent-head > .sode__label {
+  margin-inline-end: auto;
+}
 /* Room for "Filters on". */
 .sode-m__filters {
   min-width: 7rem;
