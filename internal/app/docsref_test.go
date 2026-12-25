@@ -321,3 +321,20 @@ func TestOpenAPINamesEveryField(t *testing.T) {
 		sameWords(t, "openapi.yaml, schema "+schema, code, doc)
 	}
 }
+
+func TestAPIGuideNamesEveryToolScope(t *testing.T) {
+	code, doc := map[string]bool{}, map[string]bool{}
+	for _, tl := range mcpTools {
+		scopes := strings.Fields(tl.scope)
+		slices.Sort(scopes)
+		code[tl.Name+" "+strings.Join(scopes, " ")] = true
+	}
+	for _, row := range tableRows(docSection(t, readDoc(t, "api.md"), "## MCP")) {
+		if spans := codeSpans(row[0]); len(spans) == 1 && strings.HasPrefix(spans[0], "sode_") {
+			scopes := codeSpans(row[len(row)-1])
+			slices.Sort(scopes)
+			doc[spans[0]+" "+strings.Join(scopes, " ")] = true
+		}
+	}
+	sameWords(t, "api.md tools", code, doc)
+}
