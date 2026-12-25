@@ -10,7 +10,7 @@ export function initName(box, rename) {
     const mark = icon('text-cursor-input');
     const b = named
       ? el('button', 'bl-btn bl-btn--ghost bl-btn--icon sode-panels__device', mark)
-      : el('button', 'bl-btn bl-btn--ghost bl-btn--sm sode-panels__device', name, mark);
+      : el('button', 'bl-btn bl-btn--ghost bl-btn--sm sode-panels__device', el('span', 'sode-panels__device-text', name), mark);
     b.type = 'button';
     b.setAttribute('aria-label', `Instance name ${name}. Rename`);
     b.addEventListener('click', () => edit(name));

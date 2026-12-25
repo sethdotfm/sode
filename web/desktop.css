@@ -360,6 +360,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   min-width: 0;
   row-gap: var(--bl-space-4);
 }
+.sode__boxes[data-sent] > .sode__below,
 .sode__below:not(:has(> .sode__under--src:not(:empty), .sode__chips:not([hidden]), .sode__under-routes:not(:empty))) {
   display: none;
 }

@@ -504,11 +504,16 @@
   flex-direction: column;
   gap: var(--bl-space-4);
 }
+/* A row that wraps has a label over each field, so the checks and the buttons beside a field are at its end. */
 .sode__users-row {
-  align-items: center;
+  align-items: end;
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-3) var(--bl-space-5);
+}
+/* Half of what a field is higher, so the small button is on the field's center line. */
+.sode__users-row > .bl-btn {
+  margin-block-end: calc((var(--bl-control-h) - var(--bl-control-h-sm)) / 2);
 }
 .sode__users-head {
   display: none;
@@ -533,7 +538,14 @@
     row-gap: var(--bl-space-4);
   }
   .sode__users-row {
+    align-items: center;
     column-gap: var(--bl-space-5);
+  }
+  .sode__users-row > .bl-btn {
+    margin-block-end: 0;
+  }
+  .sode__users-field > label {
+    display: none;
   }
 }
 .sode__users-row .bl-btn {

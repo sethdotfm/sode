@@ -1,5 +1,6 @@
 // Polled because a browser cannot send Bearer on an event stream. Calls apply(panel) when panelupdate.js says so.
 import { el, showSlot } from './core.js';
+import { guardNext } from './pressguard.js';
 import { createUpdate, noticeRev, snooze, canSnooze, applyNow, updateStep, applied, bannerLine, revOf, sameDrawn } from './panelupdate.js';
 
 const CHECK_MS = 5000;
@@ -76,7 +77,9 @@ export function watchPanel({ id, panel, get, state, apply, ui }) {
     u = snooze(u, Date.now());
     tick();
   });
-  ui.applyNow.addEventListener('click', () => {
+  ui.applyNow.addEventListener('click', (e) => {
+    // The new copy can put a cell under the pointer.
+    guardNext(e);
     u = applyNow(u, Date.now());
     tick();
   });

@@ -16,7 +16,7 @@ body {
 /* A panel page's header has its place only when the panel is read: a Grid panel moves it into its deck, and a Buttons
    panel puts the panel name in its middle. So it does not show before that (data-opening, panelrun.js), but for a page
    that says why it cannot open. */
-.sode-panels[data-opening]:not(:has(> :is(#panels-note:not(:empty), #panels-signin:not([hidden]))))
+.sode-panels[data-opening]:not(:has(:is(#panels-note:not(:empty), #panels-signin:not([hidden]))))
   > :is(.sode-panels__head, .sode-gridpanel__deck, .sode-panels__home) {
   visibility: hidden;
 }
@@ -170,7 +170,49 @@ body {
 /* The phone's header spans the screen from its top too, with the kit toolbar's own padding. The page's padding is
    --sode-panel-x on every side there. */
 :root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
+  flex-wrap: nowrap;
   margin: calc(-1 * var(--sode-panel-x)) calc(-1 * var(--sode-panel-x)) 0;
+}
+/* The instance name is cut before the panel name. */
+:root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head > #panel-instance {
+  flex-shrink: 3;
+}
+/* The name cuts itself. A clip here would cut the edge of Rename's field. */
+:root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head > #panel-instance:has(> input) {
+  overflow: visible;
+}
+/* On a phone at a large Scale the four buttons fill the header's first row. The two names share a second row, which has
+   its height before the page has an instance name. */
+@media (max-width: 430px) {
+  :root[data-layout="phone"]:is([data-scale="130"], [data-scale="150"]) .sode-panels[data-sode-asks]:not(:has(.sode-gridpanel)) > .sode-panels__head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) repeat(3, auto);
+    grid-template-rows: auto var(--bl-control-h);
+  }
+  :root[data-layout="phone"]:is([data-scale="130"], [data-scale="150"])
+    .sode-panels[data-sode-asks]:not(:has(.sode-gridpanel))
+    > .sode-panels__head
+    > :is(#panel-title, #panel-instance) {
+    align-self: center;
+    grid-row: 2;
+    /* No name sizes a column, so none moves a button. The names cut themselves. */
+    min-width: 100%;
+    overflow: visible;
+    width: 0;
+  }
+  :root[data-layout="phone"]:is([data-scale="130"], [data-scale="150"])
+    .sode-panels[data-sode-asks]:not(:has(.sode-gridpanel))
+    > .sode-panels__head
+    > #panel-title {
+    grid-column: 1 / 4;
+    overflow: hidden;
+  }
+  :root[data-layout="phone"]:is([data-scale="130"], [data-scale="150"])
+    .sode-panels[data-sode-asks]:not(:has(.sode-gridpanel))
+    > .sode-panels__head
+    > #panel-instance {
+    grid-column: 4 / -1;
+  }
 }
 [data-sode-kiosk] .sode-lock__who {
   display: none;
@@ -204,6 +246,11 @@ body {
 }
 .sode-panels__device-input {
   width: 14rem;
+}
+/* In a panel's header the field adds no height to the row, so Rename moves no cell. */
+#panel-instance > .sode-panels__device-input {
+  margin-block: calc((var(--bl-control-h-sm) - var(--bl-control-h)) / 2);
+  max-width: 100%;
 }
 .sode-panels__spacer {
   flex: 1 1 auto;
@@ -249,8 +296,8 @@ body {
   }
 }
 
-/* The status line and the update banner share one row between the header and the grid. The row is always one control
-   high, so neither moves a cell (AGENTS.md, Buttons stay in place). A Grid panel shows both in its deck on the desktop
+/* The Instance name form, the note, Sign in, the status line and the update banner share one row between the header and
+   the grid. The row is always one control high, so none of them moves a cell (AGENTS.md, Buttons stay in place). A Grid panel shows both in its deck on the desktop
    layout, so it needs no row there. A kiosk fixes the row to the bottom of the viewport and pads the page for it, so
    it covers no cell (TestChromePanelKioskAndRefusal). */
 .sode-panel__foot {
@@ -273,13 +320,48 @@ body {
   z-index: var(--bl-z-sticky);
 }
 [data-sode-kiosk] .sode-panels:has(> .sode-panel__foot):not(:has(.sode-gridpanel)),
-[data-sode-kiosk][data-layout="phone"] .sode-panels:has(> .sode-panel__foot) {
+:root[data-sode-kiosk][data-layout="phone"] .sode-panels:has(> .sode-panel__foot) {
   padding-bottom: var(--bl-control-h);
 }
-.sode-panel__status {
+/* With no title bar the Lock bar floats at the row's start (lock.css). */
+[data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-panels:not(:has(.sode-gridpanel)) > .sode-panels__head[hidden] ~ .sode-panel__foot {
+  padding-inline-start: calc(var(--sode-who-w, 0px) + var(--bl-space-4));
+}
+/* With no cells under it, the row is as high as the reason that the panel does not open. */
+.sode-panel__foot:has(~ .sode-panel__grid:empty) {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: var(--bl-control-h);
+}
+.sode-panel__signin,
+.sode-panel__signin[hidden] {
+  flex: none;
+}
+:is(.sode-panel__status, .sode-panel__note) {
   margin: 0;
 }
+.sode-panel__note {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+/* A run that ended (panelrun.js, panelstopped.js) gives the note a role. Its cells do nothing, so the whole text lies
+   over them. */
+:is(.sode-panel__foot, .sode-gridpanel__ask):has(> .sode-panel__note[role]) {
+  align-items: start;
+  overflow: visible;
+}
+.sode-panel__note[role] {
+  flex: none;
+  max-width: 100%;
+  z-index: var(--bl-z-sticky);
+}
+[data-sode-kiosk] .sode-panel__foot:has(> .sode-panel__note[role]) {
+  align-items: end;
+}
 /* Cut to the row: tooltip.js shows cut text in full. */
+.sode-panel__foot:has(~ .sode-panel__grid:not(:empty)) > .sode-panel__note:not([role]),
+.sode-gridpanel__ask > .sode-panel__note:not([role]),
+.sode-gridpanel__slot > .sode-panel__note,
 .sode-panel__foot > .sode-panel__status,
 .sode-panel__foot > .sode-panel__update .sode__banner-body {
   overflow: hidden;
@@ -324,6 +406,40 @@ body {
   inset-inline: var(--bl-radius-panel);
   position: absolute;
   width: auto;
+}
+/* A phone's row holds one part at a time: a status or the banner, then the form, then the note. What waits keeps its
+   place out of sight, so nothing in the row moves. */
+:root[data-layout="phone"] .sode-panel__foot:not([data-sode-kiosk] *) {
+  position: relative;
+}
+:root[data-layout="phone"] .sode-panel__foot > .sode-panel__device {
+  inset: 0;
+  position: absolute;
+}
+:root[data-layout="phone"][data-sode-kiosk] .sode-panel__foot > .sode-panel__device {
+  inset-inline: var(--bl-space-4);
+}
+:root[data-layout="phone"] .sode-panel__device > label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root[data-layout="phone"] .sode-panel__device > input {
+  flex: 1 1 0;
+}
+/* The reason that a run ended wins over all the others. */
+:root[data-layout="phone"] .sode-panel__foot:has(> .sode-panel__note[role]:not([hidden])) > :is(.sode-panel__device, .sode-panel__status, .sode-panel__update) {
+  visibility: hidden;
+}
+:root[data-layout="phone"] .sode-panel__foot:has(> :is(.sode-panel__status, .sode-panel__update):not([hidden])) > .sode-panel__device {
+  visibility: hidden;
+}
+:root[data-layout="phone"]
+  .sode-panel__foot:has(> :is(.sode-panel__status, .sode-panel__update, .sode-panel__device):not([hidden]))
+  > :is(.sode-panel__note:not([role]), .sode-panel__signin) {
+  display: none;
 }
 /* A phone's row has no room for two texts beside the buttons, and a refusal is the one to read. */
 :root[data-layout="phone"] .sode-panel__foot > .sode-panel__status:not([hidden]) + .sode-panel__update {

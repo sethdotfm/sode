@@ -53,7 +53,7 @@ export function liveUi(host, onBack, edit, top) {
   else top.append(back);
   // A Buttons panel's title would repeat the panel picker over it, and the bar says what runs.
   head.hidden = !edit;
-  const note = el('p', 'bl-hint sode__hint');
+  const note = el('p', 'bl-hint sode__hint sode-panel__note');
   const status = el('p', `${tone('error', 'note')} sode-panel__status`);
   status.setAttribute('role', 'status');
   const updateText = el('span');
@@ -91,7 +91,7 @@ export function liveUi(host, onBack, edit, top) {
   // A Grid panel's list drawer sits beside the grid, under the band, so the grid narrows and Take stays in reach. A
   // Buttons panel's grid fits the room left under the bar (panels.css .sode-live__fit).
   const field = edit ? el('div', 'sode-live__row', grid, edit.aside) : el('div', 'sode-live__fit', grid);
-  const main = el('div', 'sode-live', head, note, el('div', 'sode-panel__foot', status, update), levels, field, offline, takeConfirm());
+  const main = el('div', 'sode-live', head, el('div', 'sode-panel__foot', note, status, update), levels, field, offline, takeConfirm());
   host.replaceChildren(top, main);
   return {
     main,

@@ -48,19 +48,17 @@
     <button class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm" id="panel-screen" type="button" aria-pressed="false" aria-label="Full screen"></button>
     <button class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm" id="panel-full" type="button" aria-pressed="false" aria-label="Full width"></button>
   </header>
-  <p class="bl-hint sode__hint" id="panels-note"></p>
-  <!-- Shown when the panel cannot be opened (panelrun.js). -->
-  <p class="sode-panel__open-panels" id="panel-open-panels" hidden><a class="bl-btn" href="panels">Open Panels</a></p>
-  <!-- A small kit panel. Save is plain until a name is typed, then commit (panelkeepalive.js). -->
-  <div class="bl-panel sode-panel__device" id="panel-device" hidden>
-    <div class="bl-body sode-panel__device-row">
-      <label for="panel-device-name">Instance name
-        <input class="bl-input" id="panel-device-name" type="text" maxlength="40" autocomplete="off" placeholder="Lobby tablet">
-      </label>
+  <!-- One row with one height for all that comes and goes over the cells, so none of it moves a cell (panels.css). On the
+       desktop layout a Grid panel takes these parts into its deck (gridpanelheadview.js). -->
+  <div class="sode-panel__foot" id="panel-foot">
+    <!-- Save is plain until a name is typed, then commit (panelkeepalive.js). -->
+    <div class="sode-panel__device" id="panel-device" hidden>
+      <label for="panel-device-name">Instance name</label>
+      <input class="bl-input" id="panel-device-name" type="text" maxlength="40" autocomplete="off" placeholder="Lobby tablet">
       <button class="bl-btn" type="button">Save</button>
     </div>
-  </div>
-  <div class="sode-panel__foot" id="panel-foot">
+    <p class="bl-hint sode__hint sode-panel__note" id="panels-note" hidden></p>
+    <button class="bl-btn sode-panel__signin" id="panels-signin" type="button" hidden>Sign in</button>
     <p class="bl-note bl-note--error sode-panel__status" id="panel-status" role="status" hidden></p>
     <div class="sode-panel__update" id="panel-update" role="status" hidden>
       <div class="bl-alert bl-alert--warn">
@@ -71,6 +69,8 @@
       <div class="bl-progress sode__banner-time" id="panel-update-bar" hidden></div>
     </div>
   </div>
+  <!-- Shown when the panel cannot be opened (panelrun.js). -->
+  <p class="sode-panel__open-panels" id="panel-open-panels" hidden><a class="bl-btn" href="panels">Open Panels</a></p>
   <!-- The main page's Levels box (levelbox.js); only a Grid panel shows it. -->
   <div class="sode__box sode__box--levels sode-gridpanel__levels" id="panel-levels" hidden>
     <div class="sode__box-head"><label class="bl-label sode__label" for="panel-lvl">Levels</label></div>
@@ -83,7 +83,6 @@
   <div class="sode-panel__grid" id="panel-grid"></div>
   <!-- On a phone the grid can scroll sideways, so its Clear and Take cells move here and stay on screen (pinEnds in panelview.js). -->
   <div class="bl-savebar sode-panel__ends" id="panel-ends" hidden><div class="bl-savebar__row"></div></div>
-  <button class="bl-btn bl-btn--sm" id="panels-signin" type="button" hidden>Sign in</button>
   <div class="bl-modal-backdrop bl-state-offline sode-panel__offline" id="panel-offline" role="alert" hidden>
     <div class="bl-panel bl-empty">
       <p class="bl-empty__title sode-panel__offline-title"><span class="bl-badge bl-badge--error">Offline</span></p>

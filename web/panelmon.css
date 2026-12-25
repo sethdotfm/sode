@@ -1,19 +1,21 @@
 /* Monitoring: the device name form on a panel page, the online mark and the Open now list on the panels page. */
-/* The form is a kit panel; in the Grid panel's column it keeps its height while the grid takes the rest. */
+/* One line in the row over the cells (panels.css .sode-panel__foot), so Save moves no cell. */
 .sode-panel__device {
+  align-items: center;
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--bl-space-3);
+  min-width: 0;
+}
+.sode-panel__device[hidden] {
+  display: none;
+}
+.sode-panel__device > :is(label, button) {
   flex: none;
 }
-.sode-panel__device-row {
-  align-items: end;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--bl-space-3);
-}
-.sode-panel__device label {
-  display: flex;
-  flex: 1 1 16rem;
-  flex-direction: column;
-  gap: var(--bl-space-1);
+.sode-panel__device > input {
+  flex: 0 1 14rem;
+  min-width: 4rem;
 }
 .sode-ov__online:empty {
   display: none;

@@ -111,6 +111,9 @@ export function gridHead(ui, count, { onCopy } = {}) {
     rule('sode-gridpanel__rule sode-gridpanel__rule--2'),
   );
   if (msg) deck.append(rule('sode-gridpanel__rule sode-gridpanel__rule--3'), msg);
+  // The panel page's Instance name form, its note and Sign in, in the empty place over the search boxes (gridpanel.css).
+  const ask = page ? el('div', 'sode-gridpanel__ask') : null;
+  if (ask) deck.append(ask);
   // The phone's band (gridpanel.css): More and the levels in words open the rest of the deck under it.
   const more = el('button', 'bl-btn bl-btn--ghost bl-btn--icon sode-gridpanel__more', icon('menu', false));
   more.type = 'button';
@@ -133,14 +136,15 @@ export function gridHead(ui, count, { onCopy } = {}) {
     if (lvText.data !== t) lvText.data = t;
   };
   box?.prepend(more, lv);
-  // The desktop layout moves the banner into the deck, and in the Live Editor the status line too. On the panel page it
+  // The desktop layout moves the banner into the deck, and in the Live Editor the note and the status line too. On the panel page it
   // moves the buttons into the header row, so they show with the Title bar setting off. The phone keeps them in place.
-  const moved = (page ? [ui.update] : [ui.status, ui.update]).filter(Boolean).map((n) => [n, n.parentNode, n.nextSibling]);
+  const parted = page ? [ui.device, ui.note, ui.signin, ui.update] : [ui.note, ui.status, ui.update];
+  const moved = parted.filter((n) => n?.parentNode).map((n) => [n, n.parentNode, n.nextSibling]);
   const toolsHome = [tools.parentNode, tools.nextSibling];
-  // Back in reverse order, since the status line's next sibling is the banner.
+  // Back in reverse order, since the next sibling of one can be another.
   const place = (l) => {
     if (l !== 'phone') {
-      (msg || slot).append(...moved.map(([n]) => n));
+      for (const [n] of moved) (slot || (n === ui.update ? msg : ask)).append(n);
       if (page) ui.head.after(tools);
     } else {
       for (const [n, home, next] of [...moved].reverse()) if (n.parentNode !== home) home.insertBefore(n, next);
