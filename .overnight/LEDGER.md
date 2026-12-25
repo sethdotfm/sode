@@ -43,3 +43,4 @@
 - The three findings of the final review are fixed and merged (b7ffbd62, local). The second pass compared 2288 HTTP and 1206 WebSocket access cells with the base: none is wider. It found one layout fault: the History banner moves buttons sideways on the phone. Being fixed on `work/final`.
 - fixes/stores f874c8e5 merged with no conflicts. Vet, staticcheck, short Go, Node 2291, Prettier, ESLint and probe 4 pass.
 - Final tree a986eec4 pushed, with the phone fix. All TestChromeButtonsStayInPlace checks pass on it. CI runs.
+- CI at a986eec4: `go` red on TestHistoryNewestEntriesAreInMemoryAfterAStart. Cause: the test opened the file again while a slow write still ran (12 tests had the same race; seen again with a slow disk). Fixed for all of them in fixes/stores, with no change to a release. Merged, CI runs at 0b179c04.
