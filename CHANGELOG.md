@@ -17,6 +17,7 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - On the first start, Sode moves every 1.x file into `/data/v1/` and deletes none of them. If `v1/` is there, Sode uses `v1-2` and up.
 - The move takes the config, sign-ins, API keys, panels, artwork, icons, History, the Communication Log and the uptime record. The server log names the directory.
 - Sode then opens the setup wizard. An empty `config.yaml`, or one with only comments, opens it too.
+- Export files and `config.yaml` files of 1.x do not import into Sode 2.
 - Make the users, presets and panels again, and sign in again on every browser. Pair each panel device again, and make new API keys.
 - The first time that a browser opens Sode 2, it forgets its 1.x settings, filter sets and presets.
 - Give each user a PIN before you turn on a page lock. While a page lock is on, a user without a PIN cannot set their first one. An Administrator sets it in Manage users.
@@ -36,10 +37,13 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - Preset pins are gone. The Presets strip shows your first nine presets, in your order.
 - Config: router settings are in a `routers` list, where `router` is `address`, `routerName` is `title` and `levelWireOffset` is `levelOffset`. `tallyResyncSeconds` is `routeRereadSeconds`.
 - Config: `deviceDefaults` is now `browserDefaults`, `routerShow` is `statusLabel` and `nameRefreshSeconds` is `nameRereadSeconds`. A user has a `role` in place of `trusted`.
-- Config: `pinMaxTries`, `signInMode` and `settingsPin` are gone.
+- Config: `pinMaxTries`, `signInMode`, `settingsPin`, `username`, `brandText` and `brandBorder` are gone.
+- Config: `maxUserKeys` and `maxClientKeys` are gone. The limits are 50 keys for a user and 200 for an API client.
 - Config: Sode refuses a stored PIN hash with fewer than 100,000 or more than 5,000,000 rounds, and the config does not load.
 - Config: each stored source or destination names its router. Sode refuses a `config.yaml` that holds one with no router, and skips a panel or template that does.
 - Panels: `public` is now a reserved short name, since `/panels/public` is the public directory.
+- Panels: a new panel is Public at first, so it opens with no sign-in. 1.8 started with Session mode. Settings > Access > Panels changes this. Secured access uses Session mode and turns Public panels off.
+- Panels: the key of a panel reads only its own panel, and only the icons and Default artwork that this panel shows.
 - Panels: Escape does not end Kiosk mode. Remove `kiosk=1` from the address, or turn off Kiosk mode in the panel editor.
 - Health: `/api/health` has a `state` and a `routers` list in place of `router`, `targetAddress` and `err`. It answers 200 only when every router is up. A monitor that reads `router` must now read `state`.
 - Health: `/healthz` only says that Sode answers, with `{"server":"up"}`.
@@ -48,7 +52,8 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - API: a user's key acts with the Role of the user as it is now, but never above Trusted user. A change that needs an Administrator gets 403 `administrator_only`.
 - API: Sode refuses a panel whose `settings.mode` is not `take`, `takeOnly` or `instant`.
 - API: with two or more routers, a request must name its router. Without one it gets 400 `router_needed`, and a router that Sode does not know gets 404 `unknown_router`.
-- API: Rights, `clientRights` and `fixedDests` take a source or destination only as a reference, such as `{"n": 4}`. Rights `levels` and a panel's levels are a map by router UID.
+- API: Rights, `clientRights`, `fixedDests` and the lists of a Grid panel take a source or destination only as a reference, such as `{"n": 4}`. A bare number gets 400 `bad_request`.
+- API: Rights `levels` and the levels of a panel are a map by router UID, such as `{"<router uid>": [1, 2]}`. A request can still send a plain list for one router.
 - API: a take with two sources for one destination level gets 409 `conflict`, and Sode sends nothing. This includes the Redo of a Group that holds two such sources.
 - API: a take of 6 or more routes now reads its routes first. `checkSkipped` is true only when the router did not answer that read in time.
 - API: `PUT /api/v1/panels/{id}` with an old `rev` answers 409 `conflict`. A body with no `rev` replaces the panel as before.
@@ -116,13 +121,13 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - When the router renames a picked source or destination, the boxes and the Confirm show the new name. A pick that the router no longer has leaves the boxes, with a note.
 - When no router has more than one level, the Levels box does not show.
 - The Palette (Ctrl+Shift+P, or `>` in an empty box) finds actions, presets, panels, settings and manual pages. Alt+P pins a row.
-- Alt+Shift+H goes Home from every page, Alt+Shift+K starts Keyboard mode and Alt+Shift+T changes the theme.
+- Alt+Shift+H goes Home from every page, and Alt+Shift+K starts Keyboard mode.
 - Hide History, in Settings > This browser, shows only the boxes and the presets.
 - A press never moves a button or a field on the page. A second press in the same place does nothing for 0.4 seconds after a button asks you to confirm.
 
 **New: History**
 
-- History keeps at most 128 MB, which is more than 400,000 entries. After that the oldest go, and the Communication Log says how many. `SODE_HISTORY_MB` changes the limit.
+- History keeps at most 128 MB, which is more than 400,000 entries. Over the limit, the oldest half goes, and the Communication Log says how many entries. `SODE_HISTORY_MB` changes the limit.
 - If Sode cannot write the History file, takes still work. The page says "History is not saved" and Sode tries again every 10 seconds.
 - Quick changes to one destination show as one row, from any browser, panel or API client. The time between them is 30 seconds, and each person can change it.
 - A take that a later undo put back shows Undone. A Failed take shows Resolved after its Retry works.
@@ -155,7 +160,6 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - A Grid panel shows only the items inside the Rights of the viewer. Its Mode is Instant, Stage + Take, or Stage + Take + Confirm.
 - The panel editor makes both types. Its Live Editor (it was Test it live) runs the panel in the editor, and takes there change the router.
 - `/panels/public` lists every Public panel as a tile and needs no sign-in. Hide from public directory leaves one out.
-- New panels start as Public. Settings > Access > Panels changes that, or turns off all Public panels.
 - A panel can have an Undo cell. It stages the undo of the last take from that panel page, and needs an Instance name.
 - Current Source, Panel Name, Instance Name, Page Name and Info cells can have a color of their own.
 - Panels show a route change at once, on every router. A take that failed stays marked with the reason until the next press.
@@ -170,7 +174,6 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - The result of a take on a Buttons panel shows for 5 seconds.
 - On a phone, a wide Buttons panel scrolls sideways, and Clear and Take stay on the screen.
 - Any user who can edit a panel can make it act as its own API client, within their own Rights.
-- The key of a panel reads only its own panel and the artwork that this panel shows.
 - A change of a panel's allowed networks ends the open streams from an address outside the new list.
 - One user can save 50 of the 200 panel templates.
 
@@ -178,15 +181,17 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 
 - Each user has a Role. A Standard user patches, a Trusted user also changes what Everyone shares, and an Administrator changes routers, users, locks and the server.
 - Guest role sets what a person who is not signed in can do.
-- Rights limit sources, destinations and levels for each router. A user with a limit gets nothing on a router that you add later, until you allow it.
+- Rights limit sources, destinations and levels for each router. A user with limited sources gets no sources on a router that you add later, until you allow them. The same is true for destinations.
 - With hidden Rights, the API also leaves names outside those Rights out of panels and templates.
 - Critical changes ask an Administrator for their PIN again. That holds for one minute on that page.
 - If your Role is too low, ask for an Approval. A person with the Role types their PIN beside you, or answers a card in their own browser within 2 minutes.
 - Step in lets a user work as themselves in one tab of a different person's browser. It ends with Step out, a Lock, a reload or 5 idle minutes.
-- Auto-lock counts on the server, so the Lock comes up on time also with every tab closed.
-- The Lock menu in the header has Lock (Ctrl+L) and Sign out (Ctrl+Shift+L). Sign out ends the sign-in in every tab that shares it.
+- Ctrl+Shift+L signs out after a Confirm, in every tab that shares the sign-in.
+- An API session key does not answer while its user is under the Lock.
+- The page locks also apply to user keys, downloads and exports.
+- A key, setup link or sign-in that ended stays ended after a restart.
 - Waits after wrong PINs are for each name, so one person does not slow down the others.
-- To change your own PIN, you type the current one. A user who gets a new PIN or is removed is signed out on every open page.
+- A user who gets a new PIN or is removed is signed out on every open page at once.
 - A user can have no PIN and sign in with only their name. Such a user cannot open a locked page or make API keys.
 - Sode always keeps one Administrator with a PIN. If nobody knows it, use `-make-administrator`.
 - A rename of a user keeps their sign-ins, keys and panels. A removed user's panels need a new owner.
@@ -218,7 +223,7 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 **New: logs, status and files**
 
 - The Communication Log keeps event rows, such as sign-ins, keys, saves and exports, for 365 days and up to 64 MB. Router messages have their own file and no longer push them out.
-- Only an Administrator sees browser addresses in the Communication Log and History. All others see "a browser".
+- Only an Administrator sees browser addresses in the Communication Log, History and Protects. All others see "a browser" or "a guest in Sode".
 - Only an Administrator sees the addresses of open panel pages. To other users, a page with no name shows as "browser" and ten characters.
 - Each settings save has a row with the old and the new values. A PIN shows only as "changed".
 - New rows cover exports, refused takes with their destinations, failed sign-ins with the user, auto-locks, panel changes and artwork.
@@ -231,6 +236,7 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - Sode keeps a damaged data file with `.damaged-` and the time in its name, and starts with an empty one. A damaged `keys-ended.json` stops the start.
 - Sode keeps the settings before the last save (`config.yaml.prev`) and before each new release (`config.yaml.before-<version>`).
 - Sode keeps settings that it does not know, so you can go back between releases of Sode 2.
+- Only the user that runs Sode can read the History and log files (mode 0600).
 - When you stop Sode, it waits up to 6 seconds for takes and saves in progress.
 - If a save that removes a user or a router stops in the middle, the next start completes it.
 
@@ -263,11 +269,7 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - When two people take the same source to one destination at the same moment, History no longer shows an extra External.
 - Sode refuses a take with two sources for one destination level. Before, it reported both as connected.
 - A `/data` disk that does not answer for a time no longer stops takes.
-- A key, setup link or sign-in that ended stays ended after a restart, also when the disk was full.
-- An API session key does not answer while its user is under the Lock.
-- The page locks also apply to user keys, downloads and exports.
 - Sode limits open WebSocket connections to 256 for each address and 4096 in all.
-- Only the user that runs Sode can read the History and log files (mode 0600).
 - Sode reads the router's Protect messages in the byte order of the Ultrix, so a change shows at once on every level.
 - Sode refuses a router message that is cut off or has a number past 65535.
 - The letter of a Confirm works on a keyboard layout with no Latin letters.
