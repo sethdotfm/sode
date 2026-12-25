@@ -15,7 +15,8 @@ import (
 //
 //	SODE_MANUAL_SHOTS=1 go test ./internal/app -run '^TestChromeManualShots$'
 //
-// The shots are 1280 wide. Each shot call gives the height. The pages give the same size in their <img>.
+// The shots are 1280 wide, and the phone is 390. Each shot call gives the height. The pages give the same size in their
+// <img>.
 func TestChromeManualShots(t *testing.T) {
 	if os.Getenv("SODE_MANUAL_SHOTS") == "" {
 		t.Skip("set SODE_MANUAL_SHOTS=1 to write web/manual/img")
@@ -57,14 +58,14 @@ func TestChromeManualShots(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	total := 0
+	total, wide := 0, 1280
 	shot := func(name string, height int) {
 		t.Helper()
 		// The kit's transitions and the images end first.
 		b.eval(`new Promise((ok) => setTimeout(ok, 900))`)
 		var r struct{ Data []byte }
 		if err := json.Unmarshal(b.call("Page.captureScreenshot", map[string]any{"format": "webp", "quality": 80,
-			"clip": map[string]any{"x": 0, "y": b.eval(`scrollY`), "width": 1280, "height": height, "scale": 1}}), &r); err != nil {
+			"clip": map[string]any{"x": 0, "y": b.eval(`scrollY`), "width": wide, "height": height, "scale": 1}}), &r); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(filepath.Join(dir, name+".webp"), r.Data, 0o644); err != nil {
@@ -165,5 +166,124 @@ func TestChromeManualShots(t *testing.T) {
 	b.open(srv.URL + "/panels/" + grid)
 	click("a crosspoint", crosspoint("CG3 Fill", "DSM1"))
 	shot("grid-panel", 800)
+
+	wide = 390
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": wide, "height": 780, "deviceScaleFactor": 1, "mobile": true})
+	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
+	b.open(srv.URL + "/")
+	b.waitFor("the Source step of the phone", `document.documentElement.dataset.conn === 'up' && document.getElementById('m-src').offsetParent !== null`)
+	phoneType := func(id, text string) {
+		b.eval(`(() => { const t = document.getElementById('` + id + `'); t.focus(); t.value = '` + text + `'; t.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`)
+	}
+	phoneType("m-src", "CAM 5")
+	b.waitFor("the match CAM 5", `!!document.querySelector('#m-matches [role="option"] .sode__num')`)
+	realClick(b, `#m-matches [role="option"] .sode__num`)
+	b.waitFor("the Destination step", `document.getElementById('m-dst').offsetParent !== null`)
+	phoneType("m-dst", "Rec")
+	b.waitFor("the matches for Rec", `document.querySelectorAll('#m-matches [role="option"]').length > 1`)
+	shot("phone", 780)
+	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": false})
+	wide = 1280
+	size(800)
+
+	manualSetupShot(t, b, shot)
+	manualRouterShots(t, b, shot)
 	t.Logf("web/manual/img: %d KB", total/1024)
+}
+
+// The Access step of the setup wizard, on an install with no users.
+func manualSetupShot(t *testing.T, b *tab, shot func(string, int)) {
+	t.Helper()
+	sim := startSim(t)
+	a := setupApp(t, func(c *config.Config) { c.Routers[0].Address, c.Routers[0].Levels = sim, 17 })
+	srv := seamServer(t, a)
+	fill := func(id, text string) {
+		b.eval(`(() => { const i = document.getElementById('` + id + `'); i.focus(); i.value = '` + text + `'; i.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`)
+	}
+	next := func(what string) {
+		t.Helper()
+		b.waitFor(what, `!document.getElementById('setup-next').disabled`)
+		b.eval(`document.getElementById('setup-next').click(); true`)
+	}
+	b.open(srv.URL + "/")
+	b.waitFor("the User step", `!!document.getElementById('setup-name')`)
+	fill("setup-name", "Ana")
+	fill("setup-pin", "1234")
+	fill("setup-pin2", "1234")
+	next("the User step is complete")
+	b.waitFor("the router answers", `(document.getElementById('setup-router-status')?.textContent || '').startsWith('Connected')`)
+	next("the Router step is complete")
+	b.waitFor("the Access step", `document.getElementById('setup-body').textContent.includes('Secured access')`)
+	shot("setup", 800)
+}
+
+// Two routers: the Tie line picker, the Rights of a user with limits, and the lost link of the main page.
+func manualRouterShots(t *testing.T, b *tab, shot func(string, int)) {
+	t.Helper()
+	simA, stopA := startSimStoppable(t, simNames(t, "dst 40 Stage 1", "dst 41 Stage 2"))
+	simB, stopB := startSimStoppable(t, simNames(t, "src 20 Main 1", "src 21 Main 2", "dst 3 Stage Mon", "dst 4 Side Mon", "dst 5 Foyer"))
+	a := simRoutersApp(t, []string{simA, simB}, func(c *config.Config) {
+		c.Users[0].Role = config.RoleAdministrator
+		c.Users = append(c.Users, mkUser(t, "Bo", "5678"))
+		c.Routers[0].Title, c.Routers[1].Title = "Main", "Stage"
+	})
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	uids := routerUIDs(a)
+	waitRouterRead(t, a, ana, uids[0], "Stage 1")
+	waitRouterRead(t, a, ana, uids[1], "Stage Mon")
+	lifeCommit(t, a, func(c *config.Config) {
+		tie := func(id, name string, from, to int) config.TieLine {
+			return config.TieLine{ID: id, Name: name, From: config.Ref{Router: uids[0], N: from}, To: config.Ref{Router: uids[1], N: to}}
+		}
+		c.TieLines = []config.TieLine{tie("aaaaaaaaaaaaaaa1", "Stage 1", 40, 20), tie("aaaaaaaaaaaaaaa2", "Stage 2", 41, 21)}
+		some := func(from, to int) *[]config.Ref {
+			var refs []config.Ref
+			for n := from; n <= to; n++ {
+				refs = append(refs, config.Ref{Router: uids[0], N: n})
+			}
+			return &refs
+		}
+		c.Users[1].Rights = config.Rights{Sources: some(12, 19), Dsts: some(0, 7), AllSourcesOn: uids[1:], AllDstsOn: uids[1:]}
+	})
+	feed := fmt.Sprintf(`{"routes":[{"src":{"router":%q,"n":20},"dst":{"router":%q,"n":4}},{"src":{"router":%q,"n":20},"dst":{"router":%q,"n":5}}]}`, uids[1], uids[1], uids[1], uids[1])
+	if rec := apiSend(a, "POST", "/api/v1/takes", ana, feed); rec.Code != 200 {
+		t.Fatalf("take: %d %s", rec.Code, rec.Body.String())
+	}
+
+	b.open(srv.URL + "/")
+	b.waitFor("the Source box", `document.documentElement.dataset.conn === 'up' && !!document.getElementById('src')`)
+	boxPick(b, "src", "CAM 1", "A.13 CAM 1")
+	boxPick(b, "dst", "B4", "B.4 Stage Mon")
+	b.eval(`document.getElementById('patch').click(); true`)
+	b.waitFor("the Tie line picker", `!document.getElementById('tiepick').hidden && document.querySelectorAll('.sode-tiepick__choice').length >= 2`)
+	shot("tie-picker", 800)
+
+	b.open(srv.URL + "/")
+	b.waitFor("the gear", `document.documentElement.dataset.conn === 'up'`)
+	b.eval(`document.getElementById('settings-open').click(); true`)
+	signInSettings(b)
+	press := func(text string) {
+		t.Helper()
+		find := `[...document.querySelectorAll('button')].find((n) => n.getClientRects().length && n.textContent.trim() === '` + text + `')`
+		b.waitFor(text, `!!`+find)
+		b.eval(find + `.click(); true`)
+	}
+	press("Manage users")
+	press("Rights")
+	b.waitFor("the Rights of Bo", `(() => {
+		const who = document.querySelector('[id^="rights-pick"]');
+		const bo = [...(who?.options || [])].find((o) => o.textContent.includes('Bo'));
+		if (!bo) return false;
+		if (who.value !== bo.value) { who.value = bo.value; who.dispatchEvent(new Event('change', {bubbles: true})); }
+		return true;
+	})()`)
+	shot("rights", 800)
+
+	b.open(srv.URL + "/")
+	b.waitFor("the main page", `document.documentElement.dataset.conn === 'up'`)
+	stopA()
+	stopB()
+	b.waitFor("the Lost link banner", `document.body.innerText.includes('Lost link')`)
+	shot("lost-link", 560)
 }

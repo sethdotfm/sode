@@ -1,0 +1,1 @@
+- Changed: The manual shows Sode on its front page with pictures of the Confirm, the Grid popup, History, the Tie line picker, the panels and the phone. The pages for Administrators cover setup, backup and restore, the upgrade from v1, Rights, Approval, routers and tie lines, the logs and API keys. Troubleshooting lists the messages that Sode shows, each with what to do.

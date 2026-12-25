@@ -67,41 +67,73 @@
 </nav>
 <main class="sode-manual__text" id="manual-text">
 <h1>Sode</h1>
-<p>Sode is a web page to patch a video router. You type a source and a destination, and you confirm. Sode sends the route to the router and records what it did.</p>
+<p>Sode is a web page that patches video routers. You type a source and a destination, read the plan, and confirm it. Sode sends the route to the router and records what the router did.</p>
 <p class="bl-note">An LLM wrote this draft of the manual. A person has not yet checked each page. If a page and Sode do not agree, Sode is correct.</p>
 <figure>
-<a href="img/main.webp"><img src="img/main.webp" width="1280" height="1080" alt="The main page of Sode with a source, two destinations, presets and the History list" loading="lazy"></a>
-<figcaption class="bl-hint">The main page: the boxes, the presets and History. Press a picture in this manual to see it in full size.</figcaption>
+<a href="img/main.webp"><img src="img/main.webp" width="1280" height="1080" alt="The main page of Sode with a source, a destination, the levels, presets and the History list"></a>
+<figcaption class="bl-hint">The main page: the boxes, the presets and History. The names in this manual come from a simulator. Press a picture to see it in full size.</figcaption>
 </figure>
 <h2 id="how">How it works</h2>
 <ol>
 <li>Sode is one server on your network. It connects to each router with the SW-P-08 protocol.</li>
-<li>You open Sode in a browser, on a computer, a phone or a tablet. There is nothing to install on it.</li>
-<li>Sode reads the names and the routes from the router. Sode also shows the routes that a different device makes.</li>
-<li>You make a plan and confirm it. Only then does Sode send something to the router.</li>
+<li>You open Sode in a browser on a computer, a tablet or a phone. You install nothing on that device.</li>
+<li>Sode reads the names and the routes from the router. It also shows the changes that other devices make.</li>
+<li>You make a plan. Nothing goes to the router until you confirm it.</li>
+<li>Sode sends the take and waits for the router. The result says what the router confirmed, level by level.</li>
 </ol>
 <h2 id="principles">Principles</h2>
 <ul>
-<li><strong>The keyboard first.</strong> You can patch without a mouse. Refer to <a href="keyboard.html">Keyboard</a>.</li>
-<li><strong>One Confirm for each take.</strong> A key press by accident does not change a route. Refer to <a href="take.html#confirm">Take a route</a>.</li>
-<li><strong>You can go back.</strong> History keeps what the router had before each take. Refer to <a href="history.html#undo">Undo</a>.</li>
-<li><strong>Sode shows what the router has.</strong> It does not show a route as done before the router confirms it.</li>
-<li><strong>Color has a meaning.</strong> Red is a failure, amber is a caution or a Take, and green is routed. A healthy state has no color.</li>
-<li><strong>It works offline.</strong> Sode and this manual load nothing from the internet.</li>
+<li><strong>The keyboard first.</strong> You can patch, undo and search with no mouse. Refer to <a href="keyboard.html">Keyboard</a>.</li>
+<li><strong>A person confirms each take.</strong> The Confirm asks for a letter that changes each time. Only a panel in Instant mode or an app with a key skips it.</li>
+<li><strong>Sode shows what the router has.</strong> A route is not done until the router confirms it. If the router does not, Sode says Failed.</li>
+<li><strong>You can go back.</strong> History keeps what each destination had before the take, so <a href="history.html#undo">Undo</a> can send it again.</li>
+<li><strong>A healthy state has no color.</strong> Red is a failure. Amber is a caution or a Take. Green is routed.</li>
+<li><strong>It works offline.</strong> Sode, its panels and this manual load nothing from the internet.</li>
 </ul>
+<h2 id="tour">A short tour</h2>
+<h3>Confirm</h3>
+<p>The Confirm shows what each level carries now and what it will get. The letter works only after a short wait, so a key that you hold does not take. Refer to <a href="take.html#confirm">Take a route</a>.</p>
+<figure>
+<a href="img/confirm.webp"><img src="img/confirm.webp" width="1280" height="560" alt="The Confirm with the source, the destination, what each level carries now and the letter to press" loading="lazy"></a>
+<figcaption class="bl-hint">One route, and the letter that takes it.</figcaption>
+</figure>
+<h3>The Grid popup</h3>
+<p>Press <kbd>Ctrl+e</kbd> to stage many routes at one time, on a grid of sources and destinations. One Confirm then takes all of them. Refer to <a href="take.html#grid">The Grid</a>.</p>
+<figure>
+<a href="img/grid-popup.webp"><img src="img/grid-popup.webp" width="1280" height="800" alt="The Grid popup over the main page with one staged crosspoint" loading="lazy"></a>
+<figcaption class="bl-hint">The Grid popup, with one staged crosspoint.</figcaption>
+</figure>
+<h3>History</h3>
+<p>History has each take, each Undo and each change that a different device made. A row shows who made it and what was there before. Refer to <a href="history.html">History and Undo</a>.</p>
+<figure>
+<a href="img/history.webp"><img src="img/history.webp" width="1280" height="800" alt="The History list with single takes, a Group with three routes and an Undo" loading="lazy"></a>
+<figcaption class="bl-hint">History, with a Group open.</figcaption>
+</figure>
+<h3>Two routers and more</h3>
+<p>One Sode can control many routers. You tell it about the cables between them, and it finds a path. Before you confirm, it shows each destination that will change. Refer to <a href="routers.html#across">Tie lines</a>.</p>
+<figure>
+<a href="img/tie-picker.webp"><img src="img/tie-picker.webp" width="1280" height="800" alt="The Tie line picker with two tie lines, what they carry and which destinations will change" loading="lazy"></a>
+<figcaption class="bl-hint">The Tie line picker for a route from router A to router B.</figcaption>
+</figure>
+<h3>The phone</h3>
+<p>The phone has its own layout, with the same boxes, the same Confirm and the same History. Refer to <a href="take.html#phone">On a phone</a>.</p>
+<figure>
+<a href="img/phone.webp"><img src="img/phone.webp" width="390" height="780" alt="The phone layout of Sode with a source, a destination and the Take button" loading="lazy"></a>
+<figcaption class="bl-hint">The phone layout.</figcaption>
+</figure>
 <h2 id="panels">Panels</h2>
-<p>A panel is a page that you make for one job, such as a wall tablet. A Buttons panel has large cells. A Grid panel has a crosspoint for each source and destination.</p>
+<p>A panel is a page that you make for one job, such as a tablet on a desk. It opens at its own address and can work with its own Rights. There are two types.</p>
 <figure>
 <a href="img/buttons-panel.webp"><img src="img/buttons-panel.webp" width="1280" height="800" alt="A Buttons panel with source cells, destination cells and a Take cell" loading="lazy"></a>
-<figcaption class="bl-hint">A <a href="buttons-panels.html">Buttons panel</a>.</figcaption>
+<figcaption class="bl-hint">A <a href="buttons-panels.html">Buttons panel</a> has large cells for the sources and destinations that you choose.</figcaption>
 </figure>
 <figure>
 <a href="img/grid-panel.webp"><img src="img/grid-panel.webp" width="1280" height="800" alt="A Grid panel with sources across the top and destinations down the side" loading="lazy"></a>
-<figcaption class="bl-hint">A <a href="grid-panels.html">Grid panel</a>.</figcaption>
+<figcaption class="bl-hint">A <a href="grid-panels.html">Grid panel</a> has a crosspoint for each source and destination.</figcaption>
 </figure>
 <h2 id="start">Where to start</h2>
 <ul>
-<li>You install Sode: <a href="setup.html">First setup</a>.</li>
+<li>You install Sode: <a href="setup.html">First setup</a>, then <a href="users.html">Users and locks</a>.</li>
 <li>You patch: <a href="take.html">Take a route</a>, then <a href="keyboard.html">Keyboard</a>.</li>
 <li>You make a panel: <a href="buttons-panels.html">Buttons panels</a> or <a href="grid-panels.html">Grid panels</a>.</li>
 <li>Something is wrong: <a href="troubleshooting.html">Troubleshooting</a>.</li>
@@ -112,6 +144,7 @@
 <ul>
 <li><a href="#how">How it works</a></li>
 <li><a href="#principles">Principles</a></li>
+<li><a href="#tour">A short tour</a></li>
 <li><a href="#panels">Panels</a></li>
 <li><a href="#start">Where to start</a></li>
 </ul>

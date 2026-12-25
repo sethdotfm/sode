@@ -67,46 +67,114 @@
 </nav>
 <main class="sode-manual__text" id="manual-text">
 <h1>First setup</h1>
-<p>You need a computer that runs Docker, and the address and SW-P-08 port of your router.</p>
+<p>You need a computer that runs Docker, and the address and SW-P-08 port of your router. If you upgrade from Sode v1, read <a href="#v1">Upgrade from v1</a> first.</p>
 <h2 id="start">Start Sode</h2>
 <ol>
-<li>Copy the <code>compose.yaml</code> file from the <a href="https://github.com/sethdotfm/sode#quickstart">Quickstart on GitHub</a>.</li>
-<li>Run <code>docker compose up -d</code> beside that file.</li>
-<li>Open <code>http://localhost:8080</code>, or the address of that computer.</li>
+<li>Make a directory, and put the <code>compose.yaml</code> from the <a href="https://github.com/sethdotfm/sode#quickstart">Quickstart on GitHub</a> in it.</li>
+<li>In that file, set <code>SODE_ROUTER</code> to your router, such as <code>10.0.0.50:8910</code>.</li>
+<li>In that directory, run <code>docker compose up -d</code>.</li>
+<li>Open <code>http://localhost:8080</code> on that computer, or its address from a different one.</li>
 </ol>
-<p>Sode serves HTTP. For HTTPS, put a proxy in front of it. Refer to <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#behind-a-proxy">Behind a proxy</a>.</p>
+<p>The variable only fills the wizard. After setup, you change the router in <a href="settings.html#routers">Settings</a>.</p>
 <h2 id="wizard">The setup wizard</h2>
-<p>The first browser that opens Sode gets the wizard.</p>
+<p>The first browser that opens Sode gets the wizard. A phone does not run it. If a different browser runs it now, you can take control.</p>
 <ol>
-<li><strong>User.</strong> Type your name and a PIN of 4 to 8 digits. This user is the first Administrator.</li>
-<li><strong>Router.</strong> Type the router address and the number of levels. The page says "Connected" when the router answers.</li>
-<li><strong>Access.</strong> Choose what a person can do without sign-in. The table below shows the three choices. Press <strong>Finish</strong> to save the setup.</li>
-<li><strong>Done.</strong> You are signed in, and Sode connects to the router.</li>
+<li><strong>User.</strong> Type your name and a PIN of 4 to 8 digits, two times. This user is the first Administrator.</li>
+<li><strong>Router.</strong> Check the address and the number of levels. The page says "Connected" with the count of sources and destinations.</li>
+<li><strong>Access.</strong> Select what a person can do without sign-in. Press <strong>Finish</strong> to save the setup.</li>
+<li><strong>Done.</strong> Press <strong>Open Sode</strong>. You are signed in.</li>
 </ol>
+<figure>
+<a href="img/setup.webp"><img src="img/setup.webp" width="1280" height="800" alt="The Access step of the setup wizard with the three Access presets side by side" loading="lazy"></a>
+<figcaption class="bl-hint">The Access step.</figcaption>
+</figure>
 <div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Access preset table">
 <table class="bl-table">
 <thead><tr><th scope="col">Access preset</th><th scope="col">Without sign-in</th></tr></thead>
 <tbody>
 <tr><td>Open access</td><td>A person can patch, use tie lines and change the presets for Everyone. Apps can also take without a key.</td></tr>
 <tr><td>Standard access</td><td>A person can patch, but not across routers. Apps can read names and routes without a key.</td></tr>
-<tr><td>Secured access</td><td>A person must sign in to patch. No panel is public.</td></tr>
+<tr><td>Secured access</td><td>A person must sign in to patch. No panel is public, and no app gets in without a key.</td></tr>
 </tbody>
 </table>
 </div>
-<p>You can change each of these settings later in Settings, in the <a href="settings.html#access">Access</a> topic.</p>
-<p>Any browser on the network can run the wizard before you do. To prevent this, set <code>SODE_SETUP_CODE</code>. The wizard then asks for that code first.</p>
+<p>An Access preset only fills in settings. You can change each one later in <a href="settings.html#access">Access</a>.</p>
+<p>Next: add your <a href="users.html#add">users</a>, then <a href="take.html">take a route</a>.</p>
+<h2 id="restore">Restore a backup in the wizard</h2>
+<ol>
+<li>On the User step, press <strong>Restore from a backup</strong>.</li>
+<li>Select a zip file that <a href="settings.html#restore">Back up everything</a> made.</li>
+<li>If the file has no PINs, type a new PIN for the Administrator that Sode names.</li>
+</ol>
+<p>Sode then has the routers, users, presets and panels of the backup. History and the logs are not in a backup file.</p>
 <h2 id="again">Run setup again</h2>
-<p>An Administrator can open Settings &gt; Server &gt; <strong>Run setup again</strong>. The wizard then changes the router and the Access preset. It adds no user.</p>
+<p>An Administrator can open Settings &gt; Server &gt; <strong>Run setup again</strong>. The wizard then has two steps, Router and Access. It changes the first router only, and it adds no user.</p>
+<h2 id="code">Setup code and host names</h2>
+<p>Any browser on the network can run the wizard before you do. To prevent this, set <code>SODE_SETUP_CODE</code> in <code>compose.yaml</code> before the first start. The wizard then asks for that code first.</p>
+<p>To make Sode answer only to its own names, set <code>SODE_ALLOWED_HOSTS</code>, such as <code>sode.example.com</code>. Put a comma between two names. Include each name or address that people type.</p>
+<h2 id="proxy">HTTPS and a proxy</h2>
+<p>Sode serves HTTP only. For HTTPS, put a proxy in front of it that also passes WebSocket connections. Then type the address of the proxy in <a href="settings.html#server">Trusted proxies</a>.</p>
+<p>With HTTPS, a browser can also install Sode as an app and open the page while Sode is down. For the details, refer to <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#behind-a-proxy">Behind a proxy</a> in the reference.</p>
+<h2 id="files">The files of Sode</h2>
+<p>Sode keeps all its files in <code>/data</code>, which is the Docker volume <code>sode-data</code>.</p>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="File table">
+<table class="bl-table">
+<thead><tr><th scope="col">File</th><th scope="col">What it holds</th></tr></thead>
+<tbody>
+<tr><td><code>config.yaml</code></td><td>Settings, routers, tie lines, users with PIN hashes, and presets</td></tr>
+<tr><td><code>config.yaml.prev</code></td><td>The file before the last save</td></tr>
+<tr><td><code>config.yaml.before-2.0.0</code></td><td>The file at the first start of that release</td></tr>
+<tr><td><code>history.jsonl</code></td><td>History, up to 128 MB in total</td></tr>
+<tr><td><code>sent.jsonl</code></td><td>The Communication Log, up to 64 MB</td></tr>
+<tr><td><code>settings-saves.jsonl</code></td><td>What each Settings save changed</td></tr>
+<tr><td><code>uptime.jsonl</code></td><td>When each Router link was up</td></tr>
+<tr><td><code>panels</code>, <code>icons</code></td><td>Panels with their images, and the Icon library</td></tr>
+</tbody>
+</table>
+</div>
+<p>To copy all of them, History and logs included, stop Sode for a moment:</p>
+<ol>
+<li>Run <code>docker compose stop sode</code>.</li>
+<li>Run <code>docker compose cp sode:/data - &gt; sode-data.tar</code>.</li>
+<li>Run <code>docker compose start sode</code>.</li>
+</ol>
+<p>To put the copy back, stop Sode and run <code>docker compose cp - sode:/ &lt; sode-data.tar</code>. Then start it. The tar file keeps the owner of each file, which Sode needs. Keep the copy private, since it has PIN hashes.</p>
+<h2 id="update">Update Sode</h2>
+<ol>
+<li>Make a backup with <a href="settings.html#restore">Back up everything</a>.</li>
+<li>Run <code>docker compose pull</code>.</li>
+<li>Run <code>docker compose up -d</code>. Each open page loads again by itself.</li>
+</ol>
+<p>No take goes to the router while Sode restarts. The router keeps its routes.</p>
+<h2 id="v1">Upgrade from v1</h2>
+<div class="bl-alert bl-alert--warn"><p><strong>Setup starts over.</strong> Sode v2 does not read the settings, users, presets, panels or History of v1.</p></div>
+<ol>
+<li>In v1, write down your router address, levels, users and presets. You type them again in v2.</li>
+<li>Start v2 on the same volume.</li>
+<li>Open Sode, and do the setup wizard.</li>
+</ol>
+<p>At the first start, Sode moves all the v1 files to <code>/data/v1/</code>. It deletes none of them. The log says "is a Sode v1 configuration" and how many files moved. Each browser also forgets its v1 settings.</p>
+<p>To go back to v1, stop Sode, move the files from <code>/data/v1/</code> back to <code>/data</code>, and start the v1 image.</p>
+<p>Sode v2 marks its own <code>config.yaml</code> with the line <code>format: 2</code>. Do not remove that line.</p>
 <h2 id="try">Try it without a router</h2>
-<p>The Sode repository has a simulator. In a copy of the repository, run <code>docker compose --profile sim up --build</code>.</p>
-<p>Next: <a href="take.html">Take a route</a>.</p>
+<ol>
+<li>Get a copy of the <a href="https://github.com/sethdotfm/sode">Sode repository</a>.</li>
+<li>In that directory, run <code>docker compose --profile sim up --build</code>.</li>
+<li>Open <code>http://localhost:8080</code>. The simulator has 200 sources, 120 destinations and 17 levels.</li>
+</ol>
 </main>
 <nav class="sode-manual__toc" aria-label="On this page">
 <p class="bl-label">On this page</p>
 <ul>
 <li><a href="#start">Start Sode</a></li>
 <li><a href="#wizard">The setup wizard</a></li>
+<li><a href="#restore">Restore a backup in the wizard</a></li>
 <li><a href="#again">Run setup again</a></li>
+<li><a href="#code">Setup code and host names</a></li>
+<li><a href="#proxy">HTTPS and a proxy</a></li>
+<li><a href="#files">The files of Sode</a></li>
+<li><a href="#update">Update Sode</a></li>
+<li><a href="#v1">Upgrade from v1</a></li>
 <li><a href="#try">Try it without a router</a></li>
 </ul>
 </nav>

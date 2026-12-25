@@ -69,29 +69,54 @@
 <h1>Glossary</h1>
 <p>These are the words that Sode uses. Each one links to its page.</p>
 <dl class="bl-kv">
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="setup.html#wizard">Access preset</a></dt><dd class="bl-kv__val">A set of defaults for what a person can do without sign-in.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="users.html#roles">Administrator</a></dt><dd class="bl-kv__val">A user who can change routers, users and the server.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="presets.html#names">Broken</a></dt><dd class="bl-kv__val">An item that refers to something that is gone.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="take.html#confirm">Confirm</a></dt><dd class="bl-kv__val">The step that turns a plan into a take.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="grid-panels.html">Crosspoint</a></dt><dd class="bl-kv__val">The square where a source and a destination meet.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="take.html">Destination</a></dt><dd class="bl-kv__val">A router connection that signal goes to.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="history.html">External</a></dt><dd class="bl-kv__val">A change that Sode did not make.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="history.html#undo">Group</a></dt><dd class="bl-kv__val">The History row of a take with many routes.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="users.html#roles">Guest</a></dt><dd class="bl-kv__val">A person who is not signed in.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="levels.html">Level</a></dt><dd class="bl-kv__val">One signal type, such as video or audio.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="keyboard.html#palette">Palette</a></dt><dd class="bl-kv__val">The box that finds an action by its name.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="buttons-panels.html">Panel</a></dt><dd class="bl-kv__val">A page that you make to patch, with cells or a grid.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="take.html#confirm">Plan</a></dt><dd class="bl-kv__val">What Sode will send after you confirm.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="presets.html">Preset</a></dt><dd class="bl-kv__val">A saved plan that one Confirm sends.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="protect.html">Protect</a></dt><dd class="bl-kv__val">A mark that stops other clients from a change.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="users.html#rights">Rights</a></dt><dd class="bl-kv__val">What a user, an app or a Guest can command.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="protect.html#free">Router lock</a></dt><dd class="bl-kv__val">A mark that only the router or a panel sets.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="take.html">Route</a></dt><dd class="bl-kv__val">One source to one destination, on some levels.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="take.html">Source</a></dt><dd class="bl-kv__val">A router connection that signal comes from.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="grid-panels.html#use">Staged</a></dt><dd class="bl-kv__val">Ready for Take, and not yet sent.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="take.html">Take</a></dt><dd class="bl-kv__val">A change that Sode sends to the router.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="routers.html#tie-lines">Tie line</a></dt><dd class="bl-kv__val">A cable from one router to a different one.</dd></div>
-<div class="bl-kv__item"><dt class="bl-kv__key"><a href="users.html#roles">Trusted user</a></dt><dd class="bl-kv__val">A user who can change what everyone shares.</dd></div>
+<div class="bl-kv__item" id="access-preset"><dt class="bl-kv__key"><a href="setup.html#wizard">Access preset</a></dt><dd class="bl-kv__val">A set of settings for what a person can do without sign-in.</dd></div>
+<div class="bl-kv__item" id="administrator"><dt class="bl-kv__key"><a href="users.html#roles">Administrator</a></dt><dd class="bl-kv__val">A user who can change routers, users and the server.</dd></div>
+<div class="bl-kv__item" id="affected-destination"><dt class="bl-kv__key"><a href="routers.html#across">Affected destination</a></dt><dd class="bl-kv__val">A destination that changes because a tie line changes.</dd></div>
+<div class="bl-kv__item" id="approval"><dt class="bl-kv__key"><a href="users.html#approval">Approval</a></dt><dd class="bl-kv__val">The PIN of a person with a higher Role, for one action.</dd></div>
+<div class="bl-kv__item" id="assistant-key"><dt class="bl-kv__key"><a href="assistants.html#assistant">Assistant key</a></dt><dd class="bl-kv__val">A key for an AI assistant. It can do less than its user.</dd></div>
+<div class="bl-kv__item" id="broken"><dt class="bl-kv__key"><a href="routers.html#swap">Broken</a></dt><dd class="bl-kv__val">An item that refers to something that is gone.</dd></div>
+<div class="bl-kv__item" id="communication-log"><dt class="bl-kv__key"><a href="logs.html#log">Communication Log</a></dt><dd class="bl-kv__val">The list of what people did and what Sode sent.</dd></div>
+<div class="bl-kv__item" id="confirm"><dt class="bl-kv__key"><a href="take.html#confirm">Confirm</a></dt><dd class="bl-kv__val">The step that turns a plan into a take.</dd></div>
+<div class="bl-kv__item" id="critical-action"><dt class="bl-kv__key"><a href="users.html#approval">Critical action</a></dt><dd class="bl-kv__val">A change that asks an Administrator for their PIN again.</dd></div>
+<div class="bl-kv__item" id="crosspoint"><dt class="bl-kv__key"><a href="grid-panels.html">Crosspoint</a></dt><dd class="bl-kv__val">The square where a source and a destination meet.</dd></div>
+<div class="bl-kv__item" id="degraded"><dt class="bl-kv__key"><a href="troubleshooting.html#degraded">Degraded</a></dt><dd class="bl-kv__val">One router or more is down, and one or more is up.</dd></div>
+<div class="bl-kv__item" id="destination"><dt class="bl-kv__key"><a href="take.html">Destination</a></dt><dd class="bl-kv__val">A router connection that signal goes to.</dd></div>
+<div class="bl-kv__item" id="everyone"><dt class="bl-kv__key"><a href="settings.html#preferences">Everyone</a></dt><dd class="bl-kv__val">The choice for each person who did not make their own.</dd></div>
+<div class="bl-kv__item" id="external"><dt class="bl-kv__key"><a href="history.html">External</a></dt><dd class="bl-kv__val">A change that Sode did not make.</dd></div>
+<div class="bl-kv__item" id="failed"><dt class="bl-kv__key"><a href="troubleshooting.html#failed">Failed</a></dt><dd class="bl-kv__val">A take that the router did not confirm on each level.</dd></div>
+<div class="bl-kv__item" id="group"><dt class="bl-kv__key"><a href="history.html#undo">Group</a></dt><dd class="bl-kv__val">The History row of a take with many routes.</dd></div>
+<div class="bl-kv__item" id="guest"><dt class="bl-kv__key"><a href="users.html#guest">Guest</a></dt><dd class="bl-kv__val">A person who is not signed in.</dd></div>
+<div class="bl-kv__item" id="history"><dt class="bl-kv__key"><a href="history.html">History</a></dt><dd class="bl-kv__val">The list of takes, Undos and External changes.</dd></div>
+<div class="bl-kv__item" id="keyless-api"><dt class="bl-kv__key"><a href="assistants.html#keyless">Keyless API</a></dt><dd class="bl-kv__val">A way in for an app with no key.</dd></div>
+<div class="bl-kv__item" id="late"><dt class="bl-kv__key"><a href="troubleshooting.html#failed">Late</a></dt><dd class="bl-kv__val">A take that the router confirmed after the wait.</dd></div>
+<div class="bl-kv__item" id="level"><dt class="bl-kv__key"><a href="levels.html">Level</a></dt><dd class="bl-kv__val">One signal type, such as video or audio.</dd></div>
+<div class="bl-kv__item" id="lock"><dt class="bl-kv__key"><a href="users.html#lock">Lock</a></dt><dd class="bl-kv__val">A cover over the page. Your PIN removes it.</dd></div>
+<div class="bl-kv__item" id="me"><dt class="bl-kv__key"><a href="settings.html#preferences">Me</a></dt><dd class="bl-kv__val">Your own choices, which go with your user.</dd></div>
+<div class="bl-kv__item" id="name-moved"><dt class="bl-kv__key"><a href="routers.html#swap">Name moved</a></dt><dd class="bl-kv__val">An item whose stored name is now at a different number.</dd></div>
+<div class="bl-kv__item" id="other-route"><dt class="bl-kv__key"><a href="routers.html#other">Other route</a></dt><dd class="bl-kv__val">A cable that you state for one take only.</dd></div>
+<div class="bl-kv__item" id="page-lock"><dt class="bl-kv__key"><a href="users.html#locks">Page lock</a></dt><dd class="bl-kv__val">A setting that makes a page ask for a sign-in.</dd></div>
+<div class="bl-kv__item" id="palette"><dt class="bl-kv__key"><a href="keyboard.html#palette">Palette</a></dt><dd class="bl-kv__val">The box that finds an action by its name.</dd></div>
+<div class="bl-kv__item" id="panel"><dt class="bl-kv__key"><a href="buttons-panels.html">Panel</a></dt><dd class="bl-kv__val">A page that you make to patch, with cells or a grid.</dd></div>
+<div class="bl-kv__item" id="pin-recheck"><dt class="bl-kv__key"><a href="users.html#approval">PIN recheck</a></dt><dd class="bl-kv__val">An Administrator types their own PIN again.</dd></div>
+<div class="bl-kv__item" id="plan"><dt class="bl-kv__key"><a href="take.html#confirm">Plan</a></dt><dd class="bl-kv__val">What Sode will send after you confirm.</dd></div>
+<div class="bl-kv__item" id="prefix"><dt class="bl-kv__key"><a href="routers.html#numbers">Prefix</a></dt><dd class="bl-kv__val">The letters before a number that name the router.</dd></div>
+<div class="bl-kv__item" id="preset"><dt class="bl-kv__key"><a href="presets.html">Preset</a></dt><dd class="bl-kv__val">A saved plan that one Confirm sends.</dd></div>
+<div class="bl-kv__item" id="profile"><dt class="bl-kv__key"><a href="users.html#profiles">Profile</a></dt><dd class="bl-kv__val">The settings, presets and filter sets of one user.</dd></div>
+<div class="bl-kv__item" id="protect"><dt class="bl-kv__key"><a href="protect.html">Protect</a></dt><dd class="bl-kv__val">A mark that stops other devices from a change.</dd></div>
+<div class="bl-kv__item" id="public-panel"><dt class="bl-kv__key"><a href="buttons-panels.html#access">Public panel</a></dt><dd class="bl-kv__val">A panel that anyone with its link can use.</dd></div>
+<div class="bl-kv__item" id="resolved"><dt class="bl-kv__key"><a href="troubleshooting.html#failed">Resolved</a></dt><dd class="bl-kv__val">A Failed take that a Retry repaired.</dd></div>
+<div class="bl-kv__item" id="rights"><dt class="bl-kv__key"><a href="users.html#rights">Rights</a></dt><dd class="bl-kv__val">What a user, an app or a Guest can command.</dd></div>
+<div class="bl-kv__item" id="role"><dt class="bl-kv__key"><a href="users.html#roles">Role</a></dt><dd class="bl-kv__val">What a user can change: Standard user, Trusted user or Administrator.</dd></div>
+<div class="bl-kv__item" id="route"><dt class="bl-kv__key"><a href="take.html">Route</a></dt><dd class="bl-kv__val">One source to one destination, on some levels.</dd></div>
+<div class="bl-kv__item" id="router-lock"><dt class="bl-kv__key"><a href="protect.html#free">Router lock</a></dt><dd class="bl-kv__val">A mark that only the router or a panel sets.</dd></div>
+<div class="bl-kv__item" id="source"><dt class="bl-kv__key"><a href="take.html">Source</a></dt><dd class="bl-kv__val">A router connection that signal comes from.</dd></div>
+<div class="bl-kv__item" id="staged"><dt class="bl-kv__key"><a href="grid-panels.html#use">Staged</a></dt><dd class="bl-kv__val">Ready for Take, and not yet sent.</dd></div>
+<div class="bl-kv__item" id="step-in"><dt class="bl-kv__key"><a href="users.html#step-in">Step in</a></dt><dd class="bl-kv__val">To act as yourself for a short time in a browser of a different person.</dd></div>
+<div class="bl-kv__item" id="swap"><dt class="bl-kv__key"><a href="routers.html#swap">Swap</a></dt><dd class="bl-kv__val">To replace one number with another in every saved item.</dd></div>
+<div class="bl-kv__item" id="take"><dt class="bl-kv__key"><a href="take.html">Take</a></dt><dd class="bl-kv__val">A change that Sode sends to the router.</dd></div>
+<div class="bl-kv__item" id="tie-line"><dt class="bl-kv__key"><a href="routers.html#tie-lines">Tie line</a></dt><dd class="bl-kv__val">A cable from one router to a different one.</dd></div>
+<div class="bl-kv__item" id="trusted-user"><dt class="bl-kv__key"><a href="users.html#roles">Trusted user</a></dt><dd class="bl-kv__val">A user who can change what everyone shares.</dd></div>
+<div class="bl-kv__item" id="via"><dt class="bl-kv__key"><a href="routers.html#across">Via</a></dt><dd class="bl-kv__val">Through a tie line, such as "Via CG2 Fill".</dd></div>
 </dl>
 </main>
 </div>
