@@ -90,7 +90,7 @@
 <p><strong>Cause.</strong> Your browser lost Sode. The network is down, or the server stopped. The banner gives the reason, and Sode does not know the state of the routers.</p>
 <ol>
 <li>Wait 10 seconds. The page connects again by itself, and Take comes back.</li>
-<li>If other browsers work, check the network of this device.</li>
+<li>If other browsers work, check the network of yours.</li>
 <li>If no browser works, run <code>docker compose ps</code> on the computer that runs Sode.</li>
 <li>If it is not running, refer to <a href="#start">Sode does not start</a>.</li>
 </ol>
@@ -148,7 +148,7 @@
 <tr><td>"carries another source in this take"</td><td>Two routes need one tie line. Take them through different tie lines</td></tr>
 <tr><td>"a tie line changed after the take"</td><td>A different person used the tie line. Start the route again</td></tr>
 <tr><td>"have no level in common"</td><td>Select levels that both ends have</td></tr>
-<tr><td>"locked; unlock with your PIN first"</td><td><a href="#locked">Unlock the page</a></td></tr>
+<tr><td>It starts with "locked"</td><td><a href="#locked">The page asks for a PIN</a></td></tr>
 </tbody>
 </table>
 </div>
@@ -203,7 +203,7 @@
 <h2 id="no-administrator">No Administrator can sign in</h2>
 <ol>
 <li>On the computer that runs Sode, go to the directory with <code>compose.yaml</code>.</li>
-<li>Run <code>docker compose exec sode /sode -make-administrator "NAME" &amp;&amp; docker compose restart sode</code>.</li>
+<li>Run <code>docker compose exec sode /sode -make-administrator "NAME" &amp;&amp; docker compose restart sode</code></li>
 <li>Type a new PIN when the command asks for it.</li>
 <li>Sign in as NAME.</li>
 </ol>
@@ -227,7 +227,7 @@
 <thead><tr><th scope="col">The message</th><th scope="col">What to do</th></tr></thead>
 <tbody>
 <tr><td>"Someone else saved ... after you opened Settings"</td><td>Your change was not saved. Exit Settings without a save, open it again, and look at the new value</td></tr>
-<tr><td>"Saved, but not complete"</td><td>The setting is saved, but a file that follows it is not. Correct the disk, then restart Sode</td></tr>
+<tr><td>"Saved, but not complete"</td><td>The setting is saved, but a panel or a different file is not. Correct the disk, then restart Sode</td></tr>
 <tr><td>"this save would leave no Administrator with a PIN"</td><td>Give a different user that Role first</td></tr>
 <tr><td>"add a user before turning a lock on"</td><td>Add a user with a PIN, then turn on the lock</td></tr>
 <tr><td>"Not saved. This needs a PIN recheck"</td><td>Press Save again and type your PIN</td></tr>
@@ -289,7 +289,7 @@
 <tr><td>"Not Public now"</td><td>The owner or an Administrator stopped it. It connects again when the panel is Public</td></tr>
 <tr><td>"Public panels are off"</td><td>An Administrator can turn on <strong>Public panels allowed</strong> in Settings &gt; Access</td></tr>
 <tr><td>"This panel is not allowed on this network"</td><td>The panel permits only some networks. Ask its owner</td></tr>
-<tr><td>"is outside this panel's Rights"</td><td>The owner of the panel changes its Rights in the <a href="buttons-panels.html#access">panel editor</a></td></tr>
+<tr><td>"is outside this panel's Rights"</td><td>Ask the owner to set its Rights in the <a href="buttons-panels.html#access">panel editor</a></td></tr>
 </tbody>
 </table>
 </div>
