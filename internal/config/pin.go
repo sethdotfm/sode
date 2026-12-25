@@ -28,12 +28,13 @@ func pinRoundsOK(iter int, test bool) bool {
 }
 
 // UseTestCosts cuts PBKDF2 to 1000 rounds and skips fsync for tests that hash PINs and save files
-// in bulk. F_FULLFSYNC on macOS costs tens of ms a write. A stored hash keeps its own round count.
+// in bulk. F_FULLFSYNC on macOS costs tens of ms a write. A stored hash keeps its own round count. Callers of a
+// WriteQueue wait longer for the disk (diskWaitTest).
 func UseTestCosts() {
 	if !testing.Testing() {
 		panic("config.UseTestCosts outside a test")
 	}
-	pinIter, syncWrites = pinTestRounds, false
+	pinIter, syncWrites, diskWait = pinTestRounds, false, diskWaitTest
 }
 
 // HashPin returns "pbkdf2-sha256$<iter>$<salt>$<hash>" (raw base64).
