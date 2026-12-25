@@ -3745,7 +3745,10 @@ components:
         src: { type: integer, description: "-1 when none" }
         srcName: { type: string }
         why: { type: string }
-        by: { type: string }
+        by: { type: string, description: "Who caused the row: a user, a key name or an address. The address of a browser is `a browser` here and in `note` and `err`, since only an Administrator sees it" }
+        addr: { type: string, description: "The address of the browser of a sign-in, for an Administrator on `/log`. The API never sends it" }
+        addrProxy: { type: boolean, description: "`addr` is that of a proxy. The API never sends it" }
+        clientAddr: { type: boolean, description: "`by` is the address of an API client and not of a browser" }
         tries: { type: integer }
         result: { type: string }
         err: { type: string }

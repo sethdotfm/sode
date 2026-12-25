@@ -218,8 +218,8 @@ The first table is for the process. These values are in no file and not in Setti
 | `SODE_CONFIG` | none; `/data/config.yaml` in the image | The config file. The other data files go in the same directory. Without it, see [Not saved](#not-saved) |
 | `SODE_HISTORY` | none; `/data/history.jsonl` in the image | The History file |
 | `SODE_HISTORY_MB` | `128` | Limit of the History files in MB, a whole number of 1 or more |
-| `SODE_COMMLOG` | none; `/data/sent.jsonl` in the image | The Communication Log file. Without it, the last 20,000 rows stay in memory |
-| `SODE_COMMLOG_MB` | `64` | Limit of the Communication Log files in MB, a whole number of 1 or more |
+| `SODE_COMMLOG` | none; `/data/sent.jsonl` in the image | The Communication Log file for router messages. The event rows are in a file beside it (`sent.events.jsonl`). Without it, the last 20,000 rows stay in memory |
+| `SODE_COMMLOG_MB` | `64` | Limit of `sent.jsonl` and `sent.1.jsonl` together in MB, a whole number of 1 or more |
 | `SODE_UPTIME` | none; `/data/uptime.jsonl` in the image | The router uptime file. Without it, the uptime stays in memory |
 | `SODE_SETTINGS_SAVES` | none; `/data/settings-saves.jsonl` in the image | The Settings saves record |
 | `SODE_DEBUG` | off | `true` writes all SW-P-08 traffic to the server output in hex |
@@ -519,7 +519,8 @@ All of Sode's data is in the directory of the config file, `/data` in the image.
 | `config.yaml.unknown-<UTC time>` | A copy of a config with keys that this release does not know, as after a rollback | Sode never removes it |
 | `history.jsonl`, `history.1.jsonl` | History | 128 MB together (`SODE_HISTORY_MB`), more than 400,000 entries. When full, the oldest half goes |
 | `history.jsonl.base` | The number of the next entry after a clear. Keep it with the other two | |
-| `sent.jsonl`, `sent.1.jsonl` | The Communication Log | 64 MB together (`SODE_COMMLOG_MB`). When full, the oldest half goes |
+| `sent.jsonl`, `sent.1.jsonl` | The router messages of the Communication Log | 64 MB together (`SODE_COMMLOG_MB`). When full, the oldest half goes |
+| `sent.events.jsonl` | The event rows of the Communication Log, such as sign-ins, keys and exports | 365 days and 64 MB. See [Communication log](#communication-log) |
 | `settings-saves.jsonl` | The Settings saves record | 365 days and 5 MB |
 | `uptime.jsonl` | The router uptime of the first router | 365 days and 5 MB |
 | `uptime.jsonl.uid-<uid>` | The uptime of each other router | 365 days and 5 MB each. It goes with the router |
@@ -652,12 +653,18 @@ Sode checks each file as it checks an upload. It must be PNG or SVG, at most 2 M
 
 ## Communication log
 
-`/log` lists every message Sode wrote to the router, newest first and live, with what it was for and whether the router ACKed it. Open it with **Communication Log** at the foot of Settings. Settings search finds it in History. The page is read-only. Settings has a search box above its section list that finds sections and single settings by name or by common words ("password", "dark", "proxy"). Sode writes the log to `SODE_COMMLOG` up to `SODE_COMMLOG_MB`. Without that file, the last 20,000 messages stay in memory.
+`/log` lists every message Sode wrote to the router, newest first and live, with what it was for and whether the router ACKed it. Open it with **Communication Log** at the foot of Settings. Settings search finds it in History. The page is read-only. Settings has a search box above its section list that finds sections and single settings by name or by common words ("password", "dark", "proxy"). `/log` shows the router messages and the event rows as one log. Without `SODE_COMMLOG`, the last 20,000 rows of the two together stay in memory. When rows come faster than the disk takes them, Sode drops some. The page then shows how many are not saved, and the server log has a line with the count, at most one a minute.
+
+Router messages do not push out the event rows, since those have their own file. Sode keeps event rows for 365 days, and at most 64 MB of them. That is about 700 rows a day. A row can stay one day longer, since Sode looks for old rows one time a day. When the file is full, Sode makes 20% of it free. First it removes the rows that can come in large numbers, the oldest first. These are browsers, API streams and router links that connect or drop, and the rows of Log API reads. Next go the rows of what Sode refused, such as failed sign-ins. The oldest of the other rows go last. When the disk has no room to write the file again, new event rows go in `SODE_COMMLOG`.
+
+After an update from a release without `sent.events.jsonl`, the old event rows stay in `SODE_COMMLOG` until the size limit removes them. If you go back to such a release, it moves `sent.jsonl` aside as damaged and starts a new log. The reason is that the file then has gaps in its numbers. When you copy the log, copy the three files together.
+
+Only an Administrator sees the address of a browser. Every other reader and every API key sees "a browser" in its place, in each row, so a search cannot find the address either. The addresses of routers show to all. So does the address of an API client that sends a bad key, if its `User-Agent` is not that of a browser. In rows from before this release Sode cannot tell the two apart, so that address is hidden too. With no users set up, each person who opens `/log` acts as an Administrator and sees the addresses.
 
 Besides messages to the router, the log has event rows. They show in the default view and have their own filter chips:
 
-- **Browsers.** A browser's WebSocket that connects or drops, with its address.
-- **Commands.** What people fire that changes something. These are takes, undos and retries, re-reading names, clearing history, and saving settings, filter sets or presets. A sign-in row says whether the PIN was right, never the PIN itself.
+- **Browsers.** A browser's WebSocket that connects or drops. An Administrator sees its address.
+- **Commands.** What people fire that changes something. These are takes, undos and retries, re-reading names, clearing history, and saving settings, filter sets or presets. A sign-in row says whether the PIN was right, never the PIN itself. For an Administrator it also has the address of the browser. When the request has the headers of a proxy that `trustedProxies` does not name, the address is that of the proxy. The row then says so. A proxy that adds no such headers looks the same as a browser.
 - **Router link.** The router link when it goes down (one row per outage), comes up or is changed in Settings, and Sode when it starts and stops.
 - **Settings saves.** One row for each save of shared settings, in Settings or through the API. Open the row to see each field with its old and new value. A list shows what was added and removed, and a PIN shows only "changed". Values of Access and Server fields show only to an Administrator. Changes in My user and This browser get no row. Sode keeps these rows for 365 days, and at most 5 MB, in `SODE_SETTINGS_SAVES`. They are in no export.
 
