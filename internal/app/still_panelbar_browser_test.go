@@ -75,6 +75,7 @@ func TestChromePanelNameFormKeepsCells(t *testing.T) {
 		{"Buttons, phone", bs, 390, 844, "100", true},
 		{"Buttons, phone, Scale 130", bs, 390, 844, "130", true},
 		{"Buttons, phone, kiosk", bk, 390, 844, "100", true},
+		{"Buttons, phone 320, Scale 150", bs, 320, 640, "150", true},
 		{"Grid", gs, 1440, 900, "100", false},
 		{"Grid, 1024", gs, 1024, 768, "100", false},
 		{"Grid, Scale 130", gs, 1440, 900, "130", false},
@@ -84,6 +85,7 @@ func TestChromePanelNameFormKeepsCells(t *testing.T) {
 		{"Grid, no title bar", gb, 1440, 900, "100", false},
 		{"Grid, phone", gs, 390, 844, "100", true},
 		{"Grid, phone, kiosk", gk, 390, 844, "100", true},
+		{"Grid, phone 320, Scale 150", gs, 320, 640, "150", true},
 	} {
 		t.Run(c.name, func(sub *testing.T) {
 			b.t = sub
@@ -110,6 +112,9 @@ func TestChromePanelNameFormKeepsCells(t *testing.T) {
 				laidOut(b)
 				if now := b.eval(panelBoxes).(string); now != cells {
 					sub.Errorf("%s moved the cells\nwas %.400s\nnow %.400s", when, cells, now)
+				}
+				if out := evalText(b, fmt.Sprintf(`[...document.querySelectorAll('.sode-panels__head button, .sode-panels__head a, #panel-instance input')].filter((n) => { const r = n.getBoundingClientRect(); return r.width && (r.left < -0.5 || r.right > %d.5); }).map((n) => n.id || n.className).join(', ')`, c.w)); out != "" {
+					sub.Errorf("%s: these are off the screen: %s", when, out)
 				}
 				if now := b.eval(headButtons).(string); now != head {
 					sub.Errorf("%s moved the header's buttons\nwas %s\nnow %s", when, head, now)
@@ -151,6 +156,24 @@ func TestChromePanelNameFormKeepsCells(t *testing.T) {
 				sub.Errorf("these move the cells when they show: %s", raw)
 			}
 
+			// The reason that a run ended wins over the form.
+			if hid := evalText(b, `(() => {
+				const n = document.getElementById('panels-note'), was = n.className;
+				n.className = 'bl-alert bl-alert--error sode-panel__note';
+				n.setAttribute('role', 'alert');
+				n.innerHTML = '<span>This link was revoked. Ask for a new one.</span>';
+				n.hidden = false;
+				const r = n.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+				const bad = !r.width || !n.contains(at) || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5 ? 'at ' + [r.x, r.y, r.width, r.height] + ' under ' + (at?.id || at?.className) : '';
+				n.className = was;
+				n.removeAttribute('role');
+				n.textContent = '';
+				n.hidden = true;
+				return bad;
+			})()`); hid != "" {
+				sub.Errorf("the reason of a stop does not show: %s", hid)
+			}
+
 			b.eval(`document.getElementById('panel-device-name').focus(); true`)
 			b.call("Input.insertText", map[string]any{"text": longInstance})
 			same("typing the name")
@@ -177,6 +200,18 @@ func TestChromePanelNameFormKeepsCells(t *testing.T) {
 		})
 	}
 	b.check()
+}
+
+// Full width gives the cells a new size, so the second press of a double press does nothing there too.
+func TestChromePanelFullWidthDoublePress(t *testing.T) {
+	stillRun(t, []stillCase{{"Buttons panel", func(p stillPage) {
+		p.run(p.buttons, 1920, 1080, false)
+		was := p.eval(`document.getElementById('panel-full').getAttribute('aria-pressed')`)
+		doublePress(p.tab, "#panel-full")
+		if now := p.eval(`document.getElementById('panel-full').getAttribute('aria-pressed')`); now == was {
+			p.t.Errorf("a double press on Full width changed the width two times")
+		}
+	}, "main", stillSource, stillRefused}})
 }
 
 // Kiosk mode takes the header away and the cells take its room (owner), so the second press of a double press does nothing.

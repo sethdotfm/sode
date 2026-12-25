@@ -177,6 +177,43 @@ body {
 :root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head > #panel-instance {
   flex-shrink: 3;
 }
+/* The name cuts itself. A clip here would cut the edge of Rename's field. */
+:root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head > #panel-instance:has(> input) {
+  overflow: visible;
+}
+/* On a phone at a large Scale the four buttons fill the header's first row. The two names share a second row, which has
+   its height before the page has an instance name. */
+@media (max-width: 430px) {
+  :root[data-layout="phone"]:is([data-scale="130"], [data-scale="150"]) .sode-panels[data-sode-asks]:not(:has(.sode-gridpanel)) > .sode-panels__head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) repeat(3, auto);
+    grid-template-rows: auto var(--bl-control-h);
+  }
+  :root[data-layout="phone"]:is([data-scale="130"], [data-scale="150"])
+    .sode-panels[data-sode-asks]:not(:has(.sode-gridpanel))
+    > .sode-panels__head
+    > :is(#panel-title, #panel-instance) {
+    align-self: center;
+    grid-row: 2;
+    /* No name sizes a column, so none moves a button. The names cut themselves. */
+    min-width: 100%;
+    overflow: visible;
+    width: 0;
+  }
+  :root[data-layout="phone"]:is([data-scale="130"], [data-scale="150"])
+    .sode-panels[data-sode-asks]:not(:has(.sode-gridpanel))
+    > .sode-panels__head
+    > #panel-title {
+    grid-column: 1 / 4;
+    overflow: hidden;
+  }
+  :root[data-layout="phone"]:is([data-scale="130"], [data-scale="150"])
+    .sode-panels[data-sode-asks]:not(:has(.sode-gridpanel))
+    > .sode-panels__head
+    > #panel-instance {
+    grid-column: 4 / -1;
+  }
+}
 [data-sode-kiosk] .sode-lock__who {
   display: none;
 }
@@ -382,15 +419,26 @@ body {
 :root[data-layout="phone"][data-sode-kiosk] .sode-panel__foot > .sode-panel__device {
   inset-inline: var(--bl-space-4);
 }
+:root[data-layout="phone"] .sode-panel__device > label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 :root[data-layout="phone"] .sode-panel__device > input {
   flex: 1 1 0;
+}
+/* The reason that a run ended wins over all the others. */
+:root[data-layout="phone"] .sode-panel__foot:has(> .sode-panel__note[role]:not([hidden])) > :is(.sode-panel__device, .sode-panel__status, .sode-panel__update) {
+  visibility: hidden;
 }
 :root[data-layout="phone"] .sode-panel__foot:has(> :is(.sode-panel__status, .sode-panel__update):not([hidden])) > .sode-panel__device {
   visibility: hidden;
 }
 :root[data-layout="phone"]
   .sode-panel__foot:has(> :is(.sode-panel__status, .sode-panel__update, .sode-panel__device):not([hidden]))
-  > :is(.sode-panel__note, .sode-panel__signin) {
+  > :is(.sode-panel__note:not([role]), .sode-panel__signin) {
   display: none;
 }
 /* A phone's row has no room for two texts beside the buttons, and a refusal is the one to read. */
