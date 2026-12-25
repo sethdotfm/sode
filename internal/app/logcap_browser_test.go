@@ -44,18 +44,19 @@ func TestChromeLogRowCap(t *testing.T) {
 
 	b.open(srv.URL + "/log")
 	rows := `document.querySelectorAll('#log-rows tr').length`
-	b.waitFor("the first rows", rows+` >= 100`)
-	time.Sleep(time.Second)
+	// all is true when the page has every row of the log up to now. Its count line gives the size of the log it knows.
+	all := func() string {
+		return fmt.Sprintf(`Number(/, ([\d,.]+) in the log/.exec(document.getElementById('log-count').textContent)?.[1].replace(/\D/g, '')) >= %d`, a.sent.Total())
+	}
+	b.waitFor("the first rows", rows+` >= 100 && `+all())
 	emit(600)
-	b.waitFor("rows capped at 500", rows+` === 500`)
-	time.Sleep(time.Second)
-	capped := 500
+	b.waitFor("rows capped at 500", rows+` === 500 && `+all())
 	b.eval(`document.getElementById('log-older').click(); true`)
-	b.waitFor("Load older adds 100", fmt.Sprintf(`%s === %d`, rows, capped+100))
+	b.waitFor("Load older adds 100", rows+` === 600`)
 	emit(20)
-	time.Sleep(time.Second)
-	if got := int(b.eval(rows).(float64)); got != capped+100 {
-		t.Fatalf("rows after 20 more live = %d, want %d", got, capped+100)
+	b.waitFor("20 more live rows drop none that Load older added", all())
+	if got := int(b.eval(rows).(float64)); got != 600 {
+		t.Fatalf("rows after 20 more live = %d, want 600", got)
 	}
 	b.check()
 }

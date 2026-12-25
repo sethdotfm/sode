@@ -91,4 +91,5 @@ test('a Grid panel take asks about as many routes as the head line counts', asyn
   };
   assert.equal(takeTitle(plan), 'Take 2 routes?');
   assert.equal(previewModel(gridPreview(plan)).counts.routes, 2);
+  assert.equal(previewModel(gridPreview(plan)).head, '2 routes, 2 change');
 });

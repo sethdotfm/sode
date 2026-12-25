@@ -71,6 +71,7 @@ If no Administrator knows their PIN, run `docker compose exec sode /sode -make-a
 
 ## More documentation
 
+- The manual is in Sode at `/manual/`. Its pages are in [web/manual](web/manual/), and you can open `web/manual/index.html` from a checkout.
 - [docs/api.md](docs/api.md) is the guide to the API: keys, scopes, rights, endpoints, the stream and timeouts.
 - [docs/mcp.md](docs/mcp.md) tells you how to connect an AI assistant such as Claude, and what it can do.
 - [docs/reference.md](docs/reference.md) has the full settings table, the SW-P-08 protocol notes, and proxy and app-install notes. It also has details on levels, presets, History, filters, users and locks, profiles, monitoring, the Communication Log, the simulator and image tags.

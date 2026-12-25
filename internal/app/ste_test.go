@@ -289,10 +289,45 @@ func uiUnits(t *testing.T) []steUnit {
 	return out
 }
 
+var (
+	htmlNav    = regexp.MustCompile(`(?s)<nav\b.*?</nav>`) // link lists, not sentences
+	htmlWord   = regexp.MustCompile(`(?s)<(code|kbd|pre)\b[^>]*>.*?</(?:code|kbd|pre)>`)
+	htmlInline = regexp.MustCompile(`</?(?:a|b|strong|em|span)\b[^>]*>`)
+)
+
+// manualUnits are the paragraphs, list items and table cells of the manual, and its display attributes. The text
+// inside code and kbd counts as one word, as in the docs.
+func manualUnits(t *testing.T) []steUnit {
+	t.Helper()
+	var out []steUnit
+	pages, _ := filepath.Glob(filepath.Join(repoRoot(), "web", "manual", "*.html"))
+	if len(pages) == 0 {
+		t.Error("no manual pages")
+	}
+	blank := func(s string) string { return "X" + strings.Repeat("\n", strings.Count(s, "\n")) }
+	for _, p := range pages {
+		file := "web/manual/" + filepath.Base(p)
+		src := readRepo(t, file)
+		for _, m := range htmlAttrAt.FindAllStringSubmatchIndex(src, -1) {
+			out = append(out, steUnit{file, lineAt(src, m[2]), src[m[2]:m[3]]})
+		}
+		src = htmlNav.ReplaceAllStringFunc(src, blank)
+		src = htmlInline.ReplaceAllString(htmlWord.ReplaceAllStringFunc(src, blank), "")
+		last := 0
+		for _, m := range append(htmlTag.FindAllStringIndex(src, -1), []int{len(src), len(src)}) {
+			if text := strings.TrimSpace(src[last:m[0]]); text != "" {
+				out = append(out, steUnit{file, lineAt(src, last), strings.Join(strings.Fields(text), " ")})
+			}
+			last = m[1]
+		}
+	}
+	return out
+}
+
 func jsCommentUnits(t *testing.T) []steUnit {
 	t.Helper()
 	var out []steUnit
-	for _, glob := range []string{"web/*.js", "web/test/*.mjs"} {
+	for _, glob := range []string{"web/*.js", "web/manual/manual.js", "web/test/*.mjs"} {
 		files, _ := filepath.Glob(filepath.Join(repoRoot(), glob))
 		for _, p := range files {
 			rel, _ := filepath.Rel(repoRoot(), p)
@@ -504,6 +539,9 @@ func steScan(t *testing.T) []steHit {
 	}
 	for _, u := range uiUnits(t) {
 		hits = append(hits, steCheck("ui", u, steUIMax)...)
+	}
+	for _, u := range manualUnits(t) {
+		hits = append(hits, steCheck("docs", u, steDescriptiveMax)...)
 	}
 	comments, messages := goUnits(t)
 	for _, u := range comments {

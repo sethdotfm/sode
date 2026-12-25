@@ -8,15 +8,16 @@ import (
 )
 
 func (a *App) serveUserSetPin(c *client, m *inMsg) {
-	set := a.UserSetPin
+	set, note := a.UserSetPin, "set a PIN"
 	if m.Remove {
+		note = "remove the PIN"
 		set = func(c *client, old, _ string) error { return a.RemoveOwnPin(c, old) }
 	}
 	err := set(c, m.Old, m.New)
 	if err != nil {
-		a.command(c, "userSetPin", "refused", "", err)
+		a.command(c, "userSetPin", "refused", note, err)
 	} else {
-		a.command(c, "userSetPin", "ok", "", nil)
+		a.command(c, "userSetPin", "ok", note, nil)
 	}
 	a.reply(c, opResultFor("userSetPin", &m.ID, err))
 }

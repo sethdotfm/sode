@@ -72,6 +72,12 @@ test('a blank Default levels stays blank: every level', () => {
   assert.equal(valueText('defaultLevels', ''), 'Every level');
 });
 
+test('Default levels in a numbering from 0: the box shows it, and what is typed reads back as saved levels', () => {
+  const t = textsOf({ ...hello, levels: levels(4, 0), levelNumbering: '0', defaultLevels: '1-4' });
+  assert.equal(t.defaultLevels, '0-3');
+  assert.equal(readValues({ ...t, defaultLevels: '0, 2-3' }).defaultLevels, '1,3-4');
+});
+
 test('fieldErrors: one message for each setting, Matrix against Name requests on the page', () => {
   const v = readValues(textsOf(hello));
   assert.match(fieldErrors({ ...v, prefix: 'A' }, ['A']).prefix, /Another router has the prefix A/);

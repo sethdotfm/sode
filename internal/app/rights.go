@@ -168,7 +168,6 @@ func (a *App) rightsPass(r *runtime, c *caller, items []routeReq) string {
 	for _, it := range items {
 		c.result(routeResult{T: "takeResult", ID: it.ID, Err: msg})
 	}
-	n := len(items)
-	a.apiEvent(act, takeWhy(items), "refused", fmt.Sprintf("%d %s", n, plural(n, "route", "routes")), fmt.Errorf("%s", msg))
+	a.apiEvent(act, takeWhy(items), "refused", a.itemsNote("route", items), fmt.Errorf("%s", msg))
 	return msg
 }

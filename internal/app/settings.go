@@ -17,10 +17,15 @@ var errInsecureSave = errors.New("to turn on Require HTTPS, save from a request 
 
 // A set keeps its id through a rename, so what names it keeps working.
 func (a *App) SaveFilterSets(c *client, sets []config.FilterSet) error {
+	_, err := a.saveFilterSets(c, sets)
+	return err
+}
+
+func (a *App) saveFilterSets(c *client, sets []config.FilterSet) (note string, err error) {
 	return a.saveList(c, func(cur *config.Config) error {
 		cur.FilterSets = config.WithFilterSetExtras(sets, cur.FilterSets)
 		return nil
-	})
+	}, filterSetChanges)
 }
 
 // nextRuntime: mutate edits a copy, then Normalize, Validate, build a runtime and, if write, write it.
@@ -97,7 +102,8 @@ func (a *App) commit(mutate func(*config.Config) error, o commitOpts) error {
 	if err != nil {
 		return err
 	}
-	// The History read stays outside mu, so the hello is decided before mu.
+	// The hello is decided before mu, so the History read is normally outside mu. hello reads it again under mu only
+	// when an entry came in between.
 	var page *helloPage
 	if a.helloDue(old, nr) {
 		p := a.readHello()

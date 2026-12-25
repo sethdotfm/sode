@@ -419,12 +419,16 @@ type userResult struct {
 // Sign-ins run inline, so the hub handles a later lock after this one.
 func (a *App) serveUserUnlock(c *client, m *inMsg) {
 	res := userResult{T: "userSignInResult", OK: true, ID: m.ID}
+	note := a.signInNote(c, m.User)
 	err := a.UserUnlockAs(c, m.User, m.Pin)
 	if err != nil {
 		res.OK, res.Err = false, err.Error()
-		a.command(c, "userSignIn", "refused", "", err)
+		a.command(c, "userSignIn", "refused", note, err)
 	} else {
-		a.command(c, "userSignIn", "ok", "", nil)
+		if strings.HasPrefix(note, "as ") { // By is that user
+			note = ""
+		}
+		a.command(c, "userSignIn", "ok", note, nil)
 		if res.Token = a.issueToken(c, m.Tab); res.Token != "" {
 			if us, _ := a.r().cfg.FindUserByID(c.userID()); !us.Persistent {
 				res.Tab = true

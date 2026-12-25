@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -33,6 +34,16 @@ func TestAPITieLinesOffAfterOutsideRights(t *testing.T) {
 	off := false
 	a, _, _, key := tieApp(t, func(c *config.Config) { c.APIClients[0].Rights = config.Rights{Dsts: nums(3), TieLines: &off} })
 	wantErr(t, apiPost(a, "/api/v1/takes", key, ends(a.r().cfg.Routers[0].UID, "b2b2b2b2", 4, 2), nil), http.StatusForbidden, "outside_rights")
+}
+
+// The answer names the source only, so the row names where the take was to go.
+func TestTieRightsRefusalRowNamesTheDestinations(t *testing.T) {
+	a, _, _, key := tieApp(t, func(c *config.Config) { c.APIClients[0].Rights = config.Rights{Sources: nums(3)} })
+	defer startLog(t, a)()
+	wantErr(t, apiPost(a, "/api/v1/takes", key, ends(a.r().cfg.Routers[0].UID, "b2b2b2b2", 4, 2), nil), http.StatusForbidden, "outside_rights")
+	if e := lastRow(t, a, "refused"); !strings.HasPrefix(e.Note, "outside_rights") || !strings.Contains(e.Note, "1 route: B.") {
+		t.Fatalf("row %+v", e)
+	}
 }
 
 // The Access preset writes the Guest's right. A keyless Guest can send a route across routers under Open access.

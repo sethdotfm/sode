@@ -62,10 +62,7 @@ type levelRead struct {
 // level got no answer, so Prev comes from the cache for it. The take's routes use ext, the tracker that the check
 // started on. Then a router change during the check refuses the routes too.
 func (a *App) checkRoutes(r *runtime, u *routerUnit, c *caller, items []routeReq) (ext *extTracker, read bool) {
-	why := swp08.Why{Reason: swp08.ReasonCheck, By: c.who()}
-	if c.apiCaller() {
-		why.Note = a.panelNote(c.apiCl.Actor)
-	}
+	why := a.whyOf(c, swp08.ReasonCheck)
 	a.mu.Lock()
 	ext = u.ext
 	reads := u.planReadsMu(r, items)

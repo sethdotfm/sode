@@ -9,10 +9,15 @@ import (
 
 // A fired preset is an ordinary take and needs no PIN.
 func (a *App) SavePresets(c *client, presets []config.Preset) error {
+	_, err := a.savePresets(c, presets)
+	return err
+}
+
+func (a *App) savePresets(c *client, presets []config.Preset) (note string, err error) {
 	return a.saveList(c, func(cur *config.Config) error {
 		cur.Presets = a.namePresets(*cur, cur.DefaultRouter().UID, config.WithPresetExtras(presets, cur.Presets))
 		return nil
-	})
+	}, presetChanges)
 }
 
 // The file keeps the save-time name for import and Broken checks; a number with no router name keeps its stored name.

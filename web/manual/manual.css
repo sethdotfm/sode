@@ -1,0 +1,147 @@
+/* The manual's layout. The look is the kit's (web/vendor/belay-ui); web/test/kitlook.test.mjs checks this file too. */
+/* The kit makes the body one window high, and a sticky bar stops where its parent ends. So the body is as high as the page. */
+body {
+  height: auto;
+  min-height: 100%;
+}
+.sode-manual__bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--bl-z-sticky);
+}
+.sode-manual__bar [hidden],
+.sode-manual__find [hidden] {
+  display: none;
+}
+.sode-manual__find {
+  min-width: 0;
+  width: min(20rem, 100%);
+}
+.sode-manual__found,
+.sode-manual__none {
+  width: min(26rem, calc(100vw - 2 * var(--bl-space-5)));
+}
+/* A menu under the bar ends inside the window. manual.js gives the height of the bar. */
+.sode-manual__found,
+.sode-manual__menu {
+  max-height: min(var(--bl-menu-max-h), calc(100dvh - var(--sode-manual-bar, 7rem) - var(--bl-overlay-margin)));
+}
+.sode-manual__none {
+  padding: var(--bl-space-5);
+}
+/* A link in a kit tab or menu item. The browser underlines a link's text, and an inline block keeps out of that. */
+.sode-manual__name {
+  display: inline-block;
+}
+.sode-manual__hit {
+  align-items: start;
+  flex-direction: column;
+  gap: 0;
+  height: auto;
+  padding-block: var(--bl-space-2);
+  white-space: normal;
+}
+.sode-manual {
+  align-items: start;
+  display: grid;
+  gap: var(--bl-space-9);
+  grid-template-columns: max-content minmax(0, 46rem) minmax(0, 14rem);
+  justify-content: center;
+  padding: var(--bl-space-7);
+}
+/* As wide as its longest name, at each Density. */
+.sode-manual__list {
+  width: auto;
+}
+.sode-manual__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A key in a table keeps its room. */
+.sode-manual__text td {
+  overflow-wrap: normal;
+}
+.sode-manual__text > * {
+  margin-block: var(--bl-space-5) 0;
+}
+.sode-manual__text > h1 {
+  margin-top: 0;
+}
+.sode-manual__text > h2 {
+  margin-top: var(--bl-space-10);
+}
+.sode-manual__text > h3 {
+  margin-top: var(--bl-space-8);
+}
+/* A link to a heading stops under the sticky bar, which has up to three rows on a phone. */
+.sode-manual__text > :is(h2, h3) {
+  scroll-margin-top: calc(var(--sode-manual-bar, 7rem) + var(--bl-space-5));
+}
+.sode-manual__text li + li {
+  margin-top: var(--bl-space-3);
+}
+.sode-manual__text li > :is(ul, ol, p) {
+  margin-top: var(--bl-space-3);
+}
+.sode-manual__text img {
+  height: auto;
+}
+/* A picture is a link to its file, so that a reader on a phone can see it in full size. */
+.sode-manual__text figure > a {
+  display: block;
+}
+.sode-manual__text figcaption {
+  margin-top: var(--bl-space-3);
+}
+/* A wide table scrolls in its own box on a phone. */
+.sode-manual__table {
+  overflow-x: auto;
+}
+.sode-manual__toc {
+  min-width: 0;
+  position: sticky;
+  top: 5rem;
+}
+.sode-manual__toc ul {
+  list-style: none;
+  margin-top: var(--bl-space-3);
+  padding: 0;
+}
+.sode-manual__toc li + li {
+  margin-top: var(--bl-space-3);
+}
+.sode-manual__foot {
+  padding: var(--bl-space-7);
+  text-align: center;
+}
+.sode-manual__pages {
+  display: none;
+}
+@media (max-width: 75rem) {
+  .sode-manual {
+    grid-template-columns: max-content minmax(0, 46rem);
+  }
+  .sode-manual__toc {
+    display: none;
+  }
+}
+/* A phone: the Pages button has the list in a menu. The menu hangs from the bar, so it is in the window at each width. */
+@media (max-width: 48rem) {
+  .sode-manual {
+    display: block;
+  }
+  .sode-manual__find {
+    width: 100%;
+  }
+  .sode-manual__pages {
+    display: inline-block;
+    position: static;
+  }
+  .sode-manual__menu {
+    inset-inline-end: var(--bl-space-5);
+    min-width: 0;
+  }
+  .sode-manual__list {
+    display: none;
+  }
+}

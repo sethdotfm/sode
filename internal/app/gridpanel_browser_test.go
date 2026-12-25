@@ -118,14 +118,10 @@ func TestChromeGridPanelTake(t *testing.T) {
 		b.call("Input.dispatchKeyEvent", map[string]any{"type": typ, "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13})
 	}
 	b.waitFor("the confirm asks for both routes", `!document.getElementById('confirm').hidden`)
-	// The question counts the routes. The preview table has one row for each destination, in destination number order.
-	// A row gives the destination, its levels, what it has now and the source it will get.
-	if q := b.eval(`document.querySelector('#confirm-body > div').textContent`).(string); q != "Take 2 routes?" {
-		t.Errorf("the confirm asks %q", q)
-	}
-	if h := b.eval(`document.querySelector('#confirm-body .sode-preview__head').textContent`).(string); h != "2 routes, 2 change" {
-		t.Errorf("the preview's head line is %q", h)
-	}
+	// The preview table has one row for each destination, in destination number order. A row gives the destination, its
+	// levels, what it has now and the source it will get. The words of the question and the head line are in
+	// gridpanelpreview.test.mjs.
+	b.waitFor("the question and the head line count the routes", `/^Take 2 routes\?2 routes, /.test(document.getElementById('confirm-body').textContent)`)
 	rows := b.eval(`[...document.querySelectorAll('#confirm-body .sode-preview tbody tr')].map((r) => [r.querySelector('.sode-preview__name').textContent, ...[...r.cells].slice(1).map((c) => [...c.childNodes].filter((n) => !n.classList?.contains('sode-preview__cellhead')).map((n) => n.textContent).join(''))].join(';') + (r.querySelector('.sode-preview__levels') ? ';bar' : '')).join('|')`).(string)
 	if lines := strings.Split(rows, "|"); len(lines) != 2 || !strings.HasPrefix(lines[0], "3 DSM1;") || !strings.HasPrefix(lines[1], "4 DSM2;") || !strings.HasSuffix(lines[0], ";bar") {
 		t.Errorf("the preview's rows are %q", rows)

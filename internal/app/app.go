@@ -112,6 +112,8 @@ type App struct {
 	wsMax      int
 	wsFullWarn sync.Once
 
+	histGen atomic.Int64 // counts the changes in History that the pages were told of (hello)
+
 	histBurst, histRate int // History entries a connection pages at once, and a second after (historyPaced); tests lower them
 
 	allowedHosts []string // SetAllowedHosts; set before Handler serves, read only after
@@ -281,6 +283,7 @@ func (a *App) r() *runtime { return a.rt.Load() }
 // The router link, logSent and uptime run on their own context, so the writes in flight at the end can still use them.
 func (a *App) Run(ctx context.Context) {
 	start := event(kindServer, "", "", "start")
+	start.Note = "Sode " + BuildLabel()        // which release made the rows after it
 	start.Err = a.r().cfg.UnknownKeysProblem() // Err files it under Problems
 	a.logEvent(start)
 	link, cut := context.WithCancel(context.WithoutCancel(ctx))

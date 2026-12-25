@@ -9,21 +9,22 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/web"
 )
 
-// /log, /panels and the panel editor show the main page's Lost link banner and offline window state (.sode__frame)
-// when the Sode server stops. On /log the Load older
-// and Download buttons stay off while the link is down, and the header starts below the banner. All comes back
-// when Sode answers again.
+// /log, /panels and the panel editor show the main page's Lost link banner (panelsbar.js) and offline window state
+// (.sode__frame) when the Sode server stops. The header starts below the banner, and the router node has the main
+// page's name for the router. On /log the Load older and Download buttons stay off while the link is down. All comes
+// back when Sode answers again.
 func TestChromeLostLinkOnEveryPage(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
-	a := simApp(t, sim)
+	a := simApp(t, sim, func(c *config.Config) { c.Routers[0].Title = "Studio North" })
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
-	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": false})
+	sizeTo(b, 1920, 1080)
 
 	// The page's Sode: the same address each time it starts, as a restarted Sode has. seamServer runs the app.
 	addr := strings.TrimPrefix(srv.URL, "http://")
@@ -34,32 +35,56 @@ func TestChromeLostLinkOnEveryPage(t *testing.T) {
 	const banner = `!document.getElementById('conn-down').hidden && document.querySelector('#conn-down .sode__down-title')?.textContent === 'Lost link: the Server link is down'
 		&& document.documentElement.dataset.conn === 'down' && document.querySelector('.sode__frame')?.classList.contains('bl-state-offline')`
 	const noBanner = `document.getElementById('conn-down').hidden && document.documentElement.dataset.conn === 'up' && document.querySelector('.sode__frame')?.className === 'sode__frame'`
-	const buttons = `['log-older', 'log-download-rows', 'log-download-full'].map((id) => document.getElementById(id).disabled)`
+	const logButtons = `['log-older', 'log-download-rows', 'log-download-full'].map((id) => document.getElementById(id).disabled).join()`
+	// The router node's words without its address, and what routerName gives for the page's first router.
+	const nodeName = `(() => { const n = document.querySelectorAll('#conn-down .sode__down-node')[2]?.querySelector('.sode__down-name'); return n ? [...n.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim() : ''; })()`
+	const ruleName = `Promise.all([import('./core.js'), import('./routerlinkrules.js')]).then(([c, r]) => r.routerName(c.routerData('')))`
+	// The banner names the router from the hello, so the link goes down only after it.
+	const hello = ruleName + `.then((n) => n.includes('Studio North'))`
+	name := func(page string) string {
+		t.Helper()
+		got, _ := b.eval(nodeName).(string)
+		want, _ := b.eval(ruleName).(string)
+		if got == "" || got != want {
+			t.Errorf("%s: the router node says %q, routerName gives %q", page, got, want)
+		}
+		return got
+	}
 
-	b.open(base + "/log")
-	b.waitFor("/log runs with no banner and its buttons on", noBanner+` && `+buttons+`.join() === 'false,false,false'`)
+	b.open(base + "/")
+	b.waitFor("the main page has the hello", `document.documentElement.dataset.conn === 'up' && `+hello)
 	down()
-	b.waitFor("/log shows the Lost link banner and its buttons are off", banner+` && `+buttons+`.join() === 'true,true,true'`)
-	b.waitFor("the header starts below the banner", `document.querySelector('.sode-log__head').getBoundingClientRect().top >= document.getElementById('conn-down').getBoundingClientRect().bottom`)
-	b.shot("log")
+	b.waitFor("the main page shows the banner", banner+` && !!document.querySelectorAll('#conn-down .sode__down-node')[2]`)
+	home := name("main page")
+	if !strings.Contains(home, "Studio North") {
+		t.Errorf("main page: the router node %q does not have the Router title", home)
+	}
 	up()
-	b.waitFor("/log goes back with no banner and its buttons on", noBanner+` && `+buttons+`.join() === 'false,false,false'`)
 
-	b.open(base + "/panels")
-	signInOnPad(b)
-	b.waitFor("/panels runs with no banner", `!document.documentElement.dataset.sodeLock && !!document.getElementById('panels-new') && `+noBanner)
-	down()
-	b.waitFor("/panels shows the Lost link banner", banner)
-	b.waitFor("the /panels header starts below the banner", `document.querySelector('.sode-panels__head').getBoundingClientRect().top >= document.getElementById('conn-down').getBoundingClientRect().bottom`)
-	up()
-	b.waitFor("/panels goes back with no banner", noBanner)
-
-	b.open(base + "/panels/editor")
-	b.waitFor("the panel editor runs with no banner", `!document.documentElement.dataset.sodeLock && !!document.getElementById('ed-save') && `+noBanner)
-	down()
-	b.waitFor("the panel editor shows the Lost link banner and the offline window state", banner)
-	up()
-	b.waitFor("the panel editor goes back with no banner", noBanner)
+	// ready is true once the page is signed in. on and off are what the page's own controls show with the link up and down.
+	type page struct{ what, path, head, ready, on, off string }
+	pages := []page{
+		{"/log", "/log", ".sode-log__head", `true`, logButtons + ` === 'false,false,false'`, logButtons + ` === 'true,true,true'`},
+		{"/panels", "/panels", ".sode-panels__head", `!!document.getElementById('panels-new')`, `true`, `true`},
+		{"the panel editor", "/panels/editor", ".sode-panels__head", `!!document.getElementById('ed-save')`, `true`, `true`},
+	}
+	for i, p := range pages {
+		b.open(base + p.path)
+		if i == 1 {
+			signInOnPad(b)
+		}
+		runs := `!document.documentElement.dataset.sodeLock && ` + p.ready + ` && ` + noBanner + ` && ` + p.on
+		b.waitFor(p.what+" runs with no banner", runs+` && `+hello)
+		down()
+		b.waitFor(p.what+" shows the Lost link banner and the offline window state", banner+` && `+p.off)
+		b.waitFor("the header starts below the banner on "+p.what, `document.querySelector('`+p.head+`').getBoundingClientRect().top >= document.getElementById('conn-down').getBoundingClientRect().bottom - 0.5`)
+		b.shot("lost" + strings.ReplaceAll(p.path, "/", "-"))
+		if got := name(p.what); got != home {
+			t.Errorf("%s: the router node %q, the main page has %q", p.what, got, home)
+		}
+		up()
+		b.waitFor(p.what+" goes back with no banner", runs)
+	}
 
 	// A phone: the banner takes at most a quarter of the screen and the page does not scroll sideways. The phone keeps
 	// native scroll bars, so nothing here draws one.
@@ -68,16 +93,16 @@ func TestChromeLostLinkOnEveryPage(t *testing.T) {
 		const h = document.getElementById('conn-down').getBoundingClientRect().height;
 		return h > 0 && h <= innerHeight / 4 && document.documentElement.scrollWidth <= innerWidth;
 	})()`
-	b.open(base + "/log")
-	b.waitFor("the phone /log runs with no banner", noBanner)
-	down()
-	b.waitFor("the phone /log banner is at most a quarter of the screen, with no sideways scroll", banner+` && `+phone)
-	b.shot("log-phone")
-	up()
-	b.open(base + "/panels")
-	b.waitFor("the phone /panels runs with no banner", `!document.documentElement.dataset.sodeLock && !!document.getElementById('panels-new') && `+noBanner)
-	down()
-	b.waitFor("the phone /panels banner is at most a quarter of the screen, with no sideways scroll", banner+` && `+phone)
+	for i, p := range pages {
+		if i > 0 {
+			up()
+		}
+		b.open(base + p.path)
+		b.waitFor("the phone "+p.what+" runs with no banner", `!document.documentElement.dataset.sodeLock && `+p.ready+` && `+noBanner)
+		down()
+		b.waitFor("the phone "+p.what+" banner is at most a quarter of the screen, with no sideways scroll", banner+` && `+phone)
+		b.shot("lost-phone" + strings.ReplaceAll(p.path, "/", "-"))
+	}
 
 	// The refused connections while Sode is down are the point of the test; anything else is a real error. /panels
 	// registers the service worker (swreg.js), and its scope holds /log. Thus a later page open starts the browser's

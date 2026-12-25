@@ -200,6 +200,7 @@ func (a *App) apiArtUpload(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 		failStore(w, err, panelSaveFail)
 		return
 	}
+	a.apiEvent(cl.Actor, "panelArtAdd", "ok", fmt.Sprintf("panel %s %s, %s, %d bytes", p.ID, p.Name, typ, len(data)), nil)
 	apiCreated(w, art)
 }
 
@@ -264,6 +265,7 @@ func (a *App) apiArtDelete(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	case !found:
 		apiFail(w, http.StatusNotFound, "not_found", "no such artwork on this panel")
 	default:
+		a.apiEvent(cl.Actor, "panelArtDelete", "ok", "panel "+p.ID+" "+p.Name, nil)
 		w.WriteHeader(http.StatusNoContent)
 	}
 }

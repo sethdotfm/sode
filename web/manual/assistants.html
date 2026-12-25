@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" class="bl-scroll bl-scroll--lg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI assistants and the API - Sode manual</title>
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="color-scheme" content="light dark">
+<script src="../vendor/belay-ui/js/prefs.js"></script>
+<link rel="stylesheet" href="../vendor/belay-ui/fonts/belay.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.tokens.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.css">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<header class="bl-toolbar sode-manual__bar">
+<span class="bl-toolbar__title">Sode manual</span>
+<a class="bl-btn bl-btn--ghost" id="manual-sode" href="../" hidden>Open Sode</a>
+<span class="bl-toolbar__spacer"></span>
+<div class="bl-menu-wrap sode-manual__pages" id="manual-go">
+<button type="button" class="bl-btn" id="manual-pages" aria-expanded="false" aria-controls="manual-menu">Pages</button>
+<nav class="bl-menu bl-menu--end sode-manual__menu" id="manual-menu" aria-label="Pages" hidden>
+<a class="bl-menu__item" href="index.html"><span><span class="sode-manual__name">What Sode is</span></span></a>
+<a class="bl-menu__item" href="setup.html"><span><span class="sode-manual__name">First setup</span></span></a>
+<a class="bl-menu__item" href="take.html"><span><span class="sode-manual__name">Take a route</span></span></a>
+<a class="bl-menu__item" href="keyboard.html"><span><span class="sode-manual__name">Keyboard</span></span></a>
+<a class="bl-menu__item" href="levels.html"><span><span class="sode-manual__name">Levels</span></span></a>
+<a class="bl-menu__item" href="presets.html"><span><span class="sode-manual__name">Presets</span></span></a>
+<a class="bl-menu__item" href="protect.html"><span><span class="sode-manual__name">Protect</span></span></a>
+<a class="bl-menu__item" href="history.html"><span><span class="sode-manual__name">History and Undo</span></span></a>
+<a class="bl-menu__item" href="buttons-panels.html"><span><span class="sode-manual__name">Buttons panels</span></span></a>
+<a class="bl-menu__item" href="grid-panels.html"><span><span class="sode-manual__name">Grid panels</span></span></a>
+<a class="bl-menu__item" href="users.html"><span><span class="sode-manual__name">Users and locks</span></span></a>
+<a class="bl-menu__item" href="routers.html"><span><span class="sode-manual__name">Routers and tie lines</span></span></a>
+<a class="bl-menu__item" href="settings.html"><span><span class="sode-manual__name">Settings</span></span></a>
+<a class="bl-menu__item" href="logs.html"><span><span class="sode-manual__name">Logs and status</span></span></a>
+<a class="bl-menu__item active" href="assistants.html" aria-current="page"><span><span class="sode-manual__name">AI assistants and the API</span></span></a>
+<a class="bl-menu__item" href="troubleshooting.html"><span><span class="sode-manual__name">Troubleshooting</span></span></a>
+<a class="bl-menu__item" href="glossary.html"><span><span class="sode-manual__name">Glossary</span></span></a>
+</nav>
+</div>
+<div class="bl-menu-wrap sode-manual__find" id="manual-find" role="search">
+<input type="search" class="bl-input" id="manual-search" placeholder="Search the manual" aria-label="Search the manual" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="manual-found" aria-autocomplete="list">
+<div class="bl-menu bl-menu--end sode-manual__found" id="manual-found" role="listbox" aria-label="Matching pages" hidden></div>
+<p class="bl-menu bl-menu--end bl-hint sode-manual__none" id="manual-none" role="status" hidden>No match. Try fewer letters or another word.</p>
+</div>
+</header>
+<div class="sode-manual">
+<nav class="bl-tabs bl-tabs--vertical sode-manual__list" id="manual-list" aria-label="Pages">
+<a class="bl-tab" href="index.html"><span><span class="sode-manual__name">What Sode is</span></span></a>
+<a class="bl-tab" href="setup.html"><span><span class="sode-manual__name">First setup</span></span></a>
+<a class="bl-tab" href="take.html"><span><span class="sode-manual__name">Take a route</span></span></a>
+<a class="bl-tab" href="keyboard.html"><span><span class="sode-manual__name">Keyboard</span></span></a>
+<a class="bl-tab" href="levels.html"><span><span class="sode-manual__name">Levels</span></span></a>
+<a class="bl-tab" href="presets.html"><span><span class="sode-manual__name">Presets</span></span></a>
+<a class="bl-tab" href="protect.html"><span><span class="sode-manual__name">Protect</span></span></a>
+<a class="bl-tab" href="history.html"><span><span class="sode-manual__name">History and Undo</span></span></a>
+<a class="bl-tab" href="buttons-panels.html"><span><span class="sode-manual__name">Buttons panels</span></span></a>
+<a class="bl-tab" href="grid-panels.html"><span><span class="sode-manual__name">Grid panels</span></span></a>
+<a class="bl-tab" href="users.html"><span><span class="sode-manual__name">Users and locks</span></span></a>
+<a class="bl-tab" href="routers.html"><span><span class="sode-manual__name">Routers and tie lines</span></span></a>
+<a class="bl-tab" href="settings.html"><span><span class="sode-manual__name">Settings</span></span></a>
+<a class="bl-tab" href="logs.html"><span><span class="sode-manual__name">Logs and status</span></span></a>
+<a class="bl-tab active" href="assistants.html" aria-current="page"><span><span class="sode-manual__name">AI assistants and the API</span></span></a>
+<a class="bl-tab" href="troubleshooting.html"><span><span class="sode-manual__name">Troubleshooting</span></span></a>
+<a class="bl-tab" href="glossary.html"><span><span class="sode-manual__name">Glossary</span></span></a>
+</nav>
+<main class="sode-manual__text" id="manual-text">
+<h1>AI assistants and the API</h1>
+<p>A different app can read and command Sode. An AI assistant uses the same way in, with a key that you make.</p>
+<h2 id="assistant">Connect an AI assistant</h2>
+<ol>
+<li>Open Settings &gt; Preferences &gt; My user &gt; <strong>My API keys</strong>.</li>
+<li>Type a key name and your PIN, and tick <strong>Assistant key</strong>.</li>
+<li>Press <strong>Make key</strong>. Sode shows the key one time.</li>
+<li>Give the address and the key to the connector settings of the AI app. The <a href="https://github.com/sethdotfm/sode/blob/main/docs/mcp.md#2-connect-the-ai-app">guide for AI assistants</a> has the steps.</li>
+</ol>
+<p>Never put the key in a chat.</p>
+<h2 id="can">What an assistant can do</h2>
+<ul>
+<li><strong>Always:</strong> find names, say what feeds a destination, and make and change panels.</li>
+<li><strong>Only with permission:</strong> take a route or a preset, and undo.</li>
+<li><strong>Never:</strong> set or free a Protect, delete a panel, or change settings, users or keys.</li>
+</ul>
+<p>It never has more Rights than you. To let it take, you tick that scope on the key. An Administrator must also turn on <strong>Assistant takes</strong> in Settings &gt; Access &gt; API.</p>
+<p>Sode tells the assistant to ask you before each take. Sode cannot check that it did. History shows an <strong>AI</strong> mark on what an assistant did.</p>
+<h2 id="api">The API</h2>
+<p>The API is at <code>/api/v1</code>. The file <code>/api/v1/openapi.yaml</code> on your server lists each address, and it needs no key.</p>
+<ul>
+<li>A user makes a key in <strong>My API keys</strong>. It has the Rights of that user.</li>
+<li>An Administrator makes an API client in Manage users, for an app or a panel. It has its own Rights.</li>
+<li><strong>Keyless API</strong> lets an app in with no key. The Keyless scopes set what it can do.</li>
+</ul>
+<p>The <a href="https://github.com/sethdotfm/sode/blob/main/docs/api.md">API guide</a> has the first call, the scopes and the errors.</p>
+</main>
+<nav class="sode-manual__toc" aria-label="On this page">
+<p class="bl-label">On this page</p>
+<ul>
+<li><a href="#assistant">Connect an AI assistant</a></li>
+<li><a href="#can">What an assistant can do</a></li>
+<li><a href="#api">The API</a></li>
+</ul>
+</nav>
+</div>
+<footer class="sode-manual__foot"><p class="bl-hint">An LLM wrote this draft of the manual. If the manual and Sode do not agree, trust Sode.</p></footer>
+<script src="search.js"></script>
+<script src="manual.js"></script>
+</body>
+</html>

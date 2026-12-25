@@ -223,10 +223,7 @@ func (a *App) planPhase(r *runtime, u *routerUnit, c *caller, req routeReq) (*wa
 	if err != nil {
 		return nil, nil, err
 	}
-	w.why = swp08.Why{Reason: swp08.ReasonTake, By: c.who()}
-	if c.apiCaller() {
-		w.why.Note = a.panelNote(c.apiCl.Actor)
-	}
+	w.why = a.whyOf(c, swp08.ReasonTake)
 	// The undo tag comes from the caller. Only a route that restores its entry is an Undo, so a tag on another
 	// route cannot mark that entry undone.
 	undo := req.Undo
@@ -538,7 +535,7 @@ func (u *routerUnit) leftQueue(done <-chan struct{}) {
 }
 
 func (a *App) interrogate(r *runtime, w *waiter, ls []*routeLevel, reason swp08.Reason) (<-chan struct{}, error) {
-	why := swp08.Why{Reason: reason, By: w.why.By, Note: w.why.Note}
+	why := swp08.Why{Reason: reason, By: w.why.By, Note: w.why.Note, Assistant: w.why.Assistant}
 	var last <-chan struct{}
 	for _, l := range ls {
 		done, err := a.sendTracked(w.u, w.ext, swp08.ExtInterrogate(r.routerOf(w.u.uid()).Matrix, l.wire, w.dst), why)

@@ -1,0 +1,74 @@
+# Publishes the manual (web/manual) to GitHub Pages, with the kit files that it loads. The pages use relative addresses,
+# so they work under /sode/. Until a person turns Pages on (Settings > Pages > Source: GitHub Actions), a run builds the
+# site and deploys nothing.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/manual/**"
+      - "web/vendor/belay-ui/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      on: ${{ steps.pages.outputs.on }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The same folders as in Sode: manual/ beside vendor/belay-ui/. The page at the root goes to the manual.
+      - name: Put the site together
+        run: |
+          kit=vendor/belay-ui
+          mkdir -p "_site/$kit/js"
+          cp -R web/manual _site/manual
+          cp -R "web/$kit/css" "web/$kit/fonts" "_site/$kit/"
+          cp "web/$kit/js/prefs.js" "_site/$kit/js/"
+          printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><title>Sode manual</title><meta http-equiv="refresh" content="0; url=manual/"><a href="manual/">Sode manual</a></html>' > _site/index.html
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+      - name: See if Pages is on
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$(gh api "repos/$REPO/pages" --jq .build_type 2>/dev/null)" = workflow ]; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "on=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages is not on for GitHub Actions, so nothing is deployed."
+          fi
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.on == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

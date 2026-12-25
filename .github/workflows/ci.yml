@@ -74,7 +74,7 @@ jobs:
       - name: gofmt
         run: test -z "$(gofmt -l cmd internal web | tee /dev/stderr)"
       # Same globs and version as .claude/hooks/lint.sh.
-      - run: npx --yes prettier@3.3.3 --check 'web/*.js' 'web/test/*.mjs' 'web/*.css'
+      - run: npx --yes prettier@3.3.3 --check 'web/*.js' 'web/manual/*.js' 'web/test/*.mjs' 'web/*.css' 'web/manual/*.css'
       - run: node --test 'web/test/*.test.mjs'
       - run: npx --yes eslint@10.14.0 web
 
@@ -126,6 +126,24 @@ jobs:
           go-version-file: go.mod
       - run: .github/scripts/browser-checks.sh 0 1 'HoldsNoMemory'
 
+  # 30 people and 20 agents on two simulated routers for about a minute, with the race detector (internal/stress).
+  # A job of its own: beside the other tests, its load would disturb their timing. Latency is in the log and does not gate.
+  stress:
+    needs: changes
+    if: needs.changes.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - env:
+          SODE_STRESS: quick
+        run: go test -race -count=1 -v -timeout 8m -run '^TestStress$' ./internal/stress
+
   # Screenshots of every page and state (audit/rubric.md) for a person to look at. Pushes only (main and
   # integration/**), so PR runs do not wait for it. Not in ci-ok's needs and continue-on-error: it never gates.
   audit-shots:
@@ -156,7 +174,7 @@ jobs:
   ci-ok:
     name: ci-ok ${{ github.base_ref || github.ref_name }}
     if: always()
-    needs: [changes, lint, go, browser, leak]
+    needs: [changes, lint, go, browser, leak, stress]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

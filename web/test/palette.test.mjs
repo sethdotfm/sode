@@ -405,6 +405,7 @@ test('search: user rows beat settings, and a scope lists its category first', ()
     'page:editor',
     'page:home',
     'page:log',
+    'page:manual',
     'page:panels',
     'page:public',
     'page:settings',

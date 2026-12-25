@@ -51,6 +51,8 @@ type Why struct {
 	By     string
 	// Note goes in the Communication Log row's Note, after any of its own (a panel page's tag).
 	Note string
+	// Assistant marks the Communication Log row: an assistant key caused the message (ADR 0016).
+	Assistant bool
 	// Router: the UID of the router that the message went to, for the Communication Log row. The app sets it; the
 	// client does not read it.
 	Router string

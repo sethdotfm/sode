@@ -160,6 +160,7 @@ func (a *App) applyUnitTally(u *routerUnit, r *runtime, xp swp08.Crosspoint) {
 		u.sawOwn(xp)
 	}
 	for w := range u.waiters {
+		w.leftSrc(xp)
 		if w.see(xp) && xp.Changed() {
 			w.cause.saw(time.Now())
 		}

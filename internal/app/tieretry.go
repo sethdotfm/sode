@@ -52,7 +52,7 @@ func (a *App) lateTieHop(hop logstore.Entry) {
 		})
 		if ok {
 			a.mu.Lock()
-			a.broadcast(recentMsg{T: "entry", E: &e, Update: true})
+			a.histChangedMu(recentMsg{T: "entry", E: &e, Update: true})
 			a.mu.Unlock()
 		}
 	}

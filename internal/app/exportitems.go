@@ -219,7 +219,7 @@ func exportCategoryNames() []string {
 }
 
 func (a *App) serveExportItems(w http.ResponseWriter, r *http.Request) {
-	if !a.httpAdmin(w, r) {
+	if !a.httpAdmin(w, r, "") {
 		return
 	}
 	list, err := a.exportList()
@@ -232,7 +232,7 @@ func (a *App) serveExportItems(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) serveExportSize(w http.ResponseWriter, r *http.Request) {
-	req, ok := a.readExportReq(w, r)
+	req, ok := a.readExportReq(w, r, "")
 	if !ok {
 		return
 	}

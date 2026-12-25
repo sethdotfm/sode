@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en" class="bl-scroll bl-scroll--lg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Take a route - Sode manual</title>
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="color-scheme" content="light dark">
+<script src="../vendor/belay-ui/js/prefs.js"></script>
+<link rel="stylesheet" href="../vendor/belay-ui/fonts/belay.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.tokens.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.css">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<header class="bl-toolbar sode-manual__bar">
+<span class="bl-toolbar__title">Sode manual</span>
+<a class="bl-btn bl-btn--ghost" id="manual-sode" href="../" hidden>Open Sode</a>
+<span class="bl-toolbar__spacer"></span>
+<div class="bl-menu-wrap sode-manual__pages" id="manual-go">
+<button type="button" class="bl-btn" id="manual-pages" aria-expanded="false" aria-controls="manual-menu">Pages</button>
+<nav class="bl-menu bl-menu--end sode-manual__menu" id="manual-menu" aria-label="Pages" hidden>
+<a class="bl-menu__item" href="index.html"><span><span class="sode-manual__name">What Sode is</span></span></a>
+<a class="bl-menu__item" href="setup.html"><span><span class="sode-manual__name">First setup</span></span></a>
+<a class="bl-menu__item active" href="take.html" aria-current="page"><span><span class="sode-manual__name">Take a route</span></span></a>
+<a class="bl-menu__item" href="keyboard.html"><span><span class="sode-manual__name">Keyboard</span></span></a>
+<a class="bl-menu__item" href="levels.html"><span><span class="sode-manual__name">Levels</span></span></a>
+<a class="bl-menu__item" href="presets.html"><span><span class="sode-manual__name">Presets</span></span></a>
+<a class="bl-menu__item" href="protect.html"><span><span class="sode-manual__name">Protect</span></span></a>
+<a class="bl-menu__item" href="history.html"><span><span class="sode-manual__name">History and Undo</span></span></a>
+<a class="bl-menu__item" href="buttons-panels.html"><span><span class="sode-manual__name">Buttons panels</span></span></a>
+<a class="bl-menu__item" href="grid-panels.html"><span><span class="sode-manual__name">Grid panels</span></span></a>
+<a class="bl-menu__item" href="users.html"><span><span class="sode-manual__name">Users and locks</span></span></a>
+<a class="bl-menu__item" href="routers.html"><span><span class="sode-manual__name">Routers and tie lines</span></span></a>
+<a class="bl-menu__item" href="settings.html"><span><span class="sode-manual__name">Settings</span></span></a>
+<a class="bl-menu__item" href="logs.html"><span><span class="sode-manual__name">Logs and status</span></span></a>
+<a class="bl-menu__item" href="assistants.html"><span><span class="sode-manual__name">AI assistants and the API</span></span></a>
+<a class="bl-menu__item" href="troubleshooting.html"><span><span class="sode-manual__name">Troubleshooting</span></span></a>
+<a class="bl-menu__item" href="glossary.html"><span><span class="sode-manual__name">Glossary</span></span></a>
+</nav>
+</div>
+<div class="bl-menu-wrap sode-manual__find" id="manual-find" role="search">
+<input type="search" class="bl-input" id="manual-search" placeholder="Search the manual" aria-label="Search the manual" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="manual-found" aria-autocomplete="list">
+<div class="bl-menu bl-menu--end sode-manual__found" id="manual-found" role="listbox" aria-label="Matching pages" hidden></div>
+<p class="bl-menu bl-menu--end bl-hint sode-manual__none" id="manual-none" role="status" hidden>No match. Try fewer letters or another word.</p>
+</div>
+</header>
+<div class="sode-manual">
+<nav class="bl-tabs bl-tabs--vertical sode-manual__list" id="manual-list" aria-label="Pages">
+<a class="bl-tab" href="index.html"><span><span class="sode-manual__name">What Sode is</span></span></a>
+<a class="bl-tab" href="setup.html"><span><span class="sode-manual__name">First setup</span></span></a>
+<a class="bl-tab active" href="take.html" aria-current="page"><span><span class="sode-manual__name">Take a route</span></span></a>
+<a class="bl-tab" href="keyboard.html"><span><span class="sode-manual__name">Keyboard</span></span></a>
+<a class="bl-tab" href="levels.html"><span><span class="sode-manual__name">Levels</span></span></a>
+<a class="bl-tab" href="presets.html"><span><span class="sode-manual__name">Presets</span></span></a>
+<a class="bl-tab" href="protect.html"><span><span class="sode-manual__name">Protect</span></span></a>
+<a class="bl-tab" href="history.html"><span><span class="sode-manual__name">History and Undo</span></span></a>
+<a class="bl-tab" href="buttons-panels.html"><span><span class="sode-manual__name">Buttons panels</span></span></a>
+<a class="bl-tab" href="grid-panels.html"><span><span class="sode-manual__name">Grid panels</span></span></a>
+<a class="bl-tab" href="users.html"><span><span class="sode-manual__name">Users and locks</span></span></a>
+<a class="bl-tab" href="routers.html"><span><span class="sode-manual__name">Routers and tie lines</span></span></a>
+<a class="bl-tab" href="settings.html"><span><span class="sode-manual__name">Settings</span></span></a>
+<a class="bl-tab" href="logs.html"><span><span class="sode-manual__name">Logs and status</span></span></a>
+<a class="bl-tab" href="assistants.html"><span><span class="sode-manual__name">AI assistants and the API</span></span></a>
+<a class="bl-tab" href="troubleshooting.html"><span><span class="sode-manual__name">Troubleshooting</span></span></a>
+<a class="bl-tab" href="glossary.html"><span><span class="sode-manual__name">Glossary</span></span></a>
+</nav>
+<main class="sode-manual__text" id="manual-text">
+<h1>Take a route</h1>
+<p>A take sends one or more routes to the router. Nothing changes on the router before you confirm.</p>
+<h2 id="one">One route</h2>
+<ol>
+<li>Type a source in the Source box: its number or a part of its name. Press <kbd>Tab</kbd>.</li>
+<li>Type a destination in the Destination box. Press <kbd>Tab</kbd>.</li>
+<li>Type the <a href="levels.html">levels</a>, or leave the box empty for the default levels.</li>
+<li>Press <kbd>Enter</kbd>. The Confirm opens.</li>
+<li>Read the plan. Then press the letter that the Confirm shows.</li>
+</ol>
+<h2 id="confirm">The Confirm</h2>
+<figure>
+<a href="img/confirm.webp"><img src="img/confirm.webp" width="1280" height="560" alt="The Confirm with the routes, the sources that they replace and the letter to press" loading="lazy"></a>
+<figcaption class="bl-hint">The Confirm shows what each destination has now and what it will get.</figcaption>
+</figure>
+<ul>
+<li>The letter is random and changes. So a hand on the keyboard does not confirm by accident.</li>
+<li>The letter does not work for the first half second. An Administrator can change that time.</li>
+<li>With a mouse, press the Take button that has the letter. <kbd>Esc</kbd> cancels.</li>
+<li>An Administrator can also let <kbd>Enter</kbd> confirm, in Settings &gt; Look and feel &gt; <strong>Confirm and results</strong>.</li>
+</ul>
+<h2 id="many">Many destinations</h2>
+<ul>
+<li>Press <kbd>+</kbd> or <kbd>Ctrl+Enter</kbd> after a destination to add it. The box empties for the next one.</li>
+<li>Type a range, such as <code>11-13</code> or <code>Rec 1-4</code>. The match list selects all of them.</li>
+<li><kbd>Ctrl</kbd>-click a destination in History or in the match list.</li>
+</ul>
+<p>All the routes go in one take. History shows them as one Group with <strong>Undo all</strong>.</p>
+<h2 id="grid">Many routes: the Grid popup</h2>
+<p>Press <kbd>Ctrl+e</kbd>. The Grid popup shows sources across the top and destinations down the side. Press a crosspoint to stage a route. Then press Take. It works as a <a href="grid-panels.html">Grid panel</a> does.</p>
+<figure>
+<a href="img/grid-popup.webp"><img src="img/grid-popup.webp" width="1280" height="800" alt="The Grid popup over the main page with one staged route" loading="lazy"></a>
+<figcaption class="bl-hint">The Grid popup with a staged route.</figcaption>
+</figure>
+<h2 id="last">Last and Next</h2>
+<p>The <strong>Last</strong> chips fill a box from the last take of this browser. The <strong>Next</strong> chips fill the source and the destinations that come after it. Use them to patch a run in order.</p>
+<h2 id="results">Results</h2>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Result table">
+<table class="bl-table">
+<thead><tr><th scope="col">Result</th><th scope="col">Meaning</th></tr></thead>
+<tbody>
+<tr><td>Success</td><td>The router confirmed each route. In History, the row says OK.</td></tr>
+<tr><td>Already there</td><td>The Confirm says this when the destination has that source now. The take changes nothing on it.</td></tr>
+<tr><td>Failed</td><td>The router refused the route or did not confirm it. The row in History has <strong>Retry</strong>.</td></tr>
+<tr><td>Confirmed late</td><td>The router confirmed the route after Sode stopped the wait. The row changes from Failed to OK.</td></tr>
+<tr><td>Resolved</td><td>The take failed, and then a Retry worked.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Sode refuses a take to a <a href="protect.html">protected</a> destination before it sends anything.</p>
+<h2 id="phone">On a phone</h2>
+<p>A phone gets its own layout with the same boxes. Press <strong>Go</strong> to open the Confirm.</p>
+</main>
+<nav class="sode-manual__toc" aria-label="On this page">
+<p class="bl-label">On this page</p>
+<ul>
+<li><a href="#one">One route</a></li>
+<li><a href="#confirm">The Confirm</a></li>
+<li><a href="#many">Many destinations</a></li>
+<li><a href="#grid">Many routes: the Grid popup</a></li>
+<li><a href="#last">Last and Next</a></li>
+<li><a href="#results">Results</a></li>
+<li><a href="#phone">On a phone</a></li>
+</ul>
+</nav>
+</div>
+<footer class="sode-manual__foot"><p class="bl-hint">An LLM wrote this draft of the manual. If the manual and Sode do not agree, trust Sode.</p></footer>
+<script src="search.js"></script>
+<script src="manual.js"></script>
+</body>
+</html>

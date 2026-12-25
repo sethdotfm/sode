@@ -94,6 +94,8 @@ func (a *App) Handler(static fs.FS) http.Handler {
 		}
 		panelPage(w, r)
 	})
+	// The manual needs no sign-in and says nothing about this install (docs/agents/web-layout.md, Manual).
+	mux.HandleFunc("/manual/{$}", page("manual/index.html"))
 	worker := &shellWorker{fsys: static}
 	mux.HandleFunc("GET /sw.js", worker.serve)
 	mux.HandleFunc("/icon.png", serveIcon)
@@ -148,7 +150,7 @@ func notFoundPage(files *staticFiles) http.HandlerFunc {
 		h.Set("Cache-Control", "no-cache")
 		w.WriteHeader(http.StatusNotFound)
 		if r.Method == http.MethodGet {
-			w.Write(bytes.Replace(files.versioned(body), []byte(base), []byte(`<base href="`+up+`">`), 1))
+			w.Write(bytes.Replace(files.versioned(body, "."), []byte(base), []byte(`<base href="`+up+`">`), 1))
 		}
 	}
 }

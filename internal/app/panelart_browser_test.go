@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/web"
 )
 
@@ -26,7 +27,7 @@ func TestChromePanelArtHolds(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
 
-	a := simApp(t, sim)
+	a := simApp(t, sim, func(c *config.Config) { c.Users[0].Role = config.RoleTrusted })
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { a.Run(ctx); close(done) }()
@@ -50,8 +51,12 @@ func TestChromePanelArtHolds(t *testing.T) {
 		{"r":1,"c":2,"kind":"source","n":%d,"art":"icon:video"},
 		{"r":1,"c":3,"kind":"destination","n":%d,"artB":"11"},
 		{"r":1,"c":4,"kind":"take"},
-		{"r":2,"c":1,"rs":1,"cs":2,"kind":"panelName","art":%q,"artB":"7"}],"settings":{"mode":"take","kiosk":true}}`, simSrc, simSrc, simDst, img)); rec.Code != 200 {
+		{"r":2,"c":1,"rs":1,"cs":2,"kind":"panelName","art":%q,"artB":"7"},
+		{"r":2,"c":3,"kind":"source","n":2}],"settings":{"mode":"take","kiosk":true}}`, simSrc, simSrc, simDst, img)); rec.Code != 200 {
 		t.Fatalf("image cell: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := apiSend(a, "PUT", "/api/v1/default-artwork", ana, `{"kind":"source","n":2,"art":"`+img+`","artB":"A","panel":"`+id+`"}`); rec.Code != 200 {
+		t.Fatalf("default: %d %s", rec.Code, rec.Body.String())
 	}
 
 	for deadline := time.Now().Add(15 * time.Second); ; time.Sleep(50 * time.Millisecond) {
@@ -70,7 +75,7 @@ func TestChromePanelArtHolds(t *testing.T) {
 		b.eval(fmt.Sprintf(`document.querySelector('.sode-lock__key[data-key="%c"]').click()`, d))
 	}
 	b.eval(`document.querySelector('.sode-lock__key[data-key="enter"]').click()`)
-	b.waitFor("five cells", `document.querySelectorAll('.sode-panel__cell').length === 5`)
+	b.waitFor("six cells", `document.querySelectorAll('.sode-panel__cell').length === 6`)
 	// The page paints "Source N" until its first names poll answers. A watch that starts before the router's name is in sees that change, not a redraw.
 	b.waitFor("cells named from the router", `document.querySelectorAll('.sode-panel__cell--source')[1].querySelector('.sode-panel__text')?.textContent === 'Zoom 1'`)
 
@@ -108,6 +113,7 @@ func TestChromePanelArtHolds(t *testing.T) {
 
 	b.eval(badgeIn)
 	b.waitFor("an image fills its merged cell with Icon B a corner badge", `badgeIn(document.querySelector('.sode-panel__cell--panelName .sode-panel__art'))`)
+	b.waitFor("Default artwork fills its cell with its Icon B a corner badge", `badgeIn(document.querySelectorAll('.sode-panel__cell--source')[2].querySelector('.sode-panel__art')) && document.querySelectorAll('.sode-panel__cell--source')[2].querySelector('.sode-panel__art-b').textContent === 'A'`)
 	b.shot("image-badge")
 
 	b.eval(`document.querySelector('.sode-panel__cell--destination').click(); cell.click(); true`)

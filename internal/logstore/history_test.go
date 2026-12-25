@@ -66,8 +66,11 @@ func TestHistoryClearKeepsIDsGoing(t *testing.T) {
 		for i := 0; i < 3; i++ {
 			h.Append(&Entry{Src: i})
 		}
-		if err := h.Clear(); err != nil {
-			t.Fatal(err)
+		if n, err := h.Clear(); err != nil || n != 3 {
+			t.Fatalf("clear: %d, %v", n, err)
+		}
+		if n, err := h.Clear(); err != nil || n != 0 {
+			t.Fatalf("a second clear: %d, %v", n, err)
 		}
 		if h.Len() != 0 {
 			t.Fatalf("len after clear %d", h.Len())

@@ -37,6 +37,8 @@ const POLL_MS = 2000;
 // A panel opens only after GET /routers answers (d.open).
 const ROUTERS_UNKNOWN = 'Sode did not give its router list. The panel is not open. Sode tries again in 5 seconds.';
 const ROUTERS_RETRY_MS = 5000;
+// The header shows after this even if a read at open has no answer (panels.css data-opening).
+const OPEN_LIMIT_MS = 5000;
 const NAMES_MS = 30000;
 // Frames that come close together (a Group or a Preset) are drawn as one.
 const FRAME_MS = 30;
@@ -150,6 +152,7 @@ function makeDoor(seg, ui, embedded, given, run) {
       startSession();
     }
 
+    const lost = pollFail().text;
     for (;;) {
       try {
         if (!placesRead) {
@@ -166,7 +169,7 @@ function makeDoor(seg, ui, embedded, given, run) {
           if (d.ended) return null;
           continue;
         }
-        if (ui.note.textContent === ROUTERS_UNKNOWN) showNote(ui.note, '');
+        if ([ROUTERS_UNKNOWN, lost].includes(ui.note.textContent)) showNote(ui.note, '');
         const panel = panelIn(read, d.places);
         // Back to the editor came before the panel did: nothing after this is allowed to start a timer or a watch.
         // Kept only after it worked, so a mistyped or ended key never replaces a stored one.
@@ -178,7 +181,12 @@ function makeDoor(seg, ui, embedded, given, run) {
         d.id = panel.id;
         return panel;
       } catch (e) {
-        if (e.status === undefined) throw e;
+        if (e.status === undefined) {
+          showNote(ui.note, lost);
+          await new Promise((ok) => setTimeout(ok, POLL_MS));
+          if (d.ended) return null;
+          continue;
+        }
         // A 404 forgets too: a short name that moved to another panel must not keep sending the old panel's key.
         if ((e.status === 401 || e.status === 404) && d.stored && d.key) forgetKey(seg);
         // A stale key on a panel that is now Public: an old saved address still opens it.
@@ -234,11 +242,12 @@ function lookApplier(ui, embedded) {
 }
 
 // The tally, protected list, names and router link, kept current by the poll and the WebSocket's frames (the feed
-// rules are paneltally.js). onFail(e) handles a failed poll; it returns true when the page stops. The feed applies the
-// frames of the default router only, so it keeps the default router's tally. With two or more routers, each poll also reads the
-// other routers the panel uses (used(), places). The body gets one answer of each kind on item numbers.
+// rules are paneltally.js). onFail(e) handles a failed poll; it returns true when the page stops. The frames carry every
+// router, and each router that the panel uses (used(), places) has its own feed. The poll reads a router's tally only
+// when its feed asks (F.wantsRead), and the small reads of each router every time. The body gets one answer of each
+// kind on item numbers.
 function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
-  let feed = F.newFeed(S.wsState === 'up' && !!S.cfg, rights);
+  const feeds = F.makeFeeds(S.wsState === 'up' && !!S.cfg, rights);
   let namesAt = 0;
   let polling = false;
   // A take's answer asks for a poll; one already in flight can carry the tally from before the take.
@@ -247,12 +256,19 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
   let prot = null;
   let link = null;
   let rowsTimer = 0;
-  // The other routers' last answers: place -> { tally, prot, names }.
+  // The other routers' last answers: place -> { prot, names }.
   let more = new Map();
   let firstNames = null;
   const q = (place) => (door.places.many ? `?router=${encodeURIComponent(door.places.uid(place))}` : '');
   const others = () => (door.places.many ? used().filter((p) => p > 0) : []);
-  const parts = (k) => others().flatMap((place) => (more.get(place)?.[k] ? [{ place, reply: more.get(place)[k] }] : []));
+  const replyOf = (place, k) => (k === 'tally' ? feeds.of(place).shown : more.get(place)?.[k]);
+  const parts = (k) => others().flatMap((place) => (replyOf(place, k) ? [{ place, reply: replyOf(place, k) }] : []));
+  // The place of the router with this UID, else -1. With one router, its UID can change (a setup restore), and the
+  // reads name no router.
+  const placeOfFrame = (uid) => {
+    if (!door.places.many) return uid === routerData('').uid ? 0 : -1;
+    return door.places.routers.findIndex((r) => r.uid === uid);
+  };
   // The same answers give the same objects, so an unchanged poll skips the body's work (withEtag gives the same
   // objects on a 304).
   const memo = (fn) => {
@@ -273,7 +289,7 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
     if (!door.places.many) return !!l.routers?.[0]?.routerUp;
     return used().some((p) => l.routers?.find((r) => r.uid === door.places.uid(p))?.routerUp);
   };
-  const shownData = (nm) => ({ tally: tallyOf(feed.shown, parts('tally')), prot: protOf(prot, parts('prot')), nm });
+  const shownData = (nm) => ({ tally: tallyOf(feeds.of(0).shown, parts('tally')), prot: protOf(prot, parts('prot')), nm });
   async function poll() {
     if (door.ended) return;
     if (polling) {
@@ -282,14 +298,18 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
     }
     polling = true;
     again = false;
-    const readTally = F.wantsRead(feed, Date.now());
-    feed = F.readStarts(feed, readTally);
-    const hellos = feed.hellos;
+    const rest = others();
+    const all = [0, ...rest];
+    feeds.keep(all);
+    const now = Date.now();
+    const reads = new Map(all.map((place) => [place, F.wantsRead(feeds.of(place), now)]));
+    for (const [place, read] of reads) feeds.set(place, F.readStarts(feeds.of(place), read));
+    const hellos = new Map(all.map((place) => [place, feeds.of(place).hellos]));
+    const readTally = (place) => (reads.get(place) ? door.callJSON(`api/v1/tally${q(place)}`) : null);
     try {
       const wantNames = Date.now() - namesAt > NAMES_MS;
-      const rest = others();
       const [tally, p, nm, pr, l, read] = await Promise.all([
-        readTally ? door.callJSON(`api/v1/tally${q(0)}`) : null,
+        readTally(0),
         door.callJSON(`api/v1/protected${q(0)}`),
         wantNames ? door.callJSON(`api/v1/names${q(0)}`) : null,
         // A key without the presets scope gets 403: its Preset cells then show as unavailable.
@@ -307,7 +327,7 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
         Promise.all(
           rest.map((place) =>
             Promise.all([
-              door.callJSON(`api/v1/tally${q(place)}`),
+              readTally(place),
               door.callJSON(`api/v1/protected${q(place)}`),
               wantNames || !more.get(place)?.names ? door.callJSON(`api/v1/names${q(place)}`) : null,
             ]),
@@ -316,14 +336,16 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
       ]);
       const next = new Map();
       rest.forEach((place, i) => {
-        const [t, pt, n] = read[i];
-        next.set(place, { tally: t, prot: pt, names: n || more.get(place)?.names });
+        const [, pt, n] = read[i];
+        next.set(place, { prot: pt, names: n || more.get(place)?.names });
       });
       const renamed = !!nm || read.some((x) => !!x[2]);
       more = next;
       if (nm) [namesAt, firstNames] = [Date.now(), nm];
       [prot, link] = [p, l];
-      if (tally) feed = F.readCame(feed, tally, hellos, Date.now());
+      [tally, ...read.map((x) => x[0])].forEach((t, i) => {
+        if (t) feeds.set(all[i], F.readCame(feeds.of(all[i]), t, hellos.get(all[i]), Date.now()));
+      });
       const off = offlineOf({ failed: false, routerUp: anyUp(link) });
       showOffline(off);
       body.data({ ...shownData(renamed && firstNames ? namesOf(firstNames, parts('names')) : null), pr, link, first: !ready && !off });
@@ -335,37 +357,33 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
       if (!onFail(e) && (e.status === undefined || e.status >= 500)) showOffline(offlineOf({ failed: true, routerUp: true }));
     }
     polling = false;
-    feed = F.readEnds(feed);
+    feeds.each(F.readEnds);
     body.render();
     if (again) poll();
   }
   const putRows = () => {
     rowsTimer = 0;
-    const d = F.drawRows(feed);
-    feed = d.feed;
-    if (door.ended || !d.changed) return;
+    if (!feeds.draw() || door.ended) return;
     body.data({ ...shownData(null), pr: null, link, first: false });
     body.render();
   };
   let router = routerData('').link;
   const offs = [
-    // tallyRows comes for every router; the feed keeps the default router's tally only.
     on('tallyRows', (u, uid) => {
-      if (door.ended || uid !== routerData('').uid) return;
-      const r = F.framesCame(feed, u);
-      feed = r.feed;
-      if (r.act === 'poll') poll();
-      else if (r.act === 'queue') rowsTimer ||= setTimeout(putRows, FRAME_MS);
+      if (door.ended) return;
+      const act = feeds.frames(placeOfFrame(uid), u, [0, ...others()]);
+      if (act === 'poll') poll();
+      else if (act === 'queue') rowsTimer ||= setTimeout(putRows, FRAME_MS);
     }),
     // A hello after a (re)connect: frames from now on are whole only from a full read made after it.
     on('hello', () => {
-      feed = F.helloCame(feed);
+      feeds.each(F.helloCame);
       poll();
     }),
-    on('wsclose', () => (feed = F.socketClosed(feed))),
+    on('wsclose', () => feeds.each(F.socketClosed)),
     on('viaRows', () => {
       if (door.ended) return;
-      feed = F.viaCame(feed);
+      feeds.each(F.viaCame);
       poll();
     }),
     on('protectedRows', () => poll()),
@@ -376,13 +394,13 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
     on('conn', () => {
       if (routerData('').link === router) return;
       router = routerData('').link;
-      if (feed.live) poll();
+      if (feeds.of(0).live) poll();
     }),
   ];
   return {
     poll,
     ready: () => ready,
-    rights: (r) => (feed = F.rightsCame(feed, r)),
+    rights: (r) => feeds.each((f) => F.rightsCame(f, r)),
     stop() {
       offs.forEach((off) => off());
       clearTimeout(rowsTimer);
@@ -418,9 +436,16 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
     clearTimeout(door.backTimer);
   };
 
+  // The header has its place when this runs (panels.css). A Grid panel's deck has it with the grid, which the first
+  // poll draws.
+  const opened = () => {
+    clearTimeout(openLimit);
+    ui.main.removeAttribute('data-opening');
+  };
+  const openLimit = setTimeout(opened, OPEN_LIMIT_MS);
   if (!embedded) await waitForSode(ui, () => door.ended);
   let panel = await door.open();
-  if (!panel) return;
+  if (!panel) return opened();
   const { call, id } = door;
   const places = door.places;
   // The bodies work on item numbers (routerids.js). The Undo cell's answer comes in on them. A take goes out as router
@@ -500,6 +525,7 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
     },
   };
   body = (isGridPanel(panel) ? gridBody : buttonsBody)(ctx, panel);
+  if (!isGridPanel(panel)) opened();
 
   feed = tallyFeed({
     door,
@@ -575,5 +601,5 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
     setInterval(feed.poll, POLL_MS),
     setInterval(() => body.render(), 1000),
   );
-  feed.poll();
+  feed.poll().finally(opened);
 }

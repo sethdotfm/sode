@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" class="bl-scroll bl-scroll--lg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting - Sode manual</title>
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="color-scheme" content="light dark">
+<script src="../vendor/belay-ui/js/prefs.js"></script>
+<link rel="stylesheet" href="../vendor/belay-ui/fonts/belay.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.tokens.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.css">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<header class="bl-toolbar sode-manual__bar">
+<span class="bl-toolbar__title">Sode manual</span>
+<a class="bl-btn bl-btn--ghost" id="manual-sode" href="../" hidden>Open Sode</a>
+<span class="bl-toolbar__spacer"></span>
+<div class="bl-menu-wrap sode-manual__pages" id="manual-go">
+<button type="button" class="bl-btn" id="manual-pages" aria-expanded="false" aria-controls="manual-menu">Pages</button>
+<nav class="bl-menu bl-menu--end sode-manual__menu" id="manual-menu" aria-label="Pages" hidden>
+<a class="bl-menu__item" href="index.html"><span><span class="sode-manual__name">What Sode is</span></span></a>
+<a class="bl-menu__item" href="setup.html"><span><span class="sode-manual__name">First setup</span></span></a>
+<a class="bl-menu__item" href="take.html"><span><span class="sode-manual__name">Take a route</span></span></a>
+<a class="bl-menu__item" href="keyboard.html"><span><span class="sode-manual__name">Keyboard</span></span></a>
+<a class="bl-menu__item" href="levels.html"><span><span class="sode-manual__name">Levels</span></span></a>
+<a class="bl-menu__item" href="presets.html"><span><span class="sode-manual__name">Presets</span></span></a>
+<a class="bl-menu__item" href="protect.html"><span><span class="sode-manual__name">Protect</span></span></a>
+<a class="bl-menu__item" href="history.html"><span><span class="sode-manual__name">History and Undo</span></span></a>
+<a class="bl-menu__item" href="buttons-panels.html"><span><span class="sode-manual__name">Buttons panels</span></span></a>
+<a class="bl-menu__item" href="grid-panels.html"><span><span class="sode-manual__name">Grid panels</span></span></a>
+<a class="bl-menu__item" href="users.html"><span><span class="sode-manual__name">Users and locks</span></span></a>
+<a class="bl-menu__item" href="routers.html"><span><span class="sode-manual__name">Routers and tie lines</span></span></a>
+<a class="bl-menu__item" href="settings.html"><span><span class="sode-manual__name">Settings</span></span></a>
+<a class="bl-menu__item" href="logs.html"><span><span class="sode-manual__name">Logs and status</span></span></a>
+<a class="bl-menu__item" href="assistants.html"><span><span class="sode-manual__name">AI assistants and the API</span></span></a>
+<a class="bl-menu__item active" href="troubleshooting.html" aria-current="page"><span><span class="sode-manual__name">Troubleshooting</span></span></a>
+<a class="bl-menu__item" href="glossary.html"><span><span class="sode-manual__name">Glossary</span></span></a>
+</nav>
+</div>
+<div class="bl-menu-wrap sode-manual__find" id="manual-find" role="search">
+<input type="search" class="bl-input" id="manual-search" placeholder="Search the manual" aria-label="Search the manual" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="manual-found" aria-autocomplete="list">
+<div class="bl-menu bl-menu--end sode-manual__found" id="manual-found" role="listbox" aria-label="Matching pages" hidden></div>
+<p class="bl-menu bl-menu--end bl-hint sode-manual__none" id="manual-none" role="status" hidden>No match. Try fewer letters or another word.</p>
+</div>
+</header>
+<div class="sode-manual">
+<nav class="bl-tabs bl-tabs--vertical sode-manual__list" id="manual-list" aria-label="Pages">
+<a class="bl-tab" href="index.html"><span><span class="sode-manual__name">What Sode is</span></span></a>
+<a class="bl-tab" href="setup.html"><span><span class="sode-manual__name">First setup</span></span></a>
+<a class="bl-tab" href="take.html"><span><span class="sode-manual__name">Take a route</span></span></a>
+<a class="bl-tab" href="keyboard.html"><span><span class="sode-manual__name">Keyboard</span></span></a>
+<a class="bl-tab" href="levels.html"><span><span class="sode-manual__name">Levels</span></span></a>
+<a class="bl-tab" href="presets.html"><span><span class="sode-manual__name">Presets</span></span></a>
+<a class="bl-tab" href="protect.html"><span><span class="sode-manual__name">Protect</span></span></a>
+<a class="bl-tab" href="history.html"><span><span class="sode-manual__name">History and Undo</span></span></a>
+<a class="bl-tab" href="buttons-panels.html"><span><span class="sode-manual__name">Buttons panels</span></span></a>
+<a class="bl-tab" href="grid-panels.html"><span><span class="sode-manual__name">Grid panels</span></span></a>
+<a class="bl-tab" href="users.html"><span><span class="sode-manual__name">Users and locks</span></span></a>
+<a class="bl-tab" href="routers.html"><span><span class="sode-manual__name">Routers and tie lines</span></span></a>
+<a class="bl-tab" href="settings.html"><span><span class="sode-manual__name">Settings</span></span></a>
+<a class="bl-tab" href="logs.html"><span><span class="sode-manual__name">Logs and status</span></span></a>
+<a class="bl-tab" href="assistants.html"><span><span class="sode-manual__name">AI assistants and the API</span></span></a>
+<a class="bl-tab active" href="troubleshooting.html" aria-current="page"><span><span class="sode-manual__name">Troubleshooting</span></span></a>
+<a class="bl-tab" href="glossary.html"><span><span class="sode-manual__name">Glossary</span></span></a>
+</nav>
+<main class="sode-manual__text" id="manual-text">
+<h1>Troubleshooting</h1>
+<h2 id="router">The Router icon is red</h2>
+<ol>
+<li>Look at the address in Settings &gt; Routers. The port is a part of it, such as <code>10.0.0.50:8910</code>.</li>
+<li>Make sure that SW-P-08 is on at the router, on that port.</li>
+<li>Make sure that the computer that runs Sode can reach the router.</li>
+</ol>
+<p>Sode tries again by itself. The hover text of the icon gives the reason.</p>
+<h2 id="failed">A take is Failed</h2>
+<ul>
+<li>Press <strong>Retry</strong> in the History row.</li>
+<li>If it fails again, look for a Protect or a Router lock on the destination.</li>
+<li>Open the <a href="logs.html#log">Communication Log</a> with Problems only, and read the reason.</li>
+</ul>
+<h2 id="refused">Sode refuses the take</h2>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Reason table">
+<table class="bl-table">
+<thead><tr><th scope="col">Reason</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><td>The destination is protected</td><td>Free the <a href="protect.html#free">Protect</a>, at the device that set it</td></tr>
+<tr><td>It is outside your Rights</td><td>Ask an Administrator to change your <a href="users.html#rights">Rights</a></td></tr>
+<tr><td>There is no tie line</td><td>Add a <a href="routers.html#tie-lines">tie line</a> between the two routers</td></tr>
+<tr><td>Not sent</td><td>The link to Sode was lost. Wait until the Server icon is plain, then take again</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="levels">The levels are off by one</h2>
+<p>Open Settings &gt; Routers and the settings of the router. Change <strong>Level offset</strong>. To change only the numbers that you see, change <strong>Level numbering</strong>.</p>
+<h2 id="names">A name is old</h2>
+<p>Sode reads the names from the router again each minute. To do it now, press <strong>Re-read now</strong> in the settings of the router. You change a name on the router, not in Sode.</p>
+<h2 id="pin">You do not know the PIN</h2>
+<p>An Administrator sets a new PIN for a user in Manage users. If no Administrator knows their PIN, run this command on the computer that runs Sode:</p>
+<p><code>docker compose exec sode /sode -make-administrator "NAME" &amp;&amp; docker compose restart sode</code></p>
+<h2 id="not-saved">The page says Not saved</h2>
+<p>Sode has no file for its settings, so a restart loses them. Set <code>SODE_CONFIG</code> to a file on a volume. Refer to <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#not-saved">Not saved</a> in the reference.</p>
+<h2 id="report">Report a bug</h2>
+<p>Press <strong>Report a bug</strong> at the foot of Settings. The report is public, so do not put names or addresses of your facility in it.</p>
+</main>
+<nav class="sode-manual__toc" aria-label="On this page">
+<p class="bl-label">On this page</p>
+<ul>
+<li><a href="#router">The Router icon is red</a></li>
+<li><a href="#failed">A take is Failed</a></li>
+<li><a href="#refused">Sode refuses the take</a></li>
+<li><a href="#levels">The levels are off by one</a></li>
+<li><a href="#names">A name is old</a></li>
+<li><a href="#pin">You do not know the PIN</a></li>
+<li><a href="#not-saved">The page says Not saved</a></li>
+<li><a href="#report">Report a bug</a></li>
+</ul>
+</nav>
+</div>
+<footer class="sode-manual__foot"><p class="bl-hint">An LLM wrote this draft of the manual. If the manual and Sode do not agree, trust Sode.</p></footer>
+<script src="search.js"></script>
+<script src="manual.js"></script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"log"
 	"sync/atomic"
 	"time"
@@ -24,24 +25,32 @@ func (a *App) record(e *logstore.Entry) {
 	}
 	log.Printf("%s: %s", name, e.LogLine(rc.NumberOffset))
 	a.mu.Lock()
-	a.broadcast(recentMsg{T: "entry", E: e})
+	a.histChangedMu(recentMsg{T: "entry", E: e})
 	a.mu.Unlock()
+}
+
+// histChangedMu tells each page of a change in History, after the change is in the file. Caller holds mu.
+func (a *App) histChangedMu(m any) {
+	a.histGen.Add(1)
+	a.broadcast(m)
 }
 
 const historyPage = 10
 
-func (a *App) ClearHistory(who string) {
-	if err := a.hist.Clear(); err != nil {
+func (a *App) ClearHistory(who string) (int, error) {
+	n, err := a.hist.Clear()
+	if err != nil {
 		log.Printf("history: clear: %v", err)
-		return
+		return 0, errors.New("the History file cannot be written, so nothing was cleared")
 	}
 	log.Printf("history: cleared by %s", who)
 	a.mu.Lock()
 	for _, u := range a.units() {
 		u.ext.lateRoute, u.ext.lateHits = map[ownKey][]lateRoute{}, nil // their entries are gone
 	}
-	a.broadcast(simpleMsg{T: "historyCleared"})
+	a.histChangedMu(simpleMsg{T: "historyCleared"})
 	a.mu.Unlock()
+	return n, nil
 }
 
 const historyMax = 500

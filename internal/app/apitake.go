@@ -480,7 +480,7 @@ func (a *App) apiTakeExec(w http.ResponseWriter, cl *apiCtx, body []byte, build 
 		return p.answer(), false
 	}
 	if p != nil {
-		a.takeEvent(cl, "refused", "refused", p.Code, fmt.Errorf("%s", p.Msg))
+		a.takeEvent(cl, "refused", "refused", joinNotes(p.Code, p.note), fmt.Errorf("%s", p.Msg))
 		return p.answer(), false
 	}
 	rt := a.r()

@@ -25,8 +25,17 @@ function worker(fetch) {
 test('pages and app shell files are kept; the API, the socket, healthz and the worker are not', () => {
   const { ctx } = worker();
   const kind = (path, method = 'GET') => ctx.kindOf(`http://sode.test/${path}`, method, 'http://sode.test/');
-  for (const p of ['', 'panels', 'panels/', 'panels/editor', 'panels/abc123', 'panels/hall-grid']) assert.equal(kind(p), 'page', p);
-  for (const f of ['main.js', 'base.css', 'panels-logo.svg', 'icon.png', 'vendor/belay-ui/css/bl.css', 'vendor/belay-ui/fonts/AtkinsonHyperlegibleNext.ttf']) {
+  for (const p of ['', 'panels', 'panels/', 'panels/editor', 'panels/abc123', 'panels/hall-grid', 'manual/', 'manual/take.html'])
+    assert.equal(kind(p), 'page', p);
+  for (const f of [
+    'main.js',
+    'base.css',
+    'panels-logo.svg',
+    'icon.png',
+    'vendor/belay-ui/css/bl.css',
+    'vendor/belay-ui/fonts/AtkinsonHyperlegibleNext.ttf',
+    'manual/img/take.webp',
+  ]) {
     assert.equal(kind(f), 'file', f);
   }
   for (const n of [
@@ -39,6 +48,8 @@ test('pages and app shell files are kept; the API, the socket, healthz and the w
     'sw.js',
     'manifest.webmanifest',
     'log',
+    'manual',
+    'manual/../api/x.html',
     'panels/abc/key',
   ]) {
     assert.equal(kind(n), '', n);
