@@ -480,6 +480,18 @@
 .sode__filters-set[hidden] {
   display: none;
 }
+/* On a phone, room kept for the copy's row is a large blank area. The copy's row takes the place of the set's row. */
+[data-layout="phone"] .sode__filters-sets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-layout="phone"] .sode__filters-sets > :is(.sode__filters-set:nth-child(2), #flt-set-name-row) {
+  align-content: flex-start;
+  grid-area: 2 / 1;
+}
+[data-layout="phone"] .sode__filters-sets:has(> #flt-set-name-row:not([data-slot-off])) > .sode__filters-set:nth-child(2) {
+  visibility: hidden;
+}
 .sode__filters-set > .bl-select-wrap {
   flex: 1 1 12em;
 }

@@ -56,17 +56,17 @@ function wire(button, menu, buttons, hold = () => {}) {
   return { open, close, isOpen };
 }
 
-// items: [{ id, text, run }]. text of the button; ic: its icon id.
-export function menuButton(text, items, { ic = 'plus', cls = '' } = {}) {
+// items: [{ id, text, run }]. text of the button, or its node with name as the words of the menu; ic: its icon id, '' for none.
+export function menuButton(text, items, { ic = 'plus', cls = '', name = text } = {}) {
   const menuId = `sode-menu-${++seq}`;
   const button = el(
     'button',
     { class: `bl-btn ${cls}`.trim(), type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-controls': menuId },
-    icon(ic),
+    ic && icon(ic),
     text,
     icon('chevron-down'),
   );
-  const menu = el('ul', { class: 'bl-menu sode-menubtn__menu', id: menuId, role: 'menu', 'aria-label': text, hidden: true });
+  const menu = el('ul', { class: 'bl-menu sode-menubtn__menu', id: menuId, role: 'menu', 'aria-label': name, hidden: true });
   const buttons = items.map((it) => {
     const b = itemButton(it);
     b.addEventListener('click', () => {

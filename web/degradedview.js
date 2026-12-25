@@ -9,7 +9,8 @@ import { setTone } from './tones.js';
 import { fixLink } from './manuallink.js';
 
 // c is connState(). Redraw only when the words change, so a screen reader does not read the note again on each paint.
-export function renderDegraded(box, c) {
+// brief: also the words that the phone shows while a field has the focus (mobile.css).
+export function renderDegraded(box, c, brief = false) {
   const { lines, more } = degradedNote(c.degraded, (r) => routerData(r.uid).dsts || []);
   const key = lines.join('\n');
   box.hidden = !lines.length;
@@ -22,6 +23,10 @@ export function renderDegraded(box, c) {
     const show = el('button', { class: 'bl-btn bl-btn--sm sode__degraded-show', type: 'button' }, 'Show routers');
     show.addEventListener('click', () => emit('routerListOpen'));
     kids.push(show);
+  }
+  if (brief) {
+    const n = c.degraded.length;
+    kids.push(el('div', 'sode-m__degraded-brief', n === 1 ? `Router ${c.degraded[0].prefix} is down` : `${n} routers are down`));
   }
   kids.push(fixLink('fixDegraded'));
   box.replaceChildren(...kids);

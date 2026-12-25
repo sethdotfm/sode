@@ -10,7 +10,7 @@ import {
   connState,
   routerTitle,
   linked,
-  setLinkDisabled,
+  whyTip,
   renderDown,
   boxSearch,
   sameEnd,
@@ -24,7 +24,7 @@ import {
 import { defaultLevelsWord, allLevels, levelText, levelSource, oneLevel } from './levelview.js';
 import { levelBox } from './levelbox.js';
 import { levelRouterOf } from './levels.js';
-import { fedBy, currentlyNodes, fedThroughTies } from './routes.js';
+import { fedBy, fedThroughTies } from './routes.js';
 import { flipped } from './device.js';
 import { paintServer, paintRouters } from './connview.js';
 import { barMark } from './routerlinkrules.js';
@@ -34,6 +34,10 @@ import { downLink } from './manuallink.js';
 import { resultNode, patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastButton } from './plans.js';
 import { layout, onLayout } from './layout.js';
 import { kbdUp } from './keyboard.js';
+import { guardNext } from './pressguard.js';
+import { phoneTyping, guardPress } from './mobiletyping.js';
+import { nowCard, nowWords, plainNow, stopOf } from './mobilenow.js';
+import { phoneUser } from './mobileuser.js';
 import { presetHost } from './presets.js';
 import { lastFill } from './historyrows.js';
 import { presetAdd } from './presetadd.js';
@@ -55,6 +59,7 @@ const M = {
   dsts: [],
   dstFirst: false,
   feedOpen: false,
+  nowOpen: false,
 };
 // The best match sits nearest the input (column-reverse list), so ↑ moves to the next-best.
 const matches = combobox(() => inputs[M.step], $('m-matches'), {
@@ -108,13 +113,24 @@ function renderConn() {
   $('m-rt-addr').title = label;
   $('m-rt-addr').classList.toggle('sode__conn-addr--name', isName);
   renderDown($('m-down'), c, downLink);
-  renderDegraded($('m-degraded'), c);
-  syncGo();
+  renderDegraded($('m-degraded'), c, true);
+  if (phone()) renderThread();
 }
 
-// Next works offline; Go shows disabled without the link (a press says "Not connected").
-function syncGo() {
-  setLinkDisabled($('m-go'), M.step === 'lvl' && !linked());
+// What stops the take that Go would confirm now: { off, text }.
+function goStop() {
+  const levels = M.step === 'lvl' && S.cfg && !presetAdd.active() ? lvl.levels() : null;
+  if (!levels?.length || !M.sel.src || !M.dsts.length) return { off: M.step === 'lvl' && !presetAdd.active() && !linked(), text: '' };
+  return stopOf(patchPlan(M.sel.src, M.dsts, levels));
+}
+
+// Next works offline. Go is off while Sode knows that the take sends nothing, and the line over the picks says why. A press
+// on it still gives the whole reason with its help link, so it is off by aria-disabled.
+function syncGo(stop) {
+  const b = $('m-go');
+  b.classList.toggle('disabled', stop.off);
+  b.setAttribute('aria-disabled', String(stop.off));
+  whyTip(b, stop.off ? stop.text : '');
 }
 
 // Go on the last step. While a preset adds patches (presetadd.js) it is Add in the add colour: it adds the patch and
@@ -124,12 +140,24 @@ function paintGo() {
   const last = M.step === 'lvl';
   paintSave();
   const t = takeState();
-  $('m-go').textContent = last ? t.word : 'Next';
+  const stop = goStop();
+  if ($('m-go').textContent !== (last ? t.word : 'Next')) $('m-go').textContent = last ? t.word : 'Next';
+  syncGo(stop);
   commitLook($('m-go'), last && !t.ok);
   $('m-go').classList.toggle('bl-btn--ok', last && t.ok);
-  syncGo();
+  paintWhy(stop);
 }
-on('presetAdd', paintGo);
+
+// One line that keeps its room on the Levels step, so what it says moves no control.
+function paintWhy(stop) {
+  const node = $('m-why');
+  const text = stop.text || (M.dsts.length === 1 ? nowWords(M.dsts[0]) : M.dsts.map((d) => d.label).join(', '));
+  node.hidden = M.step !== 'lvl';
+  if (node.textContent !== text) node.textContent = text;
+  node.classList.toggle('bl-text-strong', !!stop.text);
+  node.classList.toggle('bl-text-muted', !stop.text);
+}
+on('presetAdd', () => paintGo());
 
 // Save as preset is on every step, off with the reason in its tip until there is a route to save.
 function saveWhy() {
@@ -142,15 +170,15 @@ function paintSave() {
 
 function setStep(step, focus = true) {
   unshake();
+  // Another button can come under the finger: Go in the place of Next.
+  if (step !== M.step && globalThis.event?.type === 'click') guardNext();
   M.step = step;
   $('m-bar').dataset.step = step;
   for (const k of STEPS) inputs[k].hidden = k !== step;
   $('m-step').textContent = PROMPT[step];
   $('m-step').htmlFor = inputs[step].id;
-  paintGo();
   $('m-add').disabled = step !== 'dst';
   $('m-picker').hidden = step !== 'lvl';
-  $('m-ops').hidden = step !== 'lvl';
   matches.refresh();
   lvl.render();
   if (focus) inputs[step].focus();
@@ -160,9 +188,8 @@ function setStep(step, focus = true) {
 // Nothing matches the typing: the kit error rim on the box, with words (a color alone tells nothing), and a shake.
 function shake(node) {
   $('m-bar').classList.add('bl-field--error');
-  $('m-nomatch').textContent = node === inputs.lvl ? 'Not levels' : 'No match';
-  $('m-nomatch').hidden = false;
   node.setAttribute('aria-invalid', 'true');
+  $('m-nomatch').textContent = node === inputs.lvl ? 'Not levels' : 'No match';
   node.classList.remove('sode-m__shake');
   void node.offsetWidth; // a second refusal shakes again
   node.classList.add('sode-m__shake');
@@ -170,7 +197,7 @@ function shake(node) {
 function unshake() {
   $('m-bar').classList.remove('bl-field--error');
   for (const k of STEPS) inputs[k].classList.remove('sode-m__shake');
-  $('m-nomatch').hidden = true;
+  $('m-nomatch').textContent = '';
   for (const k of STEPS) inputs[k].removeAttribute('aria-invalid');
 }
 
@@ -204,7 +231,7 @@ function advance() {
   if (!levels) return shake(inputs.lvl);
   inputs.lvl.blur();
   if (presetAdd.active()) return addBoxes();
-  sheet.open(patchPlan(M.sel.src, M.dsts, levels));
+  sheetFor(patchPlan(M.sel.src, M.dsts, levels));
 }
 
 // The boxes' patch as a preset row: { ok, text }. The boxes clear after an add.
@@ -229,6 +256,7 @@ function plus() {
 function choose(it) {
   M.sel.src = it;
   M.feedOpen = false;
+  M.nowOpen = false;
   inputs.src.value = '';
   matches.close();
   renderThread();
@@ -248,6 +276,7 @@ function paintArmed() {
 // plus: the add came from +, so it arms the next add.
 function addDst(it, plus = false) {
   if (!M.dsts.some((d) => sameEnd(d, it))) M.dsts.push(it);
+  M.nowOpen = false;
   inputs.dst.value = '';
   lastAdd = plus ? it : null;
   renderThread();
@@ -404,63 +433,80 @@ function summary() {
   return el('div', 'bl-panel sode-m__sum', ...order().map((k) => rows[k]()));
 }
 
+// While a field has the focus, the steps so far are over the matches. Else the one line of the route is enough, since
+// Presets and History need the room.
 function renderThread() {
   followLevels();
   paintArmed();
-  paintSave();
+  paintGo();
   if (!S.cfg) return;
-  const end = atEnd();
-  const nodes = [];
   const typing = view.classList.contains('sode-m--typing');
-  if (typing || M.sel.src || M.dsts.length) nodes.push(summary());
-  // Room is short: Currently only for the newest destination, or the one being typed.
-  const last = M.dsts[M.dsts.length - 1] || maybe('dst');
-  const others = M.dsts.length - 1;
-  if (last) {
-    // With no source, the route view of one destination offers Protect and Free Protect.
-    const protect = !M.sel.src && others <= 0 ? (p) => sheetFor(p) : null;
-    nodes.push(el('div', 'sode-m__card', ...currentlyNodes(last, null, protect), others > 0 ? el('div', 'bl-hint sode__hint', `+${others} more`) : null));
-  } else if (M.sel.src) {
-    nodes.push(
-      el(
-        'div',
-        'sode-m__card',
-        feeding(feedList(M.sel.src), {
-          open: M.feedOpen,
-          onToggle: () => {
-            M.feedOpen = !M.feedOpen;
-            renderThread();
-          },
-          onPick: (d) => {
-            addDst(dstItem(d.n, '', d.router || ''));
-            setStep('lvl');
-          },
-          hold: 'pointerdown',
-        }),
-      ),
-    );
-  }
-  $('m-compose').replaceChildren(...nodes);
+  $('m-compose').replaceChildren(...(typing && M.step !== 'lvl' ? [summary()] : []));
+  renderPin(M.step === 'lvl' || (!typing && (!!M.sel.src || M.dsts.length > 0)));
+  renderNow(typing);
   renderLast();
-  if (end) scrollThread();
 }
 
-// Redraws keep the thread's end in view only if it was in view, so a person who reads back
-// through History is not interrupted. While the person types, the summary stays pinned at the
-// top and nothing scrolls.
-function atEnd() {
-  const t = $('m-thread');
-  return t.scrollHeight - t.scrollTop - t.clientHeight < 24;
+// One line, and each end gets half of it when both names are long.
+function renderPin(show) {
+  $('m-pin').hidden = !show;
+  if (!show) return;
+  const pin = (k, text, label, onTap) =>
+    tap(el('button', `bl-btn sode-chip sode-chip--sm sode-chip--${k} sode-m__pin-end`, el('span', 'bl-truncate', text)), label, onTap);
+  const none = (k) =>
+    tap(el('button', 'bl-btn bl-btn--ghost bl-btn--sm sode-m__pin-end', el('span', 'bl-truncate', `No ${PROMPT[k]}`)), `Choose a ${PROMPT[k]}`, () =>
+      setStep(k),
+    );
+  const { src } = M.sel;
+  const n = M.dsts.length;
+  $('m-pin-route').replaceChildren(
+    src ? pin('src', labelNode(src), `Source ${src.label}, tap to change`, editSrc) : none('src'),
+    el('span', 'sode__arrow', '→'),
+    n === 1
+      ? pin('dst', labelNode(M.dsts[0]), `Destination ${M.dsts[0].label}, tap to change`, () => editDst(0))
+      : n
+        ? pin('dst', `${n} destinations`, `${n} destinations, tap to change`, () => setStep('dst'))
+        : none('dst'),
+  );
 }
-function scrollThread() {
-  requestAnimationFrame(() => {
-    if (view.classList.contains('sode-m--typing')) return;
-    const t = $('m-thread');
-    t.scrollTop = t.scrollHeight;
-  });
+
+// Over the composer: what the newest destination has now, else what the source feeds. The line over Go says it on the
+// Levels step, where the picks need the room while the keyboard is up.
+function renderNow(typing) {
+  const nodes = [];
+  const last = M.dsts[M.dsts.length - 1] || maybe('dst');
+  const said = M.step === 'lvl' && (typing || (last && plainNow(last)));
+  if (last && !said) {
+    // With no source, the route view of one destination offers Protect and Free Protect.
+    const confirm = !M.sel.src && M.dsts.length <= 1 ? (p) => sheetFor(p) : null;
+    const onToggle = () => {
+      M.nowOpen = !M.nowOpen;
+      renderThread();
+    };
+    nodes.push(nowCard(last, { more: Math.max(0, M.dsts.length - 1), confirm, open: M.nowOpen, onToggle }));
+  } else if (M.sel.src && !said) {
+    nodes.push(
+      feeding(feedList(M.sel.src), {
+        open: M.feedOpen,
+        onToggle: () => {
+          M.feedOpen = !M.feedOpen;
+          renderThread();
+        },
+        onPick: (d) => {
+          addDst(dstItem(d.n, '', d.router || ''));
+          setStep('lvl');
+        },
+        hold: 'pointerdown',
+      }),
+    );
+  }
+  $('m-now').replaceChildren(...nodes);
+  $('m-now').hidden = !nodes.length;
 }
 
 const sheetFor = (plan) => {
+  // The sheet's Cancel can come under the finger.
+  if (globalThis.event?.type === 'click') guardNext();
   closeSwipes();
   sheet.open(plan);
 };
@@ -535,7 +581,7 @@ inputs.lvl.addEventListener('beforeinput', (e) => {
   i.setRangeText('', m.index, i.selectionStart, 'end');
   i.dispatchEvent(new Event('input'));
 });
-for (const id of ['m-go', 'm-add', 'm-save']) $(id).addEventListener('pointerdown', (e) => e.preventDefault());
+for (const id of ['m-go', 'm-add', 'm-save', 'm-cancel']) $(id).addEventListener('pointerdown', (e) => e.preventDefault());
 $('m-go').addEventListener('click', advance);
 $('m-add').addEventListener('click', plus);
 // Save as preset beside Go: the take that Go would confirm, as the dialog's routes (presetsave.js). It sends nothing.
@@ -546,32 +592,24 @@ $('m-save').addEventListener('click', () => {
   savePreset(patchPlan(M.sel.src, M.dsts, levels), $('m-save'));
 });
 $('m-cancel').addEventListener('click', () => {
+  guardNext();
   reset();
   document.activeElement?.blur();
 });
 
-// While a composer input has focus the keyboard is up and room is short, so History hides. Focus moves between steps in one task, so the check runs after the blur.
-function syncTyping() {
-  const typing = STEPS.some((k) => document.activeElement === inputs[k]);
-  if (view.classList.contains('sode-m--typing') === typing) return;
-  const t = $('m-thread');
-  view.classList.toggle('sode-m--typing', typing);
-  renderThread();
-  if (typing) t.scrollTop = 0;
-  else
-    requestAnimationFrame(() => {
-      t.scrollTop = 0;
-    });
-}
-const filterBox = () => !!document.activeElement?.closest('#m-recent [data-search]');
-const syncFiltering = () => view.classList.toggle('sode-m--filtering', filterBox());
-$('m-recent').addEventListener('focusin', syncFiltering);
-$('m-recent').addEventListener('focusout', () => setTimeout(syncFiltering, 0));
-for (const k of STEPS) {
-  inputs[k].addEventListener('input', unshake);
-  inputs[k].addEventListener('focus', syncTyping);
-  inputs[k].addEventListener('blur', () => setTimeout(syncTyping, 0));
-}
+phoneTyping(view, [
+  [
+    'sode-m--typing',
+    (n) => STEPS.some((k) => inputs[k] === n),
+    () => {
+      renderThread();
+      $('m-thread').scrollTop = 0;
+    },
+  ],
+  ['sode-m--filtering', (n) => !!n?.closest('#m-recent [data-search]')],
+]);
+phoneUser($('m-user'));
+for (const k of STEPS) inputs[k].addEventListener('input', unshake);
 
 // iOS Safari does not shrink the layout viewport for the keyboard: size the phone view to the
 // visual viewport. Android Chrome resizes itself (interactive-widget).
@@ -582,6 +620,7 @@ if (vv) {
     r.setProperty('--vvh', `${vv.height}px`);
     r.setProperty('--vvt', `${vv.offsetTop}px`);
     document.documentElement.toggleAttribute('data-kbd', kbdUp(vv, window.innerHeight));
+    guardPress();
   };
   vv.addEventListener('resize', fit);
   vv.addEventListener('scroll', fit);
@@ -603,8 +642,7 @@ on('names', () => {
   matches.refresh(true);
   if (phone()) renderThread();
 });
-on('tally', () => phone() && renderThread());
-on('myRights', () => phone() && renderThread());
+for (const ev of ['tally', 'protectedRows', 'myRights']) on(ev, () => phone() && renderThread());
 on('conn', renderConn);
 // A Protect row's Undo follows the router's state, the sign-in and the Rights (historyrows.js protectActions).
 for (const ev of ['protectedRows', 'myRights', 'conn']) on(ev, () => phone() && hist.renderHistory());
@@ -616,11 +654,7 @@ on('history', () => {
   paintArmed();
 });
 on('last', renderLast);
-on('result', (r) => {
-  const end = atEnd();
-  $('m-result').replaceChildren(resultNode(r));
-  if (end) scrollThread();
-});
+on('result', (r) => $('m-result').replaceChildren(resultNode(r)));
 on('flip', () => {
   if (!M.sel.src && !M.dsts.length) setStep(order()[0], false);
   else renderThread();

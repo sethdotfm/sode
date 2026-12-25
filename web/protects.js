@@ -263,11 +263,11 @@ export function protectNodes(dst, confirm = null) {
   return rows;
 }
 
-function protectButton(dst, confirm) {
+export function protectButton(dst, confirm, cls = 'bl-btn bl-btn--ghost') {
   const offer = protectOfferOf(dst.n, routerOfItem(dst));
   if (!offer) return null;
   const set = offer === 'set';
-  const b = el('button', 'bl-btn bl-btn--ghost', icon(set ? 'shield' : 'shield-off'), set ? 'Protect' : 'Free');
+  const b = el('button', cls, icon(set ? 'shield' : 'shield-off'), set ? 'Protect' : 'Free');
   b.type = 'button';
   b.dataset.protect = offer;
   const tip = set ? `Protect ${dst.label} on every level` : `Free the Protect on ${dst.label}`;

@@ -184,7 +184,10 @@ func TestChromeMenusOverBanners(t *testing.T) {
 	banners(".sode-m")
 	over += menusOnTop(b, "phone", []menuCase{
 		{"router list", ".sode-m__head > .sode-statusinfo", js(`document.querySelector('.sode-m__head .sode__conn-open, .sode-m__head [aria-haspopup=dialog]').click()`)},
-		{"History filter matches", ".sode-m .sode__search-box > .sode__menu", typed(".sode-m .sode__search-box > input", "CAM")},
+		{"History filter matches", ".sode-m .sode__search-box > .sode__menu", func() {
+			b.eval(`document.getElementById('m-filterbox').hidden && document.getElementById('m-filters').click(); true`)
+			typed(".sode-m .sode__search-box > input", "CAM")()
+		}},
 		{"matches", "#m-matches", typed("#m-src", "CAM")},
 	})
 	if over < 10 {
