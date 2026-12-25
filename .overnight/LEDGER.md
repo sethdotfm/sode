@@ -2,14 +2,14 @@
 
 | # | stream | status | branch | notes |
 |---|---|---|---|---|
-| #1052 | 1 hardening | running | fixes/hardening | brief in body; reviewed, fixed, PR open; the item list is in the start prompt only |
-| #1053 | 2 two routers | running | fixes/two-routers | brief in body; reviewed, fixed, PR open |
-| #1054 | 3 main page | running | fixes/main-page | brief in body; reviewed, fixed, PR open; left: Grid panel Confirms are not live; after #1053; merge conflict with two-routers in tworouters.test.mjs, both kept |
-| #1055 | 4 panels | running | fixes/panels | brief in body; reviewed, fixed, PR open |
-| #1056 | 5 takes | running | fixes/takes | brief in body; reviewed, fixed, PR open |
-| #1057 | 6 stores | running | fixes/stores | brief in body; built; part 1 reviewed, 10 findings fixed; part 2 reviewed, 4 must-fix and the rest fixed; after #1052 and #1053 |
-| #1058 | 7 ci | running | fixes/ci | brief in body; reviewed, fixed, PR open; when a slot is free |
-| #1059 | 8 rights | running | fixes/rights | brief in body; reviewed, fixed, PR open; after #1052 |
+| #1052 | 1 hardening | merged | fixes/hardening | brief in body; reviewed, fixed, PR open, on the combined branch; the item list is in the start prompt only |
+| #1053 | 2 two routers | merged | fixes/two-routers | brief in body; reviewed, fixed, PR open, on the combined branch |
+| #1054 | 3 main page | merged | fixes/main-page | brief in body; reviewed, fixed, PR open, on the combined branch; left: Grid panel Confirms are not live; after #1053; merge conflict with two-routers in tworouters.test.mjs, both kept |
+| #1055 | 4 panels | merged | fixes/panels | brief in body; reviewed, fixed, PR open, on the combined branch |
+| #1056 | 5 takes | merged | fixes/takes | brief in body; reviewed, fixed, PR open, on the combined branch |
+| #1057 | 6 stores | merged | fixes/stores | brief in body; built; part 1 reviewed, 10 findings fixed; part 2 reviewed, 4 must-fix and the rest fixed; after #1052 and #1053 |
+| #1058 | 7 ci | merged | fixes/ci | brief in body; reviewed, fixed, PR open, on the combined branch; when a slot is free |
+| #1059 | 8 rights | merged | fixes/rights | brief in body; reviewed, fixed, PR open, on the combined branch; after #1052 |
 | #885 | first run | merged | overnight/stress | in PR 1051, which waits for the owner |
 | #886 | first run | merged | overnight/audit | in PR 1051, which waits for the owner |
 | #889 | first run | merged | overnight/manual | in PR 1051, which waits for the owner |
@@ -44,3 +44,5 @@
 - fixes/stores f874c8e5 merged with no conflicts. Vet, staticcheck, short Go, Node 2291, Prettier, ESLint and probe 4 pass.
 - Final tree a986eec4 pushed, with the phone fix. All TestChromeButtonsStayInPlace checks pass on it. CI runs.
 - CI at a986eec4: `go` red on TestHistoryNewestEntriesAreInMemoryAfterAStart. Cause: the test opened the file again while a slow write still ran (12 tests had the same race; seen again with a slow disk). Fixed for all of them in fixes/stores, with no change to a release. Merged, CI runs at 0b179c04.
+- CI at 0b179c04 (final): green, no flaky warning. fixes/stores 809f6473: green, no flaky warning.
+- `merged` in the table means on the combined branch. Nothing is on `main`: every PR is a draft for the owner.

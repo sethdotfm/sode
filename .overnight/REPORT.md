@@ -6,20 +6,20 @@ All eight streams of the deep review are built, reviewed and green in CI. Nothin
 
 1. https://github.com/sethdotfm/sode/pull/1051 (the first run). All branches here start from it.
 2. Then PR 1067 alone. This is the better way: only this branch has the seam checks and the fixes of the final review.
-3. The other way is one PR for each stream: 1061, 1060, 1062, 1064, 1063, 1068, 1066, 1065. It then needs the two merges `work/seams` and `work/final`, and the conflicts below again.
+3. The other way is one PR for each stream, in this order: 1061, 1060, 1062, 1064, 1063, 1068, 1066, 1065. It then needs the two merges `work/seams` and `work/final`, and the conflicts below again.
 
 ## Streams
 
 | Stream | Issue | PR | Findings |
 |---|---|---|---|
-| Hardening | #1052 | 1061 | all 16 items of the private list for this issue are fixed, each with a test |
-| Two routers | #1053 | 1062 | 8 of 8 fixed: gapsweb-1, web-3, gapsweb-2, gapsweb-9, web-10, gapsweb-5, gapsweb-6, gapsweb-13 |
-| Main page | #1054 | 1064 | 10 of 10 fixed: web-1, web-2, web-4 to web-9, web-11, gapsweb-3 |
-| Panels | #1055 | 1063 | 9 of 9 fixed: panels-1, panels-2, panels-3, panels-5, panels-6, arch-1, api-1, gapsweb-7, gapsweb-10 |
-| Takes | #1056 | 1060 | 10 of 10 fixed: ties-1 to ties-4, gapsweb-4, swp08-1, swp08-3, tests-3, tests-4, tests-5 |
-| Stores | #1057 | 1068 | 18 of 19 fixed: logs-1, logs-2, logs-4 to logs-6, stores-1 to stores-6, panels-4, gaps-1, gaps-2, gapsweb-11, gapsweb-12, gapsweb-14, swp08-2. logs-3 was already fixed on the base. |
-| CI, dead code, docs | #1058 | 1065 | 7 of 7 worked, arch-3 in part: tests-1, tests-2, tests-6, tests-7, arch-2, arch-3, users-1 |
-| Rights | #1059 | 1066 | 1 of 1 fixed: gapsweb-8 |
+| Hardening | sethdotfm/sode#1052 | https://github.com/sethdotfm/sode/pull/1061 | all 16 items of the private list for this issue are fixed, each with a test |
+| Two routers | sethdotfm/sode#1053 | https://github.com/sethdotfm/sode/pull/1062 | 8 of 8 fixed: gapsweb-1, web-3, gapsweb-2, gapsweb-9, web-10, gapsweb-5, gapsweb-6, gapsweb-13 |
+| Main page | sethdotfm/sode#1054 | https://github.com/sethdotfm/sode/pull/1064 | 10 of 10 fixed: web-1, web-2, web-4 to web-9, web-11, gapsweb-3 |
+| Panels | sethdotfm/sode#1055 | https://github.com/sethdotfm/sode/pull/1063 | 9 of 9 fixed: panels-1, panels-2, panels-3, panels-5, panels-6, arch-1, api-1, gapsweb-7, gapsweb-10 |
+| Takes | sethdotfm/sode#1056 | https://github.com/sethdotfm/sode/pull/1060 | 10 of 10 fixed: ties-1 to ties-4, gapsweb-4, swp08-1, swp08-3, tests-3, tests-4, tests-5 |
+| Stores | sethdotfm/sode#1057 | https://github.com/sethdotfm/sode/pull/1068 | 18 of 19 fixed: logs-1, logs-2, logs-4 to logs-6, stores-1 to stores-6, panels-4, gaps-1, gaps-2, gapsweb-11, gapsweb-12, gapsweb-14, swp08-2. logs-3 was already fixed on the base. |
+| CI, dead code, docs | sethdotfm/sode#1058 | https://github.com/sethdotfm/sode/pull/1065 | 7 of 7 worked, arch-3 in part: tests-1, tests-2, tests-6, tests-7, arch-2, arch-3, users-1 |
+| Rights | sethdotfm/sode#1059 | https://github.com/sethdotfm/sode/pull/1066 | 1 of 1 fixed: gapsweb-8 |
 
 Each stream had one review by an agent that did not write it, and its must-fix findings are fixed. #606 (the v2 release) is deferred: its owner gates are not met.
 
@@ -51,7 +51,7 @@ Left inside #1058: six exports that only tests use stay, and the unused branches
 
 ## CI
 
-@@CI@@
+All nine PRs are green on their last commits. PR 1067 (0b179c04) and PR 1068 (809f6473) have no flaky warning there.
 
 - **Red once:** PR 1063, four Grid panel checks. The answer to a new panel had an old `rev`. Fixed.
 - **Red once:** PR 1067, `TestHistoryNewestEntriesAreInMemoryAfterAStart`. The test opened the History file again while a slow write still ran. Eleven more tests had the same race. Fixed for all of them in the tests' own settings; a release does not change.
