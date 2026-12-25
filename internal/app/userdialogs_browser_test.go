@@ -225,6 +225,34 @@ func TestChromeManageUsersFitsSmallScreen(t *testing.T) {
 	b.check()
 }
 
+// Every control of a user row is in view with no sideways scroll, from the widest dialog to the narrowest window with a
+// desktop layout.
+func TestChromeManageUsersRowsFitTheDialog(t *testing.T) {
+	b := userDialogsAppAt(t, 1920, 900, 0)
+	b.eval(`document.getElementById('users-manage').click(); true`)
+	b.waitFor("Users dialog open with Bo", `[...document.querySelectorAll('.sode__users-dlg input[data-field="name"]')].some((i) => i.value === 'Bo')`)
+	for _, w := range []int{1920, 1366, 1280, 1180, 1160, 1140, 1024, 900, 820} {
+		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": w, "height": 900, "deviceScaleFactor": 1, "mobile": false})
+		b.eval(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`)
+		if got := evalText(b, `(() => {
+			const dlg = document.querySelector('.sode__users-dlg').getBoundingClientRect();
+			if (dlg.left < 0 || dlg.right > innerWidth) return 'the dialog is ' + dlg.width + ' wide';
+			const body = document.querySelector('.sode__users-dlg .bl-modal__body');
+			const box = body.getBoundingClientRect();
+			const out = [...document.querySelectorAll('.sode__users-row :is(input, select, button)')].filter((e) => {
+				const r = e.getBoundingClientRect();
+				return r.width && (r.left < box.left - 1 || r.right > box.left + body.clientWidth + 1);
+			});
+			const need = document.querySelector('.sode__users-table').scrollWidth;
+			return out.length ? out.length + ' controls are out of view, first ' + (out[0].textContent || out[0].type) + '; the table needs ' + need + ' of ' + body.clientWidth : '';
+		})()`); got != "" {
+			b.layoutFail(fmt.Sprintf("at %d px: %s", w, got))
+		}
+		b.shot(fmt.Sprintf("users-rows-%d", w))
+	}
+	b.check()
+}
+
 // Apply an Access preset, My API clients, Export & Import and Copy this browser to My user.
 func TestChromeSettingsSmallDialogs(t *testing.T) {
 	b := userDialogsApp(t)

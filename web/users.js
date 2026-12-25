@@ -63,7 +63,7 @@ let isOpen = false;
 let ridSeq = 0;
 const usersPanel = el(
   'div',
-  null,
+  'sode__users-panel',
   table,
   el('div', 'sode__users-acts', addBtn),
   owners,

@@ -1,0 +1,2 @@
+- Fixed: Manage users ran off both sides of a window narrower than about 1150 px, with the names and Remove out of view.
+- Fixed: the hint of Wait after wrong PINs said that the wait starts at the 4th wrong PIN. It starts at the 5th.
