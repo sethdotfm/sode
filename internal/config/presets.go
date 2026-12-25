@@ -7,11 +7,14 @@ import (
 	"strings"
 )
 
+// MaxLevels: the wire level is one byte.
+const MaxLevels = 256
+
 const (
 	MaxPresets        = 30
 	MaxPresetItems    = 100
 	MaxPresetDsts     = 100
-	MaxPresetLevelNum = 64
+	MaxPresetLevelNum = MaxLevels
 	// MaxPresetTies: the tie lines of one route across routers, upstream first.
 	MaxPresetTies = 8
 	// MaxPresetTotal keeps one take well under the 64 KiB read limit.
