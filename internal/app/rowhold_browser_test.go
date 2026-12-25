@@ -294,3 +294,56 @@ func TestChromeSecondClickOnTakeSendsOne(t *testing.T) {
 	}
 	b.check()
 }
+
+// On the desktop the buttons in the open details of a row work on a busy router too.
+func TestChromeHistoryBusyRouterDetails(t *testing.T) {
+	b, a, url := phoneApp(t)
+	b0(b, url)
+	uid := routerUIDs(a)[0]
+	for i := range 3 {
+		otherRow(b, a, 100+i)
+	}
+	b.desktopOpen(url)
+	busyRouter(t, a, false)
+	good, aimed := 0, 0
+	for i := 0; aimed < rowHoldPresses && i < 16; i++ {
+		dst := 14 + i // the simulator has a Router lock on 12
+		for _, src := range []int{8, 9} {
+			a.record(&logstore.Entry{Time: time.Now(), Router: uid, Src: src, Dst: dst, Levels: []int{1, 2, 3}, Prev: [][2]int{{1, 4}, {2, 4}, {3, 4}}, OK: true, Ext: true})
+		}
+		row := fmt.Sprintf(`[...document.querySelectorAll('#history tr[data-key]')].find((r) => r.querySelector('.sode-chip--dst')?.textContent.trim().startsWith('%d '))`, dst+1)
+		b.waitFor("the stack", `!!`+row+`?.querySelector('.sode__hist-toggle')`)
+		idle(b, 100)
+		b.eval(row + `.querySelector('.sode__hist-toggle').click(); true`)
+		restore := row + `.nextElementSibling.querySelector('.sode__step > button')`
+		b.waitFor("Restore", `!!`+row+`?.nextElementSibling?.querySelector('.sode__step > button:enabled')`)
+		label := evalText(b, row+rowDst)
+		b.mouse("mouseMoved", 5, 5)
+		x, y := touchAt(b, restore)
+		b.mouse("mouseMoved", x, y)
+		on := fmt.Sprintf(`!!%s?.nextElementSibling?.querySelector('.sode__step > button')?.contains(document.elementFromPoint(%g, %g))`, row, x, y)
+		if b.eval(on) != true {
+			continue // a row came in before the pointer was there
+		}
+		aimed++
+		idle(b, 450+i*15)
+		if b.eval(on) != true {
+			t.Errorf("press %d: the row moved from under the pointer", i)
+			continue
+		}
+		b.mouse("mousePressed", x, y)
+		b.mouse("mouseReleased", x, y)
+		idle(b, 200)
+		if got := evalText(b, desktopSheet); strings.Contains(got, label) {
+			good++
+		} else if got != "" {
+			t.Errorf("a press on Restore of %s asks: %s", label, got)
+		}
+		b.shot("details")
+		b.eval(`document.getElementById('confirm').hidden || document.getElementById('confirm-cancel').click(); true`)
+	}
+	if good != rowHoldPresses {
+		t.Errorf("%d of %d presses on Restore opened its Confirm", good, rowHoldPresses)
+	}
+	b.check()
+}

@@ -49,7 +49,8 @@ export function rowGuard(list, { draw, isOpen = () => false }) {
   let spot = '';
 
   const now = () => performance.now();
-  const keyOf = (n) => n.closest?.('[data-key]')?.dataset.key;
+  // The desktop's open details are a table row of their own, right after the row that they belong to.
+  const keyOf = (n) => (n.closest?.('[data-key]') || n.closest?.('tr')?.previousElementSibling)?.dataset.key;
 
   function hold() {
     if (from) return;
