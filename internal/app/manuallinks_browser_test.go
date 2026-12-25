@@ -201,7 +201,7 @@ func TestChromeManualOnMessages(t *testing.T) {
 
 	b.waitFor("the service worker has the help page", `navigator.serviceWorker.ready.then(() => caches.match('manual/troubleshooting.html')).then((r) => !!r)`)
 	b.open(base + "/")
-	b.waitFor("the worker controls the page", `!!navigator.serviceWorker.controller && document.documentElement.dataset.conn === 'up'`)
+	b.waitFor("the worker controls the page", `!!navigator.serviceWorker.controller && document.querySelector('#conn-down .sode__down-title')?.textContent === 'Lost link: the Router link is down'`)
 	down()
 	shows("the Server link's link", "#conn-down", "manual/troubleshooting.html#server")
 	b.shot("server")
