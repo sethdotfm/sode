@@ -578,6 +578,10 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
       if (wantsFullscreen(look) && !embedded) enterFullscreen(document, look.landscape);
     },
   };
+  // A Grid panel's header keeps the room of the instance name (gridpanel.css) while the page has none yet.
+  const asks = !embedded && panel.settings?.askInstanceName !== false;
+  ui.main.toggleAttribute('data-sode-asks', asks);
+  if (asks && isGridPanel(panel)) ui.name.hidden = false;
   body = (isGridPanel(panel) ? gridBody : buttonsBody)(ctx, panel);
   if (!isGridPanel(panel)) opened();
 
@@ -594,7 +598,7 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
       if (!f.stop) return false;
       // The page stops for good, so the note is the kit's error alert, not a hint. The note is a <p>, so the alert's
       // inner box is a span (a flex item, so it lays out as the kit's div does).
-      ui.note.className = tone('error', 'alert');
+      ui.note.className = `${tone('error', 'alert')} sode-panel__note`;
       ui.note.setAttribute('role', 'alert');
       ui.note.replaceChildren(el('span', null, f.text));
       halt();

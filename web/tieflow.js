@@ -51,7 +51,7 @@ function routesOf(plan) {
 }
 
 // tieTake runs the questions and the confirm of plan (planBlocked gave tie). prot: the Protects of its plain routes.
-// opts: onSending(plan) as the take goes out, onSent(plan) after the server ran the take, onClose() after a cancel,
+// opts: onSending(plan) as the take goes out. onSent(plan) after the server ran the take, onClose() after a cancel,
 // confirm(plan, prot) opens the churning-letter confirm (its plan sends with send).
 // f.protect: the tie lines that the person wants Protected. f.oneOffs: the Other routes that the person stated.
 // f.split: the questions opened per destination. f.prev: the tie lines of each route before a reopen or a Back.

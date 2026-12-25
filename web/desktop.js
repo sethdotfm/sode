@@ -636,8 +636,8 @@ function tryConfirm() {
   openConfirm(patchPlan(sel.src, allDsts(), levels));
 }
 
-// A tie take keeps the boxes until the router answers. With what is under them on screen, "Taking" and a refusal would
-// be below the window's edge, so that goes out of sight (desktop.css) until the next press or edit in the boxes.
+// A tie take keeps the boxes until the router answers. What is under them can push "Taking" and a refusal below the
+// window's edge. So it goes out of sight (desktop.css) until the next press or edit in the boxes.
 const boxRow = document.querySelector('.sode__boxes');
 const sent = (on) => boxRow.toggleAttribute('data-sent', on);
 for (const ev of ['input', 'click']) boxRow.addEventListener(ev, () => sent(false));

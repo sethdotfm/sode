@@ -90,10 +90,22 @@
   min-width: 0;
 }
 :root[data-layout="phone"] .sode-gridpanel__deck .sode-gridpanel__id {
-  overflow: hidden;
+  overflow-x: clip;
+}
+/* The row is as high as the title alone, so a new name and Rename move no crosspoint. The button and the field use the
+   space above and below the line. */
+:root[data-layout="phone"] .sode-gridpanel__deck .sode-gridpanel__name > #panel-instance:not([hidden]) {
+  align-items: center;
+  display: flex;
+  height: 0;
+  min-width: 0;
+}
+:root[data-layout="phone"] .sode-gridpanel__deck .sode-panels__device-input {
+  height: var(--bl-control-h-sm);
+  margin-block: 0;
 }
 :root[data-layout="phone"] .sode-gridpanel__deck .sode-gridpanel__name {
-  align-items: baseline;
+  align-items: center;
   gap: var(--bl-space-3);
   min-width: 0;
 }

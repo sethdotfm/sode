@@ -60,7 +60,6 @@ html:has(.sode-gridpanel) {
   min-height: 0;
 }
 /* Lines and boxes between the bands have no padding of their own. A kiosk fixes the foot to the bottom instead. */
-.sode-panels:has(.sode-gridpanel) > :is(.sode__hint, .sode-panel__device, .bl-btn),
 :root:not([data-sode-kiosk]) .sode-panels:has(.sode-gridpanel) > .sode-panel__foot {
   margin: var(--bl-space-4) var(--bl-space-5);
 }
@@ -1335,13 +1334,44 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"]) .sode-gridpanel__deck:has(> .sode-gridpanel__msg) {
   grid-template-areas:
     "top   top   top  top  top  top  top  top  top   top"
-    "lab   lab   .    .    .    .    note note note  note"
+    "lab   lab   ask  ask  ask  ask  ask  note note  note"
     "picks input r1   fsrc mode r3   msg  r2   clear take"
     "picks input r1   fdst mode r3   msg  r2   clear take";
   grid-template-columns: auto var(--sode-lvl-w) auto minmax(8rem, 14rem) auto auto minmax(10rem, 1fr) auto 5rem 12rem;
 }
 .sode-gridpanel__rule--3 {
   grid-area: r3;
+}
+/* The Instance name form, the note and Sign in, in the empty place between the Levels label and the staged count. Its
+   size comes from its columns alone, so what it shows moves nothing. */
+.sode-gridpanel__ask {
+  align-items: center;
+  contain: size;
+  display: none;
+  gap: var(--bl-space-3);
+  grid-area: ask;
+  margin-inline: var(--bl-space-3);
+  min-width: 0;
+}
+:root:not([data-layout="phone"]) .sode-gridpanel__ask {
+  display: flex;
+}
+/* The room of the instance name, so a new name or Rename moves no button after it. */
+:root:not([data-layout="phone"]) [data-sode-asks] .sode-gridpanel__name > #panel-instance {
+  display: flex;
+  flex: 0 9999 auto;
+  min-width: 6rem;
+  /* A width, not a basis: the header's own width comes from it. */
+  width: 13rem;
+}
+.sode-gridpanel__name > #panel-instance > .sode-panels__device {
+  max-width: 100%;
+}
+.sode-panels__device-text,
+.sode-gridpanel__name > #panel-instance > span.sode-panels__device {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__msg {
   align-items: stretch;
@@ -1512,6 +1542,16 @@ html:has(.sode-gridpanel) {
     display: none;
   }
 }
+/* From 60rem the header is one row and its names give way, so no name makes the row two lines high. */
+@container sode-gridpage (min-width: 60rem) {
+  :root:not([data-layout="phone"]) .sode-gridpanel__headrow,
+  :root:not([data-layout="phone"]) .sode-gridpanel__headrow > .sode-panels__head:not([hidden]) {
+    flex-wrap: nowrap;
+  }
+  .sode-gridpanel__headrow > :not(.sode-panels__head) {
+    flex: none;
+  }
+}
 /* A panel with no sources or no destinations (gridpanelempty.js): the note is in the flow under the corner.
    No :has() on the scroller: a scroll toggles hidden on spare nodes, and each toggle would test it again. */
 .sode-gridpanel__empty {
@@ -1546,14 +1586,14 @@ html:has(.sode-gridpanel) {
 }
 /* Below 60rem (960 px at Scale 100, 1440 px at Scale 150) the controls row does not fit: the deck stacks into one
    column, with Clear and Take side by side at its end, so every control stays in the window down to 320 px at Scale
-   150. The picks take as many whole columns as fit. The message box grows with its banner here (no size containment),
-   and the rules between the groups go. */
+   150. The picks take as many whole columns as fit. The message box keeps the room of its banner, and the rules between
+   the groups go. */
 @container sode-gridpage (max-width: 59.9rem) {
   :root:not([data-layout="phone"]) .sode-gridpanel__deck,
   :root:not([data-layout="phone"]) .sode-gridpanel__deck:has(> .sode-gridpanel__msg) {
     grid-template-areas:
       "top   top"
-      "lab   lab"
+      "lab   ask"
       "picks picks"
       "input input"
       "all   all"
@@ -1579,7 +1619,10 @@ html:has(.sode-gridpanel) {
     display: none;
   }
   :root:not([data-layout="phone"]) .sode-gridpanel__msg {
-    contain: none;
+    height: calc(var(--sode-pick) * 2);
+  }
+  :root:not([data-layout="phone"]) .sode-gridpanel__ask {
+    height: var(--bl-control-h);
   }
   /* The grid keeps room for a few rows under the deck; the page scrolls to it. */
   :root:not([data-layout="phone"]) .sode-gridpanel__frame {

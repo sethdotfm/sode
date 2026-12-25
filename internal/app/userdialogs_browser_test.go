@@ -253,8 +253,8 @@ func TestChromeManageUsersRowsFitTheDialog(t *testing.T) {
 	b.check()
 }
 
-// Each field of a user has a visible name: the column heads over the wide table, and a label at each field where the rows
-// wrap.
+// Each field of a user has a visible name. The wide table has its column heads, and a row that wraps has a label at each
+// field.
 func TestChromeManageUsersFieldsHaveNames(t *testing.T) {
 	b := userDialogsAppAt(t, 1920, 900, 0)
 	for _, theme := range []string{"dark", "light"} {

@@ -2,6 +2,7 @@ import { emit, icon, setTip } from './core.js';
 import { headHidden, fullscreenWords, withKiosk } from './panelchromerules.js';
 import { kioskOf } from './panelrules.js';
 import { enterFullscreen, exitFullscreen } from './panelfeel.js';
+import { guardNext } from './pressguard.js';
 
 // Remembered per browser. No value is Full width.
 const KEY = 'sode-panel-full';
@@ -25,7 +26,9 @@ function initWidth(button, paint) {
   } catch {
     // Blocked storage only costs the memory of the choice.
   }
-  button.addEventListener('click', () => {
+  button.addEventListener('click', (e) => {
+    // Each cell changes its size, and a cell can come under the pointer.
+    guardNext(e);
     on = !on;
     set(on);
     try {
@@ -110,7 +113,9 @@ export function initChrome(ui) {
   };
   width.set();
   setIcon(ui.kiosk, { icon: 'monitor', label: 'Kiosk mode: to leave, remove kiosk=1 from the address' });
-  ui.kiosk.addEventListener('click', () => {
+  ui.kiosk.addEventListener('click', (e) => {
+    // The header goes, so a cell can come under the pointer.
+    guardNext(e);
     // Not a new history entry, so Back does not leave kiosk mode. The full path, since the page has a <base>.
     history.replaceState(history.state, '', location.pathname + location.search + withKiosk(location.hash));
     apply();

@@ -102,8 +102,8 @@ func TestChromeTwoRoutersButtonsStayInPlace(t *testing.T) {
 	b.check()
 }
 
-// The Add tie line form keeps the room of the Router titles, the match list and the error, in a wide window and in one
-// column.
+// The Add tie line form keeps the room of the Router titles, the match list and the error. It does so in a wide window
+// and in one column.
 func TestChromeTieLineFormStaysInPlace(t *testing.T) {
 	b := startBrowser(t)
 	b.leave.Store(true)

@@ -1,3 +1,4 @@
+- A panel page: Save of the Instance name form no longer moves the cells, so a double press on Save cannot take. The form, the notes and Sign in are in the row over the cells, or at the bottom of a kiosk. On a Grid panel they are over the search boxes. A second press on Kiosk mode, Full width or Apply now in 400 ms does nothing.
 - Settings > Routers > Tie lines: Add tie line and Cancel stay in place while you type in the form. The match list lies over them, and the Router titles and the error have their own line.
 - Manage users: in a window with no room for the table, each user's Name, PIN and Role fields have a label.
 - A take across routers shows "Taking" directly under the boxes until the far router answers. Before, the text was below the edge of a low window.

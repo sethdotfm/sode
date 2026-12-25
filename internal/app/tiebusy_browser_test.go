@@ -7,8 +7,8 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// A tie take whose far router does nothing: "Taking" shows under the boxes from the Confirm to "Take failed", from the
-// tie confirm page and from the churning-letter confirm of a mixed take.
+// "Taking" shows under the boxes from the Confirm to "Take failed" when the far router of a tie take does nothing. It does
+// so from the tie confirm page and from the churning-letter confirm of a mixed take.
 func TestChromeTieTakeShowsTaking(t *testing.T) {
 	b := startBrowser(t)
 	simA := startSim(t)
@@ -40,7 +40,7 @@ func TestChromeTieTakeShowsTaking(t *testing.T) {
 		b.eval(`document.querySelector('.sode-tiepick__choice[data-tie="` + tie + `"] .sode-tiepick__wire').click(); true`)
 		b.waitFor("Next", `!document.getElementById('tiepick-take').disabled`)
 		b.eval(`document.getElementById('tiepick-take').click(); true`)
-		b.waitFor("the confirm", `!document.getElementById('`+confirm+`')?.hidden && !document.getElementById('`+ok+`')?.disabled`)
+		b.waitFor("the confirm", `document.getElementById('`+confirm+`')?.hidden === false && document.getElementById('`+ok+`')?.disabled === false`)
 		b.eval(`(() => {
 			window.__said = [];
 			const t0 = performance.now();
