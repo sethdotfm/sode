@@ -270,7 +270,9 @@ const manualNode = (it, i) =>
 const pinnedKey = (key) => ownPins().includes(key);
 
 function draw(keep = false) {
-  menu.close();
+  // News from the server or the manual's data draws the list again. The menu of a row that is still there stays open.
+  const held = keep ? menu.row() : null;
+  if (!held) menu.close();
   rows = paletteRows();
   const pins = pinRows(ownPins(), rows, { ready });
   items = [...paletteView(rows, { path, query: input.value, last: picks(), pins, uses: uses() }), ...extraLines(pins)];
@@ -305,6 +307,14 @@ function draw(keep = false) {
     }),
   );
   if (!items.length) list.append(el('li', { role: 'presentation', class: 'bl-text-muted sode-palette__none' }, 'Nothing found'));
+  if (held) {
+    const to = items.findIndex((it) => it.row?.key === held.key);
+    const more = to < 0 ? null : list.querySelector(`[data-i="${to}"] [data-mark]`);
+    if (more) {
+      cur = to;
+      menu.moveTo(more, items[to].row);
+    } else menu.close();
+  }
   mark();
 }
 

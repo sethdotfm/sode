@@ -40,11 +40,23 @@ export function rowMenu(host, act) {
     from = button;
     menu.replaceChildren(item('pin', pinned ? 'pin-off' : 'pin', pinned ? 'Unpin' : 'Pin', 'alt+p'));
     menu.hidden = false;
-    button.setAttribute('aria-expanded', 'true');
+    place();
+    document.addEventListener('pointerdown', outside, true);
+  }
+
+  // A redraw of the list gives the row a new button. The menu's own nodes stay, so a press on one still counts.
+  function moveTo(button, r) {
+    row = r;
+    from = button;
+    place();
+  }
+
+  function place() {
+    from.setAttribute('aria-expanded', 'true');
     // Right edges in line, under the button; above it when the window has no room below. The kit's menu pins to the
     // host's start edge (inset-inline-start), so the left edge is set here; it stays inside the window.
     const h = host.getBoundingClientRect();
-    const b = button.getBoundingClientRect();
+    const b = from.getBoundingClientRect();
     const w = menu.offsetWidth;
     const mh = menu.offsetHeight;
     const gap = 4;
@@ -56,7 +68,6 @@ export function rowMenu(host, act) {
     menu.style.insetInlineStart = 'auto';
     menu.style.left = `${left - h.left}px`;
     menu.style.top = `${top - h.top}px`;
-    document.addEventListener('pointerdown', outside, true);
   }
 
   function close() {
@@ -69,5 +80,5 @@ export function rowMenu(host, act) {
   }
 
   const isOpen = () => !menu.hidden;
-  return { open, close, isOpen };
+  return { open, close, isOpen, moveTo, row: () => row };
 }

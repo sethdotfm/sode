@@ -372,3 +372,35 @@ func TestChromePaletteHiddenMatches(t *testing.T) {
 	b.waitFor("Re-read runs on the Log, and the Palette shows the result", `location.pathname === '/log' && `+paletteShown+` && /^Router names (re-read|updated)/.test(document.querySelector('.sode-palette__note').textContent)`)
 	b.check()
 }
+
+// The manual's search data comes after the first query. On a slow line a row's menu can be open by then: it stays, and
+// the manual rows come under the others.
+func TestChromePaletteMenuStaysForManual(t *testing.T) {
+	b := startBrowser(t)
+	a := paletteApp(t, startSim(t))
+	srv := seamServer(t, a)
+	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
+	b.open(srv.URL + "/")
+	b.waitFor("the boxes", `!!document.getElementById('src')?.offsetParent`)
+	b.eval(`(() => { const h = document.head, add = h.append; h.append = (n) => { if (/manual\/search\.js$/.test(n.src)) window.late = () => add.call(h, n); else add.call(h, n); }; return true; })()`)
+	b.eval(`import('/palette.js').then((m) => (m.openPalette(), true))`)
+	b.waitFor("the Palette", paletteShown)
+	paletteFind(b, "Communication Log", "page:log")
+	b.waitFor("the page asks for the manual's data", `!!window.late`)
+	b.eval(`document.querySelector('#palette-list [aria-selected="true"] [data-mark]').click(); true`)
+	b.waitFor("the row menu", `!document.getElementById('palette-menu').hidden`)
+	b.eval(`late(); true`)
+	b.waitFor("the manual rows", `[...document.querySelectorAll('#palette-list .sode-palette__head')].some((n) => n.textContent === 'Manual')`)
+	if b.eval(`document.getElementById('palette-menu').hidden`).(bool) {
+		t.Error("the row menu closed when the manual's data came")
+	}
+	b.eval(`import('/core.js').then((c) => { for (const e of ['filters', 'presets', 'pins']) c.emit(e); return true; })`)
+	if got := b.eval(`(() => { const m = document.querySelector('#palette-menu'), r = document.querySelector('#palette-list [aria-selected="true"]'); return [!m.hidden, r.dataset.key, r.querySelector('[data-mark]').getAttribute('aria-expanded')].join(); })()`); got != "true,page:log,true" {
+		t.Errorf("after news from the server: menu, row, button = %v", got)
+	}
+	ids := b.eval(`(() => { const n = [...document.querySelectorAll('#palette-list [data-i]')].map((x) => x.id); return n.length === new Set(n).size; })()`)
+	if ids != true {
+		t.Error("two rows of the list have one id")
+	}
+	b.check()
+}
