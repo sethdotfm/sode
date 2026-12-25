@@ -243,9 +243,9 @@ func TestChromeSeamPhoneReflowAtScale150(t *testing.T) {
 		b.eval(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`)
 		if got := b.eval(`(() => {
 			const k = document.getElementById('m-picks').getBoundingClientRect(), a = document.getElementById('m-all').getBoundingClientRect();
-			return a.left >= k.right - 0.5 && a.top >= k.top - 0.5 && a.bottom <= k.bottom + 0.5 ? '' : 'picks ' + JSON.stringify(k) + ', Select All ' + JSON.stringify(a);
+			return a.top >= k.bottom - 0.5 && a.right <= innerWidth && document.getElementById('m-all').contains(document.elementFromPoint((a.left + a.right) / 2, (a.top + a.bottom) / 2)) ? '' : 'picks ' + JSON.stringify(k) + ', Select All ' + JSON.stringify(a);
 		})()`).(string); got != "" {
-			t.Errorf("at %d px, Scale 100, Select All is not beside the picks: %s", w, got)
+			t.Errorf("at %d px, Scale 100, Select All is not whole under the picks: %s", w, got)
 			b.shot(fmt.Sprintf("phone-%d-scale-100-levels", w))
 		}
 	}

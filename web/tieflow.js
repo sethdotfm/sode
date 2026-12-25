@@ -11,13 +11,15 @@
 
 import { S, emit, request, routerData, routerOfItem, numText } from './core.js';
 import { showResult } from './banner.js';
-import { noteLast, takeAnswerLost } from './plans.js';
+import { noteLast, takeAnswerLost, failTitle } from './plans.js';
 import { noteSent, noteOwn } from './stepback.js';
 import { pickRoute } from './tiepicker.js';
 import { reviewTake } from './tieconfirm.js';
-import { pickState, reopenState, storedState, lastState, takeRoute, chosen, fitQuestion, withOtherRoutes, pathKey } from './tiepickrules.js';
+import { pickState, reopenState, storedState, lastState, takeRoute, chosen, fitQuestion, storedPick, withOtherRoutes, pathKey } from './tiepickrules.js';
 import {
   openAt,
+  storedAt,
+  storedRequestPicks,
   nextQuestion,
   questionIds,
   questionHead,
@@ -55,16 +57,32 @@ function routesOf(plan) {
 // confirm(plan, prot) opens the churning-letter confirm (its plan sends with send).
 // f.protect: the tie lines that the person wants Protected. f.oneOffs: the Other routes that the person stated.
 // f.split: the questions opened per destination. f.prev: the tie lines of each route before a reopen or a Back.
+// f.asked: the routes that had a question. f.manual: the person wants the question of each stored tie line.
 // f.undo: the take as it was before the last question was answered, for Back on the tie confirm page.
 export function tieTake(plan, prot, opts) {
-  const f = { plan, prot, opts, routes: routesOf(plan), picks: [], seq: 0, split: [], protect: [], oneOffs: [], prev: [], reopen: null, undo: null };
+  const f = {
+    plan,
+    prot,
+    opts,
+    routes: routesOf(plan),
+    picks: [],
+    seq: 0,
+    split: [],
+    protect: [],
+    oneOffs: [],
+    prev: [],
+    reopen: null,
+    undo: null,
+    asked: new Set(),
+    manual: false,
+  };
   next(f);
 }
 
 // askPlans plans every route of the take. It gives { req, plans, all }, with plans[i] the route of the 409 body for
 // route i. When the server gave no plan, it gives { m } with the answer.
-async function askPlans(f) {
-  const req = planRequest(f.routes, f.picks);
+async function askPlans(f, picks = f.picks) {
+  const req = planRequest(f.routes, picks);
   const m = await request('tiePlanResult', { t: 'tiePlan', routes: withOtherRoutes(req.routes, f.oneOffs) });
   const code = m.body?.error?.code;
   if (m.status !== 409 || (code !== 'tie_line_needed' && code !== 'no_path')) return { m };
@@ -75,6 +93,7 @@ async function askPlans(f) {
 
 // next asks the next question, or ends the take when every tie route has a path or is cleared.
 async function next(f) {
+  await useStored(f);
   if (!openAt(f.routes, f.picks).length) return f.routes.every((r) => r.tie) ? review(f) : finish(f);
   const { req, plans, all, m } = await askPlans(f);
   if (!plans) {
@@ -82,6 +101,26 @@ async function next(f) {
     return f.opts.onClose?.();
   }
   ask(f, nextQuestion(f.routes, plans, f.picks, f.split), req, plans, all);
+}
+
+// useStored gives each route of a preset its stored tie lines with no question, when they can go as they are. The rule
+// is docs/tielines-design.md, Presets, rule 8. One plan has all of them, so each route counts the ones before it. When
+// one drops out, the plan of the others can change, so Sode plans them again.
+async function useStored(f) {
+  if (f.manual) return;
+  const seen = f.routes.every((r) => r.tie);
+  let at = storedAt(f.routes, f.picks, f.asked);
+  while (at.length) {
+    const { plans } = await askPlans(f, storedRequestPicks(f.routes, f.picks, at));
+    if (!plans) return;
+    const path = (k) => (plans[k] ? storedPick(plans[k], f.routes[k].stored, seen) : -1);
+    const good = at.filter((k) => path(k) >= 0);
+    if (good.length === at.length) {
+      for (const k of at) f.picks[k] = pickOf(f, { route: plans[k], path: path(k), protect: [] });
+      return;
+    }
+    at = good;
+  }
 }
 
 // stateOf gives the first state of question q: the tie lines before a reopen, a preset's or a Redo's tie lines, or
@@ -109,12 +148,14 @@ function pickOf(f, st) {
 }
 
 function ask(f, q, req, plans, all) {
+  for (const k of q.members) f.asked.add(k);
   const at = (k) => req.at.indexOf(k);
   const preset = f.plan.verb === 'preset' ? `Preset ${f.plan.preset}` : '';
   const names = q.members.map((k) => numText(f.routes[k].item.dst));
   const prefix = (uid) => routerData(uid).prefix;
   const others = f.routes.some((r, i) => !q.members.includes(i) && !f.picks[i]?.cleared);
   const state = stateOf(f, q);
+  const why = f.reopen?.why;
   f.reopen = null;
   pickRoute({
     routes: () => planRequest(f.routes, f.picks).routes,
@@ -122,6 +163,7 @@ function ask(f, q, req, plans, all) {
     first: { route: plans[q.at], all },
     members: q.members.map((k) => ({ at: at(k), dst: f.routes[k].item.dst })),
     state,
+    why,
     oneOffs: f.oneOffs,
     head: (st) => [preset, questionHead(q, chosen(st), names, prefix)].filter(Boolean).join(': '),
     final: finalAt(f.routes, f.picks, q),
@@ -190,6 +232,12 @@ function back(f) {
   next(f);
 }
 
+// choose asks the question of each route again, also of those whose stored tie lines need none.
+function choose(f) {
+  Object.assign(f, { manual: true, picks: [], seq: 0 });
+  next(f);
+}
+
 // review: every route is a tie route, and each has a pick or is cleared. The tie confirm page sends the take.
 function review(f) {
   const picks = f.picks.filter((p) => p?.take);
@@ -202,6 +250,7 @@ function review(f) {
     plan: { ...f.plan, items: keptItems(f.plan.items, f.routes, f.picks) },
     head: f.plan.verb === 'preset' ? `Preset ${f.plan.preset}` : '',
     back: f.undo ? () => back(f) : null,
+    choose: () => choose(f),
     onTake: () => send(f),
     onClose: () => f.opts.onClose?.(),
   });
@@ -218,6 +267,7 @@ function finish(f) {
     {
       ...f.plan,
       items,
+      afterPicker: f.asked.size > 0,
       // false: sendTakes neither notes the step nor clears the boxes. send does both once the server accepts.
       send: () => {
         send(f);
@@ -290,7 +340,7 @@ function answer(f, m, text, at) {
       return showResult('ok', 'Success', text);
     }
     const bad = rs.flatMap((r, i) => (r.result === 'failed' ? [`${f.routes[at[i]].label}: ${failedText(r)}`] : []));
-    return showResult('error', 'Take failed', bad.join('; ') || text);
+    return showResult('error', failTitle('Take', bad.length || rs.length, rs.length), bad.join('; ') || text);
   }
   if (m.body?.error?.code === 'tie_line_changed') return reopen(f, m.body, at);
   showResult('error', 'Not sent', m.body?.error?.message || m.err || 'The server refused the take.');
@@ -312,11 +362,14 @@ function reopen(f, body, at) {
   const names = (r?.changed || []).map((t) => t.name || t.id);
   const fresh = r?.newAffected || [];
   const what = names.length ? `${names.join(', ')} changed` : fresh.length ? 'The Affected destinations changed' : 'A tie line changed';
-  showResult('error', 'Tie line changed', `${what}. Sode sent nothing. Choose again.`);
+  const why = `${what}. Sode sent nothing. Choose again.`;
+  showResult('error', 'Tie line changed', why);
   if (k < 0) return;
   f.prev = f.picks.map((p) => p?.ids);
-  f.reopen = { k, ids: f.picks[k]?.ids, changed: (r?.changed || []).map((t) => t.id), fresh };
+  f.reopen = { k, ids: f.picks[k]?.ids, changed: (r?.changed || []).map((t) => t.id), fresh, why };
   f.picks = reopenPicks(f.picks);
+  for (const x of body.routes || []) if (x.changed?.length || x.newAffected?.length) f.asked.add(at[x.route]);
+  f.asked.add(k);
   f.seq = 0;
   next(f);
 }

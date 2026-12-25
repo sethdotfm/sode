@@ -97,6 +97,8 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - Sode suggests a tie line when both ends have the same name, and uses none until an Administrator accepts it. Accept or dismiss one, the ones you select, or all of a group.
 - A take across routers opens the Tie line picker. For each path, it shows what the tie line carries now and which other destinations will change.
 - The take then asks for a Confirm of its own. If a tie line changes while the picker is open, the picker updates and the lockout starts again.
+- That Confirm shows first what the take changes besides its routes. It says when a router has no connection, and Take is then off.
+- A preset that stores its tie lines opens the Confirm at once when each one can be used. Sode asks only about a tie line that is Protected, Reserved or gone.
 - Before it sends anything, Sode checks the Protects on each step. If a tie line changed before the take reached the router, Sode sends nothing.
 - Other route uses a cable that is not in Sode, for one take. An Administrator can save it as a tie line.
 - A source that comes through a tie line shows as "A.1 CAM 1 Via TIE 3" in the boxes, History and the Grid.
@@ -127,6 +129,19 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - Hide History, in Settings > This browser, shows only the boxes and the presets.
 - A press never moves a button or a field on the page. A second press in the same place does nothing for 0.4 seconds after a button asks you to confirm.
 
+**New: phone**
+
+- The matches, the field and Next stay in view while you type, also at Scale 150 on a small phone. Presets, History and the buttons at the top hide while a field has the focus.
+- What a destination has now shows directly over the boxes, with Protect beside it. The source and the destination stay over the level picks, and the picks are wider.
+- Go is off, with the reason in words and its help beside it, when the destination is protected or its router is down.
+- Undo is in the History head and undoes your newest take from this browser. A row that comes in does not change what it undoes.
+- A tap on a History row opens its actions. Rows are shorter, and the filters are behind the Filters button.
+- More presets show, with larger buttons. Your name at the top has Lock and Sign out, and a guest gets Sign in there.
+- The result of a take moves no button. A failed take, a lost link and a History that is not saved each show in one line while you type.
+- Each Take needs a slide, also a take through tie lines and one from the Grid popup.
+- The Grid popup has Clear and Take in a bar under the grid. The Tie line picker shows its steps one under the other, with long names whole.
+- The dialogs and the sign-in pad fit the screen over the keyboard, also on a small phone with a large Scale.
+
 **New: History**
 
 - History keeps at most 128 MB, which is more than 400,000 entries. Over the limit, the oldest half goes, and the Communication Log says how many entries. `SODE_HISTORY_MB` changes the limit.
@@ -134,6 +149,8 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - A route that Sode did not send says "not sent" and why. Before, it said "no answer".
 - Quick changes to one destination show as one row, from any browser, panel or API client. The time between them is 30 seconds, and each person can change it.
 - A take that a later undo put back shows Undone. A Failed take shows Resolved after its Retry works.
+- New rows wait while you point at a button of a row, or while you have a row open on a phone, for up to five seconds. When rows move, the buttons in those rows do nothing for a moment. Thus a press cannot undo the wrong row.
+- The Confirm of an Undo says whose change it is when it is not yours.
 - A Failed row is red. A click on its badge takes the red off the row.
 - The menu of a row has Redo and Save as preset.
 - With two or more routers, you pick the router for the numbers in a filter set. Name terms match on every router.

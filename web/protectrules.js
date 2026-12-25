@@ -72,6 +72,9 @@ export function holdShort(h) {
   return `${h.kind === KIND_ROUTER_LOCK ? 'Router lock' : 'Protected'} by device ${h.device}`;
 }
 
+// One line for a Grid name on a phone. The refusal of a press there names the owner.
+export const holdWord = (h) => (!h.sode && h.kind === KIND_ROUTER_LOCK ? 'Router lock' : 'Protected');
+
 // What the Grid popup's shield does on name n: the offer ('set' or 'clear') and the destinations. A picked name acts on
 // every picked destination with the same offer, so one press protects or frees them all. null when n has no offer.
 export function shieldTargets(n, picked, offerOf) {

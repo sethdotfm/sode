@@ -6,21 +6,11 @@ import { levelBar, levelsShown } from './levelview.js';
 import { srcRow, endShow, endButton } from './routes.js';
 import { viaWordMark } from './viaview.js';
 import { timeNodes, hideHistoryOn } from './device.js';
-import {
-  historyPager,
-  beforeGroups,
-  attachFollows,
-  entryNote,
-  undoneBadge,
-  statusNode,
-  failedClass,
-  groupLevels,
-  groupRouter,
-  groupIds,
-  routeNote,
-} from './history.js';
+import { historyPager, beforeGroups, entryNote, undoneBadge, statusNode, failedClass, groupLevels, groupRouter, groupIds, routeNote } from './history.js';
 import { planEmpty, showResult } from './plans.js';
-import { backStep, forwardStep, ownTakes, redoSteps, keepRedo, entryKey } from './stepback.js';
+import { forwardStep, redoSteps, keepRedo } from './stepback.js';
+import { undoStep, rowOf, planOf } from './undostep.js';
+import { rowGuard } from './rowguard.js';
 import { layout } from './layout.js';
 import { openFilters } from './filters.js';
 import { emptyNote } from './searchbox.js';
@@ -338,8 +328,8 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
   // scroll: only when the cursor moved; other redraws leave the page where it is.
   function renderHistory(scroll = false) {
     waiting = moreOpen();
-    if (waiting) return;
-    const list = pager.list();
+    if (waiting || guard.busy()) return;
+    const list = guard.rows(pager.list());
     if (cursor && !stops(list).some((x) => x.key === cursor)) {
       // Its row left the page: drop the cursor and close the Groups it opened.
       cursor = null;
@@ -358,6 +348,10 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
   let cursor = null;
   const autoOpen = new Set();
   const histList = $('history');
+  const guard = rowGuard(histList, { draw: () => renderHistory() });
+  // The row of the person's own take shows at once, and a cleared History goes at once.
+  on('result', (r) => r.kind !== 'info' && guard.free());
+  on('historyCleared', guard.free);
   bindPick(histList);
   on('pick', () => renderHistory());
   let keysOn = false;
@@ -590,9 +584,9 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
   // (backStep in stepback.js). Externals and other browsers' takes are never a step, whatever the filters show.
   // A take whose Undo has nothing to send is passed over, as the panel Undo cell does.
   function undoLast() {
-    const step = backStep(S.hist, ownTakes(), redoSteps(), (entries) => planEmpty(planOf(rowOf(entries), 'undo')));
+    const step = undoStep();
     if (!step) return showResult('info', 'Nothing to undo', 'No take from this browser is left to undo.');
-    openConfirm({ ...planOf(rowOf(step.entries), 'undo'), step: 'back', stepIds: step.entries.map(entryKey) });
+    openConfirm(step.plan);
   }
 
   // Ctrl+Shift+Z: redo the newest take that Ctrl+Z undid in this tab, as the row's Redo does.
@@ -605,15 +599,6 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     if (planEmpty(plan)) return showResult('warn', 'Nothing to redo', rowView(row).empty(row.f || row.e));
     openConfirm({ ...plan, step: 'forward' });
   }
-
-  // One entry is a row of its own; more are its Group.
-  function rowOf(entries) {
-    const takes = entries.map(attachFollows);
-    const e = takes[0];
-    return takes.length > 1 ? { f: { group: e.group, n: e.groupN, entries: takes, shown: takes } } : { e };
-  }
-
-  const planOf = (row, act) => rowActions(row)[act].plan;
 
   function undoRow(row) {
     const view = rowView(row);

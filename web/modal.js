@@ -1,6 +1,7 @@
 // The one modal scaffold. Esc, a backdrop click and a Lock (closeShown in dialogkeys.js) all run onEsc.
 import { el } from './core.js';
 import { trapDialog } from './dialogkeys.js';
+import { layout, onLayout } from './layout.js';
 import { manualLink } from './manuallink.js';
 
 export const dialogAttrs = (titleId) => ({ role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId, tabIndex: -1 });
@@ -25,6 +26,12 @@ export function modal({
   manual = '',
 }) {
   const titleEl = el('span', { class: 'bl-modal__title', id: titleId }, title);
+  // Cancel first, the confirm last; a lone button goes right (base.css .bl-modal__footer > :only-child).
+  const footer = el('div', 'bl-modal__footer sode-foot', ...foot);
+  // The footer of a phone is a touch region (kit GUIDE rule 9), at every Density.
+  const size = () => (layout() === 'phone' ? footer.setAttribute('data-density', '3') : footer.removeAttribute('data-density'));
+  size();
+  const unsize = onLayout(size);
   const dialog = el(
     'div',
     { class: `bl-modal ${cls}`.trim(), id: dialogId, ...dialogAttrs(titleId), 'aria-describedby': describedBy },
@@ -34,8 +41,7 @@ export function modal({
         ? [el('div', { class: 'bl-modal__body sode-modal-body', 'data-bigscroll-room': barRoom ? '' : null }, ...body)]
         : []
       : [body]),
-    // Cancel first, the confirm last; a lone button goes right (base.css .bl-modal__footer > :only-child).
-    el('div', 'bl-modal__footer sode-foot', ...foot),
+    footer,
   );
   const root = el('div', { class: `bl-modal-backdrop sode__scrim ${rootCls}`.trim(), id: rootId, hidden: true }, dialog);
   document.body.append(root);
@@ -49,6 +55,7 @@ export function modal({
     // A modal that fades out after a close (fadeOut) is already closed.
     shown: () => !root.hidden && !root.classList.contains('sode-fade-out'),
     remove() {
+      unsize();
       hide();
       root.remove();
     },

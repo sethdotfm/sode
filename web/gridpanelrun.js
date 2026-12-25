@@ -224,7 +224,7 @@ export function gridBody(ctx, first) {
   // desktop layout they show in the banner (gridpanelheadview.js). A note is new by its time. A state's text goes when
   // the state clears.
   const status = () => {
-    const held = stageText(st.error) || refusalText(st.error, names) || undoText(st.error) || leftOutText(out, names);
+    const held = stageText(st.error) || refusalText(st.error, names, ctx.holderOf?.(st.error?.dst)) || undoText(st.error) || leftOutText(out, names);
     const fresh = Date.now() - note.at < NOTE_MS && note.text;
     const text = held || fresh || '';
     const ok = !st.error && !!text && note.ok;
@@ -409,7 +409,11 @@ export function gridBody(ctx, first) {
       ctx.onLevels?.(box.value());
     },
   );
-  const paintLevels = () => head?.paintLevels(levelTextOf(pressLevels(), tally?.levels || [], tally?.levelNumbering));
+  const paintLevels = () => {
+    const words = levelTextOf(pressLevels(), tally?.levels || [], tally?.levelNumbering);
+    head?.paintLevels(words);
+    ctx.paintLevels?.(words);
+  };
   const pressLevels = () => box.levels();
   // A route takes the levels of the router of its destination (gridpanellevels.js otherRouterLevels).
   const pairLevels = ({ dst }) => {

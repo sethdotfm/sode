@@ -229,6 +229,10 @@
   text-align: start;
   white-space: pre-line;
 }
+/* The name of a key in a button or a line. A phone has no keys to show. */
+:root[data-layout="phone"] .sode__keyname {
+  display: none;
+}
 /* The main page's Source, Destination and Levels boxes; a Grid panel's Levels box is the same box (gridpanel.css). */
 .bl-input.sode__input {
   height: var(--sode-h-field);
@@ -433,6 +437,10 @@
 #confirm .bl-modal__footer {
   align-items: center;
 }
+/* After the Tie line picker, Take is not where the picker's Next was (tiepicker.css, the tie confirm page). */
+#confirm > [data-after-picker] > .sode-foot {
+  justify-content: flex-start;
+}
 /* showSlot (core.js): out of sight and out of reach, with its room kept. */
 [data-slot-off] {
   visibility: hidden;
@@ -580,6 +588,37 @@
 }
 .sode-preview__srcs .sode-preview__badge {
   margin-right: 0;
+}
+.sode-preview__shared {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2) var(--bl-space-4);
+}
+/* A route in two lines: the destination with what it has now, then what it will get. Its cells have no box. */
+[data-layout="phone"] .sode-preview--short .sode-preview__table > tbody > tr {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--bl-space-3);
+  padding: var(--bl-space-2) var(--bl-space-4);
+}
+[data-layout="phone"] .sode-preview--short .sode-preview__table > tbody > tr > td {
+  display: contents;
+}
+[data-layout="phone"] .sode-preview--short tr > td > * {
+  max-width: 100%;
+}
+[data-layout="phone"] .sode-preview--short .sode-preview__dst:has(.sode-preview__levels) {
+  flex-basis: 100%;
+}
+/* The parts of a single source flow in the line. */
+[data-layout="phone"] .sode-preview--short .sode-preview__srcs > div:nth-child(2):last-child {
+  display: contents;
+}
+[data-layout="phone"] .sode-preview--short tr > td:nth-child(3)::before {
+  content: "";
+  flex-basis: 100%;
 }
 /* A plan item in the take confirm; a Grid panel's confirm uses them too. */
 .sode__plan-item {

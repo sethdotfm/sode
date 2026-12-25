@@ -16,7 +16,8 @@ export const motionMs = () => (calmMotion.matches ? 0 : parseFloat(getComputedSt
 export function moveBrand(brand, dir) {
   for (const a of brand.getAnimations()) a.cancel();
   const ms = motionMs();
-  if (!ms || !brand.animate) return;
+  // A small phone shows no site name on the Lock (lock.css).
+  if (!ms || !brand.animate || !brand.offsetWidth) return;
   const from = logo()?.getBoundingClientRect();
   const fly = !logo()?.closest('.sode-log__title') && shouldFly(from, window.scrollY, window.innerHeight); // /log's heading is text: it fades, not scales
   const t = fly ? liftFrom(from, brand.getBoundingClientRect()) : { x: 0, y: 0, scale: 1 };

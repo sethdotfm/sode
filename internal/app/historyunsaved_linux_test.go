@@ -224,7 +224,8 @@ func TestChromeButtonsStayInPlaceHistoryNotSaved(t *testing.T) {
 	both("phone, Levels", ".sode-m__composer", "#m-go")
 	// What is under a banner moves down, never sideways. The screen is high enough for the thread, so the banner
 	// makes it scroll.
-	const sides = `[...document.querySelectorAll('#m-thread .sode__presets-all, #m-recent [data-filters], #m-recent [data-search] input')].map((e) => {
+	controls := []string{"#m-thread .sode__presets-all", "#m-undo", "#m-filters", "#m-recent [data-filters]", "#m-recent [data-search-src]", "#m-recent [data-search-dst]"}
+	sides := `[...document.querySelectorAll('` + strings.Join(controls, ", ") + `')].map((e) => {
 		const r = e.getBoundingClientRect();
 		return (e.getAttribute('aria-label') || e.textContent.trim()) + ' ' + [r.x, r.width].map((v) => v.toFixed(1)).join(' ');
 	}).join('\n')`
@@ -232,6 +233,7 @@ func TestChromeButtonsStayInPlaceHistoryNotSaved(t *testing.T) {
 	sideways := func(what string, show, hide func(), shows string) {
 		t.Helper()
 		p.home(true)
+		p.click("#m-filters")
 		for h := 700; ; h += 40 {
 			b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": h, "deviceScaleFactor": 1, "mobile": true})
 			b.waitFor("the height", fmt.Sprintf(`innerHeight === %d`, h))
@@ -244,8 +246,11 @@ func TestChromeButtonsStayInPlaceHistoryNotSaved(t *testing.T) {
 			}
 		}
 		was := b.eval(sides)
-		if n := strings.Count(fmt.Sprint(was), "\n") + 1; n != 4 {
-			t.Fatalf("%s: %d controls in the thread, want 4: %v", what, n, was)
+		// A control that does not show has no width, and then the check proves nothing.
+		for _, c := range controls {
+			if b.eval(fmt.Sprintf(`[...document.querySelectorAll(%q)].filter((e) => e.offsetWidth).length`, c)) != 1.0 {
+				t.Fatalf("%s: not one %s shows in the thread: %v", what, c, was)
+			}
 		}
 		show()
 		b.waitFor(what+" shows, and the thread scrolls", shows+` && `+scrolls)

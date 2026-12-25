@@ -41,10 +41,11 @@ export function pickNote({ srcs, dsts, staged }) {
 }
 
 // The chip's words as [shown, for screen readers]. The phone's band has room for a number only: the count of staged
-// routes, or of picked names.
-export function chipParts(words, phone) {
+// routes, or of picked names. worded: the Grid popup's bar has room for one word after it.
+export function chipParts(words, phone, worded = false) {
   if (!phone || !words) return [words, ''];
+  if (worded && words.endsWith(' staged')) return [words, ''];
   if (words.endsWith(' staged')) return [words.slice(0, -' staged'.length), ' staged'];
   const n = words.match(/\d+/g).reduce((sum, x) => sum + Number(x), 0);
-  return [String(n), `: ${words}`];
+  return [worded ? `${n} picked` : String(n), `: ${words}`];
 }

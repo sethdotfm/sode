@@ -47,7 +47,8 @@ function previewTip(c) {
   return [head, m.head, ...rows].join('\n');
 }
 
-function chip(c) {
+// phone: a name that has no room ends in an ellipsis.
+function chip(c, phone) {
   const b = el(
     'button',
     {
@@ -58,7 +59,7 @@ function chip(c) {
       'aria-keyshortcuts': ariaKeys(`alt+${c.key}`),
     },
     el('kbd', { class: 'sode__chip-key', 'aria-hidden': 'true' }, String(c.key)),
-    c.preset.name,
+    phone ? el('span', 'bl-truncate', c.preset.name) : c.preset.name,
   );
   const broken = statusBadge(presetStatus(c.preset).status);
   if (broken) b.append(broken);
@@ -87,9 +88,10 @@ export function renderStrips() {
     more.addEventListener('click', () => emit('presetsOpen'));
     // The main page's strip is a section with the kit's rule and title, as History is under it. The phone keeps the kit's
     // caption.
-    const head = box.closest('#patch-view') ? el('h2', 'bl-section__title sode__label', 'Presets') : el('span', 'bl-label sode__label', 'Presets');
+    const phone = !box.closest('#patch-view');
+    const head = !phone ? el('h2', 'bl-section__title sode__label', 'Presets') : el('span', 'bl-label sode__label', 'Presets');
     const empty = el('p', 'bl-empty sode__sets-empty', el('span', 'bl-empty__msg', known ? 'No presets yet.' : '\u00a0'));
-    const run = el('div', 'sode__sets-run', ...chips.map(chip));
+    const run = el('div', 'sode__sets-run', ...chips.map((c) => chip(c, phone)));
     box.replaceChildren(head, el('div', 'sode__sets', chips.length ? run : empty, more));
   }
 }

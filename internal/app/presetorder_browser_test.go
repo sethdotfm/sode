@@ -215,7 +215,7 @@ func TestChromePresetStripNineChipsFit(t *testing.T) {
 		const more = box.querySelector('.sode__presets-all'), run = box.querySelector('.sode__sets-run');
 		const m = more.getBoundingClientRect(), r = run.getBoundingClientRect();
 		if (!more.offsetParent || m.width < 1 || m.left < 0 || m.right > innerWidth) return 'More is not whole in the window';
-		if (m.left < r.right - 1) return 'More is not after the run';
+		if (m.left < r.right - 1 && m.bottom > r.top + 1) return 'More is over the run';
 		if (run.scrollWidth <= run.clientWidth) return 'the run does not scroll';
 		return 'ok';
 	})()`

@@ -91,7 +91,6 @@ const LEVEL_ALLOW = {
   'desktop.css .sode__picker .sode__levels--odd > .sode__lpick:first-child height': 'the tall cell of an odd level count (O2)',
   'mobile.css .sode-m__picks .sode__lpick min-width': 'a phone pick is a touch target as wide as its column',
   'mobile.css .sode-m__picks .sode__lpick width': 'a phone pick is a touch target as wide as its column',
-  'mobile.css .sode-m__picks.sode__levels--odd > .sode__lpick:first-child height': 'the tall cell of an odd level count (O2)',
   'routers.css .sode__rchips .sode__slot min-width': 'a router level chip is as wide as the widest label of its row, so the columns line up',
   'routers.css .sode__rchips .sode__slot padding': 'a router level chip is as wide as the widest label of its row, so the columns line up',
   'routers.css .sode__rchips .sode__slot width': 'a router level chip is as wide as the widest label of its row, so the columns line up',
@@ -110,6 +109,8 @@ const SIZE_ALLOW = {
     'a History level strip: two rows one control high with no side room (--sode-level-pad), and at a narrow width a small mark with no number',
   'log.css .sode-log__table': "a Communication Log row is the kit's compact row: the swatch keeps a space above and below it",
   'mobile.css .sode-m__picks': 'a phone pick is a touch target, as high as a control',
+  'mobile.css [data-short] .sode-m__picks': 'with the keyboard up on a small phone the picks are lower, so the first row shows',
+  'mobile.css [data-short="tight"] .sode-m__picks': 'at the largest Scale there, lower again, so the second row shows in part and the rest plainly scrolls',
 };
 test('one swatch size in sodeparts.css; another only on a SIZE_ALLOW container', () => {
   const sets = rules.filter(([, , d]) => d.some(([p]) => p === '--sode-level-size'));
