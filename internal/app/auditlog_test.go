@@ -133,7 +133,8 @@ func TestProxyAddr(t *testing.T) {
 	}{
 		{"a browser", "10.0.0.7:1", "", "", "10.0.0.7", false},
 		{"a proxy that is named", "10.0.0.2:1", "X-Forwarded-For", "10.0.0.7", "10.0.0.7", false},
-		{"a proxy that is named and says nothing", "10.0.0.2:1", "", "", "10.0.0.2", true},
+		{"a browser at a trusted address", "10.0.0.2:1", "", "", "10.0.0.2", false},
+		{"a proxy that is named and gives no address", "10.0.0.2:1", "X-Forwarded-Proto", "https", "10.0.0.2", true},
 		{"a proxy that is not named", "10.0.0.3:1", "X-Forwarded-For", "10.0.0.7", "10.0.0.3", true},
 		{"one with X-Real-IP", "10.0.0.3:1", "X-Real-IP", "10.0.0.7", "10.0.0.3", true},
 		{"one with only the scheme", "10.0.0.3:1", "X-Forwarded-Proto", "https", "10.0.0.3", true},

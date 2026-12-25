@@ -41,6 +41,7 @@ func TestChromeLogSignInAddress(t *testing.T) {
 	for _, p := range [][2]string{{"130", "1"}, {"100", "3"}} {
 		b.eval(`(window.blPrefs.set('scale', '` + p[0] + `'), window.blPrefs.set('density', '` + p[1] + `'))`)
 		b.noClip("sign-in reasons", "#log-rows .sode-log__why-part")
+		b.waitFor("the end of the fade", `document.getAnimations().length === 0`)
 		b.shot("scale" + p[0] + "-density" + p[1])
 	}
 }

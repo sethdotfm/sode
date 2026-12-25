@@ -276,3 +276,29 @@ func TestSentLogDamagedEventFile(t *testing.T) {
 		t.Fatalf("set aside %v, named %v", bad, l.Damaged())
 	}
 }
+
+// Refused tries need no sign-in, so they go before the sign-ins and keys that worked. The newest of them stay.
+func TestSentLogEventCapDropsRefusedRowsNext(t *testing.T) {
+	const evCap = 20_000
+	l := openTestLog(t, filepath.Join(t.TempDir(), "sent.jsonl"), 1<<20, evCap, time.Now)
+	mustAppend(t, l, eventRow(time.Now(), "command", "userSignIn", "Ana"))
+	mustAppend(t, l, eventRow(time.Now(), "api", "keyCreate", "Ana"))
+	for i := range 1000 {
+		e := eventRow(time.Now(), "command", []string{"userSignIn", "take"}[i%2], fmt.Sprint("10.0.0.", i))
+		e.Result = []string{"refused", "locked"}[i%2]
+		mustAppend(t, l, e)
+	}
+	ok := 0
+	if err := l.Each(func(e Sent) error {
+		if e.Result == "ok" {
+			ok++
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	page, _, err := l.Page(-1, 1)
+	if ok != 2 || err != nil || page[0].By != "10.0.0.999" || l.Total() > 500 {
+		t.Fatalf("%d of 2 good rows, total %d, newest %+v, err %v", ok, l.Total(), page, err)
+	}
+}

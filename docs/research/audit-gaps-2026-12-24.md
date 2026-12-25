@@ -161,7 +161,7 @@ The owner decided on "From where" and "Retention" on 2026-12-24. The tests are i
 | Decision | Now | Test |
 |---|---|---|
 | From where (40, 41) | A `userSignIn` row, ok or refused, has the address of the browser. Only an Administrator gets it, on `/log`, in its live rows and in the downloads. An API key never does. Behind a proxy that `trustedProxies` does not name, the row says that the address is that of a proxy | `TestSignInAddressIsForAnAdministrator`, `TestManyRefusedSignInsRowHasTheAddress`, `TestProxyAddr` |
-| Retention | Event rows are in `sent.events.jsonl` for 365 days and at most 64 MB. Over that, connects, API reads and link changes go first, then the oldest of the others | `TestSentLogEventRowsOutliveRouterMessages`, `TestSentLogReadsEventRowsOfAnOldInstall`, `TestSentLogEventRowsStayAYear`, `TestSentLogEventCapDropsFloodsFirst`, `TestSentLogFullEventFileThatCannotBeWritten`, `TestSentLogDamagedEventFile` |
+| Retention | Event rows are in `sent.events.jsonl` for 365 days and at most 64 MB. Over that, connects, API reads and link changes go first, then refused rows, then the oldest of the others | `TestSentLogEventRowsOutliveRouterMessages`, `TestSentLogReadsEventRowsOfAnOldInstall`, `TestSentLogEventRowsStayAYear`, `TestSentLogEventCapDropsFloodsFirst`, `TestSentLogEventCapDropsRefusedRowsNext`, `TestSentLogFullEventFileThatCannotBeWritten`, `TestSentLogDamagedEventFile` |
 | Dropped rows | The server log has a line with the count, at most one a minute | `TestFullQueueSaysSoAndStopsNoTake` |
 
 Not decided, so not built: tamper evidence, an export to syslog or stdout, and a row for changes on disk (65).

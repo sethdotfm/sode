@@ -16,7 +16,7 @@ import (
 
 // The event rows of the Communication Log (Cmd under 0) in their own file, so router messages do not push them out.
 // They stay for KeepAge. Over eventCap, the rows that anybody or any poll can write in large numbers go first
-// (floods). Thus a flood pushes out its own kind and not the sign-ins.
+// (dropTier). Thus a flood pushes out its own kind and not the sign-ins and keys.
 
 // eventCap holds about 700 rows a day for KeepAge.
 const eventCap = 64 << 20
@@ -32,18 +32,19 @@ func eventPath(path string) string {
 	return strings.TrimSuffix(path, ext) + ".events" + ext
 }
 
-// floods: a browser needs no sign-in to connect, and a client can read or stream in a loop. A Router link can flap;
-// the uptime record keeps its changes too.
-func floods(kind, why string) bool {
-	switch kind {
-	case "browser":
-		return true
-	case "api":
-		return why == "read" || why == "streamConnect" || why == "streamDisconnect"
-	case "link":
-		return why == ""
+// dropTier: over the cap, tier 0 goes before tier 1, and tier 2 is last. Tier 0 is what comes and goes in a loop.
+// A browser needs no sign-in to connect, a client can read or stream, and a Router link can flap. The uptime record
+// keeps the link changes too. Tier 1 is what Sode refused, which a browser with nobody signed in can also cause in a loop.
+func dropTier(kind, why, result string) int8 {
+	switch {
+	case kind == "browser",
+		kind == "api" && (why == "read" || why == "streamConnect" || why == "streamDisconnect"),
+		kind == "link" && why == "":
+		return 0
+	case result == "refused" || result == "locked":
+		return 1
 	}
-	return false
+	return 2
 }
 
 // openEvents: with a bad line, the whole file is set aside and the good rows stay.
@@ -112,7 +113,7 @@ func (l *SentLog) eventRoom(n int64) bool {
 func (l *SentLog) pruneEvents(n int64) error {
 	s := l.ev
 	keep := make([]bool, len(s.offs))
-	flood := make([]bool, len(s.offs))
+	tier := make([]int8, len(s.offs))
 	cut := l.now().Add(-KeepAge)
 	size, drop, aged := s.size, 0, false
 	r := bufio.NewReader(io.NewSectionReader(s.f, 0, s.size))
@@ -122,9 +123,10 @@ func (l *SentLog) pruneEvents(n int64) error {
 			return err
 		}
 		var e struct {
-			Time time.Time `json:"time"`
-			Kind string    `json:"kind"`
-			Why  string    `json:"why"`
+			Time   time.Time `json:"time"`
+			Kind   string    `json:"kind"`
+			Why    string    `json:"why"`
+			Result string    `json:"result"`
 		}
 		bad := json.Unmarshal(b, &e) != nil
 		// Only from the oldest end: a row from a time with a wrong clock stays with the rows beside it.
@@ -143,16 +145,16 @@ func (l *SentLog) pruneEvents(n int64) error {
 			}
 			break
 		}
-		keep[i], flood[i] = true, floods(e.Kind, e.Why)
+		keep[i], tier[i] = true, dropTier(e.Kind, e.Why, e.Result)
 	}
 	if size+n > l.evCap {
 		low := l.evCap / 5 * 4
-		for _, first := range []bool{true, false} {
+		for t := range int8(3) {
 			for i := range keep {
 				if size+n <= low {
 					break
 				}
-				if keep[i] && (flood[i] || !first) {
+				if keep[i] && tier[i] == t {
 					keep[i] = false
 					size -= s.end(i) - s.offs[i]
 					drop++

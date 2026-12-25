@@ -202,16 +202,12 @@ func clientIP(r *http.Request, trusted []netip.Prefix) string {
 	return host
 }
 
-// proxyAddr: ip, from clientIP, is the address of a proxy and not of the browser. One case is a trusted proxy that did
-// not say who is behind it. The other is a request with the headers of a proxy that trustedProxies does not name. A
-// browser can send these headers too, so this is a remark and never a check. A proxy that sends none of them shows as a
-// browser.
+// proxyAddr: ip, from clientIP, is the address of a proxy and not of the browser. The request has the headers of a
+// proxy, and still ip is the peer. Mostly trustedProxies does not name that proxy. A browser can send these headers too,
+// so this is a remark and never a check. A proxy that sends none of them shows as a browser.
 func proxyAddr(r *http.Request, trusted []netip.Prefix, ip string) bool {
-	host, ok := trustedPeer(r, trusted)
-	if ok {
-		return ip == host
-	}
-	return slices.ContainsFunc([]string{"X-Forwarded-For", "X-Real-IP", "Forwarded", "X-Forwarded-Proto", "X-Forwarded-Host", "Via"},
+	host, _ := trustedPeer(r, trusted)
+	return ip == host && slices.ContainsFunc([]string{"X-Forwarded-For", "X-Real-IP", "Forwarded", "X-Forwarded-Proto", "X-Forwarded-Host", "Via"},
 		func(h string) bool { return r.Header.Get(h) != "" })
 }
 
