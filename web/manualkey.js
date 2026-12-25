@@ -1,5 +1,5 @@
 // F1 opens the manual in a new tab. The topic is that of the open dialog, else of the part with the focus, else of the
-// page. A panel page has no F1, since a wall panel must not leave its page.
+// page. On a panel page F1 does nothing, since a wall panel must not leave its page. The browser's own help would cover it.
 import { chord } from './keys.js';
 import { tone } from './tones.js';
 import { pageRefusal } from './palette.js';
@@ -30,15 +30,15 @@ export function topicHere() {
   return manualHref(part ? part[1] : PAGE_TOPICS[PAGE] || 'front');
 }
 
-// A Take confirm keeps its keys: a new tab over it would hide it.
-const confirming = () => ['confirm', 'm-sheet', 'tiepick', 'tieconfirm'].some((id) => document.getElementById(id)?.hidden === false);
+// A Take confirm keeps its keys: a new tab over it would hide it. The Tie line picker sends nothing on its own.
+const confirming = () => ['confirm', 'm-sheet', 'tieconfirm'].some((id) => document.getElementById(id)?.hidden === false);
 
 document.addEventListener(
   'keydown',
   (e) => {
-    if (chord(e) !== 'f1' || PAGE === 'panel') return;
+    if (chord(e) !== 'f1') return;
     e.preventDefault();
-    if (e.repeat || pageRefusal() || confirming() || !canOffer()) return;
+    if (PAGE === 'panel' || e.repeat || pageRefusal() || confirming() || !canOffer()) return;
     openManual(topicHere());
   },
   true,

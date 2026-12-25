@@ -56,7 +56,7 @@ import { ownPins, savePins, pinScope } from './pinstore.js';
 import { pinRows, togglePin, movePin } from './pinrules.js';
 import { rowMenu } from './palettemenu.js';
 import { manualItems, readManual, manualOnly } from './palettemanual.js';
-import { openManual, fixLink } from './manuallink.js';
+import { openManual, fixLink, canOffer } from './manuallink.js';
 import { manualHref } from './manualrules.js';
 
 const PICKS_KEY = 'sode-palette-picks';
@@ -145,6 +145,7 @@ export function paletteRows() {
     who: who(),
     hideHistory: pref('hideHistory'),
     keyList: hasKeyList(),
+    manual: canOffer(),
   });
 }
 

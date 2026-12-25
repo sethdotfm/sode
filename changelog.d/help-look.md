@@ -5,3 +5,7 @@
 - Fixed: the Lost link banner was not in the middle of the window, and on a phone the word "lost" was over the router's address.
 - Fixed: Dismiss on a Broken banner was in the middle of the banner and not at its right end.
 - Changed: the Manual link of the panel editor opens the list of cell types. The manual's Keyboard page has F1 and the keys of the Presets dialog.
+- Added: the Tie line picker has a Manual link and F1. They keep the picker open and its choice.
+- Fixed: F1 on a panel page opened the browser's own help over the panel. It now does nothing there.
+- Fixed: a press as the Lock came up could open the manual. After you open the manual from the Lock, Enter sends the PIN again.
+- Fixed: the Palette listed the Manual on a panel page where the manual is not offered.

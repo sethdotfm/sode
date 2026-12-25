@@ -127,7 +127,7 @@ func TestChromeManualOnLock(t *testing.T) {
 	b.padName("Ana")
 	const link = `document.querySelector('.sode-lock a[data-manual]')`
 	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
-	b.waitFor("the link", `getComputedStyle(`+link+`).opacity === '1' && `+link+`?.getAttribute('href') === 'manual/troubleshooting.html#locked' && !!`+link+`.offsetParent`)
+	b.waitFor("the link", `getComputedStyle(`+link+`).opacity === '1' && !`+link+`.inert && `+link+`?.getAttribute('href') === 'manual/troubleshooting.html#locked' && !!`+link+`.offsetParent`)
 	b.shot("lock")
 	// The keys have the same place and size without the link, also in a short window and at a large Scale.
 	const moved = `(() => {
@@ -153,7 +153,7 @@ func TestChromeManualOnLock(t *testing.T) {
 	b.eval(`window.sodeClicks = 0; ` + link + `.addEventListener('click', (e) => { e.preventDefault(); window.sodeClicks++; }); ` + link + `.focus(); true`)
 	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyDown", "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13, "text": "\r"})
 	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyUp", "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13})
-	b.waitFor("Enter presses the link, and the two digits stay", `window.sodeClicks === 1 && document.querySelector('.sode-lock__dots').textContent === '●●'`)
+	b.waitFor("Enter presses the link, and the two digits stay", `window.sodeClicks === 1 && document.querySelector('.sode-lock__dots').textContent === '●●' && document.activeElement === document.querySelector('.sode-lock')`)
 	x, y := touchAt(b, link)
 	for _, kind := range []string{"mousePressed", "mouseReleased"} {
 		b.call("Input.dispatchMouseEvent", map[string]any{"type": kind, "x": x, "y": y, "button": "left", "clickCount": 1})
@@ -164,6 +164,37 @@ func TestChromeManualOnLock(t *testing.T) {
 	if got := b.eval(`window.sodeOpened`); got != "" {
 		t.Errorf("F1 under the Lock opened %v", got)
 	}
+	b.check()
+}
+
+// A press that comes as the Lock comes up is not for the link, which is under the pointer before it shows.
+func TestChromeManualOnLockIgnoresEarlyPress(t *testing.T) {
+	b := startBrowser(t)
+	a := simApp(t, startSim(t), func(c *config.Config) { c.Locks = config.Locks{Main: true} })
+	srv := seamServer(t, a)
+	b.open(srv.URL + "/")
+	b.signInAna()
+	b.eval(`window.sodeClicks = 0; addEventListener('click', (e) => {
+		if (!e.target.closest?.('.sode-lock a[data-manual]')) return;
+		if (!e.defaultPrevented) window.sodeClicks++;
+		e.preventDefault();
+	}); true`)
+	const link = `document.querySelector('.sode-lock a[data-manual]')`
+	b.eval(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', code: 'KeyL', ctrlKey: true, bubbles: true, cancelable: true })); true`)
+	b.waitFor("the Lock comes up", `!!document.querySelector('.sode-lock.is-on')`)
+	at := b.eval(`(() => { const r = ` + link + `.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`).([]any)
+	press := func() {
+		for _, kind := range []string{"mousePressed", "mouseReleased"} {
+			b.call("Input.dispatchMouseEvent", map[string]any{"type": kind, "x": at[0], "y": at[1], "button": "left", "clickCount": 1})
+		}
+	}
+	press()
+	if n := b.eval(`window.sodeClicks`); n != float64(0) {
+		t.Error("a press as the Lock comes up opened the manual")
+	}
+	b.eval(`new Promise((r) => setTimeout(() => r(true), 1300))`)
+	press()
+	b.waitFor("the link works when it shows", `window.sodeClicks === 1`)
 	b.check()
 }
 
@@ -223,6 +254,19 @@ func TestChromeManualOnPanels(t *testing.T) {
 	if n := b.eval(anyLink); n != float64(0) {
 		t.Errorf("a Public panel with nobody signed in shows %v manual links", n)
 	}
+	b.eval(catchOpen)
+	b.eval(`window.sodeF1 = null; addEventListener('keydown', (e) => { if (e.key === 'F1') window.sodeF1 = e.defaultPrevented; }); true`)
+	f1(b)
+	if got := b.eval(`String(window.sodeF1) + window.sodeOpened`); got != "true" {
+		t.Errorf("F1 on a panel: prevented and opened are %v, want true and nothing", got)
+	}
+	b.eval(ctrlShiftP)
+	b.waitFor("the Palette", paletteShown)
+	b.eval(fmt.Sprintf(paletteTypes, "manual"))
+	b.waitFor("the matches", `document.querySelector('.sode-palette__q').value === 'manual' && !!document.querySelector('#palette-list')`)
+	if got := b.eval(`[...document.querySelectorAll('#palette-list > li')].some((n) => /^Manual/.test(n.textContent.trim()))`); got != false {
+		t.Error("the Palette of a Public panel lists the manual")
+	}
 	b.open(url + "/panels/nothere?instance=Hall#kiosk=1")
 	b.waitFor("the page answers", `!!document.querySelector('.sode-lock') || !document.getElementById('panel-open-panels').hidden`)
 	if n := b.eval(anyLink); n != float64(0) {
@@ -279,7 +323,8 @@ func (b *tab) noManualKey(over string) {
 	}
 }
 
-// F1 opens nothing over the Confirm of a take. TestChromeTiePickerTakesByMouse has the Tie line picker and its Confirm.
+// F1 opens nothing over the Confirm of a take. TestChromeTiePickerTakesByMouse has the Tie line picker, where it opens
+// the manual, and the tie Confirm.
 func TestChromeManualKeyNotOverConfirm(t *testing.T) {
 	b := startBrowser(t)
 	a := simApp(t, startSim(t))

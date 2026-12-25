@@ -450,6 +450,9 @@
 .sode-tiepick__count {
   margin-inline-start: auto;
 }
+.sode-tiepick__count + .sode-manual-link {
+  margin-inline-start: 0;
+}
 .sode-tiepick__why {
   margin: var(--bl-space-2) 0 0;
   padding-inline-start: var(--bl-space-6);

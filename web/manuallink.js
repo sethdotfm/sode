@@ -47,15 +47,17 @@ function link(topic, cls, text, name) {
 // The Manual link of a heading or a dialog header. name: what it explains, for a screen reader.
 export const manualLink = (topic, name, cls = 'sode-manual-link') => link(topic, `bl-hint ${cls}`, 'Manual', name);
 
-// The link of a message that a person meets under pressure. Its topic is a group of troubleshooting.html. The message can
-// come under a second press, so a click in the first quietMs does nothing.
-export function fixLink(topic, name = '', quietMs = 400) {
-  const a = link(topic, 'bl-btn bl-btn--outline bl-btn--sm sode-fix-link', 'How to fix this', name);
-  const since = performance.now();
-  a.addEventListener('click', (e) => {
-    if (performance.now() - since < quietMs) e.preventDefault();
-  });
+// A click on a in the next ms does nothing: it can be the second press on what was there before.
+const quietUntil = new WeakMap();
+export function quiet(a, ms = 400) {
+  if (!quietUntil.has(a)) a.addEventListener('click', (e) => performance.now() < quietUntil.get(a) && e.preventDefault());
+  quietUntil.set(a, performance.now() + ms);
   return a;
+}
+
+// The link of a message that a person meets under pressure. Its topic is a group of troubleshooting.html.
+export function fixLink(topic, name = '', quietMs = 400) {
+  return quiet(link(topic, 'bl-btn bl-btn--outline bl-btn--sm sode-fix-link', 'How to fix this', name), quietMs);
 }
 
 // Puts the link in the header of a dialog that the page's HTML holds. The text of titleId is its name.

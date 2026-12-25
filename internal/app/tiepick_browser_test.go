@@ -39,7 +39,27 @@ func TestChromeTiePickerTakesByMouse(t *testing.T) {
 	press()
 	b.waitFor("the picker shows the route, its step and the Affected destinations",
 		`(() => { const t = document.getElementById('tiepick').textContent; return t.includes('Step 1: Router A to Router B') && t.includes('Affected destinations') && t.includes('Currently'); })()`)
-	b.noManualKey("the Tie line picker")
+	// Help keeps the picker, its choice and its step, and sends nothing.
+	b.eval(catchOpen)
+	const picked = `document.getElementById('tiepick').hidden + ' ' + document.querySelector('.sode-tiepick__choice[aria-selected="true"]')?.dataset.tie + ' ' + document.getElementById('confirm').hidden + ' ' + !(document.getElementById('tieconfirm')?.hidden === false)`
+	b.waitFor("Take is ready", `!document.getElementById('tiepick-take').disabled`)
+	was := b.eval(picked)
+	const help = `document.querySelector('#tiepick a[data-manual]')`
+	f1(b)
+	b.waitFor("F1 in the picker", `window.sodeOpened === '/manual/routers.html#across _blank noopener'`)
+	b.eval(`window.sodeClicks = 0; ` + help + `.addEventListener('click', (e) => { window.sodeClicks++; e.preventDefault(); }); ` + help + `.focus(); true`)
+	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyDown", "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13, "text": "\r"})
+	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyUp", "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13})
+	b.waitFor("Enter on the link is for the link", `window.sodeClicks === 1`)
+	x, y := touchAt(b, help)
+	for _, kind := range []string{"mousePressed", "mouseReleased"} {
+		b.call("Input.dispatchMouseEvent", map[string]any{"type": kind, "x": x, "y": y, "button": "left", "clickCount": 1})
+	}
+	b.waitFor("a click gives the keys back to the picker", `window.sodeClicks === 2 && document.activeElement.id === 'tiepick-dialog'`)
+	if now := b.eval(picked); now != was {
+		t.Errorf("help changed the picker from %v to %v", was, now)
+	}
+	b.shot("help")
 	b.waitFor("the confirm with the letter stays closed", `document.getElementById('confirm').hidden`)
 	b.eval(`document.getElementById('tiepick-dialog').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', code: 'Escape', bubbles: true, cancelable: true})); true`)
 	b.waitFor("Esc closes the picker", `document.getElementById('tiepick').hidden`)

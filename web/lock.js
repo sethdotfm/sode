@@ -116,6 +116,8 @@ let trying = null; // { id, name, pin }: the try that the server has not answere
 let timer = 0;
 let inerted = [];
 let hideTimer = 0;
+let help = null; // the Manual link
+let helpTimer = 0;
 let pinFree = false; // a Public panel's page, told by panelrun.js
 let lastState = null;
 let offlineLine, offlineText;
@@ -229,9 +231,9 @@ function build() {
   letterFoot.hidden = true;
   // The pre-refresh Lock: no dialog box (lock.css). The foot is the column's last row, in flow, so it cannot land on the pad.
   // In the corner, so it takes no height from the keys. A panel page has none: a wall panel must not leave its page.
-  const help = PAGE === 'panel' ? null : manualLink('fixLocked', 'the Lock and PINs');
+  help = PAGE === 'panel' ? null : manualLink('fixLocked', 'the Lock and PINs');
   // A focus that stays on the link would send the next Enter to it, not to the PIN.
-  help?.addEventListener('click', (e) => e.detail && root.focus({ preventScroll: true }));
+  help?.addEventListener('click', () => root.focus({ preventScroll: true }));
   root = el(
     'div',
     { class: 'bl-modal-backdrop sode-lock', ...dialogAttrs(), 'aria-label': 'Locked', hidden: true },
@@ -372,6 +374,7 @@ function showLock() {
   moveBrand(brand, 'in');
   void root.offsetWidth;
   root.classList.add('is-on');
+  holdHelp();
   document.documentElement.dataset.sodeLockOn = 'on';
   chip?.setLocked(true);
   // A sign-in or Step in from Settings keeps it open: Cancel goes back to it.
@@ -425,6 +428,14 @@ function closeModals() {
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   emit('locking');
   closeShown();
+}
+
+// The Manual link takes no press until it shows, and for 400 ms after that: the press can be for what the Lock covers.
+function holdHelp() {
+  if (!help) return;
+  help.inert = true;
+  clearTimeout(helpTimer);
+  helpTimer = setTimeout(() => (help.inert = false), motionMs() + 400);
 }
 
 function hideLock() {
@@ -817,6 +828,8 @@ document.addEventListener(
       if (e.target === nameInput) return;
       const k = /^[0-9]$/.test(e.key) ? e.key : e.key === 'Backspace' ? 'back' : e.key === 'Escape' ? 'clear' : e.key === 'Enter' ? 'enter' : null;
       if (k === 'enter' && e.target.closest?.('button, a')) return;
+      // An Enter held on the Manual link gives the focus back, so its repeats must not send the PIN.
+      if (k === 'enter' && e.repeat) return e.preventDefault();
       if (k) {
         e.preventDefault();
         e.stopPropagation();

@@ -27,6 +27,7 @@
 import { el, on, icon, commitLook, request, srcItem, dstItem, labelNode, routerData, tallyText, setTip, whyTip } from './core.js';
 import { chord, keyLabel } from './keys.js';
 import { focusBox } from './dialogkeys.js';
+import { quiet } from './manuallink.js';
 import { modal } from './modal.js';
 import { lockout } from './lockout.js';
 import { fmtClock, fmtTime } from './device.js';
@@ -126,19 +127,23 @@ function build() {
     rootId: 'tiepick',
     dialogId: 'tiepick-dialog',
     head: [head],
+    manual: 'tiePicker',
     body,
     foot: [keyHints(pKey, dKey), split, clear, cancel, take],
     onEsc: () => close(),
   });
   const { root, dialog } = m;
   const trap = { show: m.show, hide: m.hide };
+  // A click on the link gives the keys back to the picker.
+  const help = dialog.querySelector('a[data-manual]');
+  help.addEventListener('click', (e) => e.detail && focusBox(dialog, { preventScroll: true }));
   // The keys go to the picker before the trap on root: Tab moves between steps here.
   dialog.addEventListener('keydown', onKey);
   cancel.addEventListener('click', () => close());
   take.addEventListener('click', () => send());
   clear.addEventListener('click', () => clearRoute());
   split.addEventListener('click', () => splitHop());
-  ui = { root, dialog, head, body, top, map, sum, one, clear, split, take, trap, pKey, dKey };
+  ui = { root, dialog, help, head, body, top, map, sum, one, clear, split, take, trap, pKey, dKey };
 }
 
 // otherRouteForm: the Other route button and its form. The labels name the routers when the picker opens.
@@ -250,6 +255,8 @@ function onKey(e) {
     return;
   }
   const c = chord(e);
+  // Enter on the Manual link opens it. It is not Review.
+  if (e.target === ui.help && c === 'enter') return e.stopPropagation();
   const { st, act } = keyStep(cur.st, c, mayShield());
   if ((st === cur.st && !act) || (act === 'split' && !cur.o.split)) return;
   e.preventDefault();
@@ -363,6 +370,7 @@ function open(o, st, plans) {
   startLock();
   // The map measures its rows, so the dialog shows before the first paint.
   ui.trap.show();
+  quiet(ui.help);
   paint();
   focusBox(ui.dialog, { preventScroll: true });
 }

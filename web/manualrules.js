@@ -36,6 +36,7 @@ export const TOPICS = Object.freeze({
   results: 'settings.html#confirm',
   routers: 'routers.html#add',
   tieLines: 'routers.html#tie-lines',
+  tiePicker: 'routers.html#across',
   server: 'settings.html#server',
   export: 'settings.html#export',
   import: 'settings.html#import',

@@ -14,6 +14,7 @@
 // - hideHistory: 'on' or 'off', the resolved Hide History pref. It gives that row its label.
 // - keyList: true when this page has its own key list (Home and a Grid panel page). Keyboard shortcuts opens it here,
 //   else it opens Home and says so.
+// - manual: false where the page cannot offer the manual (manualrules.js manualOffered).
 //
 // The fields of a Row:
 // - key: stable text that names the row, '<kind>:<target>'. Last picks and Palette pins keep it. rowByKey finds it.
@@ -250,15 +251,16 @@ export function catalogue(src) {
   add({ key: 'page:public', kind: 'page', cat: 'pages', label: 'Public panels', icon: 'globe', target: { href: 'panels/public' }, words: ['directory'] });
   // No page lock, and no router state in it: the manual opens with no sign-in, in a new tab (palette.js). A search also
   // finds its headings (palettemanual.js).
-  add({
-    key: 'page:manual',
-    kind: 'page',
-    cat: 'pages',
-    label: 'Manual',
-    icon: 'book-open',
-    target: { href: 'manual/' },
-    words: ['help', 'docs', 'documentation', 'guide', 'how to'],
-  });
+  if (src.manual !== false)
+    add({
+      key: 'page:manual',
+      kind: 'page',
+      cat: 'pages',
+      label: 'Manual',
+      icon: 'book-open',
+      target: { href: 'manual/' },
+      words: ['help', 'docs', 'documentation', 'guide', 'how to'],
+    });
   if (!who.phone)
     add({
       key: 'page:editor',
