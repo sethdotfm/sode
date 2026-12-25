@@ -65,7 +65,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.open(srv.URL + "/panels/editor?panel=" + id)
 	b.waitFor("the lists show", `!!document.getElementById('ed-sources-col')?.offsetParent`)
 	b.eval(links)
-	b.waitFor("the editor has Home, Panels and Settings", `links(document.querySelector('.sode-ed > .sode-panels__head')) === './:#bl-i-house panels:logo ./#settings:#bl-i-settings manual/buttons-panels.html#make:#bl-i-book-open' && noBack()`)
+	b.waitFor("the editor has Home, Panels and Settings", `links(document.querySelector('.sode-ed > .sode-panels__head')) === './:#bl-i-house panels:logo ./#settings:#bl-i-settings manual/buttons-panels.html#cells:#bl-i-book-open' && noBack()`)
 	b.shot("editor")
 	b.eval(`{ const n = document.getElementById('ed-name'); n.value = 'Studio grid 2'; n.dispatchEvent(new Event('input', { bubbles: true })); } true`)
 	b.waitFor("an unsaved edit", `!document.getElementById('ed-save').disabled`)
@@ -81,7 +81,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 		const head = document.querySelector('.sode-ed > .sode-panels__head'), bar = document.getElementById('ed-live-bar');
 		if (!head?.getClientRects().length || !bar) return false;
 		const r = head.getBoundingClientRect(), b = bar.getBoundingClientRect();
-		return links(head) === './:#bl-i-house panels:logo ./#settings:#bl-i-settings manual/buttons-panels.html#make:#bl-i-book-open | screen' && b.top >= r.bottom && r.top < 40 && lined(head)
+		return links(head) === './:#bl-i-house panels:logo ./#settings:#bl-i-settings manual/buttons-panels.html#cells:#bl-i-book-open | screen' && b.top >= r.bottom && r.top < 40 && lined(head)
 			&& !document.querySelector('#ed-live-view .sode-gridpanel__headrow') && !document.querySelector('#ed-live-view .sode__conn') && !!head.querySelector(':scope > .sode-gridpanel__slot');
 	})()`)
 	b.shot("live")

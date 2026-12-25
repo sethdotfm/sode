@@ -5,7 +5,7 @@ import { setPref } from './device.js';
 // action reads after "to", for example 'edit panels'. lead: an optional first line. flush: in a box that is already a
 // frame (a modal), the kit's panel without its own edge (bl-panel--flush).
 export function desktopOnly(action, lead = '', { flush = false } = {}) {
-  const go = el('button', 'bl-btn bl-btn--sm', 'Use desktop layout');
+  const go = el('button', 'bl-btn bl-btn--sm sode__desktop-only-go', 'Use desktop layout');
   go.type = 'button';
   go.dataset.desktopLayout = '';
   go.addEventListener('click', () => setPref('layout', 'desktop'));
