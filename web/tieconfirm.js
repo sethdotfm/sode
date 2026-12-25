@@ -91,6 +91,9 @@ function planNodes(o) {
   return [rightsNote(o.plan), ...previewNodes(tiePreview(o.picks), PREVIEW_DRAW), ...goes.flatMap(routeNodes)].filter(Boolean);
 }
 
+// nothingGoes: a Protect stops each route, so a take would send nothing.
+const nothingGoes = (o) => o.picks.every(heldOf);
+
 // draw puts nodes and a new letter on the page and starts the lockout.
 function draw(o, nodes) {
   cur?.lock.cancel();
@@ -100,9 +103,18 @@ function draw(o, nodes) {
   // The letter is bold text in the sentence; its key cap is on the button, as in the take Confirm.
   const keyEl = el('strong', null, key.toUpperCase());
   const cap = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
-  const stopped = !!rightsNote(o.plan);
+  const none = nothingGoes(o);
+  const stopped = none || !!rightsNote(o.plan);
   const hint = o.back ? 'Esc goes back to the tie lines and keeps your choices.' : 'Esc cancels.';
-  ui.body.replaceChildren(...nodes, el('div', 'sode__prompt', ...(stopped ? [] : ['Press ', keyEl, ' to take.']), el('span', 'bl-hint sode__hint', hint)));
+  ui.body.replaceChildren(
+    ...nodes,
+    el(
+      'div',
+      'sode__prompt',
+      ...(none ? ['Nothing to take: each route is left out.'] : stopped ? [] : ['Press ', keyEl, ' to take.']),
+      el('span', 'bl-hint sode__hint', hint),
+    ),
+  );
   ui.take.replaceChildren('Take ', cap);
   ui.take.setAttribute('aria-keyshortcuts', key.toUpperCase());
   ui.take.disabled = true;

@@ -1,0 +1,7 @@
+- Fixed: the confirm of a take through tie lines keeps Take off when each route is left out. It says why, also when a Protect comes while the confirm is open.
+- Fixed: a take through tie lines that a Protect or a Router lock stops now says which system holds the destination or the tie line.
+- Changed: on a panel page with no Instance name, the Undo cell and the `u` key say that Undo needs the name.
+- Fixed: Enter immediately after the last digit of a PIN does not send the PIN again. The sign-in screen could stay open, and a wrong PIN counted as two tries.
+- Fixed: the key list of a Grid panel says what Esc does in a search box.
+- Fixed: a key name in the manual stays on one line on a phone.
+- Fixed: a screen reader gets the correct selected state of each square in the panel editor.

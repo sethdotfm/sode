@@ -387,7 +387,7 @@ export function gridBody(ctx, first) {
       return render();
     }
     const staged = st.undoId === null ? stagedCount(st) : 0;
-    const tried = stageUndo(st, next, env);
+    const tried = stageUndo(st, next, env, !ctx.embedded && !ctx.instance());
     if (tried.error || !staged) return takeUndo(next);
     confirm.open({ verb: 'undo', replace: staged, next });
     render();
@@ -395,7 +395,7 @@ export function gridBody(ctx, first) {
 
   // Instant mode holds nothing staged, so its Undo confirm opens at once.
   function takeUndo(next) {
-    st = stageUndo(st, next, env);
+    st = stageUndo(st, next, env, !ctx.embedded && !ctx.instance());
     render();
     if (!st.error && st.mode === 'instant') openConfirm();
   }

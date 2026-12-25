@@ -98,7 +98,7 @@
 <thead><tr><th scope="col">Mark in the Confirm</th><th scope="col">Meaning</th></tr></thead>
 <tbody>
 <tr><td>Already there</td><td>The destination has that source now. Sode sends the route, and nothing changes.</td></tr>
-<tr><td>Left out</td><td>Sode does not send this route. The mark gives the reason, such as a <a href="protect.html">Protect</a>.</td></tr>
+<tr><td>Left out</td><td>Sode does not send this route. The mark gives the reason, such as a <a href="protect.html">Protect</a>. When each route is left out, <strong>Take</strong> stays off.</td></tr>
 <tr><td>Staged</td><td>The route comes from the <a href="#grid">Grid popup</a>.</td></tr>
 <tr><td>Via TIE 1</td><td>The route goes to a different router through that <a href="#tie-lines">tie line</a>.</td></tr>
 <tr><td>Outside your Rights</td><td>You cannot send this take. Remove that route, or ask an Administrator.</td></tr>
@@ -175,7 +175,7 @@
 <thead><tr><th scope="col">Result</th><th scope="col">Meaning</th><th scope="col">What to do</th></tr></thead>
 <tbody>
 <tr><td>Success</td><td>The router confirmed each route.</td><td>Nothing. In History, the row says OK.</td></tr>
-<tr><td>Take failed</td><td>The router did not confirm the route. The text says what the destination is still on.</td><td>Read the reason. Then press <strong>Retry</strong> in <a href="history.html#failed">History</a>.</td></tr>
+<tr><td>Take failed</td><td>The router did not confirm the route, or Sode did not send it. The text gives the reason, such as a Router lock and the system that set it.</td><td>Read the reason. Then press <strong>Retry</strong> in <a href="history.html#failed">History</a>.</td></tr>
 <tr><td>Take partly failed (1 of 2)</td><td>Some routes failed, or the Confirm left them out. The others are done.</td><td>Press <strong>Retry</strong> to send only the routes that failed.</td></tr>
 <tr><td>Take resolved</td><td>A Failed take is good now. The router confirmed it late, or a Retry worked.</td><td>Nothing.</td></tr>
 <tr><td>Destination protected</td><td>Each destination has a Protect or a Router lock. Sode sent nothing.</td><td>Find who set it. See <a href="protect.html#free">Protect</a>.</td></tr>

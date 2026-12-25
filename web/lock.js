@@ -110,6 +110,7 @@ let letterLock = null;
 let lastLetter = '';
 let pin = '';
 let seq = 0;
+let trying = null; // { id, name, pin }: the try that the server has not answered yet
 let timer = 0;
 let inerted = [];
 let hideTimer = 0;
@@ -524,10 +525,15 @@ function press(k) {
   timer = setTimeout(sendPin, wait);
 }
 
+// The pad sends a full PIN on its own, and Enter can come while the server checks it. A second send would replace the
+// first answer, and a wrong PIN would count as two tries.
 function sendPin() {
+  const name = who()?.name;
+  if (trying && trying.pin === pin && trying.name === name) return;
   const id = ++seq;
   const sent = SEND[pad().send](who(), pin, id);
   if (!sent) return say(LINK_DOWN, true);
+  trying = { id, name, pin };
   say('Checking…');
 }
 
@@ -539,7 +545,15 @@ function refused(err) {
   say(w.note, !!w.note);
 }
 
+const answered = (m) => {
+  if (m.id === trying?.id) trying = null;
+};
+on('wsclose', () => {
+  trying = null;
+});
+
 onMsg('userSignInResult', (m) => {
+  answered(m);
   if (m.id !== seq) return;
   if (m.ok) {
     if (asksName(L)) keepLastUser(who()?.name);
@@ -554,6 +568,7 @@ onMsg('userSignInResult', (m) => {
 
 // The step-in's lockState comes before its result and closes the pad (stepInKept), so only a refusal is left here.
 on('stepInResult', (m) => {
+  answered(m);
   if (m.id !== seq || !stepping() || m.ok) return;
   refused(m.err);
 });
