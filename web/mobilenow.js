@@ -59,6 +59,9 @@ export function nowWords(dst) {
   return nowLine(groupsOf(dst).map((g) => ({ text: g.via ? viaText(g.via, endSrcLabel) : tallyText(g.src, uid), levels: levelWords(g.levels, uid) })));
 }
 
+// One source and no protect: the line over Go says it all.
+export const plainNow = (dst) => groupsOf(dst).length === 1 && !protectState(dst.n, routerOfItem(dst)).holds.length;
+
 // The rules of the Confirm (planBlocked): a route with one protected level is left out on all its levels. This only says it
 // first. The server decides.
 export function stopOf(plan) {

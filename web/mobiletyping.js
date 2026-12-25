@@ -4,14 +4,17 @@ import { guardNext } from './pressguard.js';
 
 // The kit's control height is 44 px or more on a touch control. A rem grows with Scale, so a lower Density holds that size
 // at a large Scale, and the composer leaves room for the matches over the keyboard.
-const DENSITY = { composer: { 130: 2, 150: 1 }, status: { 130: 1, 150: 1 } };
-const TOUCH = { composer: 3, status: 0 }; // 0: the Density of the page
+const DENSITY = { composer: { 130: 2, 150: 1 }, page: { 130: 1, 150: 1 } };
+const TOUCH = { composer: 3, page: 0 }; // 0: the Density of the page
 
 // Under this height the keyboard is up on a small phone: two rows of narrow level picks, low match rows.
 const SHORT_PX = 460;
 
 // A keyboard closes some time after the press that ends the typing.
 const RETURN_MS = 700;
+
+// A press with no click by then (a scroll, a tap beside each control) is over.
+const CLICK_MS = 80;
 
 // The guard needs a click. A tap beside each control has only its pointerup on iOS.
 const point = (e) => ({ isTrusted: e.isTrusted, detail: 1, clientX: e.clientX, clientY: e.clientY, at: performance.now() });
@@ -24,37 +27,41 @@ export function guardPress(p = press) {
   if (p && performance.now() - p.at < RETURN_MS) guardNext(p);
 }
 
-export function phoneTyping({ view, fields, onChange }) {
-  const typing = () => fields.includes(document.activeElement);
+// modes: [class of the view, whether the focus asks for it, what to do on a change]. Each one hides controls while a
+// field has the focus.
+export function phoneTyping(view, modes) {
   function sync() {
     // The layout waits for the end of a press, so its click goes to the control that the person aimed at.
-    if (down || view.classList.contains('sode-m--typing') === typing()) return;
-    view.classList.toggle('sode-m--typing', typing());
-    onChange();
-    if (!typing()) guardPress(up);
+    if (down) return;
+    for (const [cls, wants, onChange] of modes) {
+      const on = wants(document.activeElement);
+      if (view.classList.contains(cls) === on) continue;
+      view.classList.toggle(cls, on);
+      onChange?.();
+      if (!on) guardPress(up);
+    }
   }
-  document.addEventListener('pointerdown', () => (down = true), true);
-  for (const ev of ['pointerup', 'pointercancel'])
-    document.addEventListener(
-      ev,
-      (e) => {
-        if (ev === 'pointerup') {
-          const p = (up = point(e));
-          // The click of this press comes after its pointerup, and the guard must not stop it.
-          setTimeout(() => (press = p), 60);
-        }
-        setTimeout(() => {
-          down = false;
-          sync();
-        }, 0);
-      },
-      true,
-    );
-  document.addEventListener('click', (e) => e.detail && (press = point(e)), true);
-  for (const f of fields) {
-    f.addEventListener('focus', sync);
-    f.addEventListener('blur', () => setTimeout(sync, 0));
-  }
+  // The click of a press comes after its pointerup, and neither the layout nor the guard may come before it.
+  let end = 0;
+  const release = (p) => {
+    if (p) press = p;
+    down = false;
+    sync();
+  };
+  const releaseIn = (ms, p) => {
+    clearTimeout(end);
+    end = setTimeout(release, ms, p);
+  };
+  const start = () => {
+    clearTimeout(end);
+    down = true;
+  };
+  document.addEventListener('pointerdown', start, true);
+  document.addEventListener('pointerup', (e) => releaseIn(CLICK_MS, (up = point(e))), true);
+  document.addEventListener('pointercancel', () => releaseIn(0), true);
+  document.addEventListener('click', (e) => e.detail && releaseIn(0, point(e)), true);
+  view.addEventListener('focusin', sync);
+  view.addEventListener('focusout', () => setTimeout(sync, 0));
 
   const root = document.documentElement;
   const sized = () => {

@@ -20,13 +20,13 @@ export function phoneUser(box) {
           { id: 'lock', ic: 'lock', text: 'Lock', run: () => emit('localLock') },
           { id: 'signout', ic: 'log-out', text: 'Sign out', run: () => emit('logout') },
         ],
-        { ic: 'user-round', cls: 'bl-btn--ghost', name: `Signed in as ${L.user}` },
+        { ic: '', cls: 'bl-btn--ghost sode-m__user-btn', name: `Signed in as ${L.user}` },
       );
       m.button.setAttribute('aria-label', `Signed in as ${L.user}. Lock and Sign out`);
       menu = m;
       box.replaceChildren(m.wrap);
     } else if (what) {
-      const b = el('button', { class: 'bl-btn', type: 'button' }, icon('user-round'), 'Sign in');
+      const b = el('button', { class: 'bl-btn sode-m__user-btn', type: 'button' }, icon('user-round'), 'Sign in');
       b.addEventListener('click', () => emit('login'));
       box.replaceChildren(b);
     } else box.replaceChildren();

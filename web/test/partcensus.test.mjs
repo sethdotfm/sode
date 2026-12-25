@@ -109,6 +109,7 @@ const SIZE_ALLOW = {
     'a History level strip: two rows one control high with no side room (--sode-level-pad), and at a narrow width a small mark with no number',
   'log.css .sode-log__table': "a Communication Log row is the kit's compact row: the swatch keeps a space above and below it",
   'mobile.css .sode-m__picks': 'a phone pick is a touch target, as high as a control',
+  'mobile.css [data-short] .sode-m__picks': 'with the keyboard up on a small phone the picks are lower, so the first row shows',
 };
 test('one swatch size in sodeparts.css; another only on a SIZE_ALLOW container', () => {
   const sets = rules.filter(([, , d]) => d.some(([p]) => p === '--sode-level-size'));

@@ -21,7 +21,7 @@
   column-gap: var(--bl-space-2);
   height: auto;
   min-height: 0;
-  padding-block: var(--bl-space-1);
+  padding: var(--bl-space-1);
   padding-top: calc(env(safe-area-inset-top) + var(--bl-space-1));
   display: flex;
   flex: 0 0 auto;
@@ -32,7 +32,7 @@
   align-items: center;
   display: flex;
   flex: 1 0 100%;
-  gap: var(--bl-space-2);
+  flex-wrap: wrap;
   min-width: 0;
   order: 1;
 }
@@ -40,15 +40,22 @@
 .sode-m__head-actions {
   flex: none;
 }
-/* The name gives way first, and ends in an ellipsis. */
+/* A long name ends in an ellipsis. Where a short one has no room, the buttons beside it go to a row of their own. */
 .sode-m__user {
   display: flex;
   flex: 1 1 0;
   justify-content: flex-end;
   min-width: 0;
 }
+.sode-m__user:not(:empty) {
+  flex-basis: 4.5rem;
+}
+/* The button is near the right edge of the screen. */
+.sode-m__user .sode-menubtn__menu {
+  inset-inline: auto 0;
+}
 .sode-m__user > *,
-.sode-m__user .bl-menu-wrap > .bl-btn {
+.sode-m__user .sode-m__user-btn {
   max-width: 100%;
   min-width: 0;
 }
@@ -86,6 +93,12 @@
   left: 0;
   position: fixed;
   top: 0;
+}
+/* A long note scrolls: the composer stays whole. */
+.sode-m > :is(.sode-m__down, .sode__degraded) {
+  flex: none;
+  max-height: 36%;
+  overflow-y: auto;
 }
 /* Tighter on a phone, so the banner does not take the screen. */
 .sode-m__down .sode__down-map {
@@ -127,11 +140,12 @@
 .sode-m--typing .sode-m__degraded-brief {
   display: block;
   flex: 1 1 0;
+  white-space: nowrap;
 }
 .sode-m--typing .sode__degraded {
   align-items: center;
   flex-wrap: nowrap;
-  padding-block: var(--bl-space-1);
+  padding: var(--bl-space-1) var(--bl-space-3);
 }
 .sode-m--typing .sode-m__down {
   padding-block: var(--bl-space-1);
@@ -243,7 +257,7 @@
   overscroll-behavior: contain;
   padding: var(--bl-space-3) var(--bl-space-5);
 }
-.sode-m__now:empty {
+.sode-m__now[hidden] {
   display: none;
 }
 .sode-m__now-card {
@@ -259,9 +273,13 @@
   gap: var(--bl-space-3);
   justify-content: space-between;
 }
+/* The line under the card has the whole name. */
 .sode-m__now-dst {
+  flex: 1 1 0;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sode-m__now-row {
   align-items: center;
@@ -366,15 +384,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sode-m__recent-main {
-  align-items: center;
-  display: flex;
-  gap: var(--bl-space-3);
-}
-.sode-m__recent-main > .sode-m__recent-route {
-  flex: 1 1 0;
-  min-width: 0;
-}
 .sode-m__recent-undo {
   flex: none;
 }
@@ -456,18 +465,6 @@
   height: var(--bl-control-h);
   width: var(--bl-control-h-lg);
 }
-/* In the room of the matches, which are none. */
-.sode-m__nomatch {
-  bottom: 0;
-  left: 0;
-  margin: 0;
-  padding: var(--bl-space-3) var(--bl-space-5);
-  position: absolute;
-  z-index: 1;
-}
-.sode-m__nomatch:empty {
-  display: none;
-}
 /* The route and what stops it, over the picks. The rows under it give way first. */
 .sode-m__pin {
   display: flex;
@@ -520,7 +517,15 @@
   grid-template-columns: repeat(auto-fill, minmax(min(var(--sode-pick-w), 100%), 1fr));
 }
 /* With the keyboard up on a small phone, two rows, each pick 24 px wide or more. */
+[data-short] .sode-m__pin {
+  gap: 0;
+  padding-top: var(--bl-space-2);
+}
+[data-short] .sode-m__picker {
+  padding-top: var(--bl-space-1);
+}
 [data-short] .sode-m__picks {
+  --sode-level-size: var(--bl-control-h-sm);
   --sode-pick-w: max(24px, (100% - (var(--sode-bar-cols) - 1) * var(--bl-space-1)) / var(--sode-bar-cols) - 0.5px);
 }
 .sode-m__picks .sode__lpick {
@@ -552,6 +557,17 @@
   flex: 1 0 100%;
   flex-wrap: wrap;
   gap: var(--bl-space-3);
+}
+.sode-m__stepbox {
+  align-items: center;
+  display: grid;
+}
+.sode-m__stepbox > * {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.sode-m__step:has(+ .sode-m__nomatch:not(:empty)) {
+  visibility: hidden;
 }
 [data-short] .sode-m__bar {
   padding-block: var(--bl-space-2);
@@ -761,7 +777,7 @@
   display: none;
 }
 [data-layout="phone"] .sode__presets .sode__sets-run {
-  --sode-preset-w: max((100% - var(--bl-space-3)) / 2, 9rem);
+  --sode-preset-w: max((100% - var(--bl-space-3)) / 2, 7rem);
   display: grid;
   flex: 1 0 100%;
   gap: var(--bl-space-2) var(--bl-space-3);
@@ -779,7 +795,7 @@
 }
 /* The edge of the next column shows that there are more. */
 [data-layout="phone"] .sode__presets .sode__sets-run:has(> :nth-child(7)) {
-  --sode-preset-w: max((100% - var(--bl-space-3)) / 2 - 1rem, 9rem);
+  --sode-preset-w: max((100% - var(--bl-space-3)) / 2 - 1rem, 7rem);
 }
 
 /* A level bar wraps to more rows where its columns do not fit (a large Scale on a narrow phone), so no level is cut.

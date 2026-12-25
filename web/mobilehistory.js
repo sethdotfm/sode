@@ -60,13 +60,13 @@ export function mobileHistory({ sheetFor, pickSrc }) {
   const redoBtn = (plan, label) => commitLook(againButton(plan, label, sheetFor, { cls: 'bl-btn bl-btn--commit sode-m__redo' }), true);
 
   // The first line of a card: when, the levels in words, the status and the button that opens the card.
-  const topLine = (time, levels, status, key, disc) =>
+  const topLine = (time, levels, by, status, undo, key, disc) =>
     el(
       'div',
       'sode-m__recent-top',
       el('span', 'bl-num bl-text-muted sode__hist-time', fmtTime(time)),
-      el('span', 'bl-text-muted sode-m__recent-levels', levels),
-      el('span', 'sode-m__recent-status', status, ...(picking() ? [pickBox(key)] : []), disc),
+      el('span', 'bl-text-muted sode-m__recent-levels', levels, by && ' ', by),
+      el('span', 'sode-m__recent-status', status, undo, ...(picking() ? [pickBox(key)] : []), disc),
     );
 
   // The actions of an open card. The Confirm sheet still asks before each one.
@@ -116,20 +116,14 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     const face = el(
       'div',
       'bl-panel sode-m__recent-face' + failedClass({ e }),
-      topLine(e.time, levels.length ? levelWords(levels, e.router) : '', status, `e${e.id}`, disc),
+      topLine(e.time, levels.length ? levelWords(levels, e.router) : '', byLabel(e), status, newest && !open ? quickUndo(acts) : null, `e${e.id}`, disc),
       el(
         'div',
-        'sode-m__recent-main',
-        el(
-          'div',
-          'sode-m__recent-route',
-          ...(e.chain ? [el('span', 'bl-text-muted sode__hist-note', stackBefore(e).text), ' to '] : []),
-          ...routeNodes(view.route(e)),
-          entryNote(e),
-          undoneBadge(e.undone),
-          byLabel(e),
-        ),
-        newest && !open ? quickUndo(acts) : null,
+        'sode-m__recent-route',
+        ...(e.chain ? [el('span', 'bl-text-muted sode__hist-note', stackBefore(e).text), ' to '] : []),
+        ...routeNodes(view.route(e)),
+        entryNote(e),
+        undoneBadge(e.undone),
       ),
       // A failed tie take that changed a tie line: Put back must not wait for a tap.
       ...(picking() || open ? [] : putBackButtons(acts.putBack, sheetFor)),
@@ -167,13 +161,16 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     const face = el(
       'div',
       'bl-panel sode-m__recent-face' + failedClass({ f }),
-      topLine(f.entries[0].time, levels.length ? levelWords(levels, groupRouter(f)) : '', statusNode({ f }), `f${f.group}`, disc),
-      el(
-        'div',
-        'sode-m__recent-main',
-        el('div', 'sode-m__recent-route', ...title, undoneBadge(f.undone), byLabel(f)),
+      topLine(
+        f.entries[0].time,
+        levels.length ? levelWords(levels, groupRouter(f)) : '',
+        byLabel(f),
+        statusNode({ f }),
         newest && !open ? quickUndo(acts) : null,
+        `f${f.group}`,
+        disc,
       ),
+      el('div', 'sode-m__recent-route', ...title, undoneBadge(f.undone)),
       ...(picking() || open ? [] : putBackButtons(acts.putBack, sheetFor)),
       open && !picking() ? el('div', 'sode-m__detail', levelBar(levels, groupRouter(f)), actionRow(acts)) : null,
     );

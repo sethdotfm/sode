@@ -36,7 +36,7 @@ import { layout, onLayout } from './layout.js';
 import { kbdUp } from './keyboard.js';
 import { guardNext } from './pressguard.js';
 import { phoneTyping, guardPress } from './mobiletyping.js';
-import { nowCard, nowWords, stopOf } from './mobilenow.js';
+import { nowCard, nowWords, plainNow, stopOf } from './mobilenow.js';
 import { phoneUser } from './mobileuser.js';
 import { presetHost } from './presets.js';
 import { lastFill } from './historyrows.js';
@@ -151,13 +151,11 @@ function paintGo() {
 // One line that keeps its room on the Levels step, so what it says moves no control.
 function paintWhy(stop) {
   const node = $('m-why');
-  const bad = inputs.lvl.getAttribute('aria-invalid') === 'true';
-  const text = bad ? 'Not levels' : stop.text || (M.dsts.length === 1 ? nowWords(M.dsts[0]) : '');
+  const text = stop.text || (M.dsts.length === 1 ? nowWords(M.dsts[0]) : M.dsts.map((d) => d.label).join(', '));
   node.hidden = M.step !== 'lvl';
   if (node.textContent !== text) node.textContent = text;
-  node.classList.toggle('bl-text-strong', !bad && !!stop.text);
-  node.classList.toggle('bl-text-muted', !bad && !stop.text);
-  for (const c of tone('error', 'text').split(' ')) node.classList.toggle(c, bad);
+  node.classList.toggle('bl-text-strong', !!stop.text);
+  node.classList.toggle('bl-text-muted', !stop.text);
 }
 on('presetAdd', () => paintGo());
 
@@ -191,8 +189,7 @@ function setStep(step, focus = true) {
 function shake(node) {
   $('m-bar').classList.add('bl-field--error');
   node.setAttribute('aria-invalid', 'true');
-  if (node === inputs.lvl) paintGo();
-  else $('m-nomatch').textContent = node.value.trim() ? 'No match' : `Type a ${PROMPT[M.step]}`;
+  $('m-nomatch').textContent = node === inputs.lvl ? 'Not levels' : 'No match';
   node.classList.remove('sode-m__shake');
   void node.offsetWidth; // a second refusal shakes again
   node.classList.add('sode-m__shake');
@@ -478,8 +475,8 @@ function renderPin(show) {
 function renderNow(typing) {
   const nodes = [];
   const last = M.dsts[M.dsts.length - 1] || maybe('dst');
-  if (typing && M.step === 'lvl') nodes.length = 0;
-  else if (last) {
+  const said = M.step === 'lvl' && (typing || (last && plainNow(last)));
+  if (last && !said) {
     // With no source, the route view of one destination offers Protect and Free Protect.
     const confirm = !M.sel.src && M.dsts.length <= 1 ? (p) => sheetFor(p) : null;
     const onToggle = () => {
@@ -487,7 +484,7 @@ function renderNow(typing) {
       renderThread();
     };
     nodes.push(nowCard(last, { more: Math.max(0, M.dsts.length - 1), confirm, open: M.nowOpen, onToggle }));
-  } else if (M.sel.src) {
+  } else if (M.sel.src && !said) {
     nodes.push(
       feeding(feedList(M.sel.src), {
         open: M.feedOpen,
@@ -504,6 +501,7 @@ function renderNow(typing) {
     );
   }
   $('m-now').replaceChildren(...nodes);
+  $('m-now').hidden = !nodes.length;
 }
 
 const sheetFor = (plan) => {
@@ -597,19 +595,18 @@ $('m-cancel').addEventListener('click', () => {
   document.activeElement?.blur();
 });
 
-phoneTyping({
-  view,
-  fields: STEPS.map((k) => inputs[k]),
-  onChange: () => {
-    renderThread();
-    $('m-thread').scrollTop = 0;
-  },
-});
+phoneTyping(view, [
+  [
+    'sode-m--typing',
+    (n) => STEPS.some((k) => inputs[k] === n),
+    () => {
+      renderThread();
+      $('m-thread').scrollTop = 0;
+    },
+  ],
+  ['sode-m--filtering', (n) => !!n?.closest('#m-recent [data-search]')],
+]);
 phoneUser($('m-user'));
-const filterBox = () => !!document.activeElement?.closest('#m-recent [data-search]');
-const syncFiltering = () => view.classList.toggle('sode-m--filtering', filterBox());
-$('m-recent').addEventListener('focusin', syncFiltering);
-$('m-recent').addEventListener('focusout', () => setTimeout(syncFiltering, 0));
 for (const k of STEPS) inputs[k].addEventListener('input', unshake);
 
 // iOS Safari does not shrink the layout viewport for the keyboard: size the phone view to the

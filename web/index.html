@@ -812,7 +812,7 @@
   </form>
 
   <div class="sode-m" id="mobile-view">
-    <header class="bl-toolbar sode-m__head" data-m-touch="status">
+    <header class="bl-toolbar sode-m__head" data-m-touch="page">
       <span class="bl-toolbar__title sode-m__mark" role="heading" aria-level="1">Sode</span>
       <!-- The links have a row of their own, so a lost link moves no button. -->
       <span class="sode-m__links">
@@ -828,8 +828,8 @@
       </span>
     </header>
 
-    <div class="bl-banner bl-banner--error sode__down sode-m__down" id="m-down" data-m-touch="status" role="alert" hidden></div>
-    <div class="bl-alert bl-alert--error sode__degraded" id="m-degraded" data-m-touch="status" role="status" hidden></div>
+    <div class="bl-banner bl-banner--error sode__down sode-m__down" id="m-down" data-m-touch="page" role="alert" hidden></div>
+    <div class="bl-alert bl-alert--error sode__degraded" id="m-degraded" data-m-touch="page" role="status" hidden></div>
     <div class="bl-banner bl-banner--warn sode__notsaved" data-notsaved role="alert" hidden>
       <svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-triangle-alert"/></svg>
       <span class="bl-grow">Not saved: SODE_CONFIG is not set. A restart loses settings and users.</span>
@@ -842,7 +842,7 @@
     <div class="sode-m__stage">
     <div class="sode-m__thread" id="m-thread">
       <div class="sode__recent-head sode__presets" data-presets role="group" aria-label="Presets" data-m-touch="composer"></div>
-      <section class="sode-m__recent" id="m-recent" aria-labelledby="m-recent-head">
+      <section class="sode-m__recent" data-m-touch="page" id="m-recent" aria-labelledby="m-recent-head">
         <div class="sode__recent-head">
           <span class="bl-label sode__label" id="m-recent-head">History</span>
           <button type="button" class="bl-btn sode__chipbtn sode-m__filters" id="m-filters" aria-expanded="false" aria-controls="m-filterbox">Filters</button>
@@ -870,9 +870,7 @@
       </section>
       <div class="sode-m__compose" id="m-compose"></div>
     </div>
-    <div class="sode-m__now" id="m-now"></div>
-    <!-- Over the composer, so a refusal moves nothing in it. -->
-    <div class="bl-note bl-note--error sode-m__nomatch" id="m-nomatch" aria-live="polite"></div>
+    <div class="bl-panel bl-panel--flush sode-m__now" id="m-now" data-m-touch="composer" hidden></div>
     <ul class="bl-menu sode-m__matches" id="m-matches" role="listbox" aria-label="Matches" data-m-touch="composer" hidden></ul>
     </div>
 
@@ -896,7 +894,11 @@
       </div>
       <div class="sode-m__bar" id="m-bar" data-step="src">
         <div class="sode-m__bar-head">
-          <label class="bl-label sode-m__step" id="m-step" for="m-src">Source</label>
+          <!-- One place for the step and its refusal, so "No match" moves nothing. -->
+          <span class="sode-m__stepbox">
+            <label class="bl-label sode-m__step" id="m-step" for="m-src">Source</label>
+            <span class="bl-hint sode-m__nomatch" id="m-nomatch" aria-live="polite"></span>
+          </span>
           <span class="sode-m__last" id="m-last"></span>
           <button type="button" class="bl-btn bl-btn--outline bl-btn--sm sode-m__cancel" id="m-cancel">Cancel</button>
         </div>

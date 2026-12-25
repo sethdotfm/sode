@@ -666,6 +666,15 @@ func TestChromeButtonsStayInPlacePhone(t *testing.T) {
 			p.waitFor("the sheet", `!document.getElementById('m-sheet').hidden && !document.getElementById('m-slide').classList.contains('sode__slide--locked')`)
 			stillRouterChange(p)
 		}, "#m-sheet", "#m-sheet-title", `document.querySelectorAll('#m-sheet-body .sode-preview__srcs > div').length > 16`},
+		{"Phone Source, no match", func(p stillPage) {
+			stillPhone("src")(p)
+			p.eval(`document.getElementById('m-src').select(); true`)
+			p.call("Input.insertText", map[string]any{"text": "zzzz"})
+			p.waitFor("no matches", `document.getElementById('m-matches').hidden`)
+			// The refused field shakes in place.
+			p.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
+		}, "#mobile-view", "#m-go", `document.getElementById('m-nomatch').textContent === 'No match'`},
+		{"Phone Filters", func(p stillPage) { p.home(true) }, ".sode-m__composer", "#m-filters", `!document.getElementById('m-filterbox').hidden`},
 		{"Phone Levels, Go", stillPhone("lvl"), ".sode-m__composer", "#m-go", `!document.getElementById('m-sheet').hidden`},
 		{"Phone Destination, Next chip", func(p stillPage) {
 			stillLast(p)
@@ -684,8 +693,8 @@ func TestChromeButtonsStayInPlacePhone(t *testing.T) {
 	})
 }
 
-// Next and Go share one place on the phone, so a quick second tap on Next is a tap on Go. It must send no take: Go opens
-// the Confirm sheet, which sends on a slide only.
+// Next and Go share one place on the phone, so a quick second tap on Next is a tap on Go. It does nothing. A later tap
+// opens the Confirm sheet, which sends on a slide only.
 func TestChromePhoneNextTappedAgainSendsNothing(t *testing.T) {
 	b := startBrowser(t)
 	b.patience = 60 * time.Second
@@ -695,17 +704,26 @@ func TestChromePhoneNextTappedAgainSendsNothing(t *testing.T) {
 	stillPhone("dst")(stillPage{tab: b, url: srv.URL})
 	b.stillBoxes("#m-go")
 	xy := b.eval(`(() => { const r = document.getElementById('m-go').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`).([]any)
-	for range 4 {
-		for _, kind := range []string{"mousePressed", "mouseReleased"} {
-			b.call("Input.dispatchMouseEvent", map[string]any{"type": kind, "x": xy[0], "y": xy[1], "button": "left", "clickCount": 1})
+	taps := func() {
+		for range 4 {
+			for _, kind := range []string{"mousePressed", "mouseReleased"} {
+				b.call("Input.dispatchMouseEvent", map[string]any{"type": kind, "x": xy[0], "y": xy[1], "button": "left", "clickCount": 1})
+			}
 		}
 	}
+	taps()
+	b.waitFor("the Levels step", `document.getElementById('m-bar').dataset.step === 'lvl'`)
+	b.eval(`new Promise((r) => setTimeout(() => r(true), 1000))`)
+	if b.eval(`document.getElementById('m-sheet').hidden`) != true {
+		t.Error("a quick second tap on Next opened the Confirm sheet")
+	}
+	taps()
 	b.waitFor("the Confirm sheet", `!document.getElementById('m-sheet').hidden`)
 	b.shot("sheet")
 	// Longer than the lockout, so a take that waits for it would show.
 	b.eval(`new Promise((r) => setTimeout(() => r(true), 1000))`)
 	if n := evalNum(b, `import('/core.js').then((m) => m.S.hist.length)`); n != 0 {
-		t.Errorf("four taps on Next made %v History entries, want 0", n)
+		t.Errorf("the taps on Next and Go made %v History entries, want 0", n)
 	}
 	if b.eval(`document.getElementById('m-sheet').hidden`) == true {
 		t.Error("the Confirm sheet closed on a tap")
