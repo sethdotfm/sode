@@ -49,6 +49,7 @@ export function phoneNews(onChange) {
     const over = ['m-now', 'm-pin', 'm-bar'].map((id) => $(id).getBoundingClientRect()).filter((r) => r.height);
     const need = box.scrollHeight;
     const at = over.find((r) => r.top - top >= need) || over[over.length - 1];
+    if (!at) return; // the phone view does not show
     box.style.setProperty('--sode-m-result-bottom', `${all.bottom - at.top}px`);
     box.style.setProperty('--sode-m-result-max', `${at.top - view.querySelector('.sode-m__head').getBoundingClientRect().bottom}px`);
   }

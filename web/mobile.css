@@ -160,6 +160,11 @@
 .sode-m--typing[data-short]:has(#m-bar[data-step="lvl"]) > :is(.sode-m__down, .sode__degraded) {
   display: none;
 }
+@media (max-height: 599.98px) {
+  .sode-m:has(#m-bar[data-step="lvl"]) > :is(.sode-m__down, .sode__degraded) {
+    display: none;
+  }
+}
 /* Over the thread, so it moves no control when it comes and when it goes (phonenews.js gives its place). */
 .sode-m__result {
   bottom: var(--sode-m-result-bottom, 0);
@@ -417,9 +422,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.sode-m__recent-undo {
-  flex: none;
 }
 .sode-m__detail {
   display: flex;

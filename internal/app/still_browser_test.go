@@ -230,7 +230,8 @@ func stillFilters(p stillPage) {
 
 func stillFiltersPhone(p stillPage) {
 	p.home(true)
-	p.eval(`[...document.querySelectorAll('[data-filters]')].find((b) => b.offsetParent)?.click(); true`)
+	p.click("#m-filters")
+	p.click("#m-filterbox [data-filters]")
 	p.wait("#filters-dialog")
 	stillPickCams(p)
 }
@@ -562,9 +563,11 @@ func TestChromeButtonsStayInPlaceFilters(t *testing.T) {
 		{"Filters on the phone, Add rule", func(p stillPage) {
 			stillFiltersPhone(p)
 		}, "", ".sode__filters-add", `document.querySelectorAll('#flt-src .sode__filters-rule').length === 2`},
+		// The next step: the copy's row takes the place of the set's row, and no button of it is under the pointer.
+		// TestChromePhoneDialogRoom has the rest of the dialog.
 		{"Filters on the phone, Save as", func(p stillPage) {
 			stillFiltersPhone(p)
-		}, "#filters", "#flt-set-saveas", `!document.getElementById('flt-set-name-row').hasAttribute('data-slot-off')`},
+		}, "", "#flt-set-saveas", `!document.getElementById('flt-set-name-row').hasAttribute('data-slot-off')`},
 		{"Filters Save", stillFilters, "#filters", "#flt-save", `document.getElementById('filters').hidden`},
 	})
 	t.Run("Filters Router", stillFiltersRouter)
@@ -675,6 +678,18 @@ func TestChromeButtonsStayInPlacePhone(t *testing.T) {
 			p.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
 		}, "#mobile-view", "#m-go", `document.getElementById('m-nomatch').textContent === 'No match'`},
 		{"Phone Filters", func(p stillPage) { p.home(true) }, ".sode-m__composer", "#m-filters", `!document.getElementById('m-filterbox').hidden`},
+		{"Phone Undo in the History head", func(p stillPage) {
+			p.home(true)
+			p.phoneTake()
+			p.waitFor("Undo", `!document.getElementById('m-undo').disabled`)
+			p.eval(`new Promise((r) => setTimeout(() => r(true), 1100))`) // a tap this soon after the take does nothing
+		}, "#mobile-view", "#m-undo", `!document.getElementById('m-sheet').hidden`},
+		{"Phone Levels, Select None", stillPhone("lvl"), ".sode-m__composer", "#m-all", `document.getElementById('m-lvl').placeholder === 'none'`},
+		{"Phone, Dismiss of a result", func(p stillPage) {
+			p.home(true)
+			p.eval(`import('/banner.js').then((m) => { m.showResult('error', 'Take failed', 'DSM1: no answer', null, 'fixFailed'); return true; })`)
+			p.wait("#m-result .sode__banner-x")
+		}, ".sode-m__stage", "#m-result .sode__banner-x", `!document.querySelector('#m-result > *')`},
 		{"Phone Levels, Go", stillPhone("lvl"), ".sode-m__composer", "#m-go", `!document.getElementById('m-sheet').hidden`},
 		{"Phone Destination, Next chip", func(p stillPage) {
 			stillLast(p)
