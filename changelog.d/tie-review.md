@@ -1,0 +1,5 @@
+- On a phone, the confirm page of a take with tie lines has the slider, as each other Take has. Before, a double tap on Review could send the take.
+- On the desktop, Take on that page is not where Review was, so a double click on Review sends nothing. A double press on Back chooses nothing.
+- A preset with tie lines opens its confirm page at once when each tie line can be used. Sode asks only about a tie line that is Protected, Reserved or gone. **Tie lines** on that page lets you choose others.
+- The confirm page of a take with many tie lines is short. What the take changes besides its routes comes first, and the levels that the routes share show one time.
+- The confirm page says when a router has no connection, and Take is off.

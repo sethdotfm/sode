@@ -459,7 +459,15 @@
   display: none;
 }
 
-/* The tie confirm page. Back sits apart from Cancel and Take, so a person who chose wrong finds it first. */
+/* The tie confirm page. It stands on the lower edge of the picker, so a second press in one place meets the same part of
+   the footer. The buttons are at its left, where the picker has only words, and Review's place stays empty. */
+:root:not([data-layout="phone"]) #tieconfirm > .sode-tiepick:not([data-pinned]) {
+  align-self: flex-end;
+  margin-bottom: calc((100vh - var(--bl-space-8) * 2 - var(--sode-down-h, 0px) - min(88vh, 56rem)) / 2);
+}
+:root:not([data-layout="phone"]) #tieconfirm .sode-foot {
+  justify-content: flex-start;
+}
 .sode-tieconfirm__body {
   display: flex;
   flex-direction: column;
@@ -468,9 +476,6 @@
 /* The page scrolls. The route table has its own scroll too, so in a long plan it would give way to nothing. */
 .sode-tieconfirm__body > * {
   flex: none;
-}
-.bl-btn.sode-tieconfirm__back {
-  margin-inline-end: auto;
 }
 .sode-tieconfirm__route {
   display: flex;
@@ -507,19 +512,28 @@
     background-position: 14px 0;
   }
 }
-.sode-tieconfirm__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--bl-space-3);
+/* On a small phone at a large Scale the count is on a second line, not cut. */
+.sode-tieconfirm__affected {
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+}
+/* Short lines side by side where there is room. */
+.sode-tieconfirm__loud,
+.sode-tieconfirm__quiet {
+  display: grid;
+  gap: var(--bl-space-2) var(--bl-space-6);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.sode-tieconfirm__list > li {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--bl-space-3);
+.sode-tieconfirm__loud > .sode-tieconfirm__route {
+  gap: var(--bl-space-2);
+}
+.sode-tieconfirm__line {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .sode-tieconfirm__hits {
   align-items: flex-start;
@@ -674,6 +688,33 @@
 }
 :root[data-layout="phone"] #tiepick .sode-foot {
   flex-wrap: nowrap;
+}
+/* Back and Cancel are over the title, and the slider is alone at the foot, where the picker has its buttons. */
+:root[data-layout="phone"] .sode-tieconfirm > .bl-modal__header > .sode-tiepick__cancel {
+  height: var(--bl-control-h-lg);
+  padding-inline: var(--bl-space-3);
+}
+/* The two are side by side on the smallest phone at Scale 150 too. */
+@media (max-width: 22rem) {
+  :root[data-layout="phone"] .sode-tieconfirm > .bl-modal__header {
+    column-gap: var(--bl-space-2);
+  }
+  :root[data-layout="phone"] .sode-tieconfirm > .bl-modal__header > .sode-tiepick__cancel {
+    padding-inline: var(--bl-space-2);
+  }
+}
+:root[data-layout="phone"] .sode-tieconfirm > .bl-modal__header > .sode-tieconfirm__back {
+  margin-inline-end: auto;
+}
+:root[data-layout="phone"] .sode-tieconfirm > .bl-modal__header > .bl-modal__title {
+  flex-basis: 100%;
+}
+.sode-tieconfirm .sode__slide {
+  flex: 1;
+}
+:root[data-layout="phone"] .sode-tieconfirm .sode__slide-label {
+  margin-inline-start: var(--sode-h-field);
+  text-align: center;
 }
 /* On a phone the plan is in the one scroll of the page. */
 :root[data-layout="phone"] .sode-tieconfirm .sode-preview__scroll {

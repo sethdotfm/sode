@@ -375,8 +375,11 @@ func TestChromePhoneTiePicker(t *testing.T) {
 	b.touchDrag(160, 300, 160, 120)
 	b.waitFor("a finger scrolls the steps", `document.querySelector('.sode-tiepick__body').scrollTop > 60`)
 
-	// A tap on the last tie line chooses it, and the Path box says so.
+	// A tap on the last tie line chooses it, and the Path box says so. The fling of the finger goes on after a script
+	// scrolls, so let it end first: else the row moves away from the tap.
+	b.stillBoxes(".sode-tiepick__choice")
 	b.eval(`document.querySelectorAll('.sode-tiepick__choice')[6].scrollIntoView({ block: 'center' }); true`)
+	b.stillBoxes(".sode-tiepick__choice")
 	tap(b, `document.querySelectorAll('.sode-tiepick__choice')[6]`)
 	b.waitFor("the last tie line is chosen", `document.querySelector('.sode-tiepick__sum').textContent.includes('TIE 7')`)
 	// Protect the tie line, the one with the long name too.
@@ -423,16 +426,16 @@ func TestChromePhoneTiePicker(t *testing.T) {
 			b.waitFor("the next question", `document.querySelector('#tiepick .sode-tiepick__count').textContent.includes('`+[]string{"B.3", "B.4"}[i]+`')`)
 		}
 	}
-	b.waitFor("the confirm page", `document.getElementById('tieconfirm')?.hidden === false && !document.getElementById('tieconfirm-take').disabled`)
+	b.waitFor("the confirm page", `document.getElementById('tieconfirm')?.hidden === false && !document.getElementById('tieconfirm-slide').classList.contains('sode__slide--locked')`)
 	for _, v := range phoneDialogViews {
 		b.phoneDialogSize(v)
 		b.eval(`document.querySelector('.sode-tieconfirm__body').scrollTop = 0; true`)
-		b.phoneLook("confirm-"+v.String(), "#tieconfirm-dialog", "#tieconfirm-take", "#tieconfirm-back", "#tieconfirm-cancel")
+		b.phoneLook("confirm-"+v.String(), "#tieconfirm-dialog", "#tieconfirm-slide", "#tieconfirm-back", "#tieconfirm-cancel")
 		b.eval(`(() => { const e = document.querySelector('.sode-tieconfirm__body'); e.scrollTop = e.scrollHeight; return true; })()`)
-		b.phoneLook("confirm-end-"+v.String(), "#tieconfirm-dialog", "#tieconfirm-take", "#tieconfirm-back", "#tieconfirm-cancel")
+		b.phoneLook("confirm-end-"+v.String(), "#tieconfirm-dialog", "#tieconfirm-slide", "#tieconfirm-back", "#tieconfirm-cancel")
 	}
 	b.eval(`import('./device.js').then((m) => { m.setPref('theme', 'light'); return true; })`)
-	b.phoneLook("confirm-light", "#tieconfirm-dialog", "#tieconfirm-take")
+	b.phoneLook("confirm-light", "#tieconfirm-dialog", "#tieconfirm-slide")
 	b.check()
 }
 
@@ -581,8 +584,8 @@ func TestChromePhoneRefusals(t *testing.T) {
 	}
 	b.waitFor("the page's plan is dropped", `window.sodeDropped > 0`)
 	b.eval(`window.sodeDrop = false; document.getElementById('tiepick-take').click(); true`)
-	b.waitFor("the tie confirm", `document.getElementById('tieconfirm')?.hidden === false && !document.getElementById('tieconfirm-take').disabled`)
-	b.eval(`document.getElementById('tieconfirm-take').click(); true`)
+	b.waitFor("the tie confirm", `document.getElementById('tieconfirm')?.hidden === false && !document.getElementById('tieconfirm-slide').classList.contains('sode__slide--locked')`)
+	b.eval(`document.getElementById('tieconfirm-handle').dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true })); true`)
 	b.waitFor("the picker opens again with a mark", `document.getElementById('tiepick').hidden === false && !!document.querySelector('.sode-tiepick__mark')`)
 	b.waitFor("Review unlocks", `!document.getElementById('tiepick-take').disabled`)
 	settle()

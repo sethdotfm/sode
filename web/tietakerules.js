@@ -24,6 +24,17 @@ export const tieIndexes = (routes) => routes.flatMap((r, i) => (r.tie ? [i] : []
 // openAt gives the place of each tie route that has no path yet and is not cleared, in plan order.
 export const openAt = (routes, picks) => routes.flatMap((r, i) => (r.tie && !picks[i]?.cleared && !picks[i]?.take ? [i] : []));
 
+// storedAt gives the place of each open route that a preset gives its tie lines and that had no question yet. asked: the
+// routes that had one. A Redo (last) asks each time.
+export const storedAt = (routes, picks, asked) => openAt(routes, picks).filter((i) => routes[i].stored && !routes[i].last && !asked.has(i));
+
+// storedRequestPicks gives the picks of a plan of the routes at, each through its stored tie lines. The other open routes
+// stay out of it, since the server counts each route for the ones after it.
+export const storedRequestPicks = (routes, picks, at) => {
+  const open = openAt(routes, picks);
+  return routes.map((r, i) => (at.includes(i) ? { ids: r.stored } : open.includes(i) ? { cleared: true } : picks[i]));
+};
+
 // doneAt gives the place of each tie route with a path, in the order that they got it.
 const doneAt = (routes, picks) =>
   tieIndexes(routes)

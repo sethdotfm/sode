@@ -723,10 +723,17 @@ export function nowShows(e, p) {
   return i >= 0 ? chainText(p.hops[i].now) : tallyText(s, e.router);
 }
 
-// hitsOf gives the lines of the Affected destinations of path p, and their count.
-export function hitsOf(p, src, mark = () => false) {
+// hitsOf gives the lines of the Affected destinations of path p, and their count. will false: the words before the lines
+// say what each one will show.
+export function hitsOf(p, src, mark = () => false, will = true) {
   const rows = p.affected.map((e) =>
-    el('li', 'sode-tiepick__hit', labelNode(dstOf(e)), `: currently ${nowShows(e, p)}, will show ${src.label}`, ...(mark(e) ? [' ', changedMark('New')] : [])),
+    el(
+      'li',
+      'sode-tiepick__hit',
+      labelNode(dstOf(e)),
+      `: currently ${nowShows(e, p)}${will ? `, will show ${src.label}` : ''}`,
+      ...(mark(e) ? [' ', changedMark('New')] : []),
+    ),
   );
   if (p.others) rows.push(el('li', 'sode-tiepick__hit', `${p.others} more that you cannot see`));
   for (const u of p.unknown || []) {
