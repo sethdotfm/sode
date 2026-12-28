@@ -34,7 +34,7 @@ Automatic updaters should follow `latest` (or `X.Y`); only `promote.yml` moves t
 - **`ci.yml`**: on every PR and every push to `main` or `integration/**`. It runs the test groups (AGENTS.md "Test groups") as parallel jobs, and `ci-ok <base>` sums them up; branch protection on `main` requires only `ci-ok main`. On `main` it then builds and pushes `edge` and `sha-*`. A newer push cancels an older build still running, so `edge` cannot end up on an older commit. The Docker build does not run tests.
 - **`rc.yml`**: on a tag `vX.Y.Z-rc.N`. It does these steps in order:
   1. It checks that the commit is on `main` or a `release/X.Y` branch.
-  2. It runs vet and all tests.
+  2. It runs vet and all tests, in parallel jobs as in `ci.yml`. A browser check that fails runs one more time, and a pass then counts.
   3. It runs `TestVersionNoted` for this tag.
   4. It checks that the image tag does not already exist.
   5. It builds and pushes the image (`X.Y.Z-rc.N`).
