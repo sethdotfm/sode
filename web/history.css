@@ -199,7 +199,7 @@
 .sode__hist-before > .sode__route > .sode__follows {
   grid-column: 3 / -1;
 }
-.sode__hist-before .sode__step > .bl-btn {
+.sode__hist-before .sode__step > .bl-btn:not(.sode__bar-pick) {
   grid-column: -2;
   justify-self: end;
 }

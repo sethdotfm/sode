@@ -353,13 +353,13 @@ func TestChromeHistoryBusyRouterDetails(t *testing.T) {
 		b.waitFor("the stack", `!!`+row+`?.querySelector('.sode__hist-toggle')`)
 		idle(b, 100)
 		b.eval(row + `.querySelector('.sode__hist-toggle').click(); true`)
-		restore := row + `.nextElementSibling.querySelector('.sode__step > button')`
-		b.waitFor("Restore", `!!`+row+`?.nextElementSibling?.querySelector('.sode__step > button:enabled')`)
+		restore := row + `.nextElementSibling.querySelector('.sode__step > button:not(.sode__bar-pick)')`
+		b.waitFor("Restore", `!!`+row+`?.nextElementSibling?.querySelector('.sode__step > button:not(.sode__bar-pick):enabled')`)
 		label := evalText(b, row+rowDst)
 		b.mouse("mouseMoved", 5, 5)
 		x, y := touchAt(b, restore)
 		b.mouse("mouseMoved", x, y)
-		on := fmt.Sprintf(`!!%s?.nextElementSibling?.querySelector('.sode__step > button')?.contains(document.elementFromPoint(%g, %g))`, row, x, y)
+		on := fmt.Sprintf(`!!%s?.nextElementSibling?.querySelector('.sode__step > button:not(.sode__bar-pick)')?.contains(document.elementFromPoint(%g, %g))`, row, x, y)
 		if b.eval(on) != true {
 			continue // a row came in before the pointer was there
 		}
