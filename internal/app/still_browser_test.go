@@ -450,6 +450,7 @@ func TestChromeButtonsStayInPlaceMain(t *testing.T) {
 		{"Grid popup level pick", stillGrid, ".sode-gridpop__band", "#panel-lvl-pick > button:nth-child(3)", `document.getElementById('panel-lvl').value !== ''`},
 		{"Grid popup Select All", stillGrid, ".sode-gridpop__band", "#panel-lvl-all", `true`},
 		{"History three dots", func(p stillPage) { p.home(false) }, "#patch-view", "#history .sode__hist-more-btn", `!!document.querySelector('.sode-more__menu')`},
+		{"History level grid", func(p stillPage) { p.home(false) }, ".sode__boxes", "#history .sode__hist-bar .sode__bar-pick", `document.getElementById('lvl').value !== ''`},
 		{"History Failed badge", func(p stillPage) {
 			p.home(false)
 			p.eval(`Promise.all([import('/history.js'), import('/core.js')]).then(([h, c]) => {

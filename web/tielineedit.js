@@ -3,11 +3,12 @@
 // a match list. The name fills from the name of the downstream source until a person types another (fillName). One
 // editor is open at a time, so the ids of its boxes are unique.
 
-import { el, S, boxSearch, numText, routerData } from './core.js';
+import { el, S, boxSearch, numText, routerData, setTip } from './core.js';
 import { btn } from './formbits.js';
 import { combobox } from './widgets.js';
-import { fillName, otherRouter, endOfItem } from './tielinerules.js';
-import { tone } from './tones.js';
+import { fillName, nextTie, otherRouter, endOfItem } from './tielinerules.js';
+import { setTone, tone } from './tones.js';
+import { guardNext } from './pressguard.js';
 
 const MATCHES = 8;
 
@@ -95,6 +96,12 @@ function endBox(kind, id, text, end0, { def, onChange, onEnter, onEscape }) {
     get end() {
       return end;
     },
+    // Puts an end in the box, or null for a blank box.
+    put(next) {
+      input.value = boxText(next, kind);
+      cb.close();
+      set(next);
+    },
     // The end to save: the pick, else the first match of the typed text. null with no match.
     resolve() {
       if (end) return end;
@@ -107,8 +114,9 @@ function endBox(kind, id, text, end0, { def, onChange, onEnter, onEscape }) {
 }
 
 // t: the tie line to edit, or null for a new one. defRouter: the router of the router filter, or ''. onSave(t) saves
-// and gives '' or why not. onClose ends the editor.
-export function tieEditor(t, { defRouter = '', onSave, onClose }) {
+// and gives '' or why not. onClose ends the editor. onNext(t) saves as onSave does but keeps the editor, for Add next;
+// tieLines() gives the list after it. Only a new tie line has Add next.
+export function tieEditor(t, { defRouter = '', onSave, onNext, tieLines, onClose }) {
   const editing = t?.id || '';
   let auto = t ? (itemOf(t.to, 'src')?.name || '').trim() : '';
   const fromDef = () => from.end?.router || defRouter || firstUid();
@@ -116,17 +124,22 @@ export function tieEditor(t, { defRouter = '', onSave, onClose }) {
   const nameBox = el('input', { class: 'bl-input', id: 'tieline-name', maxLength: 32, spellcheck: false, autocomplete: 'off' });
   nameBox.value = t?.name || '';
   const go = () => submit();
+  // The line under the buttons: an error in red, else plain words (what Add next did).
+  const say = (text, kind = 'error') => {
+    setTone(err, kind, 'note');
+    err.textContent = text;
+  };
   const stop = () => onClose();
   const from = endBox('dst', 'tieline-from', 'From (destination)', t ? { router: t.from.router, n: t.from.n } : null, {
     def: () => defRouter || firstUid(),
-    onChange: () => (err.textContent = ''),
+    onChange: () => say(''),
     onEnter: go,
     onEscape: stop,
   });
   const to = endBox('src', 'tieline-to', 'To (source)', t ? { router: t.to.router, n: t.to.n } : null, {
     def: () => otherRouter(uids(), fromDef()) || firstUid(),
     onChange: () => {
-      err.textContent = '';
+      say('');
       const next = fillName({ name: nameBox.value, auto }, to.name());
       auto = next.auto;
       if (nameBox.value !== next.name) nameBox.value = next.name;
@@ -151,33 +164,52 @@ export function tieEditor(t, { defRouter = '', onSave, onClose }) {
     nameBox,
   );
   const save = btn('', editing ? 'Save tie line' : 'Add tie line', go, 'tieline-add');
+  const next = editing ? null : btn('', 'Add next', () => (guardNext(), submit(true)), 'tieline-add-next');
+  if (next) setTip(next, 'Add this tie line, then fill the next number at each end');
   const cancel = btn('bl-btn--outline', 'Cancel', stop, 'tieline-cancel');
   const node = el(
     'div',
     { class: 'sode__tedit', role: 'group', 'aria-label': editing ? `Edit tie line ${t.name}` : 'Add tie line' },
     el('div', 'sode__tedit-fields', from.node, to.node, name),
-    el('div', 'sode__tielines-acts', save, cancel),
+    el('div', 'sode__tielines-acts', save, next, cancel),
     err,
   );
   let busy = false;
-  async function submit() {
+  const setBusy = (on) => {
+    busy = on;
+    for (const b of [save, next]) if (b) b.disabled = on;
+  };
+  async function submit(more = false) {
     if (busy) return;
     const f = from.resolve();
     const s = to.resolve();
-    if (!f)
-      return void (err.textContent = from.input.value.trim()
-        ? `Not saved: no destination matches "${from.input.value.trim()}".`
-        : 'Not saved: find the destination.');
-    if (!s) return void (err.textContent = to.input.value.trim() ? `Not saved: no source matches "${to.input.value.trim()}".` : 'Not saved: find the source.');
+    if (!f) return say(from.input.value.trim() ? `Not saved: no destination matches "${from.input.value.trim()}".` : 'Not saved: find the destination.');
+    if (!s) return say(to.input.value.trim() ? `Not saved: no source matches "${to.input.value.trim()}".` : 'Not saved: find the source.');
     const srcName = (itemOf(s, 'src')?.name || '').trim();
-    const typed = nameBox.value.trim();
-    busy = true;
-    save.disabled = true;
-    err.textContent = '';
-    const why = await onSave({ id: editing, name: typed || srcName, from: f, to: s });
-    busy = false;
-    save.disabled = false;
-    if (why) err.textContent = why;
+    const tie = { id: editing, name: nameBox.value.trim() || srcName, from: f, to: s };
+    // A blank name box saves the source name, so that is a name that Sode filled.
+    const filled = nameBox.value.trim() ? auto : srcName;
+    setBusy(true);
+    say('');
+    const why = await (more ? onNext : onSave)(tie);
+    setBusy(false);
+    if (why) return say(why);
+    if (more) goOn(tie, filled);
+  }
+  // After Add next: each end goes up by one number. The first blank box gets the focus, else the button that was pressed.
+  function goOn(tie, filled) {
+    const n = nextTie(tie, tieLines(), {
+      auto: filled,
+      has: (end, side) => !!itemOf(end, side === 'from' ? 'dst' : 'src'),
+      shown: (end) => `${routerData(end.router).prefix}.${end.n + routerData(end.router).off}`,
+      srcName: (end) => itemOf(end, 'src')?.name,
+    });
+    from.put(n.from);
+    to.put(n.to);
+    nameBox.value = n.name;
+    auto = n.auto;
+    say(`Added ${tie.name}.${n.why.length ? ` ${n.why.join(' ')}` : ''}`, 'ok');
+    (!n.from ? from.input : !n.to ? to.input : !n.name ? nameBox : next).focus({ preventScroll: true });
   }
   return {
     node,

@@ -5,6 +5,10 @@
   flex-wrap: wrap;
   gap: var(--bl-space-2);
 }
+/* The filters are small, but the phone keeps the full control height for a finger. */
+[data-bl-layout="phone"] .sode-pchips > .sode-chip {
+  min-height: var(--bl-control-h);
+}
 .sode-ov__list > .sode-pchips {
   margin-bottom: var(--bl-space-3);
 }

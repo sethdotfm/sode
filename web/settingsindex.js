@@ -419,7 +419,33 @@ function wordScore(t, w) {
   return 0;
 }
 
-const top = (t, ws) => ws.reduce((m, w) => Math.max(m, wordScore(t, w)), 0);
+// Names typed as one word: "tieline" for "Tie lines". For each run of two or more words of s, the run with no spaces.
+// past is the length of its first word. t matches a run only when it goes past that word, else the word itself is the
+// match. A typo needs two letters past it, so "timer" is not a typo of "time out".
+function runs(s) {
+  const ws = words(s);
+  const out = [];
+  for (let i = 0; i < ws.length; i++) {
+    let run = ws[i];
+    for (let j = i + 1; j < ws.length; j++) out.push({ run: (run += ws[j]), past: ws[i].length });
+  }
+  return out;
+}
+
+function runScore(t, { run, past }) {
+  if (t.length <= past) return 0;
+  if (t === run) return 100;
+  if (run.startsWith(t)) return 80;
+  return t.length >= past + 2 ? Math.min(40, wordScore(t, run)) : 0;
+}
+
+// list: { words, runs } of a label or of its dictionary terms.
+const top = (t, list) =>
+  Math.max(
+    list.words.reduce((m, w) => Math.max(m, wordScore(t, w)), 0),
+    list.runs.reduce((m, r) => Math.max(m, runScore(t, r)), 0),
+  );
+const terms = (list) => ({ words: list.flatMap(words), runs: list.flatMap(runs) });
 
 // Where a hit is, for its line in the results: the topic, the router of a router's setting, then the section.
 export function hitWhere(h) {
@@ -434,8 +460,8 @@ export function hitWhere(h) {
 export function buildIndex(sections, dict = DICT) {
   const out = [];
   for (const sec of sections) {
-    const sw = words(sec.title);
-    const pw = words(sec.topic || '');
+    const sw = terms([sec.title]);
+    const pw = terms([sec.topic || '']);
     const mk = (kind, id, label) => ({
       kind,
       id,
@@ -445,8 +471,8 @@ export function buildIndex(sections, dict = DICT) {
       router: sec.router,
       uid: sec.uid,
       label,
-      lw: words(label),
-      tw: (dict[id] || []).flatMap(words),
+      lw: terms([label]),
+      tw: terms(dict[id] || []),
       sw,
       pw,
     });

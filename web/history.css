@@ -53,11 +53,29 @@
 .sode__hist-bar {
   --sode-hist-base: calc((var(--bl-control-h) - var(--bl-space-1)) / 2);
 }
-.sode__hist-bar > .sode__bar {
+.sode__hist-bar .sode__bar {
   --sode-level-size: var(--sode-hist-level, var(--sode-hist-base));
   --sode-level-pad: 0;
   max-width: none;
   overflow-x: visible;
+}
+/* A level grid that fills the Levels box (desktophistory.js gridOf) has the size of the bare grid: the kit button's edge
+   goes outside it. The open row's details have the same small grid (sode__hist-bar). */
+.sode__bar-pick {
+  display: flex;
+  height: auto;
+  margin: calc(-1 * var(--bl-border-w));
+  max-width: none;
+  padding: 0;
+  width: max-content;
+}
+/* The numbers inherit the kit button's letter spacing. The margin takes its width back, so a two-digit swatch stays a
+   square. */
+.sode__bar-pick .sode-level__num {
+  margin-right: calc(-2 * var(--bl-tracking-button));
+}
+.sode__bar-pick[aria-disabled="true"] {
+  cursor: default;
 }
 .sode__hist-toggle {
   gap: var(--bl-space-2);
@@ -152,8 +170,12 @@
 .sode__hist-before > .sode__route {
   display: contents;
 }
-.sode__hist-before .sode__bar {
+.sode__hist-before > .sode__route > :is(.sode__bar, .sode__bar-pick) {
   grid-column: 2;
+}
+/* The kit's table puts room after a number, here the time of a step. The column gap is enough. */
+.sode__hist-before > .sode__step > .bl-btn.sode__bar-pick {
+  padding: 0;
 }
 .sode__hist-before .sode__end {
   grid-column: 3 / -1;
@@ -181,7 +203,7 @@
 .sode__hist-before > .sode__route > .sode__follows {
   grid-column: 3 / -1;
 }
-.sode__hist-before .sode__step > .bl-btn {
+.sode__hist-before .sode__step > .bl-btn:not(.sode__bar-pick) {
   grid-column: -2;
   justify-self: end;
 }
@@ -1168,7 +1190,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   :root[data-layout="desktop"][data-density="1"] .sode__hist-bar {
     --sode-hist-level: var(--bl-space-4);
   }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-bar > .sode__bar > .sode__slot {
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-bar .sode__bar > .sode__slot {
     --sode-hint: visible;
   }
   :root[data-layout="desktop"][data-density="1"] .sode__hist-bar .sode-level__num {
@@ -1260,7 +1282,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   :root[data-layout="desktop"][data-density="2"] .sode__hist-bar {
     --sode-hist-level: var(--bl-space-4);
   }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-bar > .sode__bar > .sode__slot {
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-bar .sode__bar > .sode__slot {
     --sode-hint: visible;
   }
   :root[data-layout="desktop"][data-density="2"] .sode__hist-bar .sode-level__num {
@@ -1352,7 +1374,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   :root[data-layout="desktop"][data-density="3"] .sode__hist-bar {
     --sode-hist-level: var(--bl-space-4);
   }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-bar > .sode__bar > .sode__slot {
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-bar .sode__bar > .sode__slot {
     --sode-hint: visible;
   }
   :root[data-layout="desktop"][data-density="3"] .sode__hist-bar .sode-level__num {

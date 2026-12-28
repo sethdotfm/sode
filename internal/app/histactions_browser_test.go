@@ -45,7 +45,7 @@ func TestChromeHistoryActionsColumn(t *testing.T) {
 			col += th.colSpan;
 			if (Math.abs(a.left - first.left) > 1 || Math.abs(a.right - last.right) > 1) off++;
 		}
-		const scroll = [...document.querySelectorAll('#history .sode__hist-bar > .sode__bar')].filter((n) => n.scrollWidth > n.clientWidth || n.offsetHeight > n.clientHeight);
+		const scroll = [...document.querySelectorAll('#history .sode__hist-bar .sode__bar')].filter((n) => n.scrollWidth > n.clientWidth || n.offsetHeight > n.clientHeight);
 		return ths.length + ' heads over ' + col + ' columns, ' + off + ' off, ' + scroll.length + ' scroll'; })()`); got != "6 heads over 7 columns, 0 off, 0 scroll" {
 		t.Errorf("History heads: %v", got)
 	}

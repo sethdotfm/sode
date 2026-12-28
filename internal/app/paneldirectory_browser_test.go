@@ -168,6 +168,15 @@ func TestChromeButtonsStayInPlaceDirectory(t *testing.T) {
 		size(s.w, s.h, s.phone)
 		b.open(url + "/panels/public")
 		b.waitFor("the tiles", directoryTiles+`.length === 17 && document.fonts.status === 'loaded'`)
+		// Small on the desktop, a full control high on the phone.
+		size, want := "--bl-control-h-sm", b.boxes("#public-chips .sode-chip")
+		if s.phone {
+			size = "--bl-control-h"
+		}
+		if h := b.tokenPx("#public-chips", size); want[0].height() < h-layoutTol || want[0].height() > h+layoutTol {
+			t.Errorf("%s: a filter chip is %.1f px high, want %.1f", s.name, want[0].height(), h)
+		}
+		b.shot("chips-" + s.name)
 		b.eval(`scrollTo({ top: 50, behavior: 'instant' }); true`)
 		for _, c := range []string{"kiosk", "wake", "fullscreen"} {
 			sel := `#public-chips [data-chip="` + c + `"]`

@@ -73,6 +73,8 @@ const CHIP_ALLOW = {
   'history.css :where(:root:not([data-layout="phone"]) #patch-view) :is(.sode__presets, .sode__sets-bar) .sode__set min-height':
     'on the desktop patch page the preset and filter set chips are as high as the action buttons beside them',
   'log.css [data-bl-layout="phone"] .sode-log__chip min-height': 'a /log filter chip on the phone is a touch target, as high as a control',
+  'paneldirectory.css [data-bl-layout="phone"] .sode-pchips > .sode-chip min-height':
+    'a panel filter chip on the phone is a touch target, as high as a control',
 };
 test('only sodeparts.css sets the height, rim and radius of a chip, but for CHIP_ALLOW', () => {
   assert.ok(chipClasses.size > 10, `found ${chipClasses.size} chip classes`);
@@ -105,7 +107,7 @@ const SIZE_ALLOW = {
     'a route in a take Confirm, the Save as preset dialog or a preset: small swatches in even rows, the History strip size (owner, 2026-12-22)',
   'base.css .sode__last--bar > .sode__bar.sode__bar': 'the Last chip of Levels: thin marks with no number along the bottom edge (owner, 2026-12-22)',
   'gridpanel.css .sode-gridpanel__levels': 'the Grid panel picks, two rows as high as Take beside them',
-  'history.css .sode__hist-bar > .sode__bar':
+  'history.css .sode__hist-bar .sode__bar':
     'a History level strip: two rows one control high with no side room (--sode-level-pad), and at a narrow width a small mark with no number',
   'log.css .sode-log__table': "a Communication Log row is the kit's compact row: the swatch keeps a space above and below it",
   'mobile.css .sode-m__picks': 'a phone pick is a touch target, as high as a control',

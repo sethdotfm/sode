@@ -51,6 +51,23 @@ func TestChromeMainStackedRow(t *testing.T) {
 
 	b.eval(row + `.querySelector('[aria-controls]').click(); true`)
 	b.waitFor("three changes and the before step", `document.querySelectorAll('#history .sode__hist-before .sode__step').length === 4`)
+	b.shot("steps")
+	// Each step: its time, its level grid, its source, then Restore at the right.
+	if got := b.eval(`(() => {
+		const steps = [...document.querySelectorAll('#history .sode__hist-before .sode__step')];
+		const x = (n) => n.getBoundingClientRect();
+		const bars = steps.map((s) => s.querySelector('.sode__bar-pick'));
+		if (bars.some((n) => !n)) return 'a step has no level grid button';
+		if (new Set(bars.map((n) => Math.round(x(n).left))).size > 1) return 'the level grids do not line up';
+		const label = x(document.querySelector('#history .sode__hist-before > .sode__label')).left, grid = x(bars[0].querySelector('.sode__bar')).left;
+		if (Math.abs(label - grid) > 1) return 'the level grids start at ' + grid + ', their label at ' + label;
+		return steps.filter((s, i) => {
+			const what = x(s.querySelector('.sode__step-what')), btn = s.querySelector(':scope > button:not(.sode__bar-pick)');
+			return x(bars[i]).right > what.left || (btn && x(btn).left < what.left);
+		}).map((s) => s.textContent).join('|');
+	})()`); got != "" {
+		t.Errorf("the steps of a stacked row: %v", got)
+	}
 
 	b.eval(row + `.querySelector('.sode__hist-route .sode__end--dst').click(); true`)
 	b.waitFor("Receiving from chips", `!!document.querySelector('#dst-under .sode__end--pick')`)

@@ -383,6 +383,9 @@ func TestChromeSetupProtectFill(t *testing.T) {
 	b.eval(`document.getElementById('setup-fireMode-native').click(); true`)
 	b.waitFor("Router salvo shows the device number 127 with its hint", `document.getElementById('setup-protect')?.value === '127'
 		&& document.getElementById('setup-protect').parentElement.querySelector('.sode__hint')?.textContent.includes('until you type a number')`)
+	// One hint has more lines than the other, so only the tops are in line.
+	b.sameMiddle("the labels of the salvo group and the device number", `label[for="setup-group"]`, `label[for="setup-protect"]`)
+	b.sameMiddle("the salvo group and the device number", "#setup-group", "#setup-protect")
 	type_("setup-group", "12")
 	b.waitFor("the device number changes with the group", `document.getElementById('setup-protect').value === '12' && !`+next+`.disabled`)
 	// A typed number stays, also when it is the same as the group, and the hint stops saying it follows the group.
