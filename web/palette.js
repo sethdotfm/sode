@@ -178,6 +178,7 @@ export function unsavedEdits() {
   return ask.unsaved;
 }
 
+const LONG_HINT = 'Search, or start with panel, preset, page or setting';
 const input = el('input', {
   class: 'bl-input sode-palette__q',
   type: 'text',
@@ -186,7 +187,7 @@ const input = el('input', {
   'aria-controls': 'palette-list',
   'aria-autocomplete': 'list',
   'aria-label': 'Search the Palette',
-  placeholder: 'Search, or start with panel, preset, page or setting',
+  placeholder: LONG_HINT,
   spellcheck: false,
   autocomplete: 'off',
 });
@@ -692,6 +693,8 @@ export function openPalette({ from = null } = {}) {
   back = document.activeElement;
   path = [];
   input.value = '';
+  // The long words do not fit a phone.
+  input.placeholder = document.documentElement.dataset.layout === 'phone' ? 'Search' : LONG_HINT;
   picked = null;
   why.hidden = true;
   note.textContent = '';

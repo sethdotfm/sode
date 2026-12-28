@@ -160,7 +160,7 @@ func TestChromeSmallScreenHidesNothing(t *testing.T) {
 		b.smallOpen(v, srv.URL+"/")
 		b.waitFor("the main page", `document.documentElement.dataset.conn === 'up'`)
 		dialog(v, "Presets", emit("presetsOpen"))
-		dialog(v, "Filters", `[...document.querySelectorAll('[data-filters]')].find((n) => n.offsetParent).click(); true`)
+		dialog(v, "Filters", `(document.getElementById('m-filterbox').hidden && document.getElementById('m-filters').click(), [...document.querySelectorAll('[data-filters]')].find((n) => n.offsetParent).click()); true`)
 		dialog(v, "Inbox", `[...document.querySelectorAll('[data-inbox-button]')].find((n) => n.offsetParent).click(); true`)
 		const shown = `[...document.querySelectorAll('%s')].find((n) => n.offsetParent)`
 		b.eval(`import('./core.js').then((m) => { m.S.notSaved = true; m.S.historyUnsaved = { n: 3, err: 'permission denied' }; m.emit('hello'); m.emit('itemUsed', { kind: 'preset', scope: 'global', id: 'p1' }); return import('./banner.js'); }).then((m) => { m.showResult('error', 'Outside your Rights', 'DSM1 is outside your Rights.', null, 'fixRights'); return true; })`)

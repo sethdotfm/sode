@@ -79,9 +79,9 @@ func TestChromePresetTieConfirm(t *testing.T) {
 		t.Fatalf("free: %d %s", rec.Code, rec.Body)
 	}
 	b.waitFor("the Protect is gone from the page", `!document.getElementById('tiepick') || document.getElementById('tiepick').hidden`)
-	fire()
-	b.waitFor("the page shows the stored tie line, and Take unlocks", note+`.includes('This preset stores these tie lines') && !document.getElementById('tiepick-take').disabled`)
-	b.eval(`document.getElementById('tiepick-take').click(); true`)
+	// The stored tie line can go now, so there is no question: the tie confirm page names it.
+	b.eval(chip + `.click(); true`)
+	b.waitFor("the tie confirm page at once", `document.getElementById('tieconfirm')?.hidden === false && document.getElementById('tiepick').hidden && document.getElementById('tieconfirm').textContent.includes('TIE 2')`)
 	b.tieConfirm()
 	routerTallyHas(t, a, ana, uids[0], 6, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 2, 11)

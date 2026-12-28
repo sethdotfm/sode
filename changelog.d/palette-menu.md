@@ -1,1 +1,0 @@
-- The menu of a Palette row stays open when news from the server or the manual's search data comes. Before, it could close under the pointer.

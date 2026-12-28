@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { previewModel, headParts, plural, nowRows, evenCols, swatchGrid } from '../previewrules.js';
+import { previewModel, headParts, plural, nowRows, evenCols, swatchGrid, sharedLevels, sameLevels } from '../previewrules.js';
 
 // A route as an adapter gives it: ends are ids, the rest is what the table shows.
 const route = (dst, will, now) => ({ dst, key: dst, will, now });
@@ -136,4 +136,12 @@ test('swatchGrid: an odd count in two rows puts the first swatch alone, two rows
   assert.deepEqual(swatchGrid(9), { cols: 9, odd: false }, 'one row: no tall swatch');
   assert.deepEqual(swatchGrid(1), { cols: 1, odd: false });
   assert.deepEqual(swatchGrid(19), { cols: 7, odd: false }, 'three rows: no tall swatch');
+});
+
+test('sharedLevels: the levels of the most rows, of one router, and none for one row', () => {
+  const row = (uid, ...levels) => ({ uid, levels });
+  const top = sharedLevels([row('a', 1), row('b', 1, 2), row('b', 1, 2), row('a', 1, 2)]);
+  assert.deepEqual(top, row('b', 1, 2));
+  assert.equal(sameLevels(row('a', 1, 2), top), false);
+  assert.equal(sharedLevels([row('a', 1), row('b', 1)]), null);
 });

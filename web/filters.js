@@ -131,7 +131,7 @@ function buttonState() {
 function renderButtons() {
   const { text, count, on: lit, aria } = buttonState();
   for (const b of document.querySelectorAll('[data-filters]')) {
-    b.replaceChildren(text, ...(count ? [el('span', 'sode__filters-count', count)] : []));
+    b.replaceChildren(b.dataset.filters || text, ...(count ? [el('span', 'sode__filters-count', count)] : []));
     // Active filters are a value, so the kit's latched look (never the accent).
     b.classList.toggle('bl-btn--selected', lit);
     b.setAttribute('aria-label', aria);
@@ -570,6 +570,7 @@ $('flt-set-del').addEventListener('click', () => {
 });
 
 function askName() {
+  guardNext(); // on a phone the copy's row comes in this place
   const a = activeSet();
   const f = $('flt-set-name');
   const named = a && a.scope !== 'all';
@@ -582,6 +583,7 @@ function askName() {
   f.select();
 }
 function closeName() {
+  guardNext();
   showSlot($('flt-set-name-row'), false);
   $('flt-set-saveas').focus();
 }

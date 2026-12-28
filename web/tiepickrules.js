@@ -157,6 +157,17 @@ export function storedState(route, ids) {
   return { ...st, stored: ids.join(' '), storedFound: route.paths.some((p) => pathKey(p) === ids.join(' ')) };
 }
 
+// storedPick gives the place in route.paths of the path through ids that a take can use with no question, or -1. A path
+// that sends to a Protected or a Reserved tie line needs one. seen: the Confirm says what else the path changes. When
+// it does not, a path that changes more than its own destination needs a question too.
+export function storedPick(route, ids, seen) {
+  const i = route.paths.findIndex((p) => pathKey(p) === ids.join(' '));
+  const p = route.paths[i];
+  if (!pathUsable(p) || p.hops.some((h) => h.sends && h.reserve)) return -1;
+  if (!seen && (p.affected?.length || p.others || p.unknown?.length || p.loop)) return -1;
+  return i;
+}
+
 // lastState opens the picker for a Redo (docs/tielines-design.md, Redo and Retry). ids are the tie lines that the take
 // used last time. It chooses their path while it is usable, also when it costs more than the cheapest. Else it keeps
 // the old tie lines of the steps before the first one that is gone or not usable. From that step on, the planner's

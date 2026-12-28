@@ -167,6 +167,13 @@ body:has(.sode-bar) {
 .sode-m__head > .sode-statusinfo {
   inset: 100% var(--bl-space-3) auto;
   width: auto;
+  --sode-status-label-w: min(7rem, 30vw);
+}
+.sode-m__head > .sode-statusinfo,
+.sode-m__head .sode-statusinfo__rows,
+.sode-m__head .sode-routerlist,
+.sode-m__head .sode-routerlist__head {
+  column-gap: var(--bl-space-3);
 }
 /* The phone's Lost link banner is a flex item under the header with its own z-index (base.css), so the open list goes
    over it. */

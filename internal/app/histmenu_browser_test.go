@@ -78,7 +78,8 @@ func TestChromeHistoryMenu(t *testing.T) {
 	failed := `document.querySelector('#history .sode__failed')`
 	redRow := failed + `.closest('tr').matches('.sode-role--failed')`
 	b.eval(failed + `.scrollIntoView({ block: 'center', behavior: 'instant' }); ` + failed + `.focus({ preventScroll: true }); true`)
-	at := b.eval(`scrollY`).(float64)
+	// The page can still move from the close of the Confirm, so the place counts when it is still for 400 ms.
+	at := b.eval(`(async () => { let y = -1, n = 0; for (let i = 0; i < 100 && n < 8; i++) { n = scrollY === y ? n + 1 : 0; y = scrollY; await new Promise((r) => setTimeout(r, 50)); } return y; })()`).(float64)
 	b.shot("failed")
 	if got := b.eval(redRow); got != true {
 		t.Error("the Failed row has no red strip")

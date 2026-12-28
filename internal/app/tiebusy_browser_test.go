@@ -7,8 +7,8 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// "Taking" shows under the boxes from the Confirm to "Take failed" when the far router of a tie take does nothing. It does
-// so from the tie confirm page and from the churning-letter confirm of a mixed take.
+// "Taking" shows under the boxes from the Confirm to "Take failed" when the far router of a tie take does nothing. With
+// another route that worked, it says how many failed. It does so from the tie confirm page and from the churning-letter confirm of a mixed take.
 func TestChromeTieTakeShowsTaking(t *testing.T) {
 	b := startBrowser(t)
 	simA := startSim(t)
@@ -26,11 +26,11 @@ func TestChromeTieTakeShowsTaking(t *testing.T) {
 	b.open(srv.URL + "/")
 	b.waitFor("the names", `document.documentElement.dataset.conn === 'up' && import('/core.js').then((c) => c.routerData('').srcBy.size > 0)`)
 	for _, mixed := range []bool{false, true} {
-		confirm, ok := "tieconfirm", "tieconfirm-take"
+		confirm, ok, failed := "tieconfirm", "tieconfirm-take", "Take failed"
 		b.waitFor("the boxes", `document.getElementById('clear-all').click() ?? document.getElementById('src').value === ''`)
 		popTyped(b, "src", simSrcName)
 		if mixed {
-			confirm, ok = "confirm", "confirm-ok"
+			confirm, ok, failed = "confirm", "confirm-ok", "Take partly failed (1 of 2)"
 			popTyped(b, "dst", "DSM1")
 			b.eval(`document.getElementById('dst-add').click(); true`)
 		}
@@ -48,7 +48,7 @@ func TestChromeTieTakeShowsTaking(t *testing.T) {
 				const n = [...document.querySelectorAll('.sode__banner')].find((x) => { const r = x.getBoundingClientRect(); return r.height > 10 && r.top >= 0 && r.bottom <= innerHeight && x.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.sode__banner'); });
 				const s = n?.querySelector('.sode__banner-title').textContent || 'nothing';
 				if (window.__said.at(-1)?.s !== s) window.__said.push({ s, at: Math.round(performance.now() - t0) });
-				if (s !== 'Take failed') requestAnimationFrame(look);
+				if (!/failed/.test(s)) requestAnimationFrame(look);
 			};
 			document.getElementById('` + ok + `').click();
 			look();
@@ -56,7 +56,10 @@ func TestChromeTieTakeShowsTaking(t *testing.T) {
 		})()`)
 		b.waitFor("Taking", `window.__said.some((x) => x.s === 'Taking')`)
 		b.shot("taking-" + confirm)
-		b.waitFor("Take failed", `window.__said.at(-1).s === 'Take failed'`)
+		b.waitFor("a failure", `/failed/.test(window.__said.at(-1).s)`)
+		if got := evalText(b, `window.__said.at(-1).s`); got != failed {
+			t.Errorf("%s: the result says %q, want %q", confirm, got, failed)
+		}
 		said := evalText(b, `window.__said.map((x) => x.s + ' ' + x.at).join(', ')`)
 		t.Logf("%s: %s", confirm, said)
 		if evalText(b, `window.__said.filter((x, i, all) => x.s === 'nothing' && (all[i + 1]?.at ?? 1e9) - x.at > 400).map((x) => x.at).join()`) != "" || strings.Count(said, "Taking") != 1 {

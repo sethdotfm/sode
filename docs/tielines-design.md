@@ -159,6 +159,8 @@ The limits on sources, destinations and levels are for each router. Rights can a
 7. The picker updates while it is open. If the cost, the Protect state or a link of the chosen path changes, the 500 ms lockout starts again. The picker marks the changed row. It never moves the selection by itself.
 8. An open picker holds nothing. Other users and panels can use every tie line while it is open.
 9. A take with only tie routes ends on the tie confirm page. It shows each route, its tie lines and what the take changes, and asks for the churning letter, also for one path. Enter does nothing there. Back (Esc) opens the last question again with the same choices and Protects. The page names each Reserved tie line, so the picker does not ask about it a second time. Owner decision, 2026-12-02.
+    - A phone has the slider of its Confirm sheet there, with no letter. No Take is where Review was, and a second press in one place does nothing.
+    - Routes with the same source and tie lines are one group. With more than two groups or four routes, each path is one line. The groups that change something else come first, over the routes.
 10. If no path is usable, the picker names each reason: no tie line between these routers, a router down, every tie line Protected. While the routers are up, it still offers an Other route.
 
 ### Takes with plain routes and tie routes
@@ -270,12 +272,12 @@ The limits on sources, destinations and levels are for each router. Rights can a
 
 1. A preset entry across routers stores the ids of the tie lines that the user chose when the entry was added. A change to the entry opens the picker.
 2. A preset with a tie route always opens a tie confirm page. No confirm setting skips it.
-3. For each stored tie line, the page shows what it carries now, what it will carry, the last change and every Affected destination.
-4. If a stored tie line is now Protected, or Reserved by a panel, the page marks it. Enter stays off until each such route is confirmed or cleared.
+3. For each stored tie line, the page shows what it carries now, what it will carry and every Affected destination. It shows the last change if Sode knows it. A tie line that changes another destination, is Reserved or changed a short time ago comes first.
+4. If a stored tie line is now Protected, Reserved by a panel or not usable, the Tie line picker opens for its routes only. It marks the tie line, and each such route is confirmed or cleared there.
 5. A deleted tie line makes the preset Broken, with a new `tie` kind. `RefWalk` and `TestWalkRefsSeesEverySlot` gain the slot.
 6. A panel Preset cell sends the stored tie lines with the take, under the Reserved rule if the panel has one.
 7. A preset item stores the tie line ids in `ties`, upstream first. The destinations of one item share one router. An item across routers needs `ties`, and an item on one router has none. A Broken mark of kind `tie` names the id in `tie`. Sode sets and clears these marks from the tie lines each time it saves the settings (agent decision).
-8. The tie confirm page is the Tie line picker, opened on the stored path. The person can choose other tie lines for that fire only. The preset does not change. Take stays off on a Protected stored tie line, and a Reserved one asks one more time (Panels, rule 8). The preset editor opens the picker from the Tie lines… button of a row. It also opens it when an add from the patch boxes or the Grid popup crosses routers. There it chooses only saved tie lines (agent decision).
+8. When each stored tie line can be used as it is, a fire opens the tie confirm page at once, with no question. Its Tie lines button opens the Tie line picker on the stored paths. There the person can choose other tie lines for that fire only. The preset does not change. A preset with other routes ends on the take Confirm, which does not list Affected destinations. So the picker also asks there about a tie line that has some (agent decision, 2026-12-24). Take stays off on a Protected stored tie line, and a Reserved one asks one more time (Panels, rule 8). The preset editor opens the picker from the Tie lines… button of a row. It also opens it when an add from the patch boxes or the Grid popup crosses routers. There it chooses only saved tie lines (agent decision).
 9. Under the Reserved rule, the stored tie lines of a Preset cell must be the path of the Reserved tie lines of the panel. If they are not, Sode refuses the press and sends nothing. The panel never sends on other tie lines (agent decision).
 
 ## API

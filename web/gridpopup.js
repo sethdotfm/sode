@@ -37,6 +37,7 @@ import { layout, onLayout } from './layout.js';
 import { routesOf } from './gridpanelstage.js';
 import { endButton } from './routes.js';
 import { gridShield } from './gridpopshield.js';
+import { popPhone } from './gridpopphone.js';
 import { gridHold, holdsAt } from './protects.js';
 import { protectedText } from './protectrules.js';
 import { tallyReplyOf, protectedReplyOf, namesReplyOf, aimOf, stagedRows, routesWord, withBoxRoute, takeCount } from './gridpoprules.js';
@@ -85,8 +86,8 @@ const scroller = () => pop?.ui.grid.querySelector('.sode-gridpanel__scroll');
 
 // The popup only fills the staged list under the patch boxes. So on the desktop layout it is the grid and the band over
 // it: the search boxes, the Levels box, Clear and Take. The Levels box is the main page's: a change in one is in the other
-// (pullLevels, pushLevels). A press stages at its levels. The phone has no staged list, so there the Levels box is over
-// the grid, with the popup's own Take and Clear (gridpopup.css).
+// (pullLevels, pushLevels). A press stages at its levels. The phone has no staged list, so the popup has its own Take and
+// Clear there, and its parts have other places (gridpopphone.js).
 function build() {
   const close = el(
     'button',
@@ -141,18 +142,17 @@ function build() {
   // A key move puts the shield on the cursor's destination name.
   root.addEventListener('keyup', (e) => !e.target.closest?.('input') && shield.cursor());
   document.body.append(root);
-  return { root, shield, adding, acts, ui: { main: box, head, finds, status, grid, levels, onPicks: (p) => shield.picks(p) } };
+  const phone = popPhone({ band: head, finds, levels, grid, note, rows: acts.rows, done: acts.done, close });
+  return { root, shield, adding, acts, phone, ui: { main: box, head, finds, status, grid, levels, takes: phone.foot, onPicks: (p) => shield.picks(p) } };
 }
 
-// The Levels box is in the band on the desktop layout, between the band and the grid on the phone. A move keeps its text.
-function placeLevels() {
+// The Levels box is in the band on the desktop layout. A move keeps its text.
+function placeParts() {
   if (!pop) return;
-  const { levels, finds, head } = pop.ui;
-  const before = layout() === 'phone' ? head : finds;
-  if (before.nextSibling !== levels) before.after(levels);
+  pop.phone.place(layout() === 'phone');
   pop.root.toggleAttribute('data-one-level', !levelsShown());
 }
-onLayout(placeLevels);
+onLayout(placeParts);
 
 // The main page's Levels box to the popup's: at each open, and after a Clear or a take empties the boxes (paintTake).
 function pullLevels() {
@@ -386,9 +386,12 @@ const adapter = () => ({
   shown: () => shown,
   undo: () => emit('undoLast'),
   onLevels: pushLevels,
+  paintLevels: (words) => pop.phone.paintLevels(words),
   pressMode: () => (presetAdd.active() ? adds : null),
   // The main page holds the Protects of the first router only.
-  holdOf: (d) => (placeOf(d) ? null : gridHold(d)),
+  // A phone shows no tip and its names carry a short word, so a refusal says who holds the destination.
+  holderOf: (d) => (layout() === 'phone' && d && !placeOf(d) && gridHold(d)?.tip) || '',
+  holdOf: (d) => (placeOf(d) ? null : gridHold(d, layout() === 'phone')),
   // The words of the main page's own Confirm, on every router.
   heldBy(d) {
     const dst = dstOf(d);
@@ -417,7 +420,7 @@ export function showGrid() {
   if (!shown) back = document.activeElement;
   pop.root.hidden = false;
   shown = true;
-  placeLevels();
+  placeParts();
   body ||= gridBody(adapter(), panelOf());
   push();
   paintMode();

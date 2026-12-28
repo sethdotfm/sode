@@ -118,7 +118,7 @@ func TestChromeSettingsRouterLevels(t *testing.T) {
 }
 
 // The phone's Levels step reads typed levels against the router of the destination. Here router A has one level, so
-// 1-17 is that level, the summary says All levels and the picker has one pick.
+// 1-17 is that level, the line over the picks says all levels and the picker has one pick.
 func TestChromePhoneOneLevelRouter(t *testing.T) {
 	b := startBrowser(t)
 	simA, simB := startSim(t), startSim(t)
@@ -140,7 +140,7 @@ func TestChromePhoneOneLevelRouter(t *testing.T) {
 	b.waitFor("the Levels step", `document.getElementById('m-bar').dataset.step === 'lvl'`)
 	b.eval(`(() => { const t = document.getElementById('m-lvl'); t.value = '1-17'; t.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`)
 	b.waitFor("1-17 is the one level", `!document.getElementById('m-lvl').classList.contains('bl-input--invalid')
-		&& document.querySelector('.sode-m__sum-lvls')?.textContent === 'All levels'
+		&& / all levels$/.test(document.getElementById('m-why').textContent)
 		&& document.querySelectorAll('#m-picks .sode__lpick').length === 1`)
 	b.check()
 }

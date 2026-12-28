@@ -75,3 +75,14 @@ export function swatchGrid(n) {
   const odd = n % 2 === 1 && Math.ceil(n / SWATCH_ROW_MAX) === 2;
   return { cols, odd };
 }
+
+// sameLevels: rows a and b are on the same levels of one router. A row with no levels shows none.
+export const sameLevels = (a, b) => !a.levels?.length || (a.uid === b.uid && String(a.levels) === String(b.levels));
+
+// sharedLevels gives a row with the levels that the most rows have, or null when no two rows share them.
+export function sharedLevels(rows) {
+  const own = rows.filter((r) => r.levels?.length);
+  const count = (r) => own.filter((x) => sameLevels(x, r)).length;
+  const top = own.reduce((a, r) => (!a || count(r) > count(a) ? r : a), null);
+  return top && count(top) > 1 ? top : null;
+}

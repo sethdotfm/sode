@@ -59,7 +59,9 @@ func TestChromeHistoryToolsOneHeight(t *testing.T) {
 	// The phone.
 	size(375, 812, true)
 	b.open(srv.URL + "/")
-	b.waitFor("phone layout", `document.documentElement.dataset.layout === 'phone' && !!document.querySelector('#m-recent [data-search-clear]')?.getClientRects().length`)
+	b.waitFor("the phone's Filters button", `document.documentElement.dataset.layout === 'phone' && !!document.getElementById('m-filters')?.getClientRects().length && document.documentElement.dataset.conn === 'up'`)
+	b.eval(`document.getElementById('m-filters').click(); true`)
+	b.waitFor("the filter boxes", `!!document.querySelector('#m-recent [data-search-clear]')?.getClientRects().length`)
 	b.waitFor("phone preset chips", `document.querySelectorAll('#m-thread > [data-presets] .sode__set').length === 2`)
 	b.eval(`document.querySelector('#m-recent .sode__search').scrollIntoView({ block: 'center' }); true`)
 	b.shot("phone")

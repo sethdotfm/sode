@@ -247,6 +247,8 @@ func TestChromePresetSaveAs(t *testing.T) {
 	realKey(b, "Enter", "Enter", 13)
 	gridConfirm(b)
 	b.waitFor("the Group's menu button", `!!document.querySelector('.sode__hist-group .sode__hist-more-btn:not([disabled])')?.offsetParent`)
+	// Each route comes into the Group with its own answer from the router.
+	b.waitFor("the Group has its three routes", `document.querySelector('.sode__hist-group [aria-expanded]:not([aria-haspopup])')?.textContent.trim() === '3'`)
 	b.eval(`document.querySelector(".sode__hist-group").scrollIntoView({ block: "center" }); true`)
 	b.shot("history")
 	histMenu(b, ".sode__hist-group", "save")

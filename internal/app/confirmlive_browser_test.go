@@ -63,7 +63,7 @@ func TestChromePhonePicksShowNewNames(t *testing.T) {
 	b, _ := confirmPage(t, true)
 	phonePick(b)
 	routerRenames(b, `src.set(`+srcCam2+`, 'VTR Z'); dst.set(`+dstDSM1+`, 'NEW 1');`)
-	b.waitFor("the new names in the summary", `(() => { const t = document.querySelector('.sode-m__sum').textContent; return t.includes('14 VTR Z') && t.includes('3 NEW 1'); })()`)
+	b.waitFor("the new names over the picks", `(() => { const t = document.getElementById('m-pin').textContent; return t.includes('14 VTR Z') && t.includes('3 NEW 1'); })()`)
 	b.eval(`document.getElementById('m-go').click(); true`)
 	b.waitFor("the sheet with the new names", `/^Take Source 14 VTR Z to Destination 3 NEW 1\?/.test(document.getElementById('m-sheet-body').textContent)`)
 	b.check()

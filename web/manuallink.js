@@ -1,6 +1,6 @@
 // Links to the offline manual. Each one names a topic (manualrules.js) and opens a new tab, so unsaved edits and staged
 // routes stay. docs/agents/web-layout.md (The manual) says how to add one.
-import { el, on } from './core.js';
+import { el, on, icon, setTip } from './core.js';
 import { pageOf } from './palettecatalogue.js';
 import { manualHref, manualOffered } from './manualrules.js';
 
@@ -58,6 +58,15 @@ export function quiet(a, ms = 400) {
 // The link of a message that a person meets under pressure. Its topic is a group of troubleshooting.html.
 export function fixLink(topic, name = '', quietMs = 400) {
   return quiet(link(topic, 'bl-btn bl-btn--outline bl-btn--sm sode-fix-link', 'How to fix this', name), quietMs);
+}
+
+// The same link where a button with words has no room.
+export function fixIcon(topic) {
+  const a = fixLink(topic);
+  a.className = 'bl-btn bl-btn--ghost bl-btn--icon sode-fix-link';
+  a.replaceChildren(icon('circle-help'));
+  setTip(a, 'How to fix this');
+  return a;
 }
 
 // Puts the link in the header of a dialog that the page's HTML holds. The text of titleId is its name.

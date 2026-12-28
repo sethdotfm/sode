@@ -1,5 +1,6 @@
 // The Grid panel's Take button (the main page's amber Take) and Clear note. They are at the end of the Levels box,
-// since Kiosk mode hides the header, not the box. An embedded run has neither.
+// since Kiosk mode hides the header, not the box. The Grid popup has its own place for them (ui.takes). An embedded run
+// has neither.
 import { el, commitLook, whyTip } from './core.js';
 import { takeButton } from './gridpanelphone.js';
 import { clearNote } from './gridpanelnote.js';
@@ -13,9 +14,9 @@ export function gridTake(ctx, ui, { onTake, onClear }) {
     take.id = 'panel-take';
     take.hidden = true;
     take.addEventListener('click', onTake);
-    ui.levels?.append(take);
+    (ui.takes || ui.levels)?.append(take);
   }
-  const clearer = take?.parentNode ? clearNote(take.parentNode, take, onClear) : null;
+  const clearer = take?.parentNode ? clearNote(take.parentNode, take, onClear, !!ui.takes) : null;
   return {
     // state is takeButton's { mode, staged, busy } and canSend: with a press policy (gridpaneladd.js) there is no Take.
     // note and canClear are the Clear note's.

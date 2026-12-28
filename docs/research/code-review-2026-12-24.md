@@ -4,6 +4,8 @@
 
 Findings only (sethdotfm/sode#1044). The base is `main` at c2b23bf4, before the other changes of that night. One reviewer read each area, and two more passes read files that the first ones did not reach. A second reviewer then tried to disprove each finding. One finding was wrong and is not here.
 
+**After the review:** the fixes for these findings came to `main` with sethdotfm/sode#1051 and sethdotfm/sode#1067. The text below is as it was on the night of the review.
+
 **Result:** 64 findings: 1 critical, 13 major, 50 minor. **15 security findings are not in this file.** The owner has them in the final message of the session.
 
 Six of the 14 critical and major findings are one kind of bug: with two or more routers, an item loses its router and the page takes the first one (gapsweb-1, -2, -8, -9, web-3, arch-1). With one router, those cannot happen.

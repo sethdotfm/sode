@@ -3,6 +3,7 @@
 import { el, S, icon, emit, setTip } from './core.js';
 import { tone } from './tones.js';
 import { fixLink } from './manuallink.js';
+import { guardNext } from './pressguard.js';
 
 let seq = 0;
 
@@ -44,7 +45,10 @@ export function resultNode(r) {
   close.type = 'button';
   close.setAttribute('aria-label', 'Dismiss');
   setTip(close, 'Dismiss');
-  close.addEventListener('click', () => dismissResult(r));
+  close.addEventListener('click', () => {
+    guardNext(); // what is under the banner takes no second press
+    dismissResult(r);
+  });
   const alert = el(
     'div',
     tone(r.kind, 'alert'),

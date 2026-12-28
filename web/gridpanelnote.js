@@ -3,8 +3,8 @@
 import { el, setTip } from './core.js';
 import { chipParts } from './gridpanelphone.js';
 
-const setText = (n, t) => {
-  const [shown, rest] = chipParts(t, document.documentElement.dataset.layout === 'phone');
+const setText = (n, t, worded) => {
+  const [shown, rest] = chipParts(t, document.documentElement.dataset.layout === 'phone', worded);
   if (n.firstChild.data !== shown) n.firstChild.data = shown;
   if (n.lastChild.textContent !== rest) n.lastChild.textContent = rest;
   setTip(n, rest && t);
@@ -12,7 +12,8 @@ const setText = (n, t) => {
 };
 
 // host is the Levels box; before is the node they go in front of (the Take button). onClear runs on a press.
-export function clearNote(host, before, onClear) {
+// worded: the host has room for a word on the phone too.
+export function clearNote(host, before, onClear, worded = false) {
   const chip = el('span', 'sode-chip sode-chip--sm sode-gridpanel__chip', document.createTextNode(''), el('span', 'bl-sr-only'));
   const note = el('div', 'sode-gridpanel__note', chip);
   note.setAttribute('role', 'status');
@@ -29,7 +30,7 @@ export function clearNote(host, before, onClear) {
   return {
     // n is pickNote's words; can is true when Clear has something to drop.
     paint(n, can) {
-      setText(chip, n);
+      setText(chip, n, worded);
       // Staged routes are orange on a panel page (docs/color-roles.md); picks stay neutral.
       chip.classList.toggle('sode-chip--staged', / staged$/.test(n));
       if (clear.disabled === can) clear.disabled = !can;

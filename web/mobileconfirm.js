@@ -3,6 +3,7 @@
 import { $, el } from './core.js';
 import { planVerb, showResult, planBlocked, planNow, planStopped, stopWords, planSummary, sendTakes, VERBS } from './plans.js';
 import { lockout } from './widgets.js';
+import { slider } from './slide.js';
 import { trapDialog } from './dialogkeys.js';
 import { NO_TAKE, onRouterChange, drawnAs, redrawBody } from './confirmlive.js';
 import { tieTake } from './tieflow.js';
@@ -45,9 +46,8 @@ export function mobileConfirm(reset) {
     pending?.lock.cancel(); // one replaced: its lockout must not unlock this one
     const text = drawnAs(nodes);
     $('m-sheet-body').replaceChildren(...nodes);
-    drag = null;
-    resetSlide(true);
-    pending = { plan, text, lock: planStopped(plan, prot) ? NO_TAKE : lockout(() => $('m-slide').classList.remove('sode__slide--locked')) };
+    slide.reset(true);
+    pending = { plan, text, lock: planStopped(plan, prot) ? NO_TAKE : lockout(slide.enable) };
   }
 
   // The open sheet shows each change of the router (confirmlive.js). True when what it shows changed, so it is drawn again. The
@@ -66,8 +66,7 @@ export function mobileConfirm(reset) {
   function closeSheet() {
     pending?.lock.cancel();
     pending = null;
-    drag = null; // a finger can still hold the slider
-    resetSlide(true);
+    slide.reset(true);
     trap.hide();
     // A text field would bring the phone's keyboard up.
     if (back?.isConnected && !back.matches('body, input')) back.focus({ preventScroll: true });
@@ -82,61 +81,7 @@ export function mobileConfirm(reset) {
   }
 
   const handle = $('m-slide-handle');
-  const track = $('m-slide');
-  let drag = null;
-
-  const maxX = () => track.clientWidth - handle.offsetWidth;
-
-  function setSlide(x) {
-    const pct = Math.round((x / maxX()) * 100);
-    handle.style.transform = `translateX(${x}px)`;
-    track.style.setProperty('--slide', `${x + handle.offsetWidth}px`);
-    handle.setAttribute('aria-valuenow', String(pct));
-  }
-
-  function resetSlide(locked) {
-    track.classList.toggle('sode__slide--locked', locked);
-    track.classList.remove('sode__slide--drag');
-    setSlide(0);
-  }
-
-  handle.addEventListener('pointerdown', (e) => {
-    if (!pending || !pending.lock.ready()) return;
-    drag = { x0: e.clientX };
-    handle.setPointerCapture(e.pointerId);
-    track.classList.add('sode__slide--drag');
-  });
-  handle.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    setSlide(Math.max(0, Math.min(maxX(), e.clientX - drag.x0)));
-  });
-  const release = (e) => {
-    if (!drag) return;
-    const x = Math.max(0, Math.min(maxX(), e.clientX - drag.x0));
-    drag = null;
-    track.classList.remove('sode__slide--drag');
-    if (x >= maxX() * 0.9) {
-      setSlide(maxX());
-      confirmSheet();
-    } else {
-      setSlide(0);
-    }
-  };
-  handle.addEventListener('pointerup', release);
-  // The browser took the pointer: that is no answer.
-  handle.addEventListener('pointercancel', () => {
-    if (!drag) return;
-    drag = null;
-    resetSlide(false);
-  });
-  handle.addEventListener('keydown', (e) => {
-    if (!pending || !pending.lock.ready()) return;
-    if (e.key === 'ArrowRight' || e.key === 'End') {
-      e.preventDefault();
-      setSlide(maxX());
-      confirmSheet();
-    }
-  });
+  const slide = slider({ track: $('m-slide'), handle, ready: () => !!pending?.lock.ready(), done: confirmSheet });
   $('m-sheet-cancel').addEventListener('click', closeSheet);
 
   return { open: openSheet, close: closeSheet };

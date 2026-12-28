@@ -19,6 +19,7 @@ globalThis.WebSocket = class {
   close() {}
 };
 globalThis.setInterval = () => 0;
+globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 
 const m = await import('./all.mjs');
 

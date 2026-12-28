@@ -21,6 +21,7 @@ globalThis.WebSocket = class {
   close() {}
 };
 globalThis.setInterval = () => 0;
+globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 // presets.js builds its scope menu on load.
 globalThis.Option = class {};
 const { connect, routerOfItem, srcItem, dstItem, routerData, S } = await import('../core.js');

@@ -35,7 +35,9 @@ import { writeJSON, writeStr } from './store.js';
 import { onMyRights } from './editorrights.js';
 import { nextAfter, nextAdd } from './boxlist.js';
 import { strong, destPart, takeQuestion, planItemHead } from './confirmtext.js';
-import { noteSent, noteOwn } from './stepback.js';
+import { noteSent, noteOwn, ownTakes, entryKey } from './stepback.js';
+import { whoseText } from './whosechange.js';
+import { profileName } from './profile.js';
 import { tone } from './tones.js';
 import { previewNodes, levelSwatches } from './preview.js';
 import { nowRows } from './previewrules.js';
@@ -310,6 +312,10 @@ function outcomeText(e, err) {
   return t.length > 90 ? `${t.slice(0, 87)}…` : t;
 }
 
+// The banner's title for n failed routes of total. The tie take has it too (tieflow.js).
+export const failTitle = (what, n, total, still = false) =>
+  `${what} ${n < total ? 'partly failed' : 'failed'}${total > 1 ? ` (${n} of ${total}${still ? ' still' : ''})` : ''}`;
+
 // One line per distinct outcome. A take is resolved after its entry is ok (confirmed late) or a
 // retry went through; with none left the banner turns into a confirmation.
 export function failureBanner(t, hist = S.hist) {
@@ -334,9 +340,7 @@ export function failureBanner(t, hist = S.hist) {
   const rows = [...lines].map(([k, dsts]) => `${dsts.slice(0, 3).join(', ')}${dsts.length > 3 ? ` +${dsts.length - 3}` : ''}: ${k}`);
   const shown = rows.slice(0, 3);
   if (rows.length > 3) shown.push(`and ${rows.length - 3} more; see History`);
-  const partly = open.length < t.total;
-  const count = t.total > 1 ? ` (${open.length} of ${t.total}${open.length < t.items.length ? ' still' : ''})` : '';
-  const title = `${what} ${partly ? 'partly failed' : 'failed'}${count}`;
+  const title = failTitle(what, open.length, t.total, open.length < t.items.length);
   return { kind: 'error', title, key: [title, ...shown].join('\n'), text: () => el('div', null, ...shown.map((l) => el('div', null, l))) };
 }
 
@@ -637,6 +641,9 @@ export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) 
     return [rightsNote(plan), title, planQuestion(plan), ...previewNodes(takePreview(plan, prot), PREVIEW_DRAW), extraBox(plan, spaceHint)].filter(Boolean);
   // Restore goes back past newer changes on purpose; other undos warn.
   const since = !plan.at;
+  const undone = plan.items.map((i) => i.undo).filter(Boolean);
+  const whoseWords = whoseText(undone, { own: ownTakes(), me: profileName(), users: S.userNames, keyOf: entryKey });
+  const whose = whoseWords ? el('div', 'bl-text-strong', whoseWords) : null;
   const head = [
     rightsNote(plan),
     title,
@@ -649,10 +656,13 @@ export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) 
       : null,
   ];
   if (plan.items.length === 1)
-    return [...head, planQuestion(plan), ...itemSummary(plan.items[0], false, prot.get(plan.items[0]), since), extraBox(plan, spaceHint)].filter(Boolean);
+    return [...head, planQuestion(plan), whose, ...itemSummary(plan.items[0], false, prot.get(plan.items[0]), since), extraBox(plan, spaceHint)].filter(
+      Boolean,
+    );
   return [
     ...head,
     planQuestion(plan),
+    whose,
     ...plan.items.map((i, n) => planItemBox(i, `${n + 1}/${plan.items.length}`, prot.get(i), since)),
     extraBox(plan, spaceHint),
   ].filter(Boolean);

@@ -84,6 +84,7 @@ export function keyConfirm({
     const verb = verbOf(plan);
     const off = stopped(plan, prot);
     $('confirm-title').textContent = `Confirm ${verb}`;
+    $('confirm-dialog').toggleAttribute('data-after-picker', !!plan.afterPicker);
     $('confirm-body').replaceChildren(
       ...nodes,
       el('div', 'sode__prompt', ...(off ? [[stopText(plan, prot), 'Esc to cancel.'].filter(Boolean).join(' ')] : prompt(keyEl, plan))),

@@ -19,6 +19,15 @@ export const onLayout = (fn) => {
   };
 };
 
+// On a phone the keyboard makes box lower after the focus came, so the field with the focus can go out of view.
+export function keepFocusInView(box) {
+  if (typeof ResizeObserver === 'undefined') return;
+  new ResizeObserver(() => {
+    const at = document.activeElement;
+    if (layout() === 'phone' && at?.matches('input') && box.contains(at)) at.scrollIntoView({ block: 'center' });
+  }).observe(box);
+}
+
 function applyLayout() {
   const p = layoutPref();
   const next = p === 'auto' ? (narrowTouch.matches ? 'phone' : 'desktop') : p;
