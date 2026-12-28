@@ -21,6 +21,7 @@ func TestRcTagMovesLastAndForward(t *testing.T) {
 	}
 	var wf struct {
 		Jobs map[string]struct {
+			Needs any
 			Steps []struct {
 				Name, Uses, Run string
 				With            map[string]any
@@ -29,6 +30,12 @@ func TestRcTagMovesLastAndForward(t *testing.T) {
 	}
 	if err := yaml.Unmarshal(b, &wf); err != nil {
 		t.Fatal(err)
+	}
+	needs := fmt.Sprint(wf.Jobs["rc"].Needs)
+	for job := range wf.Jobs {
+		if job != "rc" && !slices.Contains(strings.Fields(strings.Trim(needs, "[]")), job) {
+			t.Errorf("the image does not wait for the job %s", job)
+		}
 	}
 	steps := wf.Jobs["rc"].Steps
 	at := map[string]int{}

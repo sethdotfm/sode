@@ -17,16 +17,12 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/sethdotfm/sode
+  SODE_REQUIRE_BROWSER: "1"
 
 jobs:
-  rc:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
-    permissions:
-      contents: write # the pre-release
-      packages: write
-      id-token: write # cosign keyless and attestations
-      attestations: write
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,13 +37,73 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false # anything run on main can write the cache this job would read
-      - name: Tests, and the tag matches version.go, README and CHANGELOG
+      - name: Vet, web tests, and the tag matches version.go, README and CHANGELOG
         run: |
           set -euo pipefail
           go vet ./...
-          SODE_REQUIRE_BROWSER=1 go test -count=1 -timeout 30m ./...
           node --test 'web/test/*.test.mjs'
           SODE_RELEASE_TAG="$GITHUB_REF_NAME" go test ./internal/app -run TestVersionNoted -count=1
+
+  # The same test groups as ci.yml, in parallel: in one job they take about an hour.
+  go:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go test -count=1 -timeout 20m -skip '^TestChrome' ./...
+
+  browser:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: .github/scripts/browser-checks.sh ${{ matrix.shard }} 4 '^TestChrome' 'HoldsNoMemory'
+
+  leak:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: .github/scripts/browser-checks.sh 0 1 'HoldsNoMemory'
+
+  rc:
+    needs: [check, go, browser, leak]
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: write # the pre-release
+      packages: write
+      id-token: write # cosign keyless and attestations
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
