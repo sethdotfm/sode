@@ -2,7 +2,7 @@
 
 import { $, el, S, on, emit, tallyText, labelNode, toggle, srcItem, routerData, setTip } from './core.js';
 import { listStep, pickOrAdd } from './keys.js';
-import { levelBar, levelsShown } from './levelview.js';
+import { levelBar, levelsShown, levelsPhrase, oneLevel } from './levelview.js';
 import { srcRow, endShow, endButton } from './routes.js';
 import { viaWordMark } from './viaview.js';
 import { timeNodes, hideHistoryOn } from './device.js';
@@ -67,13 +67,46 @@ function detailRow(node) {
 }
 
 // From desktop.js: select(k, item), focusBox(input), openConfirm(plan), focusSearch(k), openKeys() (built after this),
-// boxes, active() and protect(set), the route view's Protect key (false when it offers none). The module owns the list state: expanded rows, open Groups and External follows, the arrival
+// boxes, active() and protect(set), the route view's Protect key (false when it offers none). levels is the Levels box:
+// router() and fill(list). The module owns the list state: expanded rows, open Groups and External follows, the arrival
 // marks, the keyboard cursor.
-export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSearch, openKeys, boxes, active, protect }) {
+export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSearch, openKeys, boxes, active, levels, protect }) {
   const expanded = new Set();
   const openGroups = new Set();
   const openFollowers = new Set();
   const arrived = arrivals();
+
+  // The level grid of a row or a Before line, as a button that puts its levels in the Levels box. It is a tab stop, since
+  // it has no key of its own. of: where the levels come from ("#12", "Before #12"). Levels belong to a router, and the
+  // Levels box has those of the plan's destination. So the grid of another router is off, and its tip says why.
+  function gridOf(list, uid, of) {
+    const bar = levelBar(list, uid);
+    if (!list.length || oneLevel(uid) || !levelsShown()) return bar;
+    const b = el('button', 'bl-btn bl-btn--ghost sode__bar-pick', bar);
+    b.type = 'button';
+    b.dataset.router = routerData(uid).uid;
+    const on = S.routers.length > 1 ? ` on router ${routerData(uid).prefix}` : '';
+    b.setAttribute('aria-label', `Put ${levelsPhrase(list, uid)}${on} of ${of} in the Levels box`);
+    paintGrid(b);
+    b.addEventListener('mousedown', (e) => e.preventDefault());
+    b.addEventListener('click', () => {
+      if (b.getAttribute('aria-disabled') === 'true') return;
+      levels.fill(list);
+    });
+    return b;
+  }
+  // aria-disabled, not disabled: the levels stay easy to read, and the focus still reaches the reason.
+  function paintGrid(b) {
+    const off = b.dataset.router !== levels.router();
+    const [own, now] = [b.dataset.router, levels.router()].map((u) => routerData(u).prefix);
+    const why = off ? `The Levels box has the levels of router ${now}. To use these levels, first choose a destination on router ${own}.` : '';
+    b.setAttribute('aria-disabled', String(off));
+    setTip(b, why || 'Use these levels');
+    if (why) b.setAttribute('aria-description', why);
+    else b.removeAttribute('aria-description');
+  }
+  // The Levels box went to another router.
+  const paintGrids = () => histList.querySelectorAll('.sode__bar-pick').forEach(paintGrid);
 
   // kid: a take inside an open Group. Returns its rows: the take, then its open details.
   function histRow(e, kid = false) {
@@ -95,12 +128,13 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     });
     if (e.chain) disc.setAttribute('aria-label', disclosureAria(open, e.chain.length, 'changes'));
 
+    const ids = e.chain ? `#${e.chain.at(-1).id}–#${e.id}` : `#${e.id}`;
     const row = tableRow(
       'sode__hist-row' + (kid ? ' sode__hist-row--kid' : '') + (arrived.entry(e) ? ' bl-enter' : '') + failedClass({ e }) + curClass(`e${e.id}`),
       [
-        ['bl-num bl-text-muted sode__hist-id', e.chain ? `#${e.chain[e.chain.length - 1].id}–#${e.id}` : `#${e.id}`],
+        ['bl-num bl-text-muted sode__hist-id', ids],
         histTime(e.time),
-        ['sode__hist-bar', levelBar(known, e.router)],
+        ['sode__hist-bar', gridOf(known, e.router, ids)],
         [
           null,
           el(
@@ -130,18 +164,19 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     clickToToggle(row, disc);
     const rows = [row];
     if (open) {
+      const bar = (list, uid, of = `Before #${e.chain ? e.chain.at(-1).id : e.id}`) => gridOf(list, uid, of);
       const detail = el(
         'div',
-        'sode__hist-before',
+        'sode__hist-before sode__hist-bar',
         ...(e.chain
           ? [
               el('div', 'bl-label sode__label', `Changes on ${dst.label}`),
-              ...stackSteps(e, { restore: openConfirm, pickSrc: useRowSrc, pickDst: useRowDst, addDst: addEnd }),
+              ...stackSteps(e, { restore: openConfirm, pickSrc: useRowSrc, pickDst: useRowDst, addDst: addEnd, bar }),
             ]
           : [
               el('div', 'bl-label sode__label', view.detail(e, dst, groups)),
-              ...groups.map((g) => srcRow(g.levels, tallyText(g.src, e.router), g.src, (n) => useRowSrc(srcItem(n, '', e.router)), e.router)),
-              ...hopRows(e),
+              ...groups.map((g) => srcRow(g.levels, tallyText(g.src, e.router), g.src, (n) => useRowSrc(srcItem(n, '', e.router)), e.router, bar)),
+              ...hopRows(e, bar),
             ]),
         ...failureRows(e),
         ...(e.follows && !e.chain ? [el('div', 'sode__route', followBoxes(e.follows, e.levels, useRowDst, addEnd, e.router))] : []),
@@ -259,7 +294,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     const row = tableRow('sode__hist-row' + (arrived.group(f, open) ? ' bl-enter' : '') + failedClass({ f }) + curClass(`f${f.group}`), [
       ['bl-num bl-text-muted sode__hist-id', groupIds(f)],
       histTime(f.entries[0].time),
-      ['sode__hist-bar', levelBar(groupLevels(f), groupRouter(f))],
+      ['sode__hist-bar', gridOf(groupLevels(f), groupRouter(f), groupIds(f))],
       [null, el('span', 'sode__hist-route sode__hist-route--boxes', ...routeNodes(view.route(f)), undoneBadge(f.undone), byLabel(f))],
       [null, statusNode({ f })],
       [null, disc],
@@ -616,5 +651,5 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     return !!n && (histList.contains(n) || $('history-more').contains(n));
   }
 
-  return { renderHistory, enterKeys, keyMode, historyShown, histList, histArea, onListKey, undoLast, redoLast, pager, useEnd };
+  return { renderHistory, paintGrids, enterKeys, keyMode, historyShown, histList, histArea, onListKey, undoLast, redoLast, pager, useEnd };
 }

@@ -42,15 +42,36 @@ func TestChromeSettingsProtectsLayout(t *testing.T) {
 	b.sameLeft("Free buttons", `#protects-list [data-act="free"]`)
 
 	// B1-26: one heading, counts with nouns, Sode's device number said as a sentence, All for every level.
-	routersShot(b, "B1-26", "#protects-tools", ".sode__pgroup-head")
+	routersShot(b, "B1-26", "#protects-tools", ".sode__pgroup-cols")
 	if n := b.eval(`document.querySelectorAll('fieldset[data-section="protects"] .sode__label').length`); n != 0.0 {
 		t.Errorf("%v labels repeat the Protects legend", n)
 	}
 	want("count line", `document.getElementById('protects-count').textContent`, "6 Protects and Router locks on 2 routers. Sode set 3.")
 	want("group count", `document.querySelector('#protects-list .sode__pgroup .sode__hint').textContent`, "3 here. Sode set 1. Other devices set 2.")
-	want("device note", `document.querySelector('#protects-list .sode__pgroup-gap + .sode__hint').textContent`, "Sode is device 126")
+	want("device note", `document.querySelector('#protects-list .sode__pgroup-device').textContent`, "Sode is device 126")
 	want("Free by router", `document.querySelector('#protects-list [data-free-router]').textContent`, "Free Sode's Protects on A…")
 	want("levels of a full Protect", `document.querySelector('#protects-list .sode__prow[data-hold] .sode__prow-lv').textContent`, "All")
+
+	// A long Router title and a small window wrap the words of a group, never its button.
+	a.cfgMu.Lock()
+	err := a.commit(func(c *config.Config) error { c.Routers[0].Title = "Production switcher and ISO rack"; return nil }, commitOpts{})
+	a.cfgMu.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.waitFor("the long title", `document.querySelector('#protects-list .sode__pgroup-name').textContent.includes('Production')`)
+	for _, w := range []int{1920, 1280, 900} {
+		sizeTo(b, w, 1080)
+		settle(b)
+		if bad := text(`[...document.querySelectorAll('#protects-list .sode__pgroup-cols')].map((h) => {
+			const f = h.querySelector('[data-free-router]').getBoundingClientRect(), t = h.querySelector('.sode__pgroup-about').getBoundingClientRect(), r = h.getBoundingClientRect();
+			return Math.abs(f.right - r.right) > 0.5 ? 'not at the right edge' : f.left < t.right ? 'over the words' : f.top > t.bottom ? 'under the words' : '';
+		}).filter(Boolean).join()`); bad != "" {
+			t.Errorf("at %d px a Free Sode's Protects button is %s", w, bad)
+		}
+		b.shot(fmt.Sprintf("groups-%d", w))
+	}
+	sizeTo(b, 1920, 1080)
 
 	// B1-05: the row's Confirm button has the one Confirm size.
 	rowSel := `#protects-list .sode__prow[data-router="` + uids[1] + `"][data-dst="2"]`
@@ -66,7 +87,7 @@ func TestChromeSettingsProtectsLayout(t *testing.T) {
 
 	// B1-25: Protect off: the note and the link on one line, the link a normal outline button.
 	a.cfgMu.Lock()
-	err := a.commit(func(c *config.Config) error { c.Routers[1].ProtectDevice = 0; return nil }, commitOpts{})
+	err = a.commit(func(c *config.Config) error { c.Routers[1].ProtectDevice = 0; return nil }, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

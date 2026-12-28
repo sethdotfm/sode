@@ -162,6 +162,7 @@ function followLevels() {
   if (lvlRouter() === lvlAt) return;
   lvlAt = lvlRouter();
   lvl.repick();
+  historyView.paintGrids();
 }
 // With the Levels box hidden, a move to Levels goes to the last box before Take, where Enter takes.
 function toLevels() {
@@ -476,6 +477,14 @@ const historyView = desktopHistory({
   openKeys: () => keys.open(),
   boxes,
   active,
+  // A History level grid: it fills the Levels box alone and stages nothing.
+  levels: {
+    router: lvlRouter,
+    fill: (list) => {
+      lvl.set(list);
+      focusBox(lvlInput);
+    },
+  },
   protect: (set) => protectFromKeys(set),
 });
 const { renderHistory, enterKeys, keyMode, histList, histArea, pager, useEnd } = historyView;

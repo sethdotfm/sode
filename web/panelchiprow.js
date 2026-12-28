@@ -7,7 +7,7 @@ export function chipRow(node, onPress) {
   let pressed = [];
   let panels = [];
   const chips = chipStates([], []).map(({ id, label }) => {
-    const b = el('button', 'bl-btn sode-chip', label);
+    const b = el('button', 'bl-btn bl-btn--sm sode-chip sode-chip--sm', label);
     b.type = 'button';
     b.dataset.chip = id;
     b.addEventListener('click', () => {

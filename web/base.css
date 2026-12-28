@@ -781,16 +781,18 @@
 .sode__find .bl-input {
   width: 100%;
 }
-/* The kit's menu, as wide as the search box above it. */
+/* The kit's menu, as wide as the search box above it or wider: up to 28rem for a long path, but never past the window.
+   A longer path wraps. */
 .sode__found {
   list-style: none;
   margin: 0;
   max-height: 60vh;
-  min-width: 0;
+  max-width: max(100%, min(28rem, 100vw - 2 * var(--bl-overlay-margin)));
+  min-width: 100%;
   overflow-y: auto;
   position: absolute;
-  inset-inline: 0;
-  width: auto;
+  inset-inline-start: 0;
+  width: max-content;
   z-index: 2;
 }
 .sode__found li {
@@ -798,7 +800,10 @@
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  padding: var(--bl-space-2) var(--bl-space-3);
+  gap: var(--bl-space-1);
+  overflow-wrap: anywhere;
+  padding: var(--bl-space-3) var(--bl-space-4);
+  white-space: normal;
 }
 /* Drawn where the list draws, so it does not push the sidebar down. */
 #settings-find-none {
@@ -1075,7 +1080,7 @@
   justify-content: flex-end;
   padding-block: var(--bl-space-2);
 }
-/* A router's or a router pair's heading row: the name, the counts and the buttons on one line that wraps. */
+/* A router pair's heading row: the name and the titles on one line that wraps. */
 .sode__pgroup-head {
   align-items: center;
   display: flex;
@@ -1083,8 +1088,22 @@
   gap: var(--bl-space-2) var(--bl-space-4);
   padding-block: var(--bl-space-2);
 }
-.sode__pgroup-gap {
-  flex: 1;
+/* A Protects group: the chevron, the words, which wrap in their own column, and the button at the right edge. */
+.sode__pgroup-cols {
+  align-items: center;
+  display: grid;
+  gap: var(--bl-space-2) var(--bl-space-4);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding-block: var(--bl-space-2);
+}
+.sode__pgroup-about {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2) var(--bl-space-4);
+}
+.sode__pgroup-device {
+  margin-inline-start: auto;
 }
 .sode__pgroup-link {
   align-items: center;
@@ -1095,10 +1114,9 @@
 .sode__pgroup-notes {
   align-items: center;
   display: flex;
-  flex-basis: 100%;
   flex-wrap: wrap;
   gap: var(--bl-space-3);
-  padding-left: 2.5rem;
+  grid-column: 2 / -1;
 }
 .sode__presult {
   align-items: center;

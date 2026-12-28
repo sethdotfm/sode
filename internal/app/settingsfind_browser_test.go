@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/web"
 )
 
@@ -58,4 +59,32 @@ func signInSettings(b *tab) {
 	b.waitFor("signed in", `document.getElementById('account-login').hidden`)
 	// The Lock's welcome hands focus back to Settings when it goes, which scrolls the page.
 	b.waitFor("Lock overlay gone", `!document.documentElement.hasAttribute('data-sode-lock')`)
+}
+
+// The results of Settings search show each long path whole: a line wraps in the list, and the list stays in the window.
+// "tieline" finds Tie lines first.
+func TestChromeSettingsFindShowsWholePath(t *testing.T) {
+	b := startBrowser(t)
+	twoNamedRouters(t, b, func(c *config.Config) { c.Routers[1].Title = "Production switcher and ISO rack" })
+	search := func(q string) {
+		b.eval(tieType + `('settings-find', '` + q + `')`)
+		b.waitFor("results for "+q, `document.querySelectorAll('#settings-found li').length > 0`)
+	}
+	for _, w := range []int{1440, 900} {
+		sizeTo(b, w, 900)
+		search("address")
+		b.shot(fmt.Sprintf("address-%d", w))
+		if got := b.eval(`(() => {
+			const list = document.getElementById('settings-found'), l = list.getBoundingClientRect();
+			if (l.right > innerWidth || l.left < 0 || l.width < document.getElementById('settings-find').offsetWidth - 1) return 'the list is ' + l.width + ' px from ' + l.left;
+			if (list.scrollWidth > list.clientWidth) return 'the list scrolls sideways';
+			return [...list.querySelectorAll('li > span')].filter((s) => s.scrollWidth > s.clientWidth + 1 || s.getBoundingClientRect().right > l.right).map((s) => s.textContent).join('|');
+		})()`); got != "" {
+			t.Errorf("at %d px: %v", w, got)
+		}
+	}
+	search("tieline")
+	b.waitFor("tieline finds Tie lines first", `document.querySelector('#settings-found li').firstChild.textContent === 'Tie lines'`)
+	b.leave.Store(true)
+	b.check()
 }

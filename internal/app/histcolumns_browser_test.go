@@ -93,7 +93,7 @@ const histColumnsJS = `(() => {
 	// high. History's squares are smaller than the main page picks (histdense_browser_test.go).
 	if (rows[0] && !card) {
 		for (const row of rows) {
-			const bar = row.querySelector('.sode__hist-bar > .sode__bar:not(.sode__bar--all)');
+			const bar = row.querySelector('.sode__hist-bar .sode__bar:not(.sode__bar--all)');
 			if (!bar) continue;
 			const cells = [...bar.children].filter(shown);
 			if (cells.length < 2) continue;

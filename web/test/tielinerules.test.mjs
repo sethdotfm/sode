@@ -19,6 +19,7 @@ import {
   routerCounts,
   carries,
   endOfItem,
+  nextTie,
 } from '../tielinerules.js';
 
 const shared = JSON.parse(readFileSync(new URL('./tieline_cases.json', import.meta.url), 'utf8'));
@@ -207,4 +208,43 @@ test('endOfItem: a match of a find box as a stored end', () => {
   assert.deepEqual(endOfItem({ n: 4, name: 'MV 1' }, 'a1'), { router: 'a1', n: 4 });
   assert.deepEqual(endOfItem({ n: 6, router: 'b2' }, 'a1'), { router: 'b2', n: 6 });
   assert.equal(endOfItem(undefined, 'a1'), null);
+});
+
+// Router a has destinations and sources 0 to 9, router b too. Sources of b are named S1 to S10.
+const nextOf = (t, list, auto = '') =>
+  nextTie(t, [...list, t], {
+    auto,
+    has: (e) => e.n < 10,
+    shown: (e) => `${e.router.toUpperCase()}.${e.n + 1}`,
+    srcName: (e) => (e.router === 'b' ? `S${e.n + 1}` : ''),
+  });
+const tieOf = (name, fn, tn, from = 'a', to = 'b') => ({ id: '', name, from: { router: from, n: fn }, to: { router: to, n: tn } });
+
+test('nextTie: both ends go up by one, and the name follows the source name or its own number', () => {
+  const auto = nextOf(tieOf('S5', 2, 4), [], 'S5');
+  assert.deepEqual(auto, { from: { router: 'a', n: 3 }, to: { router: 'b', n: 5 }, name: 'S6', auto: 'S6', why: [] });
+  assert.equal(nextOf(tieOf('TIE 09', 2, 4), [], 'S5').name, 'TIE 10');
+  assert.equal(nextOf(tieOf('TIE 99', 2, 4), [], 'S5').name, 'TIE 100');
+  // A typed name with no number at its end: the source name.
+  assert.equal(nextOf(tieOf('Truck', 2, 4), [], 'S5').name, 'S6');
+  // No source name and no number: blank. A name that gets too long: the source name.
+  assert.equal(nextOf(tieOf('Truck', 2, 4, 'b', 'a'), []).name, '');
+  assert.equal(nextOf(tieOf(`${'x'.repeat(31)}9`, 2, 4), []).name, 'S6');
+});
+
+test('nextTie: an end with no next number, or with a tie line there, is blank and says why', () => {
+  const last = nextOf(tieOf('TIE 1', 9, 9), []);
+  assert.deepEqual([last.from, last.to, last.name], [null, null, 'TIE 2']);
+  assert.deepEqual(last.why, ['A.11 does not exist.', 'B.11 does not exist.']);
+  const used = nextOf(tieOf('TIE 1', 2, 4), [tieOf('CG', 3, 8), tieOf('MV', 8, 5)]);
+  assert.deepEqual([used.from, used.to], [null, null]);
+  assert.deepEqual(used.why, ['A.4 already has a tie line, CG.', 'B.6 already has a tie line, MV.']);
+  // The same number on the other side is the other direction, so it is free.
+  assert.deepEqual(nextOf(tieOf('TIE 1', 2, 4), [tieOf('Back', 5, 3, 'b', 'a')]).why, []);
+});
+
+test('nextTie: a name in use is blank and says why', () => {
+  const t = nextOf(tieOf('TIE 1', 2, 4), [tieOf('tie 2', 8, 8)]);
+  assert.equal(t.name, '');
+  assert.deepEqual(t.why, ['The name TIE 2 is in use.']);
 });

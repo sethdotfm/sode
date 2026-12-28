@@ -135,6 +135,27 @@ test('the fire mode setting is found by its words', () => {
   }
 });
 
+test('a name of two words is found when it is typed as one word', () => {
+  const index = buildIndex([...sections(), { id: 'keys', title: 'Keys', topic: 'Access', settings: [{ id: 'cfg-x', label: 'Number offset' }] }]);
+  const first = (q) => find(index, q)[0]?.label;
+  for (const q of ['tiel', 'tieli', 'tieline', 'tielines', 'tie line', 'tie lines', 'tie-line', 'tielnies']) assert.equal(first(q), 'Tie lines', q);
+  for (const q of ['numberoffset', 'numberoff', 'number offset', 'numberofset']) assert.equal(first(q), 'Number offset', q);
+  // Each name of two words or more, also from its dictionary terms and with one letter left out.
+  for (const s of sections().filter((x) => /\s/.test(x.title))) {
+    const joined = s.title.toLowerCase().replace(/[^a-z0-9]+/g, '');
+    assert.equal(first(joined), s.title, joined);
+  }
+  assert.ok(find(index, 'mysettings').some((h) => h.id === 'this-browser'));
+});
+
+test('a joined name matches only past its first word', () => {
+  const index = buildIndex([{ id: 'x', title: 'Time out', settings: [] }], {});
+  // No match across the space from inside a word.
+  assert.equal(find(index, 'meou').length, 0);
+  assert.equal(find(index, 'timeou').length, 1);
+  assert.equal(find(buildIndex([{ id: 'x', title: 'Log rows', settings: [] }], {}), 'logic').length, 0);
+});
+
 test('typos still match', () => {
   assert.equal(top('pasword').sectionId === 'locks' || top('pasword').sectionId === 'users', true);
   assert.equal(top('histroy').sectionId, 'history');

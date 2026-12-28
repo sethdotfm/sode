@@ -363,13 +363,13 @@ export function undoButton(plan, label, onClick, { text = 'Undo', cls = 'bl-btn 
 
 // The open row of a tie take: what each tie line carried before, upstream first (hopsBefore). The heading matches a
 // take's "Before #12, on MON 6".
-export const hopRows = (e) =>
+export const hopRows = (e, bar = levelBar) =>
   hopsBefore(e).flatMap((h) =>
     h.entry == null
       ? [el('div', 'bl-label sode__label', `${h.name} already carried the source`)]
       : [
           el('div', 'bl-label sode__label', `Before #${h.entry}, on ${h.name}`),
-          ...h.groups.map((g) => srcRow(g.levels, tallyText(g.src, h.router), null, null, h.router)),
+          ...h.groups.map((g) => srcRow(g.levels, tallyText(g.src, h.router), null, null, h.router, bar)),
         ],
   );
 
@@ -452,15 +452,15 @@ export function stackFrom(e, onPickSrc) {
 // confirms; pickSrc(item) / pickDst(item), if given, make each source / followed destination a
 // button. addDst(item) is the Ctrl-click on a followed destination.
 
-export function stackSteps(e, { restore: onRestore, pickSrc: onPickSrc, pickDst: onPickDst, addDst: onAddDst }) {
+export function stackSteps(e, { restore: onRestore, pickSrc: onPickSrc, pickDst: onPickDst, addDst: onAddDst, bar = levelBar }) {
   const uid = e.router || '';
   const lv = (ls) => ls.filter((u) => routerData(uid).levelBy.has(u));
-  const step = (time, levels, text, btn, follows = null, src = null) =>
+  const step = (time, levels, text, btn, follows = null, src = null, of = undefined) =>
     el(
       'div',
       'sode__route sode__step',
       el('span', 'bl-num bl-text-muted sode__step-time', time),
-      levelBar(levels, uid),
+      bar(levels, uid, of),
       el('span', 'sode__step-what', srcEnd(src, text, pickSrcOf(e, onPickSrc)), follows),
       btn,
     );
@@ -490,6 +490,7 @@ export function stackSteps(e, { restore: onRestore, pickSrc: onPickSrc, pickDst:
           uid,
         ),
         c.src,
+        `#${c.id}`,
       ),
     ),
     ...beforeGroups(e).map((g, i) => step(i === 0 ? 'Before' : '', g.levels, tallyText(g.src, uid), null, null, g.src)),

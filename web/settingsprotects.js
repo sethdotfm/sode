@@ -174,11 +174,13 @@ function groupNode(g, many) {
   toggle.setAttribute('aria-expanded', String(!shut));
   toggle.setAttribute('aria-label', `${shut ? 'Show' : 'Hide'} the rows of ${many ? `router ${rt.prefix}` : 'the router'}`);
   toggle.dataset.act = `toggle-${rt.uid}`;
-  const head = el('div', 'sode__pgroup-head', toggle, el('strong', 'sode__pgroup-name', ...name));
-  if (g.stale) head.append(el('span', 'sode__pgroup-link', errorIcon('circle-x'), el('span', null, rt.link === 'connecting' ? 'Connecting' : 'Not connected')));
-  head.append(el('span', 'bl-hint sode__hint', groupCount(g)));
-  head.append(el('span', 'sode__pgroup-gap'));
-  if (rt.device) head.append(el('span', 'bl-hint sode__hint', `Sode is device ${rt.device}`));
+  // The button has its own column at the right, so it is at the same place in each group. The words beside it wrap.
+  const about = el('div', 'sode__pgroup-about', el('strong', 'sode__pgroup-name', ...name));
+  if (g.stale)
+    about.append(el('span', 'sode__pgroup-link', errorIcon('circle-x'), el('span', null, rt.link === 'connecting' ? 'Connecting' : 'Not connected')));
+  about.append(el('span', 'bl-hint sode__hint', groupCount(g)));
+  if (rt.device) about.append(el('span', 'bl-hint sode__hint sode__pgroup-device', `Sode is device ${rt.device}`));
+  const head = el('div', 'sode__pgroup-cols', toggle, about);
   if (many) {
     const b = btn('', `Free Sode's Protects on ${rt.prefix}…`, () => openFreeSode(rt.uid));
     b.dataset.act = `free-router-${rt.uid}`;

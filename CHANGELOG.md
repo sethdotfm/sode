@@ -94,6 +94,7 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 **New: tie lines**
 
 - A tie line is a cable from a destination on one router to a source on another. An Administrator adds them in Settings > Routers > Tie lines.
+- Add next saves a tie line and fills the next number at each end and the next name. If a next number does not exist or has a tie line, its box stays blank and the form says why.
 - Sode suggests a tie line when both ends have the same name, and uses none until an Administrator accepts it. Accept or dismiss one, the ones you select, or all of a group.
 - A take across routers opens the Tie line picker. For each path, it shows what the tie line carries now and which other destinations will change.
 - The take then asks for a Confirm of its own. If a tie line changes while the picker is open, the picker updates and the lockout starts again.
@@ -153,6 +154,7 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - The Confirm of an Undo says whose change it is when it is not yours.
 - A Failed row is red. A click on its badge takes the red off the row.
 - The menu of a row has Redo and Save as preset.
+- A click on the level grid of a row, or on one under Before, puts its levels in the Levels box. The grids under Before have the size of the row's grid.
 - With two or more routers, you pick the router for the numbers in a filter set. Name terms match on every router.
 
 **New: presets**
@@ -177,6 +179,7 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 **New: panels**
 
 - A Grid panel shows sources across the top and destinations down the side. Press a crosspoint to stage a route, or stage many as a Diagonal or a Drawn line.
+- The source names of the Grid start at the top, so the numbers are in one row.
 - A Grid panel has Find and Filter, pinned items, a Kiosk mode and touch control on a phone. It is made for large routers, and was tested with 2500 sources and 750 destinations.
 - A Grid panel shows only the items inside the Rights of the viewer. Its Mode is Instant, Stage + Take, or Stage + Take + Confirm.
 - The panel editor makes both types. Its Live Editor (it was Test it live) runs the panel in the editor, and takes there change the router.
@@ -222,6 +225,7 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 **New: settings**
 
 - Settings has five topics: Preferences, Look and feel, Routers, Access and Server. One Save covers all of them, Manage users too.
+- Search settings finds a name of two or more words also when you type it as one word or with a typing error, such as "tieline" or "tiel". Each result shows its full place.
 - On the phone, Settings shows only This browser and My user, and most panel actions need a computer.
 - Re-read router names waits for each router, then says how many names changed.
 - The review before a save shows each change, its old value, and whom the save interrupts. It also offers a backup.

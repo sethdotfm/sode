@@ -20,7 +20,7 @@ const histDenseJS = `(() => {
 	for (const row of rows) {
 		const key = row.dataset.key;
 		const button = row.querySelector('.sode__hist-actions .bl-btn');
-		const bar = row.querySelector('.sode__hist-bar > .sode__bar:not(.sode__bar--all)');
+		const bar = row.querySelector('.sode__hist-bar .sode__bar:not(.sode__bar--all)');
 		if (button && bar) {
 			bars++;
 			if (box(bar).height > box(button).height + 0.5) out.push(key + ': levels ' + box(bar).height.toFixed(1) + ' px tall, the button ' + box(button).height.toFixed(1));

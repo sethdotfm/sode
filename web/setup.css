@@ -102,12 +102,13 @@
 .sode-setup__row {
   max-width: 48rem;
 }
-/* Two fields side by side; an empty second cell keeps a lone field at half width. */
+/* Two fields side by side; an empty second cell keeps a lone field at half width. The fields start at the top, so their
+   labels and boxes are in one line when one hint has more lines than the other. */
 .sode-setup__row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--bl-space-6);
-  align-items: end;
+  align-items: start;
 }
 /* Name, PIN and Repeat PIN: a third each. */
 .sode-setup__row--3 {

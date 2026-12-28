@@ -66,6 +66,44 @@ export function fillName(state, srcName) {
   return { name, auto };
 }
 
+// The number at the end of a name goes up by one and keeps its zeros: "TIE 09" gives "TIE 10". '' with no such number,
+// or when the result is too long.
+function nextNumbered(name) {
+  const m = name.match(/^(.*?)(\d{1,9})$/s);
+  if (!m) return '';
+  const next = m[1] + String(Number(m[2]) + 1).padStart(m[2].length, '0');
+  return [...next].length <= MAX_TIE_NAME ? next : '';
+}
+
+// Add next: what the editor holds after t is saved, one number up at each end. list: the tie lines now. auto: the name
+// that Sode filled last. has(end, side) tells if the router has that number, shown(end) gives it as "A.5", and
+// srcName(end) is its source name. An end with no next number, or one that a tie line already uses on that side, is
+// null. A name in use is ''. why has a sentence for each of these. It never goes on to a later number.
+export function nextTie(t, list, { auto = '', has, shown, srcName }) {
+  const why = [];
+  const step = (end, side) => {
+    const next = { router: end.router, n: end.n + 1 };
+    if (!has(next, side)) {
+      why.push(`${shown(next)} does not exist.`);
+      return null;
+    }
+    const used = list.find((x) => x[side].router === next.router && x[side].n === next.n);
+    if (!used) return next;
+    why.push(`${shown(next)} already has a tie line, ${used.name}.`);
+    return null;
+  };
+  const from = step(t.from, 'from');
+  const to = step(t.to, 'to');
+  const named = (to && String(srcName(to) || '').trim()) || '';
+  // A name that Sode filled follows the source name. A typed one goes on from its own number.
+  let name = t.name === auto ? named : nextNumbered(t.name) || named;
+  if (name && list.some((x) => fold(x.name) === fold(name))) {
+    why.push(`The name ${name} is in use.`);
+    name = '';
+  }
+  return { from, to, name, auto: named, why };
+}
+
 // Adds t, or puts it in place of the tie line with its id.
 export function upsert(list, t) {
   const i = t.id ? list.findIndex((x) => x.id === t.id) : -1;

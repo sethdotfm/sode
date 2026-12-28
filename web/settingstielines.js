@@ -289,6 +289,9 @@ function openEditor(t) {
   const id = t?.id || '';
   const ed = tieEditor(t, {
     defRouter: F.router === ALL_ROUTERS ? '' : F.router,
+    tieLines,
+    // Add next: the editor stays and says what it added, so the status line stays blank.
+    onNext: (next) => save(upsert(tieLines(), next), '', { own: true }),
     onSave: async (next) => {
       const name = next.name;
       const why = await save(upsert(tieLines(), next), id ? `Saved ${name}.` : `Added ${name}.`, { changed: id, own: true });

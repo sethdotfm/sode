@@ -43,8 +43,9 @@ export function viaRow(levels, via, onPick = null, uid = '') {
   return [el('div', 'sode__route', levelBar(levels, uid), ...(text ? [end(via.origin, text)] : []), viaMark(via)), ...pieRows(via, end)];
 }
 
-// uid: the router of the levels (routerData); blank is the first router.
-export const srcRow = (levels, srcText, src = null, onPick = null, uid = '') => el('div', 'sode__route', levelBar(levels, uid), srcEnd(src, srcText, onPick));
+// uid: the router of the levels (routerData); blank is the first router. bar(levels, uid) draws the level grid.
+export const srcRow = (levels, srcText, src = null, onPick = null, uid = '', bar = levelBar) =>
+  el('div', 'sode__route', bar(levels, uid), srcEnd(src, srcText, onPick));
 
 export function routeRow(levels, srcText, dstText, uid = '') {
   return el('div', 'sode__route', levelBar(levels, uid), endShow('src', srcText), el('span', 'sode__arrow', '→'), endShow('dst', dstText));
