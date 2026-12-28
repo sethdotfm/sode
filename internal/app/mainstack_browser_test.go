@@ -59,6 +59,8 @@ func TestChromeMainStackedRow(t *testing.T) {
 		const bars = steps.map((s) => s.querySelector('.sode__bar-pick'));
 		if (bars.some((n) => !n)) return 'a step has no level grid button';
 		if (new Set(bars.map((n) => Math.round(x(n).left))).size > 1) return 'the level grids do not line up';
+		const label = x(document.querySelector('#history .sode__hist-before > .sode__label')).left, grid = x(bars[0].querySelector('.sode__bar')).left;
+		if (Math.abs(label - grid) > 1) return 'the level grids start at ' + grid + ', their label at ' + label;
 		return steps.filter((s, i) => {
 			const what = x(s.querySelector('.sode__step-what')), btn = s.querySelector(':scope > button:not(.sode__bar-pick)');
 			return x(bars[i]).right > what.left || (btn && x(btn).left < what.left);

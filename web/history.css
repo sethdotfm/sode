@@ -173,6 +173,10 @@
 .sode__hist-before > .sode__route > :is(.sode__bar, .sode__bar-pick) {
   grid-column: 2;
 }
+/* The kit's table puts room after a number, here the time of a step. The column gap is enough. */
+.sode__hist-before > .sode__step > .bl-btn.sode__bar-pick {
+  padding: 0;
+}
 .sode__hist-before .sode__end {
   grid-column: 3 / -1;
   justify-self: start;
