@@ -265,8 +265,8 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 	b.waitFor("the router buttons show", `!document.getElementById('dst-router').hidden && !!document.getElementById('dst-router').offsetParent`)
 	lined("two routers, Last showing")
 
-	// Each router button is at the left side of its own box, on a line of its own under Show all. So a long router name
-	// never meets Show all. The Levels box names no router.
+	// Each router button is at the left side of its own box, directly under it, on the line of Show all. In a
+	// narrow window Show all is one line lower, so the two never meet. The Levels box names no router.
 	for _, k := range []string{"src", "dst"} {
 		b.waitFor("Show all "+k+" shown", `(() => { const t = document.getElementById('`+k+`'); t.blur(); t.focus(); return !!document.querySelector('#`+k+`-all button').offsetParent; })()`)
 		if got := b.eval(`(() => {
@@ -275,7 +275,8 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 			const bad = [];
 			if (btn.top < input.bottom - 0.5) bad.push('top ' + btn.top + ' is above the input bottom ' + input.bottom);
 			if (Math.abs(btn.left - box.left) > 0.5) bad.push('left ' + btn.left + ', box left ' + box.left);
-			if (btn.top < all.bottom - 0.5 || btn.top > all.bottom + all.height / 2) bad.push(btn.top + '-' + btn.bottom + ' is not just under Show all ' + all.top + '-' + all.bottom);
+			if (btn.top > input.bottom + btn.height / 2) bad.push('top ' + btn.top + ' is not just under the input bottom ' + input.bottom);
+			if (Math.abs(btn.top - all.top) > 0.5 || btn.right > all.left) bad.push(btn.left + '-' + btn.right + ' at ' + btn.top + ' is not beside Show all ' + all.left + ' at ' + all.top);
 			if (document.querySelector('.sode__box--` + k + ` > .sode__box-head #` + k + `-router')) bad.push('it is in the box head');
 			return bad.length === 0 || bad.join('; ');
 		})()`); got != true {
@@ -286,6 +287,12 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 	if b.eval(`!!document.getElementById('lvl-router')`) == true {
 		t.Fatal("the Levels box still names its router")
 	}
+	sizeTo(b, 1140, 900)
+	b.waitFor("narrow: Show all is one line lower", `['src', 'dst'].every((k) => {
+		const r = (s) => document.querySelector(s).getBoundingClientRect();
+		const btn = r('#' + k + '-router'), input = r('#' + k), all = r('#' + k + '-all button');
+		return btn.top >= input.bottom - 0.5 && btn.top < input.bottom + btn.height / 2 && all.top >= btn.bottom - 0.5;
+	})`)
 	b.check()
 }
 
