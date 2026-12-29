@@ -679,6 +679,7 @@ func TestChromeButtonsStayInPlacePhone(t *testing.T) {
 			// The refused field shakes in place.
 			p.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
 		}, "#mobile-view", "#m-go", `document.getElementById('m-nomatch').textContent === 'No match'`},
+		{"Phone Source, Cancel", stillPhone("src"), "#m-bar", "#m-cancel", `document.getElementById('m-src').value === ''`},
 		{"Phone Filters", func(p stillPage) { p.home(true) }, ".sode-m__composer", "#m-filters", `!document.getElementById('m-filterbox').hidden`},
 		{"Phone Undo in the History head", func(p stillPage) {
 			p.home(true)
@@ -696,7 +697,8 @@ func TestChromeButtonsStayInPlacePhone(t *testing.T) {
 		{"Phone Destination, Next chip", func(p stillPage) {
 			stillLast(p)
 			p.home(true)
-			p.waitFor("Next source", `!!document.querySelector('#m-next-chip:enabled')`)
+			p.eval(`document.getElementById('m-src').focus(); true`)
+			p.waitFor("Next source", `!!document.querySelector('#m-next-chip:enabled')?.offsetParent`)
 			p.click("#m-next-chip")
 			p.waitFor("the Destination step", `document.getElementById('m-bar').dataset.step === 'dst' && !!document.querySelector('#m-next-chip:enabled')`)
 		}, "", "#m-next-chip", `document.getElementById('m-bar').dataset.step === 'lvl'`},

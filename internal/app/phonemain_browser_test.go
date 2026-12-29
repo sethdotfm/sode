@@ -106,7 +106,7 @@ func phoneApp(t *testing.T, edit ...func(*config.Config)) (*tab, *App, string) {
 	return b, a, srv.URL
 }
 
-// With the keyboard up, the field, Next and Cancel are whole and matches show. The two links stay in words.
+// With the keyboard up, the field, Next and Cancel are whole and matches show. The name and the two link icons stay.
 func TestChromePhoneTypingFits(t *testing.T) {
 	b, _, url := phoneApp(t)
 	b.phoneOpen(phoneViews[3], url)
@@ -118,13 +118,13 @@ func TestChromePhoneTypingFits(t *testing.T) {
 		b.waitFor("the matches", `document.querySelectorAll('#m-matches [role="option"]').length > 5`)
 		b.stillBoxes("#m-go")
 		b.shot("typing-" + v.scale + fmt.Sprint(v.w))
-		if bad := b.eval(phoneInView("#m-src", "#m-go", "#m-cancel", "#m-add", "#m-save", "#m-last-chip", "#m-next-chip")).(string); bad != "" {
+		if bad := b.eval(phoneInView("#m-src", "#m-go", "#m-cancel", "#m-add", "#m-last-chip", "#m-next-chip")).(string); bad != "" {
 			t.Errorf("%s: %s", v, bad)
 		}
 		if n := int(b.eval(phoneMatches).(float64)); n < v.matches {
 			t.Errorf("%s: %d whole matches in view, want %d or more", v, n, v.matches)
 		}
-		if got := b.eval(`document.querySelector('.sode-m__head').innerText.replace(/\s+/g, ' ').trim()`).(string); got != "Server Router" {
+		if got := b.eval(`document.querySelector('.sode-m__head').innerText.replace(/\s+/g, ' ').trim()`).(string); got != "Sode Server Router" {
 			t.Errorf("%s: the header says %q while a field has the focus", v, got)
 		}
 	}
@@ -145,10 +145,13 @@ func TestChromePhoneSecondTapMeetsNothing(t *testing.T) {
 	b, _, url := phoneApp(t)
 	v := phoneViews[3]
 	b.phoneOpen(v, url)
+	b.eval(`import('./device.js').then((m) => { m.setPref('stackGap', '0'); return true; })`)
+	b.phoneTake()
 	b.phoneTake()
 	b.phoneOpen(v, url)
-	row := `document.querySelector('#m-recent-list .sode__hist-toggle')`
-	b.waitFor("the row of the take", `!!`+row)
+	// The second row: while a field has the focus, the steps so far are in the place of the first one.
+	row := `document.querySelector('#m-recent-list > li:nth-child(2) .sode__hist-toggle')`
+	b.waitFor("the rows of the takes", `!!`+row)
 	b.stillBoxes("#m-recent")
 	x, y := touchAt(b, row)
 

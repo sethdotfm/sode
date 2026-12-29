@@ -270,10 +270,6 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
 .sode__menu-count[hidden] {
   display: none;
 }
-/* Room for the Show all button: a control and the gap above it. */
-.sode__box {
-  --sode-all-h: calc(var(--bl-control-h) + var(--bl-space-1));
-}
 .sode__menu-all {
   display: flex;
   padding-top: var(--bl-space-1);
@@ -288,17 +284,12 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   pointer-events: none;
   position: absolute;
   right: 0;
-  top: 100%;
+  top: calc(100% + var(--sode-all-drop, 0px));
   z-index: 1;
 }
 /* The row runs the full width of the box, so the default router button at its left gets the presses outside Show all. */
 .sode__entry > .sode__menu-all > .bl-btn {
   pointer-events: auto;
-}
-/* The router button is on a line of its own under Show all: on one line a long router name or a narrow box made them
-   overlap. */
-.sode__entry ~ .sode__box-router-at:has(> .sode__box-router:not([hidden])) {
-  margin-top: var(--sode-all-h);
 }
 .sode__num {
   min-width: 4ch;
@@ -512,8 +503,8 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   --sode-picks-min: calc(9 * var(--sode-pick-min) + 8 * var(--sode-pick-gap));
   --sode-lvl-min: calc(var(--sode-picks-min) + var(--bl-space-6) + var(--sode-takes-w));
   --sode-takes-w: 12.5rem; /* Take and Clear with their longest labels */
-  /* Room under a Source or Destination box for Show all, which hangs below it. With two routers the router button's
-     line under Show all is in the box, so the box holds that room itself (0px below). */
+  /* Room under a Source or Destination box for Show all, which hangs below it. With two routers the router button
+     is on that line and in the box, so the box holds that room itself (0px below). */
   --sode-hang: calc(var(--bl-control-h) + var(--bl-space-1));
   /* One width for every slot of Last and Next: the two slots of Destination beside its longest label. --sode-head-w is
      the least width of a Source or Destination head, and each layout below gives its own. */
@@ -526,8 +517,21 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
 .sode__box--dst > .sode__box-head {
   margin-right: calc(0px - var(--bl-icon-btn-w) - var(--bl-space-2));
 }
+/* Where a Destination box has no room for the router button and Show all on one line, Show all goes one line down in both
+   boxes. --sode-line-w is that room, with a prefix of two wide letters. The factor makes the drop all or nothing. */
 .sode__boxes:has(.sode__box-router:not([hidden])) {
   --sode-hang: 0px;
+  --sode-line-w: 19.25rem;
+  --sode-all-drop: clamp(0px, (var(--sode-line-w) + var(--bl-control-h) + var(--bl-space-2) - var(--sode-head-w)) * 9999, var(--bl-control-h));
+}
+:root[data-layout="desktop"][data-density="1"] .sode__boxes:has(.sode__box-router:not([hidden])) {
+  --sode-line-w: 17.75rem;
+}
+:root[data-layout="desktop"][data-density="3"] .sode__boxes:has(.sode__box-router:not([hidden])) {
+  --sode-line-w: 21.75rem;
+}
+.sode__entry ~ .sode__box-router-at {
+  margin-bottom: var(--sode-all-drop, 0px);
 }
 :root[data-layout="desktop"][data-density="1"] .sode__boxes {
   --sode-takes-w: 12rem;

@@ -1,7 +1,7 @@
 // Save as preset: one small dialog that saves the routes a place would take. It makes a new preset, or it saves in a preset
-// that is there: it adds the routes to it or replaces its routes. The places are the phone
-// (beside Go, mobile.js), the menu of a History row (desktophistory.js) and the Grid popup (gridpopup.js).
-// Each gives the plan its Take, Redo or Go would confirm. The save goes the preset editor's way (presets.js), with the
+// that is there: it adds the routes to it or replaces its routes. The places are the menu of a
+// History row (desktophistory.js) and the Grid popup (gridpopup.js), on the desktop layout only.
+// Each gives the plan its Take or Redo would confirm. The save goes the preset editor's way (presets.js), with the
 // same store, checks and messages. So Rights, scopes and the server checks stay as they are. It sends no take, and the
 // patch boxes keep their plan. The pure parts are presetsaverules.js.
 import { el, routerOfItem, nameProblem, setTip, whyTip, commitLook, loadingLook } from './core.js';

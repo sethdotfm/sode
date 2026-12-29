@@ -504,18 +504,6 @@ func TestChromePhoneDialogs(t *testing.T) {
 	}
 	b.phoneDialogSize(phoneDialogViews[0])
 	run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
-	b.phoneDialogType("src", "SATELLITE")
-	b.phoneDialogType("dst", "PGM")
-	run(`document.getElementById('m-save').click()`)
-	b.waitFor("Save as preset", `!!document.getElementById('preset-save-go')?.offsetParent || !!document.querySelector('#preset-save .sode-foot')?.offsetParent`)
-	for _, v := range phoneDialogViews {
-		b.phoneDialogSize(v)
-		b.phoneLook("presetsave-"+v.String(), "#preset-save [role=dialog]", "#preset-save-cancel", "#preset-save-go")
-		b.phoneKeyboard(map[int]int{844: 336, 568: 253}[v.h])
-		b.phoneLook("presetsave-kbd-"+v.String(), "#preset-save [role=dialog]", "#preset-save-cancel", "#preset-save-go")
-		b.phoneKeyboard(0)
-	}
-	run(`document.getElementById('preset-save-cancel').click()`)
 	b.check()
 }
 

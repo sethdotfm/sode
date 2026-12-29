@@ -1701,7 +1701,7 @@
   min-height: var(--bl-control-h-sm);
   min-width: 0;
 }
-/* The default router of a patch box (boxrouter.js), only with two or more routers. It is on a line under the left
+/* The default router of a patch box (boxrouter.js), only with two or more routers. It is directly under the left
    side of its box, level with Show all at the right (a kit control high, as Show all is). So the box head keeps its room for
    the label and Last and Next, and the heads of the row keep one height. */
 .sode__box-router-at {

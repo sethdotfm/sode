@@ -129,12 +129,12 @@ const addMenu = menuButton(
 );
 addMenu.button.id = 'presets-add';
 const linkUI = itemLinkBox();
-const emptyMain = el(
-  'div',
-  'bl-panel bl-empty sode-presets__none',
-  el('p', 'bl-empty__title', 'No presets'),
-  el('p', 'bl-empty__msg', 'Press New preset to make one, or use Save as preset beside Take.'),
-);
+const emptyMsg = el('p', 'bl-empty__msg');
+const paintEmpty = () =>
+  (emptyMsg.textContent = layout() === 'phone' ? 'Press New preset to make one.' : 'Press New preset to make one, or use Save as preset beside Take.');
+paintEmpty();
+onLayout(paintEmpty);
+const emptyMain = el('div', 'bl-panel bl-empty sode-presets__none', el('p', 'bl-empty__title', 'No presets'), emptyMsg);
 const editBox = el(
   'div',
   'sode-presets__preset',

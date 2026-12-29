@@ -815,11 +815,10 @@
   <div class="sode-m" id="mobile-view">
     <header class="bl-toolbar sode-m__head" data-m-touch="page">
       <span class="bl-toolbar__title sode-m__mark" role="heading" aria-level="1">Sode</span>
-      <!-- The links have a row of their own, so a lost link moves no button. -->
+      <!-- Icons only in each state (owner, AGENTS.md), so a lost link moves no button. The banner under it has the words. -->
       <span class="sode-m__links">
-      <button type="button" class="bl-btn bl-btn--ghost bl-btn--sm sode__conn-srv"><span class="bl-status"><span class="sode__state" id="m-ws-dot"></span><b id="m-ws-text">Server</b></span></button>
-      <span class="sode__conn-routers" id="m-routers"><span class="bl-status"><span class="sode__state"></span><span>Router</span></span></span>
-      <span class="bl-num bl-text-muted sode__conn-addr sode-m__addr" id="m-rt-addr"></span>
+      <button type="button" class="bl-btn bl-btn--ghost bl-btn--icon sode__conn-srv"><span class="bl-status"><span class="sode__state" id="m-ws-dot"></span><b class="bl-sr-only" id="m-ws-text">Server</b></span></button>
+      <span class="sode__conn-routers" id="m-routers"><span class="bl-status"><span class="sode__state"></span><span class="bl-sr-only">Router</span></span></span>
       </span>
       <span class="sode-m__user" id="m-user"></span>
       <span class="bl-header__actions sode-m__head-actions">
@@ -897,6 +896,8 @@
           </div>
         </div>
       </div>
+      <!-- Part of the open picker: only while a field has the focus, and on the Levels step. -->
+      <div class="sode-m__last" id="m-last-row" hidden><div class="sode-m__last-chips" id="m-last" data-m-touch="chip"><button type="button" class="bl-btn bl-btn--sm" id="m-all" tabindex="-1"><span>Select</span><span>All</span></button></div></div>
       <div class="sode-m__bar" id="m-bar" data-step="src">
         <div class="sode-m__bar-head">
           <!-- One place for the step and its refusal, so "No match" moves nothing. -->
@@ -904,15 +905,18 @@
             <label class="bl-label sode-m__step" id="m-step" for="m-src">Source</label>
             <span class="bl-hint sode-m__nomatch" id="m-nomatch" aria-live="polite"></span>
           </span>
-          <span class="sode-m__last" id="m-last"><button type="button" class="bl-btn bl-btn--sm" id="m-all" tabindex="-1"><span>Select</span><span>All</span></button></span>
-          <button type="button" class="bl-btn bl-btn--outline bl-btn--sm sode-m__cancel" id="m-cancel">Cancel</button>
+          <!-- Both keep their room on each step, so Cancel and the field do not move. -->
+          <span class="sode-m__routers">
+            <span class="sode-m__router--src"><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm sode__box-router" id="m-src-router" tabindex="-1" hidden></button></span>
+            <span class="sode-m__router--dst"><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm sode__box-router" id="m-dst-router" tabindex="-1" hidden></button></span>
+          </span>
+          <button type="button" class="bl-btn bl-btn--outline bl-btn--sm sode-m__cancel" id="m-cancel" disabled>Cancel</button>
         </div>
         <input id="m-src" class="bl-input sode-role sode-role--src sode-m__input" placeholder="Source" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         <input id="m-dst" aria-label="Destination" class="bl-input sode-role sode-role--dst sode-m__input" placeholder="Destination" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" hidden>
         <input id="m-lvl" aria-label="Levels" class="bl-input sode-m__input" enterkeyhint="go" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" hidden>
         <span class="sode-m__actions">
           <button type="button" class="bl-btn bl-btn--icon sode-m__add" id="m-add" aria-label="Add destination" disabled><svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-plus"/></svg></button>
-          <button type="button" class="bl-btn bl-btn--icon sode-m__save" id="m-save" aria-label="Save as preset" disabled><svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-save"/></svg></button>
           <button type="button" class="bl-btn sode-m__go" id="m-go" aria-describedby="m-why">Next</button>
         </span>
       </div>
