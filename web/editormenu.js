@@ -5,7 +5,7 @@
 // area() is the part of the window where the menu and its flyouts look for a place first (editorrules.js menuArea). The rest
 // of the window comes after it. place is placeBox's stand-in (the Live Editor's Smart menu sits above a Source bar name).
 // box() reads the selection's box again after a scroll or a resize. host is the grid whose squares the menu can lie over
-// (giveWay), or null.
+// (giveWay), or null. foot is a node under the list, part of the placed box, or null.
 import { el, icon } from './core.js';
 import { mac } from './keys.js';
 import { menuChord, chordText } from './editorrules.js';
@@ -74,17 +74,35 @@ function giveWay(pop) {
   window.addEventListener('blur', end);
 }
 
+// A press in the foot can change the selection and the list over it. The pressed buttons stay where they are until the
+// pointer goes or something else is pressed; then again() places the box. Returns () => the held screen box, or null.
+function holdFoot(foot, again) {
+  let at = null;
+  const end = () => {
+    if (!at) return;
+    at = null;
+    again();
+  };
+  foot.addEventListener('click', () => (at = foot.getBoundingClientRect()), true);
+  // A finger leaves as it lifts, before the click.
+  foot.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && end());
+  for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, (e) => !foot.contains(e.target) && end(), true);
+  window.addEventListener('resize', end);
+  return () => at;
+}
+
 const viewport = () => ({ left: 0, top: 0, right: document.documentElement.clientWidth, bottom: document.documentElement.clientHeight });
 
 // Puts a page's own flyout (Find, Artwork) in its place again after it opened or changed.
 export const fitFlyout = (panel) => panel.parentElement?._fit?.();
 
-export function createSmartMenu(host, { onEscape, area = viewport, place = placeBox, box: readBox }) {
+export function createSmartMenu(host, { onEscape, area = viewport, place = placeBox, box: readBox, foot = null }) {
   const root = el('ul', 'bl-menu sode-ed__menu');
   root.setAttribute('role', 'menu');
   root.hidden = true;
-  // The box that is placed: all that floats beside the selection.
-  const pop = el('div', 'sode-ed__pop', root);
+  // The box that is placed: all that floats beside the selection. What goes over the list is put before root.
+  const pop = el('div', 'sode-ed__pop', root, foot);
+  pop.hidden = true;
   document.body.append(pop);
 
   let current = [];
@@ -216,13 +234,18 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
       if (root.hidden || (e.target instanceof Node && pop.contains(e.target))) return;
       frame ||= requestAnimationFrame(() => {
         frame = 0;
-        const sel = !root.hidden && readBox();
-        if (sel) settle(sel);
+        replace();
       });
     };
     window.addEventListener('scroll', follow, { capture: true, passive: true });
     window.addEventListener('resize', follow);
   }
+
+  const replace = () => {
+    const sel = !root.hidden && readBox();
+    if (sel) settle(sel);
+  };
+  const held = foot ? holdFoot(foot, replace) : () => null;
 
   // The menu goes where its largest flyout has room too, so no flyout must cover the selection later.
   function settle(sel) {
@@ -230,16 +253,20 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
     const sizes = lis.map((li) => measured(li, (sub) => ({ w: sub.offsetWidth, h: sub.offsetHeight })));
     const sub = sizes.length ? { w: Math.max(...sizes.map((x) => x.w)), h: Math.max(...sizes.map((x) => x.h)) } : null;
     const areas = [area(), viewport()];
-    const at = place({ sel, anchor: sel.anchor, box: { w: pop.offsetWidth, h: pop.offsetHeight }, sub, areas, gap: GAP });
+    const list = { w: root.offsetWidth, h: root.offsetHeight, top: root.offsetTop };
+    const box = { w: pop.offsetWidth, h: pop.offsetHeight, list };
+    const at = place({ sel, anchor: sel.anchor, box, sub, areas, gap: GAP });
     root.dataset.side = at.side;
-    pop.style.left = `${at.left}px`;
-    pop.style.top = `${at.top}px`;
+    const keep = held();
+    pop.style.left = `${keep ? keep.left - foot.offsetLeft : at.left}px`;
+    pop.style.top = `${keep ? keep.top - foot.offsetTop : at.top}px`;
     spot = { sel, anchor: sel.anchor, areas, side: at.side === 'left' ? 'left' : 'right' };
     for (const li of lis) fitSub(li);
   }
 
   return {
     root,
+    pop,
     run,
     // box is the selection's screen box from the grid view; null hides the menu.
     show(box, items) {
@@ -247,8 +274,8 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
       const focused = root.contains(document.activeElement) ? [...root.querySelectorAll('.bl-menu__item')].findIndex((n) => n === document.activeElement) : -1;
       current = items;
       releaseAim();
-      root.hidden = false;
-      root.style.visibility = '';
+      root.hidden = pop.hidden = false;
+      pop.style.visibility = '';
       root.replaceChildren(...items.map(item));
       settle(box);
       if (focused >= 0) root.querySelectorAll('.bl-menu__item')[focused]?.focus();
@@ -256,13 +283,13 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
     hide() {
       releaseAim();
       current = [];
-      root.hidden = true;
+      root.hidden = pop.hidden = true;
     },
     // Places the shown menu at a new box without a rebuild, so focus and an open flyout stay. A null box hides it until
     // the next move or show.
     move(box) {
       if (root.hidden) return;
-      root.style.visibility = box ? '' : 'hidden';
+      pop.style.visibility = box ? '' : 'hidden';
       if (box) settle(box);
     },
     remove: () => pop.remove(),

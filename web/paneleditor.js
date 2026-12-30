@@ -4,7 +4,21 @@ import { newPanelActs, actsSavedNote } from './panelsrules.js';
 import { sessionFetch, jsonCall, startSession } from './sessionkey.js';
 import { namesFrom, NO_NAMES, cellNamesFrom, fixedDestsOf, artLeftOut } from './panelrules.js';
 import { defaultsBy } from './panellook.js';
-import { createGrid, cellsLost, resize, select, deselect, selectAll, rectOf, clearSelection, setAside, putBack, heldThatFit, saved } from './gridmodel.js';
+import {
+  createGrid,
+  cellsLost,
+  resize,
+  select,
+  deselect,
+  selectAll,
+  rectOf,
+  selCells,
+  clearSelection,
+  setAside,
+  putBack,
+  heldThatFit,
+  saved,
+} from './gridmodel.js';
 import { editorTarget, newPanel, saveBody, isDirty, menuArea, saveChord, openFailNote, editorAccess } from './editorrules.js';
 import { copyText, itemLink } from './panellinkrow.js';
 import { createEditorGrid } from './editorview.js';
@@ -13,6 +27,7 @@ import { drawPicker, paintToolbar } from './editortoolbar.js';
 import { menuItems } from './editormenuitems.js';
 import { createArt } from './panelart.js';
 import { createSmartMenu } from './editormenu.js';
+import { createClipRow } from './editorcliprow.js';
 import { gridCommand } from './gridchords.js';
 import { createLive } from './editorlive.js';
 import { copyBlock, blockText, readBlock, pastePlan, applyPaste, pasteNote } from './gridclip.js';
@@ -296,7 +311,12 @@ export async function runEditor() {
   });
   fieldWatchers.push(() => live.changed());
   // The menu and its flyouts keep off the sidebar while there is a place beside the grid (menuArea).
+  const clipRow = createClipRow((name) => {
+    $('ed-grid').focus({ preventScroll: true }); // so the keys work after a press, and a button that turns off loses no focus
+    gridCommands[name === 'paste' ? 'pasteAsk' : name]();
+  });
   const menu = createSmartMenu($('ed-grid'), {
+    foot: clipRow.node,
     box: () => grid.selectionBox(),
     onEscape: () => $('ed-grid').focus(),
     area: () =>
@@ -317,7 +337,7 @@ export async function runEditor() {
     // A dialog goes back to the grid or acts on the selection, and a toast or the Lost link banner is about something
     // else. So a press or focus in one does not leave the grid. A press on another open Page moves the selection there
     // itself.
-    if ([$('ed-open-pages'), $('conn-down'), menu.root].some((n) => path.includes(n)) || path.some((n) => n.matches?.('.bl-modal-backdrop, .sode-toasts')))
+    if ([$('ed-open-pages'), $('conn-down'), menu.pop].some((n) => path.includes(n)) || path.some((n) => n.matches?.('.bl-modal-backdrop, .sode-toasts')))
       return;
     if (path.includes($('ed-side'))) {
       if (menuAway) return;
@@ -386,12 +406,14 @@ export async function runEditor() {
   }
   const paste = createPasteReader($('ed-grid'), pasteText);
 
-  // One entry per command name in gridchords.js GRID_CHORDS. One that returns false leaves its key to the browser.
+  // The command names of gridchords.js GRID_CHORDS, and what the button row and the Delete key run. One that returns false leaves its key to the browser.
   const gridCommands = {
     selectAll: () => setGrid(selectAll(g)),
     copy: () => void copyCells(),
     cut: () => void cutCells(),
     paste: () => (paste.key(), false),
+    pasteAsk: () => void paste.ask(),
+    delete: () => setGrid(clearSelection(g), { what: 'Delete' }),
     undo: () => step(true),
     redo: () => step(false),
   };
@@ -423,7 +445,7 @@ export async function runEditor() {
       setGrid(select(g, Math.max(1, Math.min(g.rows, r + dr)), Math.max(1, Math.min(g.cols, c + dc)), e.shiftKey));
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
-      setGrid(clearSelection(g), { what: 'Delete' });
+      gridCommands.delete();
     } else if (e.key === 'Escape') {
       setGrid(deselect(g));
     } else if (e.key === 'Enter' && q) {
@@ -462,6 +484,7 @@ export async function runEditor() {
     openView.paint(live, open, focus, { rows: g.rows, cols: g.cols, names, fixed: fixedOn(), readOnly: ro, art, defaults });
     bar.paint({ pages: live, open, focus, readOnly: ro });
     const box = ro ? null : grid.selectionBox();
+    clipRow.paint(selCells(g).length > 0);
     menu.show(
       menuAway ? null : box,
       menuItems(() => g, fixedOn(), menuSections, setGrid),

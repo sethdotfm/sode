@@ -107,3 +107,23 @@ test('placeAbove puts the Live Editor menu over a Source bar name, else under it
   assert.deepEqual(placeAbove({ left: 100, top: 300, right: 160, bottom: 400 }, menu, area, 8), { side: 'above', left: 100, top: 142 });
   assert.deepEqual(placeAbove({ left: 900, top: 100, right: 960, bottom: 200 }, menu, area, 8), { side: 'below', left: 800, top: 208 });
 });
+
+// The button row under the list is wider than the list. A flyout opens beside the list and can lie over the row.
+test('a box wider than its list keeps its flyouts beside the list, off the selection', () => {
+  const wide = { w: 530, h: 280, list: { w: 200, h: 240, top: 0 } };
+  const listAt = (p) => rect(p.side === 'left' ? p.left + wide.w - 200 : p.left, p.top, 200, 240);
+  for (let r = 1; r <= 4; r++)
+    for (let c = 1; c <= 8; c++) {
+      const sel = cell(r, c);
+      const o = { sel, box: wide, sub, areas: [beside, win], gap: 8 };
+      const p = placeBox(o);
+      assert.equal(cover(at(p, wide), sel), 0, `${r},${c}: the box`);
+      const menu = listAt(p);
+      for (const top of [menu.top, menu.bottom - 36]) {
+        const f = placeSub({ ...o, item: { ...menu, top, bottom: top + 36 }, menu, side: p.side === 'left' ? 'left' : 'right' });
+        assert.equal(cover(at(f, sub), sel), 0, `${r},${c}: a flyout`);
+      }
+    }
+  assert.equal(put(cell(2, 1), { box: wide }).side, 'right');
+  assert.deepEqual(put(cell(2, 8), { box: wide }), { side: 'left', left: 426, top: 332 });
+});

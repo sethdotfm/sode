@@ -1246,6 +1246,9 @@ body {
 
 /* The box that editormenu.js places beside the selection. */
 .sode-ed__pop {
+  /* The window less the gap at each side (EDGE_GAP in editorplace.js). */
+  max-width: calc(100vw - 16px);
+  pointer-events: none;
   position: fixed;
   width: max-content;
   z-index: var(--bl-z-dropdown);
@@ -1253,11 +1256,26 @@ body {
 .sode-ed__menu {
   list-style: none;
   position: static;
+  width: fit-content;
+}
+/* Left of the selection the list is at the right end of the box, beside the selection (editorplace.js listIn). */
+.sode-ed__menu[data-side="left"] {
+  margin-left: auto;
+}
+/* The empty room beside the narrow list is for the squares under it. */
+.sode-ed__pop:not([data-shift]) > * {
+  pointer-events: auto;
+}
+.sode-ed__clip {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2);
+  margin-top: var(--bl-space-2);
+  padding: var(--bl-space-2);
+  width: fit-content;
 }
 /* Shift is held (editormenu.js giveWay). */
-.sode-ed__pop[data-shift] {
-  pointer-events: none;
-}
 .sode-ed__pop[data-shift] :is(.sode-ed__sub, .sode-find) {
   pointer-events: auto;
 }
@@ -1276,7 +1294,7 @@ body {
   display: block;
 }
 /* The menu lets a drag pass through it. It stays in view, since a hidden menu would lose its focus. */
-[data-ed-drag] .sode-ed__pop {
+[data-ed-drag] :is(.sode-ed__pop, .sode-ed__pop > *) {
   pointer-events: none;
 }
 

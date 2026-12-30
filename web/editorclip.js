@@ -2,9 +2,17 @@
 // is missing on a plain HTTP address other than localhost (TLS is the user's proxy), so each way has a fallback.
 import { typing } from './gridchords.js';
 
+// The last block that this page put on the clipboard, for a paste when the browser gives no clipboard.
+let kept = null;
+
 // True when the text reached the clipboard. execCommand still works inside the key's user activation, and its copy
 // event lets the page set the text with nothing selected.
 export async function writeClip(text) {
+  const ok = await write(text);
+  if (ok) kept = text;
+  return ok;
+}
+async function write(text) {
   try {
     await navigator.clipboard.writeText(text);
     return true;
@@ -24,8 +32,9 @@ export async function writeClip(text) {
 }
 
 // Paste reads the browser's own paste event, which asks no permission and works over plain HTTP. So the paste chord
-// leaves its key to the browser and calls key(). When no paste event follows in that task (Safari on an element that
-// accepts no typing, a synthetic key), readText asks instead. onText gets the text, or null when the browser refused.
+// leaves its key to the browser and calls key(). Sometimes no paste event follows in that task (Safari on an element
+// that accepts no typing, a synthetic key). Then ask() reads instead. A Paste button calls ask() itself. It takes the
+// kept block when the browser gives nothing. onText gets the text, or null when there is no text at all.
 // stop() is for a root that goes away (the Live Editor's grid).
 export function createPasteReader(root, onText) {
   let waiting = 0;
@@ -38,7 +47,15 @@ export function createPasteReader(root, onText) {
     onText(e.clipboardData?.getData('text/plain') ?? '');
   };
   document.addEventListener('paste', onPaste);
+  async function ask() {
+    let text = null;
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {}
+    onText(text ?? kept);
+  }
   return {
+    ask,
     stop() {
       document.removeEventListener('paste', onPaste);
       waiting = 0;
@@ -46,14 +63,10 @@ export function createPasteReader(root, onText) {
     key() {
       const id = ++seq;
       waiting = id;
-      setTimeout(async () => {
+      setTimeout(() => {
         if (waiting !== id) return;
         waiting = 0;
-        let text = null;
-        try {
-          text = await navigator.clipboard.readText();
-        } catch {}
-        onText(text);
+        ask();
       });
     },
   };
