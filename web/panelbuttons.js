@@ -281,11 +281,22 @@ export function buttonsBody(ctx, first) {
   function showNewPage(next) {
     if (next === st) return;
     clearTimeout(holdTimer);
+    // The new Page's cells are new nodes, so a press by key would drop the focus to the top of the document. A held key
+    // does nothing on the cell that gets it.
+    const byKey = grid.nodes.includes(document.activeElement) && globalThis.event?.detail === 0;
+    if (byKey) guardNext();
     st = next;
     notePage();
     cells = cellsOf(panel, st.page);
     grid = build();
     render();
+    if (byKey) focusOnPage();
+  }
+
+  // The pip that was open, else the first cell that takes a press.
+  function focusOnPage() {
+    const pip = cells.findIndex((c) => isPip(panel, c) && c.n === st.view?.dst);
+    (grid.nodes[pip] || grid.nodes.find((n) => n.matches('button:enabled')))?.focus();
   }
 
   return {

@@ -893,6 +893,14 @@ body {
   }
 }
 @container (max-height: 5.5rem) {
+  :root:not([data-layout="phone"]) .sode-panel__cell > .sode-pip__pip {
+    --sode-small-max: min(28cqh, 160cqi / var(--sode-chars, 1));
+  }
+  :root:not([data-layout="phone"]) .sode-pip__pip > .sode-pip__cut {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .sode-pip__source:has(+ .sode-pip__state) {
     --sode-text-max: min(34cqh, 160cqi / var(--sode-chars, 1));
   }
@@ -913,8 +921,9 @@ body {
   }
 }
 /* No room for three lines: a state takes the place of a pip's own name, and a staged source that of the present source
-   of a plain Destination. */
+   of a plain Destination and of Back to Multiview. */
 @container (max-height: 3rem) {
+  .sode-pip__pip + .sode-pip__line:has(+ .sode-pip__line),
   .sode-pip__name:has(~ .sode-pip__state),
   :root:not([data-layout="phone"])
     .sode-panel__grid[data-cell-shape]

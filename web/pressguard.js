@@ -31,6 +31,7 @@ if (globalThis.document) {
     },
     true,
   );
-  // Space clicks as it goes up, so a new press of Space comes after this.
+  // Space clicks as it goes up, so a new press of Space comes after this. For Enter after Space, only its own keydown does.
+  document.addEventListener('keydown', (e) => !e.repeat && last && (last.held = false), true);
   document.addEventListener('keyup', () => last && (last.held = false), true);
 }

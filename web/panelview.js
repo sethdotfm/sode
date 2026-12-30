@@ -377,7 +377,7 @@ function paintBack(b, cell, ctx) {
   const arrow = icon('arrow-left');
   arrow.classList.add('sode-pip__low');
   // Two lines, since the pips of one multiviewer often differ only at the end of their names.
-  const name = el('small', 'sode-panel__text sode-pip__pip', el('span', 'bl-clamp-2', arrow, f.name));
+  const name = fitted(el('small', 'sode-panel__text sode-pip__pip', el('span', 'bl-clamp-2 sode-pip__cut', arrow, f.name)), 2);
   const lines = [pipLine('sode-panel__text', ...(f.held ? [stateIcon('lock', 'Protected'), ' '] : []), f.source)];
   if (f.staged) lines.push(stagedLine(f, 'sode-panel__text'));
   fill(b, el('small', 'sode-panel__text sode-pip__words', words), name, ...lines);
