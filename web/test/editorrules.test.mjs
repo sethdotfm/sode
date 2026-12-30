@@ -89,10 +89,11 @@ test('dirty means the name or the grid differs from what was loaded', () => {
 });
 
 test('a new panel of each type does not ask for an instance name, and the save says so', () => {
-  for (const type of [undefined, 'grid']) assert.deepEqual(newPanel(type).settings, { askInstanceName: false });
+  for (const type of [undefined, 'grid']) assert.equal(newPanel(type).settings.askInstanceName, false);
   assert.equal(saveBody(newPanel(), 'New', createGrid()).settings.askInstanceName, false);
-  assert.equal(isDirty(null, 'New panel', createGrid(), { settings: { askInstanceName: false } }), false);
-  assert.equal(isDirty(null, 'New panel', createGrid(), { settings: { askInstanceName: true } }), true);
+  const { settings } = newPanel();
+  assert.equal(isDirty(null, 'New panel', createGrid(), { settings: { ...settings, askInstanceName: false } }), false);
+  assert.equal(isDirty(null, 'New panel', createGrid(), { settings: { ...settings, askInstanceName: true } }), true);
 });
 
 test('a new Grid panel has no sources, no destinations and no Pages', () => {
@@ -181,6 +182,11 @@ test('Type offers every kind the panel page knows, then Empty', () => {
   assert.equal(kindLabel('destination'), 'Destination');
   assert.equal(kindLabel(''), 'Empty');
   assert.ok(c.every((x) => !x.disabled));
+});
+
+test('Type offers Back to Multiview only while Multiview is active', () => {
+  const has = (on) => kindChoices(on).some((x) => x.kind === 'backToMultiview' && x.label === 'Back to Multiview');
+  assert.deepEqual([has(), has({ multiview: true })], [false, true]);
 });
 
 test('while Fixed destination is on, Type offers Destination greyed with the reason beside it', () => {

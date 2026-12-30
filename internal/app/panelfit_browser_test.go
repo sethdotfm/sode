@@ -19,9 +19,9 @@ func TestChromePanelFullWidthFits(t *testing.T) {
 	ana := userKey(t, a, "Ana")
 	cells := fmt.Sprintf(`[{"r":1,"c":1,"kind":"destination","n":%d},{"r":1,"c":2,"kind":"source","n":%d},{"r":2,"c":1,"kind":"take"}]`, simDst, simSrc)
 	wide := makePanel(t, a, ana, `{"name":"Wide panel","rows":3,"cols":8,"cells":`+cells+`}`)
-	square := makePanel(t, a, ana, `{"name":"Square panel","rows":4,"cols":4,"cells":`+cells+`}`)
-	kiosk := makePanel(t, a, ana, `{"name":"Kiosk panel","rows":4,"cols":4,"cells":`+cells+`,"settings":{"kiosk":true}}`)
-	bare := makePanel(t, a, ana, `{"name":"Bare panel","rows":4,"cols":4,"cells":`+cells+`,"settings":{"titleBar":false}}`)
+	square := makePanel(t, a, ana, `{"name":"Square panel","rows":4,"cols":4,"settings":{"cellShape":"square"},"cells":`+cells+`}`)
+	kiosk := makePanel(t, a, ana, `{"name":"Kiosk panel","rows":4,"cols":4,"cells":`+cells+`,"settings":{"kiosk":true,"cellShape":"square"}}`)
+	bare := makePanel(t, a, ana, `{"name":"Bare panel","rows":4,"cols":4,"cells":`+cells+`,"settings":{"titleBar":false,"cellShape":"square"}}`)
 	waitNamesAndTally(t, a, ana)
 
 	sizeTo(b, 1920, 1080)

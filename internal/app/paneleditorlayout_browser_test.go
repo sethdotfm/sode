@@ -8,7 +8,7 @@ import (
 // The Buttons panel editor at 1920x1080. The Pages column and the grid start on one line. The sidebar keeps one
 // width between tabs, and its labels are one size. At 960 px an Info cell's text stays in its square.
 func TestChromePanelEditorButtonsLayout(t *testing.T) {
-	b, _, _, id := editorTab(t, `{"name":"Studio A","acts":"both","pages":[{"id":"p1","name":"Main","enabled":true,"cells":[
+	b, _, _, id := editorTab(t, `{"name":"Studio A","acts":"both","settings":{"cellShape":"square"},"pages":[{"id":"p1","name":"Main","enabled":true,"cells":[
 		{"r":1,"c":1,"rs":1,"cs":1,"kind":"info"},
 		{"r":1,"c":2,"rs":1,"cs":1,"kind":"source","n":1}]}]}`)
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": false})

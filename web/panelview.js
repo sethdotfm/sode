@@ -1,6 +1,6 @@
 // paintGrid is called after every change. The grid holds one state: the last current source it painted (showLanded).
 import { el, icon, commitLook, whyTip } from './core.js';
-import { artOf, artBOf, artBBadge, cellScale, labelOf } from './panellook.js';
+import { artOf, artBOf, artBBadge, cellScale, labelOf, textHidden } from './panellook.js';
 import { paintCellColor } from './cellcolor.js';
 import { currentLabel, nameCellText, presetKey, presetName, SHOW_KINDS, cellDown } from './panelrules.js';
 import { PAGE_KINDS, pageCellText } from './pagecells.js';
@@ -24,6 +24,10 @@ import {
   GUARD_DOUBLE_MS,
 } from './panelmodel.js';
 import { NAV_KINDS, navTarget, navText } from './panelnav.js';
+import { shapeFactor } from './cellshape.js';
+import { multiviewOn, isPip, pipTarget, backTarget } from './multiviewrules.js';
+import { pipFace, pipLabel, backLabel, pipArt } from './pipface.js';
+import { takeWord } from './gridpanelphone.js';
 
 const RESULT_ICON = { connected: 'check', already: 'equal', failed: 'x' };
 
@@ -138,27 +142,35 @@ const CELL_CLASS = {
 export function buildGrid(host, panel, cells, onPress, hold, art) {
   host.replaceChildren();
   // --sode-cell-min is 0 but on a phone (panels.css), where the cells keep a width that holds a word.
-  host.style.gridTemplate = `repeat(${panel.rows}, 1fr) / repeat(${panel.cols}, minmax(var(--sode-cell-min, 0px), 1fr))`;
-  // Square cells, except on a phone, where the grid fills the screen (panels.css).
-  host.style.setProperty('--sode-ratio', `${panel.cols} / ${panel.rows}`);
+  host.style.gridTemplate = `repeat(${panel.rows}, minmax(var(--sode-row-min, auto), 1fr)) / repeat(${panel.cols}, minmax(var(--sode-cell-min, 0px), 1fr))`;
+  // The Cell shape, except on a phone, where the grid fills the screen (panels.css).
+  const shape = shapeFactor(panel);
+  host.toggleAttribute('data-even-rows', shape !== 1 || multiviewOn(panel));
+  host.toggleAttribute('data-cell-shape', shape !== 1);
+  host.style.setProperty('--sode-ratio', `${panel.cols * shape} / ${panel.rows}`);
   // On the page too, so the header can end where the grid ends (panels.css).
   for (const n of [host, host.parentElement]) {
     n?.style.setProperty('--sode-cols', panel.cols);
     n?.style.setProperty('--sode-rows', panel.rows);
+    n?.style.setProperty('--sode-shape', shape);
   }
   const nodes = cells.map((cell) => {
     // A label cell shows text and a press does nothing, so it is a kit panel, not a button.
     const label = SHOW_KINDS.includes(cell.kind);
-    const b = el(label ? 'div' : 'button', `sode-panel__cell sode-panel__cell--${cell.kind} ${CELL_CLASS[cell.kind] || 'bl-btn'}`);
+    const b = el(
+      label ? 'div' : 'button',
+      `sode-panel__cell sode-panel__cell--${cell.kind} ${isPip(panel, cell) ? 'sode-pip ' : ''}${CELL_CLASS[cell.kind] || 'bl-btn'}`,
+    );
     if (!label) b.type = 'button';
     if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));
     paintCellColor(b, cell);
-    b._art = artNode(cell, art);
+    const pip = isPip(panel, cell);
+    b._art = pip ? null : artNode(cell, art); // paintPipArt
     if (b._art) b.append(b._art);
     b._status = statusIcon(cellStatus(panel, cell));
     if (b._status) b.append(b._status);
     if (cell.kind === 'source' || cell.kind === 'destination') b.append((b._mark = markIcon()));
-    paintLabel(b, cell, showsId(cell));
+    if (!pip) paintLabel(b, cell, showsId(cell));
     b.style.gridArea = `${cell.r} / ${cell.c} / span ${cell.rs} / span ${cell.cs}`;
     if (!label) b.addEventListener('click', () => onPress(cell));
     // Off from the start: the grid is measured before its first paint, and the kit would fade the look from on to off.
@@ -236,12 +248,101 @@ function paintResult(b, good) {
   }
 }
 
-function paintDestination(b, cell, { st, env, names, now }) {
+// --sode-chars is how many characters a line has, so that a low cell can make a line small enough to show all of it
+// (panels.css). more is the room of its icons, in characters. Past 20, small text would help less than an ellipsis.
+const fitted = (n, more = 0) => {
+  n.style.setProperty('--sode-chars', Math.min(20, Math.max(1, n.textContent.trim().length + more)));
+  return n;
+};
+
+// A destination's present source (or Protected), and its staged source with an arrow when it has one.
+function routeLines({ st, env, names }, cell) {
+  const cur = currentOfDestination(st, env, cell);
+  const under = env.protectedDsts.has(cell.n) ? 'Protected' : cur >= 0 ? names.source(cur) : '';
+  const staged = pendingRoutes(st).find((x) => x.dst === cell.n);
+  const lines = [el('small', 'sode-panel__text', under)];
+  if (staged)
+    lines.push(
+      el('small', 'sode-panel__staged sode-panel__text', el('span', 'sode-panel__arrow', '→ '), el('span', 'sode-panel__stagedname', names.source(staged.src))),
+    );
+  return lines;
+}
+
+// A pip's artwork follows its source, so it is built again on a change of source, and on no other paint (it would blink).
+function paintPipArt(b, cell, src, { panel, defaults, uidOf, art }) {
+  const drawn = pipArt(panel, cell, src, defaults, uidOf);
+  const key = drawn ? `${drawn.art || ''} ${drawn.artB || ''}` : '';
+  if (b._artKey !== key) {
+    b._art?.remove();
+    b._art = drawn && artNode(drawn, art);
+    if (b._art) b.prepend(b._art);
+    b._artKey = key;
+  }
+  b.toggleAttribute('data-hide-text', !!drawn && textHidden(drawn));
+}
+
+const stateIcon = (id, label) => {
+  const i = icon(id);
+  i.removeAttribute('aria-hidden');
+  i.setAttribute('role', 'img');
+  i.setAttribute('aria-label', label);
+  return i;
+};
+
+const pipLine = (cls, ...kids) => {
+  const icons = kids.filter((k) => typeof k === 'object');
+  for (const i of icons) i.classList.add('sode-pip__icon');
+  return fitted(el('small', `sode-pip__line bl-truncate ${cls}`.trim(), ...kids), 2 * icons.length);
+};
+const stagedLine = (f, cls = '') => pipLine(cls, '→ ', f.staged);
+
+// Name small at the top, source large under it (owner, docs/panels-design.md, Multiview). Hide text hides the source's
+// words only (sode-panel__text), since the artwork names nothing else.
+function paintPip(b, cell, ctx) {
+  const f = pipFace(cell, ctx);
+  const failed = f.result?.result === 'failed';
+  paintResult(b, failed ? null : f.result);
+  b.dataset.result = f.result?.result || '';
+  paintPipArt(b, cell, f.src, ctx);
+  const states = [];
+  if (f.staged) states.push(stagedLine(f));
+  if (failed) states.push(pipLine('', icon(RESULT_ICON.failed), ' ', f.result.text));
+  if (f.held) states.push(pipLine('', stateIcon('lock', 'Protected'), ' Protected'));
+  if (f.result?.text && !failed) states.push(pipLine('', f.result.text));
+  // A low cell has room for one of them (panels.css): the failure, else the first. The lock is then beside the name.
+  const kept = failed && f.staged ? 1 : 0;
+  states.forEach((n, i) => n.classList.add(i === kept ? 'sode-pip__state' : 'sode-pip__extra'));
+  const marks = [];
+  if (f.viewed) marks.push(stateIcon('eye', 'Viewed'), ' ');
+  if (f.held && states.length > 1) {
+    const lock = stateIcon('lock', 'Protected');
+    lock.classList.add('sode-pip__low');
+    marks.push(lock, ' ');
+  }
+  const main = [fitted(el('span', 'sode-pip__source sode-panel__text', el('span', 'bl-clamp-2 sode-pip__cut', f.source))), ...states];
+  main.at(-1).classList.add('sode-pip__last');
+  fill(b, pipLine('sode-pip__name', ...marks, f.id && `${f.id} `, f.name), ...main);
+  const label = pipLabel(f, { down: !!b._down, status: b._status?.getAttribute('aria-label') || '' });
+  sayLabel(b, label);
+}
+
+const sayLabel = (b, label) => b.getAttribute('aria-label') !== label && b.setAttribute('aria-label', label);
+
+function paintDestination(b, cell, ctx) {
+  const { st, env, names, now, panel } = ctx;
+  const pip = isPip(panel, cell);
+  b.disabled = pip && pipTarget(panel, cell) === null;
   b.dataset.s = destinationState(st, cell.n);
   b.dataset.v = st.view?.dst === cell.n ? '1' : '';
   b.classList.toggle('bl-xpt--protected', env.protectedDsts.has(cell.n));
+  if (pip) return paintPip(b, cell, ctx);
   const id = idParts(cell, names);
-  const name = el('span', id.length ? 'sode-panel__withid' : '', ...id, el('span', 'sode-panel__text', names.of(cell)));
+  const name = el(
+    'span',
+    id.length ? 'sode-panel__withid' : '',
+    ...id,
+    fitted(el('span', 'sode-panel__text', names.of(cell)), id.length ? names.id(cell).length + 1 : 0),
+  );
   const shown = resultShown(st, cell.n, now);
   // A failure is a line of its own with its words. Other Results are the mark in the corner, so the name does not move.
   const good = shown && shown.result !== 'failed' ? shown : null;
@@ -249,11 +350,7 @@ function paintDestination(b, cell, { st, env, names, now }) {
   paintResult(b, good);
   if (good?.text) name.append(' ', el('small', 'sode-panel__result sode-panel__text', good.text));
   b.dataset.result = shown?.result || '';
-  const cur = currentOfDestination(st, env, cell);
-  const under = env.protectedDsts.has(cell.n) ? 'Protected' : cur >= 0 ? names.source(cur) : '';
-  const staged = pendingRoutes(st).find((x) => x.dst === cell.n);
-  const kids = [name, el('small', 'sode-panel__text', under)];
-  if (staged) kids.push(el('small', 'sode-panel__staged sode-panel__text', el('span', 'sode-panel__arrow', '→ '), names.source(staged.src)));
+  const kids = [name, ...routeLines(ctx, cell)];
   if (failed) kids.push(failed);
   fill(b, ...kids);
 }
@@ -287,6 +384,24 @@ function paintNav(b, cell, { st, pages = [], wrap = true }) {
   fill(b, el('span', 'sode-panel__text', navText(cell, pages)));
 }
 
+// Greyed when there is no other Page to go to, or Multiview does nothing. With no viewed pip it shows its words only.
+function paintBack(b, cell, ctx) {
+  const { st, names, panel } = ctx;
+  b.disabled = backTarget(panel, st.page, st.trail) === null;
+  const words = names.of(cell);
+  const f = st.view && !b.disabled ? pipFace({ kind: 'destination', n: st.view.dst, levels: st.view.levels }, ctx) : null;
+  sayLabel(b, f ? backLabel(words, f) : words);
+  if (!f) return fill(b, el('span', 'sode-panel__text', words));
+  // In a low cell the arrow takes the place of the words, so the pip and its sources keep their room (panels.css).
+  const arrow = icon('arrow-left');
+  arrow.classList.add('sode-pip__low');
+  // Two lines, since the pips of one multiviewer often differ only at the end of their names.
+  const name = fitted(el('small', 'sode-panel__text sode-pip__pip', el('span', 'bl-clamp-2 sode-pip__cut', arrow, f.name)), 2);
+  const lines = [pipLine('sode-panel__text', ...(f.held ? [stateIcon('lock', 'Protected'), ' '] : []), f.source)];
+  if (f.staged) lines.push(stagedLine(f, 'sode-panel__text'));
+  fill(b, el('small', 'sode-panel__text sode-pip__words', words), name, ...lines);
+}
+
 function paintUndo(b, cell, { st, names, undo }) {
   const on = undoReady(st, undo);
   b.disabled = !on;
@@ -301,6 +416,19 @@ function takeLabel(st, cell, now) {
   if (st.holdAt) return 'Continue to hold';
   if (guardWaiting(st, now)) return 'Press again';
   return st.guard === 'hold' ? 'Hold to take' : 'Take';
+}
+
+// With Multiview on, Take counts its routes when it sends more than one: some are on pips that this Page does not show.
+// Beside other words the count is apart, in brackets: "Press again 3" would read as an order. Hide text hides the words
+// only. An empty count keeps its room in the phone's bar, which is as high as its text (panels.css).
+function takeKids(b, cell, { st, now, panel }) {
+  const label = takeLabel(st, cell, now);
+  const counts = multiviewOn(panel) && st.mode === 'take';
+  const n = counts ? st.staged.length : 0;
+  b.toggleAttribute('data-two-lines', counts && st.guard !== 'none');
+  if (label === 'Take' && !b.dataset.hideText) return [el('span', 'sode-panel__text', takeWord(n))];
+  const words = el('span', 'sode-panel__text', label);
+  return counts ? [words, el('small', 'bl-num sode-panel__count', n > 1 ? `(${n})` : '')] : [words];
 }
 
 // Why a Take cell is off (core.js whyTip). In Instant mode the cell has nothing to say, since a press of a source takes.
@@ -340,8 +468,9 @@ export function paintGrid(grid, ctx) {
     else if (cell.kind === 'clear') fill(b, el('span', 'sode-panel__text', ctx.names.of(cell)));
     else if (cell.kind === 'undo') paintUndo(b, cell, ctx);
     else if (NAV_KINDS.includes(cell.kind)) paintNav(b, cell, ctx);
+    else if (cell.kind === 'backToMultiview') paintBack(b, cell, ctx);
     else {
-      fill(b, el('span', 'sode-panel__text', takeLabel(ctx.st, cell, ctx.now)));
+      fill(b, ...takeKids(b, cell, ctx));
       // Sode's own hold and double-press guard, with its own name: the kit's guard script (ADR 0014) is not loaded.
       b.dataset.sodeGuard = ctx.st.holdAt ? 'holding' : guardWaiting(ctx.st, ctx.now) ? 'waiting' : '';
       b.style.setProperty('--wait-ms', `${ctx.st.holdAt ? GUARD_HOLD_MS : GUARD_DOUBLE_MS}ms`);

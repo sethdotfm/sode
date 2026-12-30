@@ -6,7 +6,7 @@ import { el, icon, setTip, showSlot } from './core.js';
 import { btn } from './formbits.js';
 import { confirmBox } from './confirmbox.js';
 import { pageLabel, PAGE_MAX, PAGE_NAME_MAX } from './panelpages.js';
-import { leadsTo, OPEN_MAX } from './editorpagerules.js';
+import { leadsTo, leadsText, OPEN_MAX } from './editorpagerules.js';
 import { createOrderedList } from './orderedlist.js';
 
 // act: open(id, multi), rename(i, text), enable(i, on), move(i, to), copyTo(i), remove(i), add().
@@ -131,17 +131,16 @@ export function createPageBar(host, act) {
   }
 
   async function remove(pages, i) {
-    const n = leadsTo(pages, pages[i].id);
-    const cells = n ? ` ${n} Go to Page cell${n > 1 ? 's' : ''} lead${n > 1 ? '' : 's'} to it and will turn dashed.` : '';
+    const cells = leadsText(leadsTo(last.panel, pages[i].id));
     if (await ask.ask(`Delete Page ${i + 1}, ${pageLabel(pages[i], i)}, and its cells? Undo cannot bring it back.${cells}`, 'Delete', 'bl-btn--danger'))
       act.remove(i);
   }
 
-  // s: { pages, open, focus, readOnly }. Rows are redrawn only when what they show changed, and keyboard focus goes
-  // back to the same control on the same Page.
+  // s: { panel, pages, open, focus, readOnly }, where panel has the fields and pages that multiviewrules.js reads. Rows
+  // are redrawn only when what they show changed, and keyboard focus goes back to the same control on the same Page.
   function paint(s, force = false) {
     last = s;
-    const key = JSON.stringify([s.pages.map((p) => [p.id, p.name || '', p.enabled !== false, leadsTo(s.pages, p.id)]), s.open, s.focus, s.readOnly, renaming]);
+    const key = JSON.stringify([s.pages.map((p) => [p.id, p.name || '', p.enabled !== false, leadsTo(s.panel, p.id)]), s.open, s.focus, s.readOnly, renaming]);
     if (key === drawn && !force) return;
     drawn = key;
     const was = host.contains(document.activeElement) ? document.activeElement : null;

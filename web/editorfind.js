@@ -27,6 +27,7 @@ import {
   offTag,
 } from './findrules.js';
 import { fitFlyout } from './editormenu.js';
+import { multiviewOn } from './multiviewrules.js';
 
 const SHOWN = 200; // rows drawn; typing narrows the rest
 const STALE_MS = 5000;
@@ -72,11 +73,13 @@ export function initFind(editor) {
     rebuild();
   });
   rights = myRights();
-  // Fixed destination turning on or off changes which Destinations can be placed.
-  let fixed = editor.fixedOn();
+  // Fixed destination changes which Destinations can be placed, and Multiview adds Back to Multiview.
+  const modes = () => ({ fixed: editor.fixedOn(), multiview: multiviewOn(editor.fields()) });
+  let drawnFor = JSON.stringify(modes());
   editor.onFields(() => {
-    if (fixed === editor.fixedOn()) return;
-    fixed = editor.fixedOn();
+    const now = JSON.stringify(modes());
+    if (drawnFor === now) return;
+    drawnFor = now;
     rebuild();
   });
 
@@ -84,7 +87,7 @@ export function initFind(editor) {
 
   function rebuild() {
     const places = data.places;
-    entries = findEntries(data.names, data.presets, places ? itemRights(rights, places) : rights, { fixed: editor.fixedOn(), places });
+    entries = findEntries(data.names, data.presets, places ? itemRights(rights, places) : rights, { ...modes(), places });
     draw();
   }
 

@@ -64,7 +64,7 @@ func TestChromeManualInDialogs(t *testing.T) {
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
-	makePanel(t, a, ana, `{"name":"Wall","acts":"api","rows":1,"cols":2,"cells":[{"r":1,"c":1,"kind":"take"}]}`)
+	id := makePanel(t, a, ana, `{"name":"Wall","acts":"api","rows":1,"cols":2,"cells":[{"r":1,"c":1,"kind":"take"}]}`)
 	b.open(srv.URL + "/")
 	b.waitFor("the main page", `document.documentElement.dataset.conn === 'up'`)
 	b.eval(`document.getElementById('settings-open').click(); true`)
@@ -114,6 +114,19 @@ func TestChromeManualInDialogs(t *testing.T) {
 	b.eval(catchOpen)
 	check("Share", click(`[data-act="share"]`), "share-title", "manual/buttons-panels.html#access")
 	check("Push", click(`[data-act="push"]`), "push-title", "manual/buttons-panels.html#make")
+
+	b.leave.Store(true)
+	b.open(srv.URL + "/panels/editor?panel=" + id)
+	b.waitFor("the editor", `document.getElementById('ed-state').textContent === 'Saved'`)
+	b.eval(catchOpen + `; document.getElementById('tab-ed-panel').click(); true`)
+	link := `document.getElementById('ed-set-multiview').closest('.sode__field').querySelector('a[data-manual]')`
+	b.waitFor("the link beside the Multiview switch", link+`.offsetParent && `+link+`.getAttribute('href') === 'manual/buttons-panels.html#multiview' && !`+link+`.closest('label')`)
+	b.eval(link + `.addEventListener('click', (e) => { e.preventDefault(); window.sodeClicked = true; }); ` + link + `.scrollIntoView({ block: 'center', behavior: 'instant' }); true`)
+	b.shot("multiview-switch")
+	realClick(b, `#ed-side a[data-manual]`)
+	b.waitFor("a click on the link leaves the switch as it is", `window.sodeClicked && !document.getElementById('ed-set-multiview').checked`)
+	b.eval(`document.getElementById('ed-set-multiview').click(); true`)
+	check("Ready layout", click("#ed-layouts"), "ed-layout-title", "manual/buttons-panels.html#multiview")
 	b.check()
 }
 

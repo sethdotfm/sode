@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -45,6 +46,12 @@ const (
 
 	// panelAskNameKey is "Ask users to set an instance name"; missing means on, so old files keep asking.
 	panelAskNameKey = "askInstanceName"
+	// panelMultiviewKey turns on Multiview (ADR 0017); web/multiviewrules.js says when it is active.
+	panelMultiviewKey = "multiview"
+	// panelCellShapeKey is the shape of one grid square. web/cellshape.js says what a panel with none has.
+	panelCellShapeKey = "cellShape"
+	// newCellShape: keep in step with NEW_SHAPE in web/cellshape.js.
+	newCellShape = "16:9"
 	// panelUpdateNowKey is "Apply updates immediately": an open page applies a new copy with no countdown (panelupdate.js).
 	panelUpdateNowKey = "updateNow"
 	// panelModeKey is the take flow. Keep in step with modeOptions in web/editorpanel.js.
@@ -53,6 +60,49 @@ const (
 
 // panelModes are the take flow values the pages know; missing or "" reads as take (web/panelmodel.js).
 var panelModes = []string{"", "take", "takeOnly", "instant"}
+
+// cellShapes: keep in step with CELL_SHAPES in web/cellshape.js.
+var cellShapes = []string{"16:9", "4:3", "square"}
+
+// multiviewOn: keep in step with multiviewOn in web/multiviewrules.js.
+func multiviewOn(p Panel) bool {
+	fixed, _ := fixedList(p.Settings[panelFixedKey])
+	return p.Type != panelTypeGrid && p.Settings[panelMultiviewKey] == true && len(fixed) == 0
+}
+
+// pipsOf gives the pips that open a Page: a Destination cell whose Opens Page names an enabled Page.
+func pipsOf(p Panel) []map[string]any {
+	if !multiviewOn(p) {
+		return nil
+	}
+	open := map[string]bool{}
+	for _, g := range p.Pages {
+		open[g.ID] = g.Enabled
+	}
+	var out []map[string]any
+	for c := range allCells(p.Pages) {
+		if to, _ := c["page"].(string); c["kind"] == "destination" && open[to] {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func validCellShape(v any) bool {
+	s, isText := v.(string)
+	return isText && slices.Contains(cellShapes, s)
+}
+
+// newShape gives an assistant's new Buttons panel its Cell shape. The editor sends its own (newPanel in
+// web/editorrules.js). POST /panels adds none: a client that later puts the same body would reshape its panel.
+func newShape(settings map[string]any) map[string]any {
+	if _, set := settings[panelCellShapeKey]; set {
+		return settings
+	}
+	out := map[string]any{panelCellShapeKey: newCellShape}
+	maps.Copy(out, settings)
+	return out
+}
 
 var (
 	panelIDRe = regexp.MustCompile(`^p-[0-9a-f]{8}$`)
@@ -253,6 +303,14 @@ func cleanSettings(settings map[string]any) (map[string]any, error) {
 				return nil, errors.New(key + " is true or false")
 			}
 		}
+	}
+	if v, ok := settings[panelMultiviewKey]; ok {
+		if _, isBool := v.(bool); !isBool {
+			return nil, errors.New(panelMultiviewKey + " is true or false")
+		}
+	}
+	if v, ok := settings[panelCellShapeKey]; ok && !validCellShape(v) {
+		return nil, fmt.Errorf("the Cell shape (settings.%s) is %s", panelCellShapeKey, strings.Join(cellShapes, ", "))
 	}
 	if v, ok := settings[panelModeKey]; ok && v != nil {
 		if m, isText := v.(string); !isText || !slices.Contains(panelModes, m) {

@@ -4,6 +4,7 @@ import { saved, createGrid, DEFAULT_ROWS, DEFAULT_COLS } from './gridmodel.js';
 import { pagesOf, pageView, storedPages } from './panelpages.js';
 import { chord, modChord, keyLabel } from './keys.js';
 import { nameMismatch } from './panellook.js';
+import { NEW_SHAPE } from './cellshape.js';
 import { isGridPanel } from './gridpaneledges.js';
 import { edgesOut } from './gridedgerefs.js';
 import { tiesKey } from './paneltierules.js';
@@ -70,7 +71,7 @@ export const newPanel = (type) =>
         rows: DEFAULT_ROWS,
         cols: DEFAULT_COLS,
         pages: [{ id: '', enabled: true, cells: [] }],
-        settings: { ...NEW_SETTINGS },
+        settings: { ...NEW_SETTINGS, cellShape: NEW_SHAPE },
       };
 
 // The editor's own fields of a panel, beside the grid. type is sent only for a new panel; the server keeps a stored one.
@@ -103,6 +104,9 @@ export function saveBody(loaded, name, grid, fields = {}, pages = pagesOf(loaded
     delete rest.rows;
     delete rest.cols;
     const base = newPanel('grid');
+    const settings = { ...(edits.settings ?? rest.settings) };
+    // A panel starts as a Buttons panel, before its type is chosen.
+    if (!rest.id) delete settings.cellShape;
     return edgesOut(
       {
         ...rest,
@@ -111,6 +115,7 @@ export function saveBody(loaded, name, grid, fields = {}, pages = pagesOf(loaded
         sources: rest.sources ?? base.sources,
         destinations: rest.destinations ?? base.destinations,
         ...edits,
+        settings,
       },
       own,
     );
@@ -221,6 +226,7 @@ const WORDS = {
   goToPage: 'Go to Page',
   nextPage: 'Next Page',
   previousPage: 'Previous Page',
+  backToMultiview: 'Back to Multiview',
   '': 'Empty',
 };
 export const kindLabel = (kind) => WORDS[kind] ?? kind.charAt(0).toUpperCase() + kind.slice(1);
@@ -230,8 +236,9 @@ export function typeLabel(cells) {
   return `Type: ${kinds.size > 1 ? 'Mixed' : kindLabel(cells[0]?.kind ?? '')}`;
 }
 // With fixed (the panel's Fixed destination is on) a Destination cell would not be drawn, so it cannot be chosen.
-export const kindChoices = ({ fixed = false } = {}) =>
-  [...KINDS, ''].map((kind) =>
+// Back to Multiview does nothing on other panels, so only one with multiview (multiviewOn) offers it.
+export const kindChoices = ({ fixed = false, multiview = false } = {}) =>
+  [...KINDS.filter((kind) => multiview || kind !== 'backToMultiview'), ''].map((kind) =>
     fixed && kind === 'destination' ? { kind, label: kindLabel(kind), disabled: true, hint: 'Fixed destination is on' } : { kind, label: kindLabel(kind) },
   );
 

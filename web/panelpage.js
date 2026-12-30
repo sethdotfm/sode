@@ -13,6 +13,7 @@ import { initTemplates } from './editortemplates.js';
 import { initSidebar } from './editorside.js';
 import { initNameEdit } from './editorname.js';
 import { initGrip } from './editorgrip.js';
+import { initMultiviewWarnings } from './editormultiview.js';
 import { orderItems } from './editororder.js';
 import { bigScroll, bigScrollAll } from './bigscroll.js';
 import { linkInstall, OTHER_INSTALL } from './itemlink.js';
@@ -67,6 +68,7 @@ else if (document.getElementById('ed-grid'))
       editor.refresh();
     };
     editor.addMenuSection((g) => orderItems(g, { order: find.order(), dragged: grip.dragged(), pick }));
+    initMultiviewWarnings(editor);
     editor.refresh();
     initNameEdit(initSidebar(editor).renameField);
   });

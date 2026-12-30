@@ -22,6 +22,8 @@ export function createFixedField(ed) {
   let drawnKey = '';
 
   const set = (fn) => ed.setFields({ settings: fn(ed.fields().settings) });
+  // The setting, not multiviewOn: with both stored, only a removal is possible.
+  const multiview = () => ed.fields().settings?.multiview === true;
   const chosen = () => fixedDestsOf({ settings: ed.fields().settings });
 
   const list = el('ul', 'sode-fixed__chosen');
@@ -41,7 +43,7 @@ export function createFixedField(ed) {
   found.setAttribute('role', 'listbox');
   found.setAttribute('aria-label', 'Destinations to add');
   found.hidden = true;
-  const note = el('span', 'bl-hint sode__hint');
+  const note = el('span', 'bl-hint sode__hint sode-side__room');
   note.setAttribute('role', 'status');
   const node = el('div', 'sode__field sode-fixed', el('span', 'sode__field-label', 'Fixed destinations'), list, input, found, note);
 
@@ -74,7 +76,9 @@ export function createFixedField(ed) {
       ? `At most ${FIXED_MAX} fixed destinations.`
       : chosen().length
         ? ''
-        : 'None. The panel shows the destination that a person presses.';
+        : multiview()
+          ? 'Turn off Multiview to add a fixed destination.'
+          : 'None. The panel shows the destination that a person presses.';
     if (!open) return;
     const rows = results.slice(0, SHOWN).map((e, i) => {
       const li = el(
@@ -167,7 +171,7 @@ export function createFixedField(ed) {
   return {
     node,
     update() {
-      input.disabled = ed.readOnly();
+      input.disabled = ed.readOnly() || multiview();
       draw();
     },
   };

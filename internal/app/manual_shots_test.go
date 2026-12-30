@@ -154,7 +154,7 @@ func TestChromeManualShots(t *testing.T) {
 		}
 		cells += fmt.Sprintf(`{"r":%d,"c":%d,"kind":%q,"n":%d},`, i/8+1, i%8+1, kind, n)
 	}
-	panel := makePanel(t, a, ana, `{"name":"Studio desk","rows":3,"cols":8,"cells":[`+cells+`{"r":3,"c":1,"kind":"clear"},{"r":3,"c":8,"kind":"take"}],"settings":{"mode":"take","askInstanceName":false}}`)
+	panel := makePanel(t, a, ana, `{"name":"Studio desk","rows":3,"cols":8,"cells":[`+cells+`{"r":3,"c":1,"kind":"clear"},{"r":3,"c":8,"kind":"take"}],"settings":{"mode":"take","cellShape":"16:9","askInstanceName":false}}`)
 	grid := makePanel(t, a, ana, `{"name":"Patch field","type":"grid","sources":{"members":"all"},"destinations":{"members":"all"},"settings":{"askInstanceName":false}}`)
 	b.open(srv.URL + "/panels/" + panel)
 	click("the cell DSM1", button("DSM1"))
@@ -166,6 +166,37 @@ func TestChromeManualShots(t *testing.T) {
 	b.open(srv.URL + "/panels/" + grid)
 	click("a crosspoint", crosspoint("CG3 Fill", "DSM1"))
 	shot("grid-panel", 800)
+
+	mv := `"kind":"destination","page":"cams","n":`
+	sources := ""
+	for i := range 10 {
+		sources += fmt.Sprintf(`{"r":%d,"c":%d,"kind":"source","n":%d},`, i/4+1, i%4+1, i+12)
+	}
+	wall := makePanel(t, a, ana, `{"name":"Producer","rows":3,"cols":4,"settings":{"mode":"take","multiview":true,"askInstanceName":false},"pages":[
+		{"id":"wall","name":"Multiviewer 1","cells":[{"r":1,"c":1,"rs":2,"cs":2,`+mv+`13},{"r":1,"c":3,`+mv+`14},{"r":2,"c":3,`+mv+`15},{"r":3,"c":1,`+mv+`16},{"r":3,"c":2,`+mv+`17},{"r":3,"c":3,`+mv+`18},{"r":1,"c":4,"rs":3,"kind":"take"}]},
+		{"id":"cams","name":"Cameras","cells":[`+sources+`{"r":3,"c":3,"kind":"backToMultiview"},{"r":3,"c":4,"kind":"take"}]}]}`)
+	take(route(12, 13) + "," + route(13, 14) + "," + route(14, 15) + "," + route(8, 16) + "," + route(2, 17) + "," + route(10, 18))
+	b.open(srv.URL + "/panels/" + wall)
+	// A click right after a Page change does nothing (pressguard.js).
+	next := func(what, js string) {
+		t.Helper()
+		b.eval(`new Promise((ok) => setTimeout(ok, 500))`)
+		click(what, js)
+	}
+	next("the large pip", button("MV 1"))
+	next("the source CAM 5", button("CAM 5"))
+	shot("multiview-sources", 660)
+	next("Back to Multiview", button("Back to Multiview"))
+	next("the second pip", button("MV 2"))
+	next("the source CAM 6", button("CAM 6"))
+	next("Back to Multiview", button("Back to Multiview"))
+	b.waitFor("Take 2", button("Take 2")+` !== undefined`)
+	shot("multiview", 660)
+	b.open(srv.URL + "/panels/editor?panel=" + wall)
+	b.waitFor("the editor", `document.querySelectorAll('#ed-grid .has-cell').length === 7`)
+	b.eval(`document.getElementById('tab-ed-panel').click(); document.getElementById('ed-layouts').click(); true`)
+	click("the 1 + 5 layout", `document.getElementById('ed-layout-kind-1+5').closest('label') || document.querySelector('label[for="ed-layout-kind-1+5"]')`)
+	shot("multiview-layout", 800)
 
 	wide = 390
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": wide, "height": 780, "deviceScaleFactor": 1, "mobile": true})

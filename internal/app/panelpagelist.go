@@ -217,16 +217,16 @@ func checkShowParts(pages []PanelPage) error {
 	return nil
 }
 
-// checkPageTargets judges each Go to Page cell's `page`, a Page id. A target that is missing is stored as is and read
-// as unassigned (web/panelnav.js goToState). So only a malformed one is refused. "" or no field is unassigned.
+// checkPageTargets refuses only a malformed `page`, with Multiview on or off. A missing Page is stored and read as
+// unassigned (web/panelnav.js goToState), as "" and no field are.
 func checkPageTargets(pages []PanelPage) error {
 	for c := range allCells(pages) {
 		v, has := c["page"]
-		if c["kind"] != "goToPage" || !has {
+		if c["kind"] != "goToPage" && c["kind"] != "destination" || !has {
 			continue
 		}
 		if s, ok := v.(string); !ok || s != "" && !pageIDRe.MatchString(s) {
-			return errors.New("a Go to Page cell's page is a Page id: 1 to 16 letters, digits, dashes and underscores")
+			return errors.New("a cell's page is a Page id: 1 to 16 letters, digits, dashes and underscores")
 		}
 	}
 	return nil

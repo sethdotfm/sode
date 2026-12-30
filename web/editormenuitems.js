@@ -2,8 +2,9 @@
 import { selCells, setKind, canMerge, merge, canUnmerge, unmerge } from './gridmodel.js';
 import { kindChoices, typeLabel } from './editorrules.js';
 
-// grid() is the editor's grid, read again when an item runs. sections are addMenuSection's (grid) => items.
-export function menuItems(grid, fixed, sections, setGrid) {
+// grid() is the editor's grid, read again when an item runs. on is kindChoices' { fixed, multiview }. sections are
+// addMenuSection's (grid) => items.
+export function menuItems(grid, on, sections, setGrid) {
   const g = grid();
   const cells = selCells(g);
   const items = [
@@ -14,7 +15,7 @@ export function menuItems(grid, fixed, sections, setGrid) {
     {
       label: typeLabel(cells),
       icon: 'type',
-      sub: kindChoices({ fixed }).map(({ kind, label, disabled, hint }) => ({
+      sub: kindChoices(on).map(({ kind, label, disabled, hint }) => ({
         label,
         disabled,
         hint,

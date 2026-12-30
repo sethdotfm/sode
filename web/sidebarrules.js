@@ -26,6 +26,7 @@ const DEFAULTS = {
   resultText: false,
   kiosk: false,
   wrapPages: true,
+  multiview: false,
   updateNow: false,
 };
 

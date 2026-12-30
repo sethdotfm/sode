@@ -9,6 +9,7 @@ import { createLevelBoxes, fitLevels, noneFit, allLevelsNote } from './editorlev
 import { createArtControl } from './editorart.js';
 import { createDefaultRow } from './editordefault.js';
 import { createPageTarget } from './editorpagetarget.js';
+import { createDestField } from './editordest.js';
 import { createFacts } from './editorfacts.js';
 import { createShowBoxes } from './editorshow.js';
 import { createColorField } from './editorcolor.js';
@@ -87,11 +88,12 @@ export function createCellTab(ed, { picked }) {
     setHideText: (v) => picked()?.list.hideText(v),
   });
   const deflt = createDefaultRow({ ed, patch, done: () => update() });
+  const dest = createDestField({ ed, patch });
   const target = createPageTarget({ ed, patch });
   const show = createShowBoxes({ ed, patch });
   const color = createColorField({ ed, patch });
-  const cellOnly = [facts.node, captionField, sizeRow, levelField, target.node, show.node, color.node];
-  form.append(kindLine, facts.node, target.node, show.node, captionField, sizeRow, color.node, levelField, art.node, artNote, deflt.node);
+  const cellOnly = [facts.node, captionField, sizeRow, levelField, dest.node, target.node, show.node, color.node];
+  form.append(kindLine, facts.node, dest.node, target.node, show.node, captionField, sizeRow, color.node, levelField, art.node, artNote, deflt.node);
   node.append(hint, form);
 
   // The cells the fields edit: the one cell, or every whole cell in the selection.
@@ -218,12 +220,11 @@ export function createCellTab(ed, { picked }) {
     const mixed = new Set(levelCells.map((x) => JSON.stringify(x.levels ?? null))).size > 1;
     levelNote.textContent = mixed ? 'The cells have different levels. A change sets these on all of them.' : '';
     levelBoxes.draw(levelCells[0]?.levels, levelsRouter());
-    // Page and Show belong to one kind of cell, so they show when every cell is that kind.
-    target.node.hidden = show.node.hidden = !oneKind;
-    if (oneKind) {
-      target.update(first);
-      show.update(first);
-    }
+    dest.update(cs);
+    target.update(cs);
+    // Show belongs to one kind of cell, so it shows when every cell is that kind.
+    show.node.hidden = !oneKind;
+    if (oneKind) show.update(first);
     color.update(cs, fresh);
     at = key;
     for (const i of [caption, size]) i.disabled = ed.readOnly();

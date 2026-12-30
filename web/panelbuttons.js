@@ -6,6 +6,7 @@ import {
   createState,
   pressDestination,
   pressSource,
+  sourceState,
   pressPreset,
   clear,
   dropFailed,
@@ -18,8 +19,11 @@ import {
   finishUndo,
   applyTally,
   carryView,
+  carryPage,
   showPage,
   pressPage,
+  pressPip,
+  pressBack,
   errorOf,
   undoneOf,
   guardDown,
@@ -34,18 +38,22 @@ import { bigScroll } from './bigscroll.js';
 import { withDefault, defaultsBy } from './panellook.js';
 import { pagesOf } from './panelpages.js';
 import { NAV_KINDS, landingPage, pageIndex, wrapOf } from './panelnav.js';
-import { savedPage, keepPage } from './pagekeep.js';
+import { isPip, openingPage } from './multiviewrules.js';
+import { savedPage, savedMultiview, keepPage } from './pagekeep.js';
+import { placeOf } from './routerids.js';
 import { tiesOn, crossing, affectedLines } from './paneltierules.js';
 import { setTone } from './tones.js';
+import { guardNext, byKey } from './pressguard.js';
 
 // The status of a take across routers that waits for its second Take.
 const tieAskText = (plan) => `${affectedLines(plan).join('. ')}. Press Take again to send.`;
 
 const UNDO_MOVED = 'Undo target changed. Press again.';
 
-const cellsOf = (p, page) => drawnCells(p, pageIndex(pagesOf(p), page)).map((c) => withDefault(c, defaultsBy(p.artDefaults)));
-// Every Page's cells, so a live update keeps a Destination viewed on another Page.
-const everyCell = (p) => pagesOf(p).flatMap((_, i) => drawnCells(p, i));
+// A pip shows its source's artwork, so its own Default artwork stays off (pipface.js).
+const cellsOf = (p, page) => drawnCells(p, pageIndex(pagesOf(p), page)).map((c) => (isPip(p, c) ? c : withDefault(c, defaultsBy(p.artDefaults))));
+// Every Page, so a live update keeps a Destination viewed on another Page.
+const everyPage = (p) => pagesOf(p).map((page, i) => ({ id: page.id, cells: drawnCells(p, i) }));
 const stateOf = (p) => {
   const set = p.settings || {};
   return createState({
@@ -65,10 +73,15 @@ export function buttonsBody(ctx, first) {
   let holdTimer = 0;
   let stopped = false;
   // The Live Editor's run is no instance, so it neither reads nor writes the browser's saved Page.
-  let st = showPage(stateOf(panel), landingPage(pagesOf(panel), embedded ? ctx.page : savedPage(id)));
+  const opened = () => {
+    if (embedded) return showPage(stateOf(panel), landingPage(pagesOf(panel), ctx.page));
+    const multiviewFrom = savedMultiview(id);
+    return { ...showPage(stateOf(panel), openingPage(panel, savedPage(id), multiviewFrom)), multiviewFrom, trail: multiviewFrom ? [multiviewFrom] : [] };
+  };
+  let st = opened();
   let cells = cellsOf(panel, st.page);
   const notePage = () => {
-    if (!embedded) keepPage(id, st.page);
+    if (!embedded) keepPage(id, st.page, st.multiviewFrom);
   };
   notePage();
   let env = { levels: [], tally: new Map(), protectedDsts: new Set() };
@@ -80,6 +93,9 @@ export function buttonsBody(ctx, first) {
   let undoNext;
   let resultTimer = 0;
   let undoCells = hasUndo(panel);
+  const uidOf = (n) => ctx.places().uid(placeOf(n));
+  const pipDefaults = () => defaultsBy(panel.artDefaults, uidOf(0));
+  let defaults = pipDefaults();
   // A take across routers that waits for its second Take (askTies): the staged routes it was asked for, and its plan.
   let tieAsk = null; // { key, plan }
   // The places of the routers that are down (GET /status), while Sode has two or more.
@@ -95,11 +111,15 @@ export function buttonsBody(ctx, first) {
       names,
       now,
       down,
+      panel,
       panelName: panel.name,
       instance: ctx.instance(),
       pages: pagesOf(panel),
       wrap: wrapOf(panel),
       undo: undoNext,
+      defaults,
+      uidOf,
+      art,
     });
     const err = errorOf(st, now);
     const undone = err ? null : undoneOf(st, now);
@@ -221,13 +241,23 @@ export function buttonsBody(ctx, first) {
   }
 
   function onPress(cell) {
-    const nav = NAV_KINDS.includes(cell.kind);
+    const back = cell.kind === 'backToMultiview';
+    const nav = back || NAV_KINDS.includes(cell.kind);
     if (!ctx.ready() && !nav) return;
     ctx.touched();
+    // A double tap must not press what comes under the pointer: a pip after Back, a source after a pip.
+    if (back) {
+      guardNext();
+      return showNewPage(pressBack(st, panel));
+    }
     if (nav) return showNewPage(pressPage(st, cell, pagesOf(panel), wrapOf(panel)));
     // A failed mark goes on Clear even when the cell's router is down, so it cannot stay for good.
     if (cell.kind === 'clear') st = dropFailed(st);
     if (cellDown(cell, down)) return render();
+    if (isPip(panel, cell)) {
+      guardNext();
+      return showNewPage(pressPip(st, cell, panel));
+    }
     const now = Date.now();
     if (cell.kind === 'take') {
       if (st.guard === 'hold' || !startTake(st, env)) return;
@@ -236,11 +266,13 @@ export function buttonsBody(ctx, first) {
       if (down.go) send(startTake(st, env));
       return render();
     }
-    if (cell.kind === 'undo') st = pressUndo(st, undoNext, env, now);
+    if (cell.kind === 'undo') st = pressUndo(st, undoNext, env, now, panel);
     else if (cell.kind === 'destination') st = pressDestination(st, cell);
-    else if (cell.kind === 'source') st = pressSource(st, cell, env, now);
-    else if (cell.kind === 'preset') st = pressPreset(st, cell, env, now);
-    else if (cell.kind === 'clear') st = clear(st);
+    else if (cell.kind === 'source') {
+      st = pressSource(st, cell, env, now);
+      if (st.mode === 'take' && sourceState(st, cell.n, env) === 'pending') guardNext(); // a double tap must not unstage it
+    } else if (cell.kind === 'preset') st = pressPreset(st, cell, env, now, panel);
+    else if (cell.kind === 'clear') st = clear(st, panel);
     else return;
     // Instant mode: a Source, Preset or Undo press is the Confirm.
     if (cell.kind === 'source' || cell.kind === 'preset' || cell.kind === 'undo') {
@@ -253,11 +285,22 @@ export function buttonsBody(ctx, first) {
   function showNewPage(next) {
     if (next === st) return;
     clearTimeout(holdTimer);
+    // The new Page's cells are new nodes, so a press by key would drop the focus to the top of the document. A held key
+    // does nothing on the cell that gets it.
+    const keyed = grid.nodes.includes(document.activeElement) && byKey();
+    if (keyed) guardNext();
     st = next;
     notePage();
     cells = cellsOf(panel, st.page);
     grid = build();
     render();
+    if (keyed) focusOnPage();
+  }
+
+  // The pip that was open, else the first cell that takes a press.
+  function focusOnPage() {
+    const pip = cells.findIndex((c) => isPip(panel, c) && c.n === st.view?.dst);
+    (grid.nodes[pip] || grid.nodes.find((n) => n.matches('button:enabled')))?.focus();
   }
 
   return {
@@ -284,8 +327,8 @@ export function buttonsBody(ctx, first) {
     apply(p) {
       clearTimeout(holdTimer);
       panel = p;
-      // The current Page stays unless the edit disabled or deleted it, then the first enabled Page shows.
-      st = showPage(carryView(stateOf(p), st, everyCell(p)), landingPage(pagesOf(p), st.page));
+      defaults = pipDefaults();
+      st = carryPage(carryView(stateOf(p), st, everyPage(p)), st, p);
       notePage();
       cells = cellsOf(p, st.page);
       undoCells = hasUndo(p);

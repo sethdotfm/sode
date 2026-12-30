@@ -220,7 +220,7 @@ test('a Result shows on each fixed destination after a take', () => {
 
 test('a live update takes the new fixed list, even when an old Destination cell matches the old view', () => {
   const prev = fixed([1]);
-  const next = carryView(fixed([0, 2]), prev, [{ kind: 'destination', n: 1 }]);
+  const next = carryView(fixed([0, 2]), prev, [{ id: '', cells: [{ kind: 'destination', n: 1 }] }]);
   assert.equal(next.view.dst, 0);
   assert.deepEqual(next.fixed, [0, 2]);
 });

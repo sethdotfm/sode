@@ -1,0 +1,1 @@
+- On a Buttons panel in Stage + Take mode, a second press on a staged source unstages it. A fast double tap does not.

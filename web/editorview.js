@@ -6,6 +6,8 @@ import { kindLabel } from './editorrules.js';
 import { artNode, paintLabel } from './panelview.js';
 import { cellScale, withDefault } from './panellook.js';
 import { goToState, navText } from './panelnav.js';
+import { isPip } from './multiviewrules.js';
+import { shapeFactor } from './cellshape.js';
 import { PAGE_KINDS, pageCellText } from './pagecells.js';
 import { CATEGORY_ICON } from './findrules.js';
 import { paintCellColor } from './cellcolor.js';
@@ -20,7 +22,7 @@ function cellText(cell, names, pages = [], page = '') {
     const s = goToState(pages, cell);
     return s === 'unassigned' ? 'Choose a Page' : s === 'missing' ? 'Page deleted' : navText(cell, pages);
   }
-  if (cell.kind === 'nextPage' || cell.kind === 'previousPage') return kindLabel(cell.kind);
+  if (['nextPage', 'previousPage', 'backToMultiview'].includes(cell.kind)) return kindLabel(cell.kind);
   if (['take', 'clear', 'undo', 'panelName', 'instanceName'].includes(cell.kind)) return kindLabel(cell.kind);
   if (cell.kind === 'current') return 'Currently';
   if (cell.kind === 'preset') return cell.name || 'Choose a preset';
@@ -75,14 +77,22 @@ export function createEditorGrid(host, on) {
 
   return {
     // art is createArt's answer for the panel, for cells with uploaded artwork; defaults is Default artwork by item.
-    // pages is the Page list: a Go to Page cell whose Page was deleted is dashed like an unassigned one. page is
-    // the id of the Page drawn, for Page Name and Info cells.
-    paint(g, names, { readOnly = false, art: artSource = null, defaults = null, pages = [], page = '' } = {}) {
+    // panel has the fields and pages that multiviewrules.js reads. A Go to Page cell or a pip whose Page was deleted is
+    // dashed like an unassigned one. page is the id of the Page drawn, for Page Name and Info cells.
+    paint(g, names, { readOnly = false, art: artSource = null, defaults = null, panel = null, page = '' } = {}) {
+      const pages = panel?.pages || [];
+      const lost = (cell) => (cell.kind === 'goToPage' || isPip(panel, cell)) && goToState(pages, cell) === 'missing';
       host.replaceChildren();
-      host.style.gridTemplate = `repeat(${g.rows}, 1fr) / repeat(${g.cols}, 1fr)`;
-      host.style.aspectRatio = `${g.cols} / ${g.rows}`;
-      host.style.setProperty('--sode-cols', g.cols);
-      host.style.setProperty('--sode-rows', g.rows);
+      host.style.gridTemplate = `repeat(${g.rows}, minmax(0, 1fr)) / repeat(${g.cols}, minmax(0, 1fr))`;
+      const shape = shapeFactor(panel);
+      host.toggleAttribute('data-cell-shape', shape !== 1);
+      host.style.aspectRatio = `${g.cols * shape} / ${g.rows}`;
+      // On .sode-ed__fit too, which keeps the grid's room in one column (panels.css).
+      for (const n of [host, host.parentElement]) {
+        n.style.setProperty('--sode-cols', g.cols);
+        n.style.setProperty('--sode-rows', g.rows);
+        n.style.setProperty('--sode-shape', shape);
+      }
       host.dataset.readonly = readOnly ? '1' : '';
       const q = rectOf(g);
       anchor = null;
@@ -107,16 +117,19 @@ export function createEditorGrid(host, on) {
           if (a && a.r >= r && a.r < r + rs && a.c >= c && a.c < c + cs) anchor = b;
           if (cell) {
             b.classList.add('has-cell', `sode-ed__sq--${cell.kind}`);
-            if (isUnassigned(cell) || (cell.kind === 'goToPage' && goToState(pages, cell) === 'missing')) b.classList.add('is-unassigned', 'bl-state-standby');
+            if (isUnassigned(cell) || lost(cell)) b.classList.add('is-unassigned', 'bl-state-standby');
             if (rs * cs > 1) b.classList.add('is-merged');
-            const drawn = withDefault(cell, defaults);
+            // A pip never shows its destination's Default artwork, and Hide text never hides its name (pipface.js).
+            const pip = isPip(panel, cell);
+            const drawn = pip ? cell : withDefault(cell, defaults);
             const art = artNode(drawn, artSource);
             if (art) b.append(art);
             if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));
             paintCellColor(b, cell);
             const id = names.id(cell);
-            paintLabel(b, drawn, !!id);
+            if (!pip) paintLabel(b, drawn, !!id);
             const kind = icon(CATEGORY_ICON[cell.kind] || 'square-dashed');
+            kind.classList.add('sode-ed__kind');
             if (id) kind.classList.add('sode-ed__idicon');
             b.append(id ? el('span', 'bl-num sode-ed__id', kind, id) : kind, el('span', 'bl-clamp-3 sode-ed__text', cellText(cell, names, pages, page)));
           }

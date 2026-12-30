@@ -1,0 +1,3 @@
+- The manual has a Multiview section on the Buttons panels page, with pictures. The Multiview switch and the Ready layout dialog in the editor link to it.
+- On a Multiview panel, a staged source stays in view in a low cell, also with large text. A long name on a pip gets smaller before it is cut. The staged source also stays in view on a 16:9 or 4:3 Destination cell.
+- With a keyboard, a press on a pip, Back to Multiview or a Page cell keeps the focus in the panel. Enter works immediately after a press of Space on a cell.

@@ -12,7 +12,10 @@ import { levelsOn, putLevels } from './routerlevels.js';
 import { createSizeFields } from './editorsize.js';
 import { createFixedField } from './editorfixed.js';
 import { createTieField } from './editorties.js';
+import { createLayoutButton } from './editorlayout.js';
+import { manualLink } from './manuallink.js';
 import { fixedDestsOf } from './panelrules.js';
+import { CELL_SHAPES, cellShapeOf } from './cellshape.js';
 import { isGridPanel } from './gridpaneledges.js';
 import { followRouter, stopFollowing } from './editorgridrules.js';
 
@@ -51,6 +54,8 @@ export function createPanelTab(ed) {
   const sizes = createSizeFields(ed);
   // A new Grid panel starts with no sources and no destinations, as a Buttons panel starts with no buttons. Edits of
   // the other type's parts go, so a save never sends a Buttons panel's edges.
+  const shape = segmented('ed-set-shape', 'Cell shape', CELL_SHAPES, (v) => set('cellShape', v), FULL);
+  const shapeField = el('div', 'sode__field', el('span', 'sode__field-label', 'Cell shape'), shape.node);
   const type = segmented(
     'ed-set-type',
     'Panel type',
@@ -66,7 +71,7 @@ export function createPanelTab(ed) {
   );
   const typeLabel = el('span', 'sode__field-label', 'Panel type');
   const typeField = el('div', 'sode__field', typeLabel, type.node);
-  const identity = section('Identity', field('ed-side-name', 'Name', name), typeField, slug.node, sizes.node, linkBox);
+  const identity = section('Identity', field('ed-side-name', 'Name', name), typeField, slug.node, sizes.node, shapeField, linkBox);
   identity.firstChild.replaceWith(el('div', 'sode-side__head', el('h3', 'sode-side__h', 'Identity'), ident));
 
   const textSize = segmented('ed-set-text', 'Text size', TEXT_SIZES, (v) => set('fontSize', Number(v)), FULL);
@@ -107,6 +112,17 @@ export function createPanelTab(ed) {
   // The boxes edit the first router's subset; the subsets of other routers stay.
   const levelBoxes = createLevelBoxes({ ed, onPatch: (v) => set('levels', putLevels(ed.fields().settings?.levels, routerData('').uid, v?.length ? v : null)) });
   const levelField = el('div', 'sode__field', el('span', 'sode__field-label', 'Default levels'), levelBoxes.node);
+  const multiview = toggle('multiview', 'Multiview', ' ');
+  const multiviewNote = multiview.lastChild;
+  multiviewNote.id = 'ed-multiview-note';
+  multiviewNote.classList.add('sode-side__room');
+  const layouts = createLayoutButton(ed);
+  multiview.append(layouts.node);
+  // Beside the label and not in it: a click there turns the switch.
+  const switchLabel = multiview.firstChild;
+  const switchHead = el('div', 'sode-side__head sode-side__head--switch');
+  switchLabel.replaceWith(switchHead);
+  switchHead.append(switchLabel, manualLink('multiview', 'Multiview'));
   const fixed = createFixedField(ed);
   const multi = toggle('multi', 'Stage more than one destination');
   const multiNote = el('span', 'bl-hint sode__hint');
@@ -115,10 +131,10 @@ export function createPanelTab(ed) {
   const resultText = toggle('resultText', 'Show the result as text on a Destination');
   const wrapPages = toggle('wrapPages', 'Wrap between Pages');
   // Settings that only a Buttons panel uses; a Grid panel keeps them stored but does not show them.
-  const buttonsOnly = [sizes.node, fixed.node, multi, resultText, wrapPages];
+  const buttonsOnly = [sizes.node, shapeField, multiview, fixed.node, multi, resultText, wrapPages];
   const ties = createTieField(ed);
   let tiesFor = null; // the panel id the tie line list was read for
-  const behavior = section('Behavior', modeField, fixed.node, multi, levelField, ties.node, resultText, toggle('kiosk', 'Kiosk mode'), wrapPages);
+  const behavior = section('Behavior', modeField, multiview, fixed.node, multi, levelField, ties.node, resultText, toggle('kiosk', 'Kiosk mode'), wrapPages);
 
   // A Grid panel's edges: each one is the router's list, or holds its own.
   const followSwitches = ['sources', 'destinations'].map((key) => {
@@ -197,6 +213,14 @@ export function createPanelTab(ed) {
       const fixedOn = fixedDestsOf({ settings: s }).length > 0;
       toggles.find((x) => x.key === 'multi').input.disabled = ro || fixedOn;
       multiNote.textContent = fixedOn ? 'No effect while Fixed destination is on: every press stages all of them together.' : '';
+      // Only one of the two can be turned on. A Push can still store both, and then each can be turned off.
+      toggles.find((x) => x.key === 'multiview').input.disabled = ro || (fixedOn && s.multiview !== true);
+      multiviewNote.textContent = !fixedOn
+        ? 'A Destination cell can open a Page of sources.'
+        : s.multiview === true
+          ? 'No effect while Fixed destination is on.'
+          : 'Remove the fixed destinations to use Multiview.';
+      layouts.update();
       fixed.update();
       if ((p?.id || '') !== tiesFor) {
         tiesFor = p?.id || '';
@@ -213,6 +237,8 @@ export function createPanelTab(ed) {
       levelField.hidden = !routerData('').levels.length;
       levelBoxes.draw(levelsOn(s.levels, routerData('').uid));
       sizes.update();
+      shape.set(cellShapeOf(ed.fields()));
+      shape.disable(ro);
       theme.select.value = THEMES.includes(s.theme) ? s.theme : 'auto';
       theme.select.disabled = ro;
       // The grid is the preview: its tokens switch with color-scheme, so the page around it keeps the editor's own theme.

@@ -83,6 +83,41 @@ test('restaging another source for the same destination replaces it', () => {
   );
 });
 
+test('pressing a staged source again unstages only the viewed destination', () => {
+  const e = env();
+  let st = pressSource(pressDestination(createState(), D(1), e, T0), S(4), e, T0);
+  st = pressSource(pressDestination(st, D(0), e, T0), S(4), e, T0);
+  st = pressSource(st, S(4), e, T0);
+  assert.deepEqual(
+    st.staged.map((x) => x.dst),
+    [1],
+  );
+  assert.equal(st.view.dst, 0);
+  assert.equal(pressSource(st, S(4), e, T0).staged.length, 2);
+});
+
+test('a staged source pressed with other levels stages those levels', () => {
+  const e = env();
+  let st = pressSource(pressDestination(createState(), D(0), e, T0), S(4), e, T0);
+  st = pressSource(st, S(4, [1]), e, T0);
+  assert.deepEqual(st.staged, [{ dst: 0, src: 4, levels: [1] }]);
+});
+
+test('with fixed destinations a second press on the staged source drops its routes', () => {
+  const e = env();
+  let st = pressSource(createState({ fixedDests: [0, 1] }), S(4), e, T0);
+  assert.equal(st.staged.length, 2);
+  st = pressSource(st, S(4), e, T0);
+  assert.equal(st.staged.length, 0);
+});
+
+test('in Instant mode a second press on a failed route keeps it to send again', () => {
+  const e = env();
+  let st = pressDestination(createState({ mode: 'instant' }), D(0), e, T0);
+  st = pressSource(pressSource(st, S(4), e, T0), S(4), e, T0);
+  assert.equal(st.staged.length, 1);
+});
+
 test('pressing the source a destination already has stages nothing and drops an earlier stage', () => {
   const e = env();
   let st = pressSource(pressDestination(createState(), D(0), e, T0), S(4), e, T0);
@@ -331,10 +366,10 @@ test('the model never mutates a state it was given', () => {
 
 test('a live update keeps the viewed destination when the new copy still has it, with the new cell levels', () => {
   const next = createState({});
-  const kept = carryView(next, { ...createState({}), view: { dst: 4, levels: null } }, [D(4, [2])]);
+  const kept = carryView(next, { ...createState({}), view: { dst: 4, levels: null } }, [{ id: '', cells: [D(4, [2])] }]);
   assert.deepEqual(kept.view, { dst: 4, levels: [2] });
-  assert.equal(carryView(next, { ...next, view: { dst: 4, levels: null } }, [D(5)]).view, null);
-  assert.equal(carryView(next, next, [D(4)]), next);
+  assert.equal(carryView(next, { ...next, view: { dst: 4, levels: null } }, [{ id: '', cells: [D(5)] }]).view, null);
+  assert.equal(carryView(next, next, [{ id: '', cells: [D(4)] }]), next);
 });
 
 test('Clear drops a failed Result with the plan', () => {

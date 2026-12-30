@@ -2,6 +2,7 @@
 import { el } from './core.js';
 import { thumbCells, gridThumb } from './panelsrules.js';
 import { isGridPanel } from './gridpaneledges.js';
+import { shapeFactor } from './cellshape.js';
 
 export function thumb(p, small) {
   const box = el('div', `sode-ov__thumb${small ? ' sode-ov__thumb--sm' : ''}`);
@@ -10,9 +11,10 @@ export function thumb(p, small) {
   const g = grid ? gridThumb(p, small ? 'medium' : 'large') : null;
   const { rows, cols } = g || p;
   box.style.gridTemplate = `repeat(${rows}, minmax(0, 1fr)) / repeat(${cols}, minmax(0, 1fr))`;
-  box.style.aspectRatio = `${cols} / ${rows}`;
+  const wide = cols * shapeFactor(p);
+  box.style.aspectRatio = `${wide} / ${rows}`;
   // A list picture is never higher than --sode-ov-thumb-h, so every row has one height.
-  if (small && !grid) box.style.width = `min(var(--sode-ov-thumb-w, 6rem), var(--sode-ov-thumb-h) * ${cols} / ${rows})`;
+  if (small && !grid) box.style.width = `min(var(--sode-ov-thumb-w, 6rem), var(--sode-ov-thumb-h) * ${wide} / ${rows})`;
   if (grid) {
     box.classList.add('sode-ov__thumb--grid');
     box.dataset.size = g.size;

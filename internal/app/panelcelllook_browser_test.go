@@ -17,9 +17,10 @@ func TestChromePanelCellLook(t *testing.T) {
 	a := simApp(t, sim)
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
-	id := makePanel(t, a, ana, fmt.Sprintf(`{"name":"Look panel","rows":2,"cols":4,"cells":[
+	const look = `{"name":"Look panel","rows":2,"cols":4,%s"cells":[
 		{"r":1,"c":1,"kind":"destination","n":%d},{"r":1,"c":2,"kind":"source","n":%d},
-		{"r":2,"c":1,"kind":"info"},{"r":2,"c":2,"kind":"pageName"},{"r":2,"c":3,"kind":"clear"},{"r":2,"c":4,"kind":"take"}]}`, simDst, simSrc))
+		{"r":2,"c":1,"kind":"info"},{"r":2,"c":2,"kind":"pageName"},{"r":2,"c":3,"kind":"clear"},{"r":2,"c":4,"kind":"take"}]}`
+	id := makePanel(t, a, ana, fmt.Sprintf(look, "", simDst, simSrc))
 	waitNamesAndTally(t, a, ana)
 
 	sizeTo(b, 1920, 1080)
@@ -36,13 +37,25 @@ func TestChromePanelCellLook(t *testing.T) {
 	b.waitFor("staged", `!!document.querySelector('.sode-panel__staged')`)
 	b.shot("staged")
 	// The text of a line, so the arrow does not count.
-	const line = `((sel) => { const e = document.querySelector('.sode-panel__cell--destination ' + sel); const r = document.createRange(); r.selectNodeContents([...e.childNodes].findLast((n) => n.nodeType === 3)); const b = r.getBoundingClientRect(); return { mid: b.left + b.width / 2, left: b.left, px: getComputedStyle(e).fontSize, line: getComputedStyle(e).textDecorationLine }; })`
-	b.waitFor("the present and the staged source have one size and one center with the name, and no line through them", `(() => {
-		const was = `+line+`('small:not(.sode-panel__staged)'), next = `+line+`('.sode-panel__staged'), name = `+line+`('span .sode-panel__text');
-		return was.px === next.px && was.line === 'none' && next.line === 'none' && Math.abs(was.mid - next.mid) < 1 && Math.abs(name.mid - next.mid) < 1; })()`)
-	b.waitFor("the arrow is at the left of the staged source, in the cell", `(() => {
-		const a = document.querySelector('.sode-panel__arrow').getBoundingClientRect(), c = document.querySelector('.sode-panel__cell--destination').getBoundingClientRect();
-		return a.width > 0 && a.left >= c.left && a.right <= `+line+`('.sode-panel__staged').left + 1; })()`)
+	const line = `((sel) => { const e = document.querySelector('.sode-panel__cell--destination ' + sel); const r = document.createRange(); r.selectNodeContents(e.querySelector('.sode-panel__stagedname') || e); const b = r.getBoundingClientRect(); return { mid: b.left + b.width / 2, left: b.left, px: getComputedStyle(e).fontSize, line: getComputedStyle(e).textDecorationLine }; })`
+	lines := func() {
+		t.Helper()
+		b.waitFor("the present and the staged source have one size and one center with the name, and no line through them", `(() => {
+			const was = `+line+`('small:not(.sode-panel__staged)'), next = `+line+`('.sode-panel__staged'), name = `+line+`('span .sode-panel__text');
+			return was.px === next.px && was.line === 'none' && next.line === 'none' && Math.abs(was.mid - next.mid) < 1 && Math.abs(name.mid - next.mid) < 1; })()`)
+		b.waitFor("the arrow is at the left of the staged source, in the cell", `(() => {
+			const a = document.querySelector('.sode-panel__arrow').getBoundingClientRect(), c = document.querySelector('.sode-panel__cell--destination').getBoundingClientRect();
+			return a.width > 0 && a.left >= c.left && a.right <= `+line+`('.sode-panel__staged').left + 1; })()`)
+	}
+	lines()
+
+	// A 16:9 cell caps its text by its height, with the same rule.
+	b.open(srv.URL + "/panels/" + makePanel(t, a, ana, fmt.Sprintf(look, `"settings":{"cellShape":"16:9"},`, simDst, simSrc)))
+	b.waitFor("the 16:9 grid is drawn", `document.querySelector('.sode-panel__cell--destination span')?.textContent === 'DSM1' && `+settledJS)
+	b.eval(`document.querySelector('.sode-panel__cell--destination').click(); document.querySelector('.sode-panel__cell--source').click(); true`)
+	b.waitFor("staged at 16:9", `!!document.querySelector('.sode-panel__staged')`)
+	b.shot("staged-16-9")
+	lines()
 	b.check()
 }
 

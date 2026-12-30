@@ -30,6 +30,7 @@ export const KINDS = [
   'goToPage',
   'nextPage',
   'previousPage',
+  'backToMultiview',
 ];
 export const SHOW_KINDS = ['current', 'panelName', 'instanceName', 'pageName', 'info'];
 const NEEDS_NUMBER = ['source', 'destination'];
@@ -153,6 +154,7 @@ export function namesFrom(reply) {
     goToPage: 'Go to Page',
     nextPage: 'Next Page',
     previousPage: 'Previous Page',
+    backToMultiview: 'Back to Multiview',
     preset: (c) => c.name || 'Preset', // hidden Rights leave the name out
   };
   const of = (cell) => {

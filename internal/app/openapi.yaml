@@ -2911,9 +2911,11 @@ components:
           items: { type: object, additionalProperties: true }
           description: |
             The Page's cells. A `goToPage` cell names its target in `page`, a Page id of this panel.
+            A `destination` cell can also hold `page`: with `settings.multiview` on it is a pip, and a
+            press on it opens that Page. With Multiview off, `page` stays stored and does nothing.
             A target that is not a string or not shaped like an id is 400 `bad_request`. Sode keeps a
-            target that names no Page, and the cell reads as unassigned. `nextPage`, `previousPage`
-            and `undo` cells have no target. A `pageName` or `info` cell can hold `show`, a list
+            target that names no Page. That `goToPage` cell reads as unassigned, and that pip is greyed. `nextPage`, `previousPage`,
+            `backToMultiview` and `undo` cells have no target. A `pageName` or `info` cell can hold `show`, a list
             without repeats of what it shows. For `pageName`, that is `number` and `name` (absent
             means `name`). For `info`, it is `panel`, `number`, `page` and `instance` (absent means
             all but `number`). Anything else is 400 `bad_request`. A cell with artwork can hold
@@ -3027,7 +3029,7 @@ components:
         settings:
           type: object
           additionalProperties: true
-          description: Free-form settings for the panel page and editor. Sode checks only `fixedDests`, `levels`, `askInstanceName`, `updateNow` and `mode` (`take`, `takeOnly` or `instant`).
+          description: Free-form settings for the panel page and editor. Sode checks only `fixedDests`, `levels`, `askInstanceName`, `updateNow`, `multiview`, `cellShape` and `mode` (`take`, `takeOnly` or `instant`).
           properties:
             levels:
               description: |
@@ -3056,6 +3058,20 @@ components:
               type: boolean
               default: true
               description: Next Page and Previous Page wrap past the last and first Page. Stored only when false.
+            multiview:
+              type: boolean
+              default: false
+              description: |
+                Multiview, a mode of a Buttons panel: a `destination` cell with a `page` opens that Page of
+                sources, and a `backToMultiview` cell returns. It does nothing while `fixedDests` has a
+                destination, and on a Grid panel. Anything but a boolean is 400 `bad_request`.
+            cellShape:
+              type: string
+              enum: ["16:9", "4:3", square]
+              description: |
+                The shape of one grid square of a Buttons panel, width to height. No REST call adds it. A
+                panel with no value has square cells, or 16:9 cells while Multiview is on. The phone layout does not use it, and a Grid panel
+                ignores it. Anything else is 400 `bad_request`.
             fixedDests:
               type: array
               maxItems: 16
@@ -3166,13 +3182,15 @@ components:
         type: { type: string, enum: [buttons, grid] }
         settings:
           type: object
-          description: Only the settings below, each only when it is on.
+          description: Only the settings below, each only when it is on. `cellShape` is there when the panel has one.
           properties:
             kiosk: { type: boolean }
             fullscreen: { type: boolean }
             landscape: { type: boolean }
             wake: { type: boolean }
             mode: { type: string, enum: [instant] }
+            multiview: { type: boolean, description: "Left out while the panel has a Fixed destination" }
+            cellShape: { type: string, enum: ["16:9", "4:3", square] }
         rows: { type: integer, description: "On a Buttons panel" }
         cols: { type: integer, description: "On a Buttons panel" }
         picture:
@@ -3218,7 +3236,8 @@ components:
               items: { $ref: "#/components/schemas/ArtDefault" }
               description: |
                 Output only, on `GET /panels/{id}`. The Default artwork of the items the panel's cells show,
-                as the caller can see it. Never stored in a cell; an open page compares it as it does `rev`.
+                as the caller can see it. With Multiview on, also of each source on the routers of the pips.
+                Never stored in a cell; an open page compares it as it does `rev`.
             confirm:
               type: object
               description: |

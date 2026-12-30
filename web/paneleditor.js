@@ -3,6 +3,7 @@ import { $, on, S, routerData } from './core.js';
 import { newPanelActs, actsSavedNote } from './panelsrules.js';
 import { sessionFetch, jsonCall, startSession } from './sessionkey.js';
 import { namesFrom, NO_NAMES, cellNamesFrom, fixedDestsOf, artLeftOut } from './panelrules.js';
+import { multiviewOn } from './multiviewrules.js';
 import { defaultsBy } from './panellook.js';
 import {
   createGrid,
@@ -485,15 +486,16 @@ export async function runEditor() {
     // Grid panels have no cells, size or Pages: CSS hides the grid, the Pages bar and Templates.
     document.querySelector('.sode-ed').dataset.type = isGridPanel(fields()) ? 'grid' : 'buttons';
     const live = livePages();
-    grid.paint(g, names, { readOnly: ro, art, defaults, pages: live, page: focus });
-    openView.paint(live, open, focus, { rows: g.rows, cols: g.cols, names, fixed: fixedOn(), readOnly: ro, art, defaults });
-    bar.paint({ pages: live, open, focus, readOnly: ro });
+    const panel = { ...fields(), pages: live };
+    grid.paint(g, names, { readOnly: ro, art, defaults, panel, page: focus });
+    openView.paint(live, open, focus, { rows: g.rows, cols: g.cols, names, fixed: fixedOn(), readOnly: ro, art, defaults, panel });
+    bar.paint({ panel, pages: live, open, focus, readOnly: ro });
     const box = ro ? null : grid.selectionBox();
     clipRow.paint(selCells(g).length > 0);
     if (g.sel) facts.update(selCells(g));
     menu.show(
       menuAway ? null : box,
-      menuItems(() => g, fixedOn(), menuSections, setGrid),
+      menuItems(() => g, { fixed: fixedOn(), multiview: multiviewOn(fields()) }, menuSections, setGrid),
     );
     for (const fn of paintWatchers) fn(g, box);
     paintToolbar(ro, saveState, dirty, loaded);
@@ -927,6 +929,8 @@ export async function runEditor() {
     setGrid,
     // The Page list with every Page's cells as they stand.
     pages: livePages,
+    // The id of the focused Page, '' for an unsaved Page 1.
+    focus: () => focus,
     // A template apply: the whole Page list and Page 1's grid at once, one undo step that brings the old list back.
     replacePages(list, first) {
       edit(

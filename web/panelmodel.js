@@ -2,7 +2,9 @@
 // function returns a new state. env is the router's answer: { levels, tally: Map(dst -> Map(level -> src)), protectedDsts,
 // presets, rights }. The plan is panel-wide, so a Page change leaves the view and staged alone.
 import { presetKey, presetName, rightsAllow, fixedDestsOf, envAt } from './panelrules.js';
-import { navTarget } from './panelnav.js';
+import { navTarget, landingPage } from './panelnav.js';
+import { pagesOf } from './panelpages.js';
+import { multiviewOn, pipTarget, backTarget, pageRole, openingPage } from './multiviewrules.js';
 import { levelsOn } from './routerlevels.js';
 import { acrossRouters, placeOf } from './routerids.js';
 
@@ -26,6 +28,9 @@ export function createState(settings = {}) {
     holdAt: 0, // start of a hold, 0 when none is running
     fixed: fixed.length ? fixed : null,
     view: fixedView(fixed), // { dst, levels }: levels is the destination cell's own set, null for all
+    // The cell whose press gave the view: { view, page, r, c, opens }. opens is the Page that a pip press opened. It is
+    // about the present view only while view is that same object (viewedCell).
+    viewAt: null,
     staged: [], // [{ dst, src, levels }] in the order staged
     busy: false,
     // The routes pressed while an Instant take is out (panelqueue.js). queuedAt is the newest press.
@@ -37,6 +42,8 @@ export function createState(settings = {}) {
     undone: null, // the Undo cell's last finished undo: { routes, failed, at }.
     undoId: null, // set while the plan is a staged undo: the id GET /panels/<id>/undo answered, which Take sends back
     page: '',
+    multiviewFrom: '', // the Page of the last pip press, which a reload opens (openingPage)
+    trail: [], // the Pages of the pip presses that led here, for Back to Multiview
   };
 }
 
@@ -45,8 +52,39 @@ export const showPage = (st, page) => ({ ...st, page });
 // A Go to Page, Next Page or Previous Page press. One that goes nowhere (greyed) returns st itself.
 export function pressPage(st, cell, pages, wrap) {
   const to = navTarget(pages, st.page, cell, wrap);
-  return to === null ? st : { ...st, page: to, guardAt: 0, holdAt: 0 };
+  return to === null ? st : openPage(st, to);
 }
+
+const openPage = (st, page) => ({ ...st, page, guardAt: 0, holdAt: 0 });
+
+const viewOf = (cell) => ({ dst: cell.n, levels: cell.levels || null });
+
+const viewCell = (st, cell, opens = '') => {
+  const view = viewOf(cell);
+  return { ...st, view, viewAt: { view, page: st.page, r: cell.r, c: cell.c, opens }, error: null };
+};
+
+const before = (trail, page) => (trail.includes(page) ? trail.slice(0, trail.indexOf(page)) : trail);
+
+// null when a Preset, an Undo or nothing gave the view.
+const viewedCell = (st) => (st.view && st.viewAt?.view === st.view ? st.viewAt : null);
+
+// A pip press never unstages, so it is not pressDestination. A greyed pip (its Page is deleted or disabled) returns st itself.
+export function pressPip(st, cell, panel) {
+  const to = pipTarget(panel, cell);
+  if (to === null) return st;
+  // A Page is in the trail once, so pips that open each other do not make it longer.
+  return { ...openPage(viewCell(dropFailed(st, cell.n), cell, to), to), multiviewFrom: st.page, trail: [...before(st.trail, st.page), st.page] };
+}
+
+export function pressBack(st, panel) {
+  const to = backTarget(panel, st.page, st.trail);
+  return to === null ? st : { ...openPage(st, to), trail: st.trail.includes(to) ? before(st.trail, to) : [] };
+}
+
+// On a Source Page only a pip press changes the pip, so the next source press never goes to another one. With no pip
+// viewed there, none is chosen.
+const keepPip = (st, next, panel) => (pageRole(panel, st.page).source ? { ...next, view: st.view } : next);
 
 const inSet = (levels, set) => (set ? levels.filter((l) => set.includes(l)) : levels);
 
@@ -78,14 +116,18 @@ export function outsideRights(env, src, dst) {
   return what ? { code: 'outside-rights', what, src, dst, quiet: quiet(env) } : null;
 }
 
-// The one source on every routed level the panel and the cell send, or -1 when there is none or the levels differ.
-export function currentOfDestination(st, all, cell) {
+// Each source on the routed levels that the panel and the cell send, one time, in level order.
+export function sourcesOfDestination(st, all, cell) {
   const env = envAt(all, placeOf(cell.n));
   const row = env.tally.get(cell.n);
-  const srcs = inSet(inSet(env.levels, panelLevels(st, env)), cell.levels)
-    .map((l) => row?.get(l) ?? -1)
-    .filter((s) => s >= 0);
-  return srcs.length && srcs.every((s) => s === srcs[0]) ? srcs[0] : -1;
+  const srcs = inSet(inSet(env.levels, panelLevels(st, env)), cell.levels).map((l) => row?.get(l) ?? -1);
+  return [...new Set(srcs.filter((s) => s >= 0))];
+}
+
+// The one source on every one of those levels, or -1 when there is none or the levels differ.
+export function currentOfDestination(st, all, cell) {
+  const srcs = sourcesOfDestination(st, all, cell);
+  return srcs.length === 1 ? srcs[0] : -1;
 }
 
 export const currentSource = (env, st) => (st.view ? currentOfDestination(st, env, { n: st.view.dst, levels: st.view.levels }) : -1);
@@ -127,8 +169,7 @@ function pressQueued(st, env, now, press) {
   const drop = new Set(next.error ? own : [...next.staged.map((x) => x.dst), ...(next.staged.length ? [] : own)]);
   const waiting = st.queue.filter((x) => !drop.has(x.dst));
   if (next.error) return { ...st, queue: waiting, error: next.error };
-  const sameAs = (x) => (y) => y.dst === x.dst && y.src === x.src && String(y.levels) === String(x.levels);
-  const queue = [...waiting, ...next.staged.filter((x) => !st.staged.some(sameAs(x)))];
+  const queue = [...waiting, ...next.staged.filter((x) => !st.staged.some((y) => sameRoute(x, y)))];
   return { ...st, queue, queuedAt: now, view: next.view, error: null };
 }
 
@@ -140,8 +181,14 @@ export function pressDestination(st, cell) {
   const own = !queues(st) && st.staged.some((x) => x.dst === cell.n);
   if (st.view?.dst === cell.n && own && st.undoId !== null) return dropUndo(st);
   if (st.view?.dst === cell.n && own) return unstage(st, cell.n);
-  return { ...st, view: { dst: cell.n, levels: cell.levels || null }, error: null };
+  return viewCell(st, cell);
 }
+
+const sameRoute = (x, y) => y.dst === x.dst && y.src === x.src && String(y.levels) === String(x.levels);
+
+// A second press on a staged source unstages it. Not in Instant mode: only a failed route is staged there, and the press
+// is its retry.
+const stagedAlready = (st, routes) => st.mode === 'take' && routes.every((x) => st.staged.some((y) => sameRoute(x, y)));
 
 // A refusal on any one fixed destination refuses the whole press. One that already has the source on every level
 // the route sends is left out.
@@ -157,7 +204,8 @@ function pressSourceFixed(st, cell, env, now) {
     const route = { dst, src: cell.n, levels };
     if (!routed(env, route)) routes.push(route);
   }
-  return { ...st, staged: routes, error: null };
+  const again = stagedAlready(st, routes) && st.staged.length === routes.length;
+  return { ...st, staged: again ? [] : routes, error: null };
 }
 
 export const pressSource = (st, cell, env, now) =>
@@ -175,7 +223,8 @@ function pressSourceOne(st, cell, env, now) {
   if (!levels.length) return fail(st, { code: 'no-common-levels', src: cell.n, dst }, now);
   // Instant mode sends the take on the press, so only a failed route can still be staged: a new press replaces it.
   const others = st.multi && st.mode === 'take' ? st.staged.filter((x) => x.dst !== dst) : [];
-  const staged = cell.n === currentSource(env, st) ? others : [...others, { dst, src: cell.n, levels }];
+  const route = { dst, src: cell.n, levels };
+  const staged = cell.n === currentSource(env, st) || stagedAlready(st, [route]) ? others : [...others, route];
   return { ...st, staged, error: null };
 }
 
@@ -184,8 +233,12 @@ const presetItems = (st, items) =>
   st.fixed ? items.map((it) => ({ ...it, dsts: it.dsts.filter((d) => st.fixed.includes(d)) })).filter((it) => it.dsts.length) : items;
 
 // A Preset stages every route it holds or none: one refused route refuses the whole preset.
-export const pressPreset = (st, cell, env, now) =>
-  queues(st) ? pressQueued(st, env, now, (s, e) => pressPresetOne(s, cell, e, now)) : overUndo(st, (s) => pressPresetOne(s, cell, env, now));
+export const pressPreset = (st, cell, env, now, panel) =>
+  keepPip(
+    st,
+    queues(st) ? pressQueued(st, env, now, (s, e) => pressPresetOne(s, cell, e, now)) : overUndo(st, (s) => pressPresetOne(s, cell, env, now)),
+    panel,
+  );
 
 function pressPresetOne(st, cell, env, now) {
   const name = presetName(env, cell);
@@ -224,17 +277,22 @@ function pressPresetOne(st, cell, env, now) {
 
 export const unstage = (st, dst) => ({ ...st, staged: st.staged.filter((x) => x.dst !== dst) });
 
-export const clear = (st) => ({
-  ...dropFailed(st),
-  view: fixedView(st.fixed || []),
-  staged: [],
-  queue: [],
-  undoId: null,
-  error: null,
-  undone: null,
-  guardAt: 0,
-  holdAt: 0,
-});
+export const clear = (st, panel) =>
+  keepPip(
+    st,
+    {
+      ...dropFailed(st),
+      view: fixedView(st.fixed || []),
+      staged: [],
+      queue: [],
+      undoId: null,
+      error: null,
+      undone: null,
+      guardAt: 0,
+      holdAt: 0,
+    },
+    panel,
+  );
 
 export const valid = (st, env, x) => !env.protectedDsts.has(x.dst) && x.levels.length > 0;
 
@@ -327,7 +385,7 @@ export const undoReady = (st, next) => !st.busy && !!next?.allowed;
 // An Undo press stages the reverse of the take GET answered, whole and as the server will send it, in place of the
 // plan. The Take cell or, in instant mode, the press itself sends it. Pressed again before a Take, it stages the same
 // take, since the server marks a take undone only after its undo is sent.
-export function pressUndo(st, next, env, now) {
+export function pressUndo(st, next, env, now, panel) {
   if (st.busy) return st;
   if (!next) return fail(st, { code: 'nothing-to-undo' }, now);
   if (!next.allowed) return fail(st, { code: 'refused', message: next.reason }, now);
@@ -335,7 +393,7 @@ export function pressUndo(st, next, env, now) {
   if (dst !== undefined) return fail(st, { code: 'protected', dst }, now);
   const staged = next.routes.map((r) => ({ dst: r.dst, src: r.src, levels: r.levels }));
   const view = st.fixed ? st.view : { dst: staged[0].dst, levels: null };
-  return { ...st, staged, view, undoId: next.id, error: null };
+  return keepPip(st, { ...st, staged, view, undoId: next.id, error: null }, panel);
 }
 
 export const undoState = (st) => (st.undoId === null ? 'idle' : 'pending');
@@ -405,10 +463,43 @@ export function resultShown(st, dst, now) {
 
 export const errorOf = (st, now) => (st.error && now - st.error.at <= ERROR_MS ? st.error : null);
 
-// A live update builds a fresh state; the viewed destination survives it when the new copy still has that cell.
-// A fixed list in the new copy is its own view.
-export function carryView(next, prev, cells) {
+const sameLevels = (a, b) => String(a || null) === String(b || null);
+
+// The cell of the new copy that view stands for, as { page, cell }, or undefined. at is the pressed cell (viewedCell). The
+// same destination can be on two Pages with different levels, so levels never come from a cell that was not pressed.
+function cellOfView(pages, view, at) {
+  const same = pages.flatMap(({ id, cells }) => cells.filter((c) => c.kind === 'destination' && c.n === view.dst).map((cell) => ({ page: id, cell })));
+  const pressed = at && same.find((x) => x.page === at.page && x.cell.r === at.r && x.cell.c === at.c);
+  if (pressed) return pressed;
+  const alike = same.filter((x) => sameLevels(x.cell.levels, view.levels));
+  return alike.find((x) => x.page === at?.page) || alike[0] || (at ? undefined : same[0]);
+}
+
+// A live update builds a fresh state; the viewed destination survives it when the new copy still has its cell. pages is
+// [{ id, cells }]. A fixed list in the new copy is its own view. The way back survives too.
+export function carryView(next, prev, pages) {
+  if (prev !== next) next = { ...next, multiviewFrom: prev.multiviewFrom, trail: prev.trail };
   if (!prev.view || next.fixed) return next;
-  const cell = cells.find((c) => c.kind === 'destination' && c.n === prev.view.dst);
-  return cell ? { ...next, view: { dst: cell.n, levels: cell.levels || null } } : next;
+  const at = viewedCell(prev);
+  const hit = cellOfView(pages, prev.view, at);
+  if (!hit) return next;
+  const view = viewOf(hit.cell);
+  return { ...next, view, viewAt: at && { ...at, view, page: hit.page, r: hit.cell.r, c: hit.cell.c } };
+}
+
+// next is what carryView gave. The Page stays, unless the update took it away or took the viewed pip away. A person who
+// came to a Source Page with no pip stays there. So does the Live Editor, which opens on the Page that you edit.
+export function carryPage(next, prev, panel) {
+  if (!multiviewOn(panel)) return carryPageOff(next, prev, panel);
+  const kept = landingPage(pagesOf(panel), prev.page) === prev.page;
+  const lostPip = !!prev.view && !next.view && !pageRole(panel, prev.page).multiview;
+  return showPage(next, kept && !lostPip ? prev.page : openingPage(panel, prev.page, next.multiviewFrom));
+}
+
+// With Multiview off, Back is greyed. So a person whose pip opened this Page goes back to the Page of that pip, with no
+// view but that of a Fixed destination. This happens one time: opens goes, since the Page is then one like any other.
+function carryPageOff(next, prev, panel) {
+  const pages = pagesOf(panel);
+  if (viewedCell(prev)?.opens === prev.page) return showPage({ ...next, view: fixedView(next.fixed || []) }, landingPage(pages, prev.multiviewFrom));
+  return showPage(next.viewAt?.opens ? { ...next, viewAt: { ...next.viewAt, opens: '' } } : next, landingPage(pages, prev.page));
 }

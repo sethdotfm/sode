@@ -1,0 +1,1 @@
+- A Buttons panel has a Cell shape setting in the editor's Panel tab: 16:9, 4:3 or Square. A new panel is 16:9, and a panel that you already have stays square until you change it. The API and AI assistants can set it as `settings.cellShape`. A panel that an API client makes with no value is square.

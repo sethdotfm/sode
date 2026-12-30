@@ -33,7 +33,7 @@ type directoryPanel struct {
 	// The picture of a Grid panel: how many names each edge holds. No count: the edge follows the router.
 	Sources      *directoryEdge `json:"sources,omitempty"`
 	Destinations *directoryEdge `json:"destinations,omitempty"`
-	// Only the settings that a panel chip reads.
+	// Only the settings that a panel chip or the picture reads.
 	Settings map[string]any `json:"settings"`
 }
 
@@ -74,7 +74,7 @@ func (a *App) apiPanelDirectory(w http.ResponseWriter, r *http.Request, _ *apiCt
 }
 
 func directoryOut(p Panel) directoryPanel {
-	d := directoryPanel{ID: p.ID, Name: p.Name, Type: p.Type, Settings: directorySettings(p.Settings)}
+	d := directoryPanel{ID: p.ID, Name: p.Name, Type: p.Type, Settings: directorySettings(p)}
 	if p.Type == panelTypeGrid {
 		d.Sources, d.Destinations = directoryEdgeOf(p.Sources), directoryEdgeOf(p.Destinations)
 		return d
@@ -99,7 +99,7 @@ func directoryOut(p Panel) directoryPanel {
 }
 
 // directoryKinds is KINDS in web/panelrules.js. A kind is free text in a stored panel, so an unknown one stays inside.
-var directoryKinds = []string{"source", "destination", "take", "preset", "clear", "undo", "current", "panelName", "instanceName", "pageName", "info", "goToPage", "nextPage", "previousPage"}
+var directoryKinds = []string{"source", "destination", "take", "preset", "clear", "undo", "current", "panelName", "instanceName", "pageName", "info", "goToPage", "nextPage", "previousPage", "backToMultiview"}
 
 // drawnCell is the contents half of cellsIn in web/panelrules.js, which the page cannot do: it does not get the contents.
 func drawnCell(kind string, c map[string]any) bool {
@@ -124,10 +124,10 @@ func directoryEdgeOf(e *GridEdge) *directoryEdge {
 	return &directoryEdge{Count: &n}
 }
 
-// Settings are free-form, so only a value that a chip knows goes out. Keep in step with PANEL_CHIPS in
+// Settings are free-form, so only a value that a chip or the picture knows goes out. Keep in step with PANEL_CHIPS in
 // web/panelchips.js.
-func directorySettings(s map[string]any) map[string]any {
-	out := map[string]any{}
+func directorySettings(p Panel) map[string]any {
+	s, out := p.Settings, map[string]any{}
 	for _, k := range []string{"kiosk", "fullscreen", "landscape", "wake"} {
 		if s[k] == true {
 			out[k] = true
@@ -135,6 +135,14 @@ func directorySettings(s map[string]any) map[string]any {
 	}
 	if s[panelModeKey] == "instant" {
 		out[panelModeKey] = "instant"
+	}
+	// The picture asks web/cellshape.js, which needs these two. A Fixed destination ends Multiview, and the page is not
+	// told of one.
+	if v := s[panelCellShapeKey]; validCellShape(v) {
+		out[panelCellShapeKey] = v
+	}
+	if multiviewOn(p) {
+		out[panelMultiviewKey] = true
 	}
 	return out
 }

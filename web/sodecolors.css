@@ -29,7 +29,7 @@
 :root[data-sode-source] :is(.sode-panel__cell--source[data-s="idle"], .sode-ed__sq--source) {
   color: var(--sode-source-ink);
 }
-:root[data-sode-destination] :is(.sode-panel__cell--destination[data-s="idle"], .sode-ed__sq--destination) {
+:root[data-sode-destination] :is(.sode-panel__cell--destination[data-s="idle"]:not(:disabled), .sode-ed__sq--destination) {
   color: var(--sode-destination-ink);
 }
 

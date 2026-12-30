@@ -273,7 +273,9 @@ function place(g, kind, slots) {
   const item = (s) => ({ n: s.n, ...(s.router && { router: s.router }) });
   const cells = g.cells.map((x) => {
     const s = slots.find((y) => y.r === x.r && y.c === x.c);
-    return s ? { ...dropItem(x, kind), kind, ...item(s) } : x;
+    // A pip keeps the Page that it opens when it gets another destination.
+    const page = kind === 'destination' && x.kind === kind && x.page ? { page: x.page } : {};
+    return s ? { ...dropItem(x, kind), kind, ...item(s), ...page } : x;
   });
   for (const s of slots) if (!cellAt(g, s.r, s.c)) cells.push({ r: s.r, c: s.c, rs: 1, cs: 1, kind, ...item(s) });
   return withCells(g, cells);

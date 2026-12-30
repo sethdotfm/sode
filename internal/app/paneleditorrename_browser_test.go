@@ -40,6 +40,8 @@ func TestChromeEditorRenameButton(t *testing.T) {
 	// Instant, since the kit glides a page scroll and a click on a moving button misses it.
 	b.eval(`document.activeElement.blur(); window.scrollTo({ top: 0, behavior: 'instant' }); true`)
 	b.waitFor("the name is out of sight", `document.getElementById('ed-side-name').getBoundingClientRect().top > innerHeight`)
+	// The header wraps after the resize and moves the button, and a click where it was hits nothing.
+	b.waitFor("the button is still", `(async () => { const top = () => document.getElementById('ed-name-btn').getBoundingClientRect().top; const was = top(); await new Promise((r) => setTimeout(r, 300)); return top() === was; })()`)
 	realClick(b, "#ed-name-btn")
 	b.waitFor("the page scrolls to the name", inSight)
 	b.shot("rename-narrow")

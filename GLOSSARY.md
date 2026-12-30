@@ -415,6 +415,9 @@ Describes a change a panel holds for one destination until Take. Each destinatio
 **Merged cell**:
 A cell that spans several squares of the grid, such as a large Take cell.
 
+**Cell shape**:
+A setting of a Buttons panel: the width of one grid square to its height, as 16:9, 4:3 or Square. A merged cell of 2 by 2 squares has the same shape. The phone layout does not use it.
+
 **Page**:
 One of up to 16 grids a panel holds, in order, each with an optional name. All pages of a panel are the same size and share one plan. A page's number is its position and changes when pages are reordered. A Page can be disabled, which greys out every cell that leads to it.
 
@@ -435,6 +438,22 @@ A cell that shows the name, the number or both of the Page it sits on. It cannot
 
 **Info** (cell kind):
 A cell that combines the panel's name, its Page's number, its Page's name and the instance's name, each switched on or off. It cannot be pressed.
+
+**Multiview**:
+A mode of a Buttons panel, set in the editor. The panel then routes sources to the pips of a multiviewer. It never changes the layout of the multiviewer itself.
+
+**Multiview Page**:
+A Page that shows pips in the shape of one multiviewer. A panel can have more than one Multiview Page.
+
+**Pip**:
+A Destination cell that opens a Source Page. It shows its current source large and its own name small.
+_Avoid_: folder
+
+**Source Page**:
+A Page that a pip opens, with the sources to choose from. It acts on the pip that opened it, so many pips can share one.
+
+**Back to Multiview** (cell kind):
+A cell that shows the Multiview Page that the person came from. It names the pip that the Source Page acts on. Do not call it Home, which is the main page.
 
 **Armed**:
 Describes a Take cell after a Source and a Destination are selected. It lights or blinks until a person presses it, and pressing it is the Confirm.
