@@ -76,13 +76,14 @@ func TestChromeEditorFixedDests(t *testing.T) {
 		window.chosen = () => [...document.querySelectorAll('#ed-fixed-list > li')].map((li) => li.dataset.n).join();
 		window.dstSquare = () => document.querySelector('#ed-grid .sode-ed__sq--destination');
 		window.multi = () => document.getElementById('ed-set-multi');
+		window.multiview = () => document.getElementById('ed-set-multiview');
 		true`)
 	b.waitFor("the Destination cell is drawn while the list is empty", `!!dstSquare() && !multi().disabled`)
 	b.eval(`pick('DSM1'); true`)
 	b.waitFor("the picker lists DSM1", `row()?.textContent.includes('DSM1')`)
 	b.eval(`row().click(); true`)
 	b.waitFor("DSM1 chosen, by name", `chosen() === '`+fmt.Sprint(simDst)+`' && document.querySelector('#ed-fixed-list > li').textContent.includes('DSM1')`)
-	b.waitFor("the Destination cell is set aside and Stage more than one destination is off with a note", `!dstSquare() && multi().disabled && document.getElementById('ed-multi-note').textContent !== ''`)
+	b.waitFor("the Destination cell is set aside and Stage more than one destination and Multiview are off with a note", `!dstSquare() && multi().disabled && document.getElementById('ed-multi-note').textContent !== '' && multiview().disabled && !multiview().checked`)
 	b.waitFor("unsaved", `document.getElementById('ed-state').textContent === 'Unsaved changes'`)
 	b.eval(`const sq = document.querySelector('.sode-ed__sq[data-r="2"][data-c="1"]'); const r = sq.getBoundingClientRect();
 		sq.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); true`)
@@ -90,7 +91,7 @@ func TestChromeEditorFixedDests(t *testing.T) {
 	b.eval(`document.getElementById('ed-grid').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); true`)
 
 	b.eval(`document.querySelector('#ed-fixed-list button').click(); true`)
-	b.waitFor("an empty list brings the Destination cell and Stage more than one destination back", `chosen() === '' && !!dstSquare() && !multi().disabled`)
+	b.waitFor("an empty list brings the Destination cell and Stage more than one destination back", `chosen() === '' && !!dstSquare() && !multi().disabled && !multiview().disabled`)
 	b.waitSaved("and nothing is unsaved")
 
 	for _, text := range []string{"DSM1", nameOf[other]} {
