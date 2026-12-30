@@ -1,0 +1,1 @@
+- When Sode or the router is Offline, the Live Editor of a Grid panel shows **Back to the editor** on its Offline message.

@@ -76,14 +76,20 @@ export function liveUi(host, onBack, edit, top) {
   );
   update.setAttribute('role', 'status');
   const grid = el('div', 'sode-panel__grid');
-  // The cover of the panel page (panel.html), over the live panel only. A Grid panel's band holds Back to the editor, so
-  // the cover is over that too.
+  // The cover of the panel page (panel.html), over the live panel only. A Grid panel's band holds Back to the editor and is
+  // under the cover, so the cover has a second one.
   const offlineDetail = el('p', 'bl-empty__msg sode-panel__offline-detail');
   const offlineTitle = el('p', 'bl-empty__title sode-panel__offline-title', el('span', tone('error', 'badge'), 'Offline'));
   const offline = el(
     'div',
     'bl-modal-backdrop bl-state-offline sode-panel__offline',
-    el('div', 'bl-panel bl-empty sode-panel__offline-box', offlineTitle, offlineDetail),
+    el(
+      'div',
+      'bl-panel bl-empty sode-panel__offline-box',
+      offlineTitle,
+      offlineDetail,
+      edit ? el('div', 'bl-empty__actions', btn('', 'Back to the editor', onBack)) : '',
+    ),
   );
   offline.setAttribute('role', 'alert');
   for (const n of [status, update, bar, offline]) n.hidden = true;
