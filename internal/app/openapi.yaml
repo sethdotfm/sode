@@ -3016,7 +3016,7 @@ components:
         settings:
           type: object
           additionalProperties: true
-          description: Free-form settings for the panel page and editor. Sode checks only `fixedDests`, `levels`, `askInstanceName` and `mode` (`take`, `takeOnly` or `instant`).
+          description: Free-form settings for the panel page and editor. Sode checks only `fixedDests`, `levels`, `askInstanceName`, `updateNow` and `mode` (`take`, `takeOnly` or `instant`).
           properties:
             levels:
               description: |
@@ -3034,6 +3034,13 @@ components:
                 Ask users to set an instance name. Off, the page never asks for a device name and
                 shows none in its header; `?instance=` and a name the browser stored still apply.
                 Sent as true when the file has none. Anything but a boolean is 400 `bad_request`.
+            updateNow:
+              type: boolean
+              default: false
+              description: |
+                Apply updates immediately. An open page applies a saved change of the panel with no countdown.
+                A take in progress ends first, and staged routes hold the change until they are taken or cleared.
+                Anything but a boolean is 400 `bad_request`.
             wrapPages:
               type: boolean
               default: true

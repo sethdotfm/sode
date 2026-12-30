@@ -2,3 +2,5 @@
 - The message that a panel changed is shorter: "Panel changed", then when the change applies.
 - The Offline message on a panel says what happened, that presses send nothing and the routes stay as they are, and what to do.
 - When one of two or more routers is down, a panel names the router and says that its cells are off until it is back.
+- The Instance name field on a panel page has no example in it. The example is a hint beside the field, where there is room.
+- A panel has a new setting, Apply updates immediately (`updateNow` in the API). An open page then shows a saved change with no countdown. A take in progress ends first, and staged routes still hold the change.
