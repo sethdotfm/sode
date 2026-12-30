@@ -2713,6 +2713,7 @@ body {
   flex: 1 1 21rem;
 }
 .sode-mvlay__set--pips {
+  container: sode-mvlay / inline-size;
   flex: 1 1 25rem;
 }
 .sode-mvlay__set,
@@ -2773,6 +2774,17 @@ body {
 }
 .sode-mvlay__list > :nth-child(n + 9) .sode-destpick__list {
   inset-inline: auto 0;
+}
+/* The width of the dialog chooses one column, never the layout. */
+@container sode-mvlay (width < 24rem) {
+  .sode-mvlay__list {
+    grid-auto-flow: row;
+    grid-template: none / minmax(0, 1fr);
+  }
+  .sode-mvlay__list > :nth-child(n) .sode-destpick__list {
+    inset-inline: 0;
+    width: auto;
+  }
 }
 .sode-mvlay__row {
   align-items: center;
