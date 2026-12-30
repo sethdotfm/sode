@@ -38,7 +38,7 @@ Source: the owner's notes after a user could not save a panel in the studio. "Ow
 
 **2.1 Never cover the selection.** The menu and its flyouts (Type, Find, Artwork) must not overlap the selected cell or cells. They can go over the rest of the app, the sidebar and the header too, when no other place is free. Order of preference: right, left, below, above, in the grid area; then the same over the rest of the window. Flyouts count: `fitSub`, `fit()` in `editorfind.js` and `flyoutShift` now move a flyout back over the selection. When the selection is so large that no place is free, use the place that covers least, and keep it off the anchor cell. Put the choice in one pure function and test it with rectangles: corner cells, a full row, a full column, all cells, Scale 150, a narrow window. The menu must not jump while a user types in Find.
 
-**2.2 Fill order.** Users took the snake buttons for "move one over". The order buttons leave Find's foot. A "Multi-select" menu item holds them, with words beside each icon (the names in `FILL_ORDERS`) and a line that says what they do: "The order in which Sode fills the selected squares." It shows only when the selection has more than one square, or the last action was a drag of the corner grip. A single merged cell counts as one. Any other action ends the "after a drag" state. Its flyout follows 2.1. The Artwork tool uses the same order, so it uses the same menu.
+**2.2 Fill order.** Users took the snake buttons for "move one over". The order buttons leave Find's foot. A "Multi-select" menu item holds them, with words beside each icon (the names in `FILL_ORDERS`) and a line that says what they do: "The order in which Sode fills the selected squares." It shows only when the selection has more than one square, or the last action was a drag of the corner grip. A single merged cell counts as one. Any other action ends the "after a drag" state. Its flyout obeys 2.1. The Artwork tool uses the same order, so it uses the same menu.
 
 **2.3 Cut, Copy, Paste, Delete.** A row of four kit buttons floats directly below the popup, as part of it, for mouse users. Each has its icon, word and key. They run the same commands as the keys (`gridCommands`, `clearSelection`), one undo step each, and the same status lines. Cut, Copy and Delete are disabled with no cell selected.
 - Paste needs a clipboard read. On plain HTTP the browser has no `navigator.clipboard`, and Sode is often served that way. Keep the last block that this page copied or cut, and paste that when the browser gives no clipboard. Say so in the status line only when both fail.
@@ -64,10 +64,10 @@ Source: the owner's notes after a user could not save a panel in the studio. "Ow
 - An instance that is renamed, or sent to another panel with Assign, keeps its ID.
 - New persisted and sent names need the owner's approval by AGENTS.md. Use `X-Sode-Instance-Id`, the localStorage key `sode-panel-instance-id` and the History field `instanceId`. List them in the PR under "Names to approve", and put them in docs/persisted-names.md if that file lists such names.
 
-**3.2 The placeholder.** The Instance name field shows "Lobby tablet", which reads like a value. Remove the placeholder. The label says what it is: "Name this device", with the hint "For example Lobby tablet" as text outside the field where there is room. The accessible name keeps the words Instance name.
+**3.2 The placeholder.** The Instance name field shows "Lobby tablet", which reads like a value. Remove the placeholder. The label stays "Instance name". Where there is room, a hint outside the field says what it is for: "A name for this instance, for example Lobby tablet."
 
 **3.3 Name position on cells with artwork.** Owner: a cell setting "Name position" with Below, Above and Over art. Below and Above draw the art at full strength, in the room that the name leaves. Over art is the present look, dimmed behind the name.
-- A stored cell with no value keeps Over art, so no panel changes on update. New artwork put on a cell that had none starts as Below: the editor writes the value.
+- A stored cell with no value keeps Over art, so every panel looks the same after an update. New artwork put on a cell that had none starts as Below: the editor writes the value.
 - Default artwork: look at how `withDefault` joins. A cell that only gets artwork from the default and has no value keeps Over art.
 - Hide text still wins and gives the art the full cell. Name position is disabled while text is hidden.
 - It works on image, icon, Icon B and a merged cell, in the editor grid, the preview in the Cell tab, thumbnails and the live page. A Grid panel's names are not cells: leave them.
@@ -94,7 +94,7 @@ Source: the owner's notes after a user could not save a panel in the studio. "Ow
 ## Finish
 
 1. Merge the streams. Run the fast group, the linters and the browser checks that the run added or changed.
-2. Look, do not only test. Take pictures over HTTP of every screen that changed: dark and light, Scale 130 and 150, each Density, a phone at 320 and 390 px, a long name, an empty cell, one router and two. Check each picture against this file and fix what is wrong. Attach or list the pictures in the PR.
+2. Look, do not only test. Take pictures over HTTP of every page and dialog that changed: dark and light, Scale 130 and 150, each Density, a phone at 320 and 390 px, a long name, an empty cell, one router and two. Check each picture against this file and fix what is wrong. Attach or list the pictures in the PR.
 3. Run `code-review` against `origin/main`, for standards and for this spec, and fix what it finds.
 4. Open the PR to `main`. Its body lists, by item number, what was done, what was left out and why, the "Decided" choices for the owner, the names to approve, and the exact text of any failing check.
 5. Fix CI until it is green. Leave the PR open.
