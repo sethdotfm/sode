@@ -436,6 +436,22 @@ A cell that shows the name, the number or both of the Page it sits on. It cannot
 **Info** (cell kind):
 A cell that combines the panel's name, its Page's number, its Page's name and the instance's name, each switched on or off. It cannot be pressed.
 
+**Multiview**:
+A mode of a Buttons panel, set in the editor. The panel then routes sources to the pips of a multiviewer. It never changes the layout of the multiviewer itself.
+
+**Multiview Page**:
+A Page that shows pips in the shape of one multiviewer. A panel can have more than one Multiview Page.
+
+**Pip**:
+A Destination cell that opens a Source Page. It shows its current source large and its own name small.
+_Avoid_: folder
+
+**Source Page**:
+A Page that a pip opens, with the sources to choose from. It acts on the pip that opened it, so many pips can share one.
+
+**Back to Multiview** (cell kind):
+A cell that shows the Multiview Page that the person came from. It names the pip that the Source Page acts on. Do not call it Home, which is the main page.
+
 **Armed**:
 Describes a Take cell after a Source and a Destination are selected. It lights or blinks until a person presses it, and pressing it is the Confirm.
 
