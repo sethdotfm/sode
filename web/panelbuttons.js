@@ -39,6 +39,7 @@ import { pagesOf } from './panelpages.js';
 import { NAV_KINDS, landingPage, pageIndex, wrapOf } from './panelnav.js';
 import { isPip, openingPage } from './multiviewrules.js';
 import { savedPage, savedMultiview, keepPage } from './pagekeep.js';
+import { placeOf } from './routerids.js';
 import { tiesOn, crossing, affectedLines } from './paneltierules.js';
 import { setTone } from './tones.js';
 import { guardNext } from './pressguard.js';
@@ -48,7 +49,8 @@ const tieAskText = (plan) => `${affectedLines(plan).join('. ')}. Press Take agai
 
 const UNDO_MOVED = 'Undo target changed. Press again.';
 
-const cellsOf = (p, page) => drawnCells(p, pageIndex(pagesOf(p), page)).map((c) => withDefault(c, defaultsBy(p.artDefaults)));
+// A pip shows its source's artwork, so its own Default artwork stays off (pipface.js).
+const cellsOf = (p, page) => drawnCells(p, pageIndex(pagesOf(p), page)).map((c) => (isPip(p, c) ? c : withDefault(c, defaultsBy(p.artDefaults))));
 // Every Page's cells, so a live update keeps a Destination viewed on another Page.
 const everyCell = (p) => pagesOf(p).flatMap((_, i) => drawnCells(p, i));
 const stateOf = (p) => {
@@ -90,6 +92,9 @@ export function buttonsBody(ctx, first) {
   let undoNext;
   let resultTimer = 0;
   let undoCells = hasUndo(panel);
+  const uidOf = (n) => ctx.places().uid(placeOf(n));
+  const pipDefaults = () => defaultsBy(panel.artDefaults, uidOf(0));
+  let defaults = pipDefaults();
   // A take across routers that waits for its second Take (askTies): the staged routes it was asked for, and its plan.
   let tieAsk = null; // { key, plan }
   // The places of the routers that are down (GET /status), while Sode has two or more.
@@ -112,6 +117,9 @@ export function buttonsBody(ctx, first) {
       pages: pagesOf(panel),
       wrap: wrapOf(panel),
       undo: undoNext,
+      defaults,
+      uidOf,
+      art,
     });
     const err = errorOf(st, now);
     const undone = err ? null : undoneOf(st, now);
@@ -304,6 +312,7 @@ export function buttonsBody(ctx, first) {
     apply(p) {
       clearTimeout(holdTimer);
       panel = p;
+      defaults = pipDefaults();
       st = carryPage(carryView(stateOf(p), st, everyCell(p)), st, p);
       notePage();
       cells = cellsOf(p, st.page);

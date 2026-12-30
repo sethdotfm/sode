@@ -739,9 +739,108 @@ body {
 [data-layout="phone"] .sode-panel__cell {
   padding: var(--bl-space-1);
 }
-/* When its lines do not fit, the top ones stay: what the press does, and the pip. */
+/* When the lines do not fit, the top ones stay. */
+.sode-pip,
 .sode-panel__cell--backToMultiview {
   justify-content: safe center;
+}
+/* A phone's row holds the four lines of a Back to Multiview cell (two of them its pip's name), at each Density. So a
+   panel of many rows scrolls sooner. */
+:root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed) > .sode-panel__grid:has(.sode-pip, .sode-panel__cell--backToMultiview) {
+  --sode-cell-min: 5rem; /* a name of 16 characters in two lines */
+  flex-basis: calc(var(--sode-rows, 1) * (var(--bl-control-h-lg) * 1.5 + var(--bl-space-3)));
+}
+/* A pip (paintPip in panelview.js): its own name is a small line at the top, and its current source is the large line in
+   the middle of the rest. A name is cut, never the cell's size. The pip and Back to Multiview are size containers, so their
+   text follows a wide cell's height, and a low cell drops lines: the lines that matter most stay whole. */
+.sode-pip,
+.sode-panel__cell--backToMultiview {
+  container-type: size;
+}
+.sode-pip > *,
+.sode-panel__cell--backToMultiview > * {
+  --sode-grow: calc(14 * var(--sode-flat, 1));
+  flex: none;
+}
+.sode-panel__cell > :is(.sode-pip__line, .sode-pip__words) {
+  --sode-grow: calc(8 * var(--sode-flat, 1));
+}
+.sode-panel__cell > .sode-pip__name {
+  --sode-grow: calc(5 * var(--sode-flat, 1));
+}
+.sode-panel__cell > .sode-pip__pip {
+  --sode-grow: calc(17 * var(--sode-flat, 1));
+}
+@container (min-aspect-ratio: 3 / 2) {
+  .sode-pip > *,
+  .sode-panel__cell--backToMultiview > * {
+    --sode-flat: 0.6;
+  }
+}
+@container (min-aspect-ratio: 5 / 2) {
+  .sode-pip > *,
+  .sode-panel__cell--backToMultiview > * {
+    --sode-flat: 0.36;
+  }
+}
+@container (min-aspect-ratio: 4 / 1) {
+  .sode-pip > *,
+  .sode-panel__cell--backToMultiview > * {
+    --sode-flat: 0.22;
+  }
+}
+/* The room that is left goes above and under the source and its states in equal parts. */
+.sode-pip__name {
+  margin-block: var(--bl-space-2) auto; /* clear of the Result ring */
+  order: -1;
+}
+.sode-pip__last {
+  margin-block-end: auto;
+}
+/* A corner mark is beside the name. Room on both sides, so a short name stays in the middle. */
+.sode-pip:is([data-landed], :has(> .sode-panel__status-mark)) > .sode-pip__name {
+  padding-inline: clamp(1rem, 15cqi, 2.25rem);
+}
+.sode-panel__cell .sode-pip__low {
+  display: none;
+}
+@container (max-height: 7rem) {
+  .sode-pip__extra,
+  .sode-pip__words {
+    display: none;
+  }
+  .sode-pip__name {
+    margin-block-start: 0;
+  }
+  .sode-panel__cell .sode-pip__low {
+    display: inline-block;
+  }
+  /* Small, so a name of 16 characters fits its two lines on a 320 px phone. */
+  .sode-panel__cell .sode-pip__pip .sode-pip__low {
+    height: 0.75em;
+    margin-inline-end: 0.15em;
+    width: 0.75em;
+  }
+  .sode-pip__source:has(+ .sode-pip__state) > .sode-pip__cut {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@container (max-height: 5rem) {
+  .sode-pip__source > .sode-pip__cut {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+/* With Hide text the artwork is the source, so it is under the name and not behind the words. */
+.sode-pip[data-hide-text] > .sode-panel__art {
+  flex: 1 1 0;
+  inset: auto;
+  min-block-size: 0;
+  position: relative;
+  width: 100%;
 }
 .sode-panel__take {
   --sode-grow: 10; /* the Take word is text-xl, about 1.6 times text-md */
