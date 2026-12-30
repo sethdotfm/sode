@@ -93,7 +93,7 @@ export function gridHead(ui, count, { onCopy } = {}) {
   // fixed (gridpanel.css), so a line or the banner that shows or goes never moves the grid.
   const slot = page ? null : el('div', 'sode-gridpanel__slot');
   // The panel page's message box, in the gap before Clear and Take. Its size is the gap's (gridpanel.css), so what it
-  // shows never moves the grid. A result (res) shows over the "This panel was changed" banner.
+  // shows never moves the grid. A result (res) shows over the "Panel changed" banner.
   const res = page ? el('div', 'sode-gridpanel__res') : null;
   // The count of messages that a higher one held back (bannerStep), in the box's corner.
   const held = page ? el('span', `${tone('held', 'badge')} sode-gridpanel__msg-held`) : null;
@@ -188,7 +188,7 @@ export function gridHead(ui, count, { onCopy } = {}) {
       drop();
       return false;
     }
-    // A "This panel was changed" banner that comes up is the newest message, so it replaces a result.
+    // A "Panel changed" banner that comes up is the newest message, so it replaces a result.
     const up = !ui.update.hidden;
     if (up && !updating) drop();
     updating = up;

@@ -134,7 +134,7 @@ const bannerClear = `(() => {
 	return [...cut, ...over].join(', ');
 })()`
 
-// TestChromePanelBannerKeepsCells: "This panel was changed" shows, counts, snoozes and applies with no cell moved.
+// TestChromePanelBannerKeepsCells: "Panel changed" shows, counts, snoozes and applies with no cell moved.
 func TestChromePanelBannerKeepsCells(t *testing.T) {
 	b := startBrowser(t)
 	b.patience = 60 * time.Second

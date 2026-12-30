@@ -1,6 +1,7 @@
 // Icon library names and the Choose icon picker's sections. Pure. The server checks names again
 // (freeName in internal/app/iconlib.go), and a clash there becomes "Name 2".
 import { artFilter } from './sidebarrules.js';
+import { iconFilter } from './iconwords.js';
 
 export const LIB_NAME_MAX = 40; // characters, as iconNameMax in internal/app/iconlib.go
 export const LIB_TYPES = ['image/png', 'image/svg+xml'];
@@ -54,6 +55,6 @@ export function pickerSections(library, vendored, text) {
     .map((ic) => ({ value: `lib:${ic.id}`, name: ic.name, id: ic.id }));
   return [
     { id: 'uploaded', tiles: lib },
-    { id: 'icons', tiles: artFilter(vendored, text).map((n) => ({ value: `icon:${n}`, name: n })) },
+    { id: 'icons', tiles: iconFilter(vendored, text).map((n) => ({ value: `icon:${n}`, name: n })) },
   ];
 }

@@ -109,6 +109,31 @@ Addition to 3.3, 2026-12-30, relayed by the owner's planning session. The owner'
 
 **3.6 Updates with no delay.** A panel setting "Apply updates immediately" in the Panel tab, off by default. Setting key `updateNow`, checked by the server, in openapi.yaml and docs/api.md. When on, an open page applies a new copy at once, with no countdown. Decided: a take in flight still ends first, and staged routes still hold the update until they are taken or cleared, since a cleared stage could surprise a user in the middle of work. The value of the new copy decides, so turning it on takes effect with the save that does it. Push and templates treat it as they treat the other panel settings. `updateStep` holds the rule, tested in Node. List `updateNow` and the cell fields under "Names to approve".
 
+**3.7 One offline alert, one set of actions, and a stop for one instance.** Added 2026-12-30, relayed by the owner's planning session. The owner's words: "Make the device offline alerts consistent with the home page and elsewhere cards. Add a stop notifying for this instance." "Cards" is read here as the toast, the Home banner and the other cards with actions. The PR says so, so that the owner can correct it.
+
+What is there now: one outage shows in three ways, all from `web/panelwatch.js`. A toast on every page (`toast`) has only Dismiss. A banner on Home, on both layouts (`bannerNode`), has Open panels and a Clear menu ("Clear alarm for now", "Stop notifying for this panel"). A badge on pages with no banner (`setBadge`) has no actions. The words differ too: the toast says "lost an instance" and "no contact for", the banner says "stopped responding". `clearNote` says "this panel" also when the row is one instance.
+
+One alert:
+- The toast, the Home banner and the badge's page use the same title, text, icon, tone and names of actions, from one place in `panelwatchrules.js`. A panel that is offline is an error. One lost instance of a panel that still has others is a warning, on Home also.
+- The toast gets the actions: Open panel, Clear for now, Stop notifying for this instance, and Stop notifying for this panel. The Home banner gets the same ones. Use the layout of the app's other cards with actions (`web/approvalcards.js`: the text, then a row of buttons at the end), from kit parts. No new look in Sode CSS.
+- Home does not show the same outage two times. If the banner has it, there is no toast for it there. A return ("is back") is still a toast on each page (Decided).
+- With two or more outages, Home lists one row for each, and each row has its own actions. A long list scrolls in its box, by the big scroll bar rule. The present Clear acts on all of them at once: keep one "Clear all for now".
+- An action on one page takes the alert away on all of this user's open pages, as `panelAlarm` and `panelsOffline` do now for the banner. A toast must go too.
+
+Stop notifying for this instance:
+- For a user who watches only the instance, it ends that watch, as `stop` with `instance` does now in `serveAlarm`.
+- For a user who watches the whole panel it is new. There is no way now to leave one instance out, and `serveAlarm` refuses an instance that the user does not watch by name. Store a list of left-out instances for the user and the panel beside the watches in `panelwatch.yaml`. `watchersOf` and `offlineFor` leave them out. Other instances of the panel still notify. The panel going fully offline still notifies (Decided), and the alert's words then say that it is the panel.
+- It must be easy to undo. On `/panels`, the "Notify me" box of that instance in Open now shows as off, and ticking it brings the notices back. Look at what that box shows now for a user who watches the whole panel: it must be true for them also.
+- A rename of the instance moves the left-out entry, as it moves the watch now. A deleted panel or user drops it.
+- Only the user's own notices change. Keep the server's checks: `ownUser`, `mayWatch`, no names or addresses to a reader who gets the alias (`instNamed`, `instAlias`).
+- An older `panelwatch.yaml` loads as before.
+
+Rules: a press that needs a second press in the same place calls `guardNext`, and no button moves under the pointer when an alert comes or goes while a pointer is down. Add a `TestChromeButtonsStayInPlace*` case. The buttons fit on the phone and at Scale 150 with a long panel name and a long instance name.
+
+Tests. Node: the words and the actions for a panel, an instance, both, and many. Go: a whole-panel watcher who left out one instance gets no notice for it, gets one for another instance and gets one when the whole panel goes offline; the entry is still there after a restart; a rename moves it. TestChrome: stop from a toast on a page that is not Home, and see it leave Home also.
+
+Update the manual, docs/panels-design.md (Monitoring) and the changelog fragment. Add each new stored name to "Names to approve".
+
 ## Stream 4: Assign, manual and icons
 
 **4.1 Assign needs no PIN recheck.** Owner. `lastingKeyFail` (internal/app/panelclient.go) asks a recheck for an Assign to a panel with its own client. Leave that one check out for Assign only. All its other checks stay: a user with a PIN, the scopes, and Rights within the caller's own. Making a panel key or a setup link by hand still asks. Keep the test for those, and add one that proves Assign refuses a caller without the Rights. The new key goes only to the instance and never to the caller: assert that. Update docs/agents/users-locks.md and the API docs.
@@ -165,6 +190,15 @@ Addition to 3.3, 2026-12-30, relayed by the owner's planning session. The owner'
 **5.4 The number on a picked destination.** The order number on a picked name (`data-n`, the `::after` rule at `.sode-gridpanel__dst[data-n]` in web/gridpanel.css) sits against the role bar, which gets solid when the name is picked. Move the number a few pixels to the right with a kit space token, so that it is clear of the bar and its ring. The name must not move, and the number must not touch it.
 - Look at the Source bar too, and fix the same fault there if it has it.
 - Look at one-digit and two-digit numbers, a long name, a pinned name and a held name, at each Density and Scale 150, and on the phone layout. The rule is shared, so look at a Grid panel page and the Live Editor as well as the popup.
+
+**5.5 The /panels page shows saved changes with no reload.** Added 2026-12-30, relayed by the owner's planning session, which says that the owner approved it ("Add it"). The owner's words: "Start a spike to see if we can make the /panels page live updating with changes to layouts and created panels. Currently I have to refresh and at the beginning of a show they are often being built fast!" The spike is commit 1ba2f426 on `spike/panels-live`, merged into the integration branch. `/panels` already read the full list every 2 s and used only the online marks. Now it applies new, changed and deleted panels too, with no server change.
+- What is there: `web/panelslive.js` (`liveChange`, pure) with `web/test/panelslive.test.mjs`; `applyLive`, `redetail`, the `edits` counter (drops a read that began before this page's own change) and `polling` (one read at a time) in `web/panelslist.js`; `TestChromePanelsListLive`.
+- Keep these rules. The open panel stays open and is redrawn only when it changed. A deleted or unshared open panel says so, and no other panel takes its place. A held press or a name field in use waits for the next read. The page's own Notify me value wins over an older read.
+- Review it as a spike. Look at: a sign-out or another user while a read is out, a read that fails, and the Share, Push and Assign dialogs open while someone else saves or deletes their panel. A dialog must not save an old layout over a newer one: check that the server refuses it, or fix it.
+- Item 3.7 changes the Notify me box for one instance on the same page. This item goes first, and the watch rule above stays true for the left-out instances also.
+- Look at the screen: a panel that comes in while the list is scrolled, a long list, an active Find and chips, the deleted panel's words, and the phone layout.
+- Add the behavior to docs/panels-design.md, the manual page on panels and the changelog fragment.
+- Not in this item: a smaller answer or an ETag for the list. A rough measure gave about 175 KB a read for 100 full panels, the same as before. The PR names it as a possible follow-up.
 
 ## Finish
 

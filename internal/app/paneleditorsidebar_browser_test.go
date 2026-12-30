@@ -49,6 +49,14 @@ func TestChromeEditorSidebar(t *testing.T) {
 	b.waitFor("Hide text is offered only once the cell has artwork", `document.querySelectorAll('#panel-ed-cell .bl-btn').length > 0 && [...document.querySelectorAll('#panel-ed-cell .bl-btn')].every((x) => x.textContent !== 'Hide text' || x.hidden)`)
 	b.eval(`[...document.querySelectorAll('#panel-ed-cell .bl-btn')].find((x) => x.textContent === 'Choose icon').click(); true`)
 	b.waitFor("the picker offers the cell kind icons in Icon A", `!!document.querySelector('.sode-side__icons[aria-label="Icon A"] button[aria-label="arrow-right-from-line"]') && !!document.querySelector('.sode-side__icons[aria-label="Icon A"] button[aria-label="eraser"]')`)
+	b.eval(`window.findIcon = (text) => { const f = document.querySelector('#panel-ed-cell .sode-side__find'); f.value = text; f.dispatchEvent(new Event('input')); };
+		window.shownIcons = () => [...document.querySelectorAll('#panel-ed-cell .sode-side__icons[aria-label="Icon A"] button')].filter((x) => x.offsetParent).map((x) => x.getAttribute('aria-label'));
+		window.allIcons = shownIcons().join(); findIcon('video'); true`)
+	b.waitFor("the icon search shows the name match first, then the words", `shownIcons()[0] === 'video' && shownIcons().includes('film') && !shownIcons().includes('tv')`)
+	b.eval(`document.querySelector('#panel-ed-cell .sode-side__find').scrollIntoView({ block: 'start' }); true`)
+	b.shot("icon-search-cell")
+	b.eval(`findIcon(''); true`)
+	b.waitFor("an empty search shows every icon in its order", `shownIcons().join() === allIcons`)
 	b.eval(`document.querySelector('.sode-side__icons[aria-label="Icon A"] button[aria-label="tv"]').click(); true`)
 	b.waitFor("Hide text appears with an icon", `[...document.querySelectorAll('#panel-ed-cell .bl-btn')].some((x) => x.textContent === 'Hide text' && !x.hidden)`)
 	b.waitFor("the square shows Icon A", `!!document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"] .sode-panel__art-a')`)

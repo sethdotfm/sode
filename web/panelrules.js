@@ -14,7 +14,6 @@ import { heldByRows } from './protectrules.js';
 import { numText, routerN, placeOf } from './routerids.js';
 import { routerName } from './routerlinkrules.js';
 import { acrossOffText } from './paneltierules.js';
-import { LINK_WORDS } from './routerlinkrules.js';
 
 export const KINDS = [
   'source',
@@ -270,11 +269,15 @@ export function undoneText(u, names) {
   return `Undone: ${dsts.map(names.destination).join(', ')}${back}`;
 }
 
+// For the person at the panel, who cannot see a Server link: what happened, that the routes are safe, and what to do.
+const offlineText = (what, who) =>
+  `${what} Presses send nothing, so the routes on the router stay as they are. ${who} connects again by itself. If it does not, tell your engineer.`;
+
 // No answer from Sode wins: with no answer the router link is unknown.
 // server: the Server link is down, so Sode does not serve the manual either.
 export function offlineOf({ failed, routerUp }) {
-  if (failed) return { title: 'Offline', server: true, detail: `${LINK_WORDS.server} Presses do nothing.` };
-  if (!routerUp) return { title: 'Offline', detail: `${LINK_WORDS.router} Presses do nothing.` };
+  if (failed) return { title: 'Offline', server: true, detail: offlineText('Sode does not answer.', 'This page') };
+  if (!routerUp) return { title: 'Offline', detail: offlineText('Sode cannot reach the router.', 'Sode') };
   return null;
 }
 
@@ -297,7 +300,9 @@ export function routersDownText(places, down, cells) {
   const hit = [...down].filter((p) => cells.some((c) => cellDown(c, new Set([p])))).sort((a, b) => a - b);
   if (!hit.length) return '';
   const names = hit.map((p) => routerName(places.routers[p]));
-  return names.length === 1 ? `${names[0]} is down. Its cells do nothing.` : `${names.join(' and ')} are down. Their cells do nothing.`;
+  return names.length === 1
+    ? `${names[0]} is down. Its cells are off until it is back.`
+    : `${names.join(' and ')} are down. Their cells are off until they are back.`;
 }
 
 // A page with no instance yet (still naming itself, or the Live Editor) shows the kind's own words.
