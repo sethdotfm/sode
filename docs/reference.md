@@ -62,7 +62,7 @@ When one destination gets several changes on the same levels, each within 30 sec
 
 ### Home key
 
-Alt+Shift+h (⌥⇧h on a Mac) works on every page and from inside a box or a dialog. On another page it opens Home in the same tab. On Home it closes the Palette, the Grid popup, the open dialog and Settings, then puts the focus in the Source box. It does not clear the patch boxes or the staged routes: Esc does that. Unsaved changes in Settings, the panel editor, or the preset editor get the usual warning on the first press. The second press discards them. Under the Lock, on a Kiosk panel and during setup it does nothing.
+Alt+Shift+h (⌥⇧h on a Mac) works on every page and from inside a box or a dialog. On another page it opens Home in the same tab. On Home it closes the Palette, the Grid popup, the open dialog and Settings, then puts the focus in the Source box. It does not clear the patch boxes or the staged routes: Esc does that. Unsaved changes in Settings or the preset editor get the usual warning on the first press. The second press discards them. The panel editor asks if you want to save them, and only your answer discards them. Under the Lock, on a Kiosk panel and during setup it does nothing.
 
 ### Scale and Density
 
@@ -155,7 +155,9 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | `x`, Shift+x | Protect the destination in the boxes, or free Sode's Protect on it (Source box empty) |
 | `p` | Go to the preset chips. ← and → move, Enter opens, Esc goes back |
 | `s`, `d`, `f` | Go to the Source, Destination or Levels box |
-| Shift+s, Shift+d | Filter by source or destination |
+| Shift+s, Shift+d | Go to the Source or Destination search box over History |
+| Enter, Shift+Enter | In a History search box: next or previous match. With its list open, Enter picks from it |
+| Ctrl+/ | In a History search box: change between Find and Filter |
 | `/` | Filters |
 | `,` | Settings |
 | `?` | The list of keys |

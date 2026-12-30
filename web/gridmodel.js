@@ -135,6 +135,8 @@ const ITEM_FIELDS = ['n', 'router', 'scope', 'id', 'name', 'page', 'show'];
 // A cell's own color is only for display kinds (cellcolor.js), so it goes on a change to any other kind.
 const COLOR_FIELDS = ['color', 'tone'];
 export const LEVEL_KINDS = ['source', 'destination'];
+// A cell that names an item or levels and not their router. The server refuses it when Sode has two or more routers.
+export const noRouter = (c) => LEVEL_KINDS.includes(c.kind) && !c.router && (Number.isInteger(c.n) || !!c.levels);
 // Levels are levels of the cell's router, so the router stays with them.
 const dropItem = (c, kind) => {
   const out = { ...c };

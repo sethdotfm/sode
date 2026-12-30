@@ -8,7 +8,7 @@ import { sessionFetch, jsonCall } from './sessionkey.js';
 import { resultStep } from './keys.js';
 import { selSquares, single, selCells } from './gridmodel.js';
 import { createOrderPicker } from './editororder.js';
-import { fitLevels } from './editorlevels.js';
+import { fitLevels, noneFit, allLevelsNote } from './editorlevels.js';
 import {
   CHIP_CATEGORIES,
   CATEGORY_LABEL,
@@ -23,6 +23,7 @@ import {
   pairPlan,
   applyFind,
   afterFill,
+  levelsLost,
   findScope,
   offTag,
 } from './findrules.js';
@@ -267,6 +268,7 @@ export function initFind(editor) {
     const one = selSquares(g) === 1 || !!single(g);
     clearPreview();
     let next = applyFind(g, plan, fitLevels);
+    const lost = levelsLost(g, next, plan, noneFit);
     if (one && picked.length < 2) {
       next = afterFill(next);
       // The next result is the next one that can be placed, so a row of clicks walks the list.
@@ -276,6 +278,7 @@ export function initFind(editor) {
     clearPicks();
     quiet = !one;
     editor.setGrid(next, { what: 'fill' });
+    if (lost) editor.status(allLevelsNote(lost));
   }
 
   list.addEventListener('click', (e) => {

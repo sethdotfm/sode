@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pairPlan, chipKinds, findEntries, pageEntries, rankFind, fillRun, findPlan, applyFind, afterFill, findScope } from '../findrules.js';
+import { pairPlan, chipKinds, findEntries, pageEntries, rankFind, fillRun, findPlan, applyFind, levelsLost, afterFill, findScope } from '../findrules.js';
 import { createGrid, select, selCells, cellAt } from '../gridmodel.js';
 import { makePlaces, SPAN } from '../routerids.js';
 
@@ -283,6 +283,28 @@ test('levels chosen before the item are fitted to the router of the item', () =>
   assert.deepEqual([put(onB).router, put(onB).n, put(onB).levels], ['bb', 4, [1]]);
   const none = applyFind(g, findPlan(g, [onB]), () => undefined).cells[0];
   assert.equal('levels' in none, false);
+  // The editor says when a cell has every level because the router has none of the chosen ones.
+  const lost = (e, noneFit) => {
+    const plan = findPlan(g, [e]);
+    return levelsLost(
+      g,
+      applyFind(g, plan, () => undefined),
+      plan,
+      noneFit,
+    );
+  };
+  assert.equal(
+    lost(onB, (router, levels) => router === 'bb' && levels.join() === '1,5'),
+    1,
+  );
+  assert.equal(
+    lost(onB, () => false),
+    0,
+  );
+  assert.equal(
+    lost(onA, () => true),
+    0,
+  );
 });
 
 test('while Fixed destination is on, Find greys every Destination with its own reason and places none', async () => {

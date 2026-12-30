@@ -23,7 +23,7 @@ func TestChromeEditorCellMany(t *testing.T) {
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
-	id := makePanel(t, a, ana, `{"name":"Many","rows":2,"cols":4,"cells":[
+	id := makePanel(t, a, ana, `{"name":"Many","rows":2,"cols":4,"settings":{"mode":"instant"},"cells":[
 		{"r":1,"c":1,"rs":1,"cs":1,"kind":"source","n":1},{"r":1,"c":2,"rs":1,"cs":1,"kind":"source","n":2},
 		{"r":1,"c":3,"rs":1,"cs":1,"kind":"source","n":3},{"r":1,"c":4,"rs":1,"cs":1,"kind":"destination","n":1}]}`)
 	b.open(srv.URL + "/panels/editor?panel=" + id)
