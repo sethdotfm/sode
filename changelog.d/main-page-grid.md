@@ -1,0 +1,1 @@
+- On a Grid panel and in the Grid popup, the order number on a picked name is clear of the bar on the name's edge. On a source, the number is now at the bottom of the name, so it does not touch the router number.
