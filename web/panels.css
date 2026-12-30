@@ -678,7 +678,7 @@ body {
       calc(var(--sode-grow) * 0.8cqi * var(--panel-fs, 1) * var(--cell-fs, 1))
     ),
     14cqi,
-    var(--sode-small-max, 100vmax)
+    max(var(--bl-text-2xs), var(--sode-small-max, 100vmax))
   );
 }
 /* Text never runs past its square. Each cell and editor square is an inline-size container: text is held to its
@@ -693,20 +693,33 @@ body {
   max-inline-size: 100%;
 }
 .sode-ed__text {
-  font-size: min(1em, 20cqi, var(--sode-text-max, 100vmax));
+  font-size: min(1em, 20cqi, max(var(--bl-text-2xs), var(--sode-text-max, 100vmax)));
 }
 /* The cell's font size, or more in a big cell; the panel's and the cell's Font size multiply both. cqi here is the
    cell's width, since the cell is the container. */
 .sode-panel__cell span.sode-panel__text {
-  font-size: min(max(1em, calc(var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1))), 20cqi, var(--sode-text-max, 100vmax));
+  font-size: min(
+    max(1em, calc(var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1))),
+    20cqi,
+    max(var(--bl-text-2xs), var(--sode-text-max, 100vmax))
+  );
 }
 /* A 16:9 or 4:3 cell is short for its width, so its height caps the text too, for about three lines. Lines that still do
-   not fit go at the end. Square cells, also of a panel from before the shapes, keep their text. */
-:root:not([data-layout="phone"]) :is(.sode-panel__grid, .sode-ed__grid)[data-cell-shape] > :is(.sode-panel__cell, .sode-ed__sq) {
+   not fit go at the end. Square cells, also of a panel from before the shapes, keep their text. A pip and
+   Back to Multiview have rules of their own. */
+:root:not([data-layout="phone"])
+  :is(.sode-panel__grid, .sode-ed__grid)[data-cell-shape]
+  > :is(.sode-panel__cell, .sode-ed__sq):not(.sode-pip, .sode-panel__cell--backToMultiview) {
   --sode-text-max: 24cqh;
   --sode-small-max: 19cqh;
   container-type: size;
   justify-content: safe center;
+}
+/* A low editor square has room for its name or its kind's icon, so it shows the name. */
+@container (max-height: 3rem) {
+  .sode-ed__grid[data-cell-shape] > .sode-ed__sq > .sode-ed__kind {
+    display: none;
+  }
 }
 /* A staged destination: the staged source under the present one, both the same size and centered. The arrow hangs at its
    left, out of the centering, and the width keeps the arrow's room on both sides. */

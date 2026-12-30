@@ -121,7 +121,9 @@ export function createEditorGrid(host, on) {
             if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));
             paintCellColor(b, cell);
             if (textHidden(drawn)) b.dataset.hideText = '1'; // the square hides its words as the panel page will (panels.css)
-            b.append(icon(CATEGORY_ICON[cell.kind] || 'square-dashed'), el('span', 'bl-clamp-3 sode-ed__text', cellText(cell, names, pages, page)));
+            const kind = icon(CATEGORY_ICON[cell.kind] || 'square-dashed');
+            kind.classList.add('sode-ed__kind');
+            b.append(kind, el('span', 'bl-clamp-3 sode-ed__text', cellText(cell, names, pages, page)));
           }
           host.append(b);
         }

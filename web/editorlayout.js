@@ -7,6 +7,7 @@ import { createGrid, sizeText, plural } from './gridmodel.js';
 import { sameCells } from './gridundo.js';
 import { LAYOUTS, layoutPlan, fillPips, layoutCells, pipsText } from './multiviewlayouts.js';
 import { multiviewOn } from './multiviewrules.js';
+import { shapeFactor } from './cellshape.js';
 import { targetChoices } from './panelnav.js';
 import { createDestPick, destEntries, cellEntry } from './editordest.js';
 import { tone } from './tones.js';
@@ -127,13 +128,14 @@ function openLayouts(ed, back) {
       if (document.activeElement !== r.pick.input) r.pick.set(dests[i] || null);
     });
     list.dataset.cols = n > 8 ? '2' : '1';
-    // Only the squares that the layout uses, each 16:9 as on the panel. The room is 16:9 too.
+    // Only the squares that the layout uses, each in the panel's Cell shape. The room is 16:9.
     const used = plan.take ? [...plan.pips, plan.take] : plan.pips;
     const down = Math.max(...used.map((c) => c.r + c.rs - 1));
     const over = Math.max(...used.map((c) => c.c + c.cs - 1));
     drawing.style.gridTemplate = `repeat(${down}, minmax(0, 1fr)) / repeat(${over}, minmax(0, 1fr))`;
-    drawing.style.aspectRatio = `${over * 16} / ${down * 9}`;
-    drawing.style.width = `${Math.min(1, over / down) * 100}%`;
+    const wide = (over * shapeFactor(ed.fields())) / down;
+    drawing.style.aspectRatio = String(wide);
+    drawing.style.width = `${Math.min(1, wide / (16 / 9)) * 100}%`;
     drawing.replaceChildren(
       ...plan.pips.map((c, i) => {
         const sq = square(c, '', el('strong', null, `Pip ${i + 1}`), el('span', 'bl-truncate sode-mvlay__name', dests[i]?.label || 'None'));
