@@ -275,6 +275,19 @@ func stillGrid(p stillPage) {
 	p.waitFor("a staged route", gridXp(1, 5)+`?.dataset.s === 'staged'`)
 }
 
+// stillCapture is stillGrid with Capture status on, and with a destination picked when picked is true.
+func stillCapture(picked bool) func(stillPage) {
+	return func(p stillPage) {
+		stillGrid(p)
+		p.click(".sode-gridpop__capture")
+		p.waitFor("Capture status", `document.querySelector('.sode-gridpop__capture').getAttribute('aria-pressed') === 'true'`)
+		if picked {
+			p.click(`#grid-pop .sode-gridpanel__dst[data-dst="5"]:not([hidden])`)
+			p.waitFor("a route to save", `!document.querySelector('.sode-gridpop__save').disabled`)
+		}
+	}
+}
+
 func stillEditor(p stillPage) {
 	p.home(false)
 	p.open(p.url + "/panels/editor?panel=" + p.panel)
@@ -479,6 +492,10 @@ func TestChromeButtonsStayInPlaceMain(t *testing.T) {
 		{"Save as preset, an existing preset", stillPresetSave, "#preset-save", "#preset-save-into", `true`},
 		{"Grid popup level pick", stillGrid, ".sode-gridpop__band", "#panel-lvl-pick > button:nth-child(3)", `document.getElementById('panel-lvl').value !== ''`},
 		{"Grid popup Capture status", stillGrid, ".sode-gridpop__band", ".sode-gridpop__capture", `document.querySelector('.sode-gridpop__capture').getAttribute('aria-pressed') === 'true'`},
+		{"Capture status, a pick", stillCapture(false), ".sode-gridpop__band", `#grid-pop .sode-gridpanel__dst[data-dst="5"]:not([hidden])`, `!document.querySelector('.sode-gridpop__save').disabled`},
+		{"Capture status Save as preset", stillCapture(true), ".sode-gridpop__band", ".sode-gridpop__save", `!!document.getElementById('preset-save-name')?.offsetParent`},
+		{"Capture status Clear", stillCapture(true), ".sode-gridpop__band", ".sode-gridpop__clear", `document.querySelector('.sode-gridpop__save').disabled`},
+		{"Capture status, the end", stillCapture(true), ".sode-gridpop__band", ".sode-gridpop__capture", `!document.querySelector('.sode-gridpop__take').disabled`},
 		{"Grid popup Select All", stillGrid, ".sode-gridpop__band", "#panel-lvl-all", `true`},
 		{"History three dots", func(p stillPage) { p.home(false) }, "#patch-view", "#history .sode__hist-more-btn", `!!document.querySelector('.sode-more__menu')`},
 		{"History level grid", func(p stillPage) { p.home(false) }, ".sode__boxes", "#history .sode__hist-bar .sode__bar-pick", `document.getElementById('lvl').value !== ''`},

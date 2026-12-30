@@ -411,6 +411,34 @@
     min-width: 0;
   }
 }
+/* Without a Levels box the search boxes get a line of their own sooner, so the words of Capture status have their room.
+   With more room, all is on one line. */
+@container sode-gridpop (72rem <= width < 96rem) {
+  :root:not([data-layout="phone"]) .sode-gridpop[data-one-level] .sode-gridpop__band > .sode-gridpanel__finds {
+    flex: 1 0 100%;
+    max-width: none;
+  }
+}
+@container sode-gridpop (width >= 96rem) {
+  :root:not([data-layout="phone"]) .sode-gridpop[data-one-level] .sode-gridpop__band > .sode-gridpop__note {
+    flex-basis: 19rem;
+    min-width: 19rem;
+  }
+}
+/* A small window at a large Scale has no line for all the buttons. Then the note, Take and Close are on the next one, at
+   the right as before. */
+@container sode-gridpop (width < 42rem) {
+  :root:not([data-layout="phone"]) .sode-gridpop__band > :is(.sode-gridpop__staged, .sode-gridpop__clear, .sode-gridpop__capture, .sode-gridpop__save) {
+    order: 0;
+  }
+  :root:not([data-layout="phone"]) .sode-gridpop__band > .sode-gridpop__staged {
+    margin-inline-start: auto;
+  }
+  :root:not([data-layout="phone"]) .sode-gridpop .sode-gridpop__band > .sode-gridpop__note {
+    flex: 1 1 12rem;
+    order: 1;
+  }
+}
 /* Take is the kit's large button, as on the Grid panel page (gridpaneltake.js). */
 .sode-gridpop__band .sode-gridpop__act:not(.bl-btn--lg) {
   height: var(--sode-h-action);
