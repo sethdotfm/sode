@@ -162,7 +162,7 @@ func TestChromeGridCaptureStatus(t *testing.T) {
 	for _, z := range []struct {
 		w              int
 		scale, density string
-	}{{1920, "100", ""}, {1440, "100", "3"}, {1280, "100", ""}, {1280, "130", ""}, {1440, "150", ""}, {1000, "100", ""}} {
+	}{{1920, "100", ""}, {1440, "100", "3"}, {1280, "100", ""}, {1280, "130", ""}, {1440, "150", ""}, {1000, "100", ""}, {1000, "150", ""}} {
 		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": z.w, "height": 900, "deviceScaleFactor": 1, "mobile": false})
 		b.eval(fmt.Sprintf(`import('./device.js').then((m) => { m.setPref('scale', '%s'); m.setPref('density', '%s'); return true; })`, z.scale, z.density))
 		b.waitFor(fmt.Sprintf("the words are not cut at %d px, Scale %s", z.w, z.scale), `(() => {
@@ -291,6 +291,95 @@ func TestChromeGridCaptureStatus(t *testing.T) {
 		if time.Now().After(deadline) {
 			t.Fatal("the tap did not see the take, so it proves nothing")
 		}
+	}
+	routerTallyHas(t, a, ana, uids[0], 1, 1)
+
+	// The saved preset of the tie line fires: the tie confirm page, then the real source is on the tie line again.
+	simConnect(t, simB, 11, 40, wire[1], wire[2])
+	routerTallyHas(t, a, ana, uids[1], 11, 40)
+	b.waitFor("the page has the External", `import('./core.js').then((m) => m.routerData('`+uids[1]+`').tally.get(11)?.get(1) === 40)`)
+	realKeyMods(b, "e", "KeyE", 69, modCtrl)
+	b.waitFor("the popup closes", `document.getElementById('grid-pop').hidden`)
+	const chip = `[...document.querySelectorAll('#patch-view [data-presets] .sode__set')].find((c) => c.textContent.includes('Far Mon'))`
+	b.waitFor("the preset's chip", `!!`+chip)
+	b.eval(chip + `.click(); true`)
+	b.tieConfirm()
+	routerTallyHas(t, a, ana, uids[1], 11, 11)
+	b.check()
+}
+
+// Two routers of one level each: the popup has no Levels box, so the words of Capture status are on the bar's first line.
+// With long words, in dark and at Scale 150, no button leaves the popup or is cut.
+func TestChromeGridCaptureStatusOneLevel(t *testing.T) {
+	b := startBrowser(t)
+	one := func(c *config.Config) {
+		for i := range c.Routers {
+			c.Routers[i].Levels, c.Routers[i].DefaultLevels = 1, ""
+		}
+	}
+	a := simRoutersApp(t, []string{startSim(t), startSim(t)}, one)
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	for _, uid := range routerUIDs(a) {
+		waitRouterRead(t, a, ana, uid, "DSM1")
+	}
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": false})
+	b.open(srv.URL + "/")
+	b.waitFor("the main page", `document.documentElement.dataset.conn === 'up' && document.fonts.status === 'loaded'`)
+	b.eval(`import('./device.js').then((m) => { m.setPref('theme', 'dark'); return true; })`)
+	b.eval(`document.getElementById('grid-open').click(); true`)
+	b.waitFor("the grid draws", `!!document.querySelector('#grid-pop .sode-gridpanel__xp:not([hidden])')`)
+	b.waitFor("no Levels box", `!document.querySelector('#grid-pop #panel-levels').offsetParent`)
+	const bar = `JSON.stringify([...document.querySelectorAll('.sode-gridpop__band .sode-gridpop__act, .sode-gridpop__band .sode-gridpop__close')].filter((n) => n.offsetParent).map((n) => { const r = n.getBoundingClientRect(); return [r.x, r.y, r.width].map(Math.round); }))`
+	const words = `document.querySelector('#grid-pop .sode-gridpop__words')`
+	pick := func(kind string, n int, mods string) {
+		b.eval(fmt.Sprintf(`document.querySelector('#grid-pop .sode-gridpanel__%s[data-%s="%d"]:not([hidden])').dispatchEvent(new MouseEvent('click', { bubbles: true, %s })); true`, kind, kind, n, mods))
+	}
+	for _, z := range []struct {
+		w     int
+		scale string
+	}{{1440, "100"}, {1920, "100"}, {1440, "150"}, {1000, "150"}} {
+		what := fmt.Sprintf("%d px, Scale %s", z.w, z.scale)
+		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": z.w, "height": 900, "deviceScaleFactor": 1, "mobile": false})
+		b.eval(`import('./device.js').then((m) => { m.setPref('scale', '` + z.scale + `'); return true; })`)
+		b.waitFor("the Scale", `(document.documentElement.dataset.scale || '100') === '`+z.scale+`'`)
+		b.stillBoxes(".sode-gridpop__capture")
+		before := b.eval(bar).(string)
+		b.eval(`document.querySelector('.sode-gridpop__capture').click(); true`)
+		gridShow(b, 1, 1)
+		pick("dst", 1, "")
+		pick("dst", 3, "shiftKey: true")
+		b.waitFor(what+": the words", words+`.textContent === '3 destinations, 3 routes to save'`)
+		if cut := evalText(b, `(() => {
+			const w = `+words+`;
+			w.textContent = '10 destinations, 12 routes to save';
+			const t = document.querySelector('.sode-gridpop__take').getBoundingClientRect(), x = document.querySelector('.sode-gridpop__close').getBoundingClientRect();
+			const box = document.querySelector('.sode-gridpop__box').getBoundingClientRect();
+			return [w.scrollWidth > w.clientWidth + 1 ? 'the usual words are cut' : '', box.right - x.right > 40 || x.left < t.right ? 'Take and Close are not at the right' : ''].filter(Boolean).join('; ');
+		})()`); cut != "" {
+			t.Errorf("%s: %s", what, cut)
+		}
+		// The longest words that a large router can give. The page writes them again at the next change only.
+		b.eval(words + `.textContent = '1024 destinations, 1024 routes to save, 1024 left out'; true`)
+		b.stillBoxes(".sode-gridpop__capture")
+		b.shot(fmt.Sprintf("bar-%d-%s", z.w, z.scale))
+		if after := b.eval(bar).(string); after != before {
+			t.Errorf("%s: the bar's buttons are at %s, want %s", what, after, before)
+		}
+		if bad := evalText(b, `(() => {
+			const box = document.querySelector('.sode-gridpop__box').getBoundingClientRect(), bad = [];
+			for (const n of document.querySelectorAll('.sode-gridpop__band > *')) {
+				const r = n.getBoundingClientRect();
+				if (r.width && (r.right > box.right + 1 || r.left < box.left - 1)) bad.push(n.className + ' leaves the popup');
+			}
+			for (const n of document.querySelectorAll('.sode-gridpop__band .bl-btn')) if (n.offsetParent && n.scrollWidth > n.clientWidth + 1) bad.push(n.textContent + ' is cut');
+			const w = `+words+`;
+			if (w.clientWidth < 120) bad.push('the words have ' + w.clientWidth + ' px');
+			return bad.join('; ');
+		})()`); bad != "" {
+			t.Errorf("%s: %s", what, bad)
+		}
+		b.eval(`document.querySelector('.sode-gridpop__capture').click(); true`)
 	}
 	b.check()
 }

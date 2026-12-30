@@ -72,6 +72,41 @@ func TestAPIPresetTieConfirm(t *testing.T) {
 	}
 }
 
+// A captured preset (web/gridcapture.js) holds routes that the router has. A save does not compare it with the Rights: they
+// limit what a user can command, not what a preset can hold. A fire is refused whole when a source is outside them, on
+// one router or through a tie line, and nothing goes to a router.
+func TestFiredMePresetFollowsTheRights(t *testing.T) {
+	a, fa, fb, _ := tieApp(t, func(c *config.Config) {
+		i := slices.IndexFunc(c.Users, func(u config.User) bool { return u.Name == "Ana" })
+		c.Users[i].Rights = config.Rights{Sources: nums(3)}
+	})
+	a.mu.Lock()
+	a.firstUnit().router.srcNames[3], a.firstUnit().router.dstNames[1] = "CAM 3", "MON 1"
+	a.mu.Unlock()
+	uidA := a.r().cfg.Routers[0].UID
+	at := func(src int, router string, dst int, ties ...string) []config.PresetItem {
+		return []config.PresetItem{{Src: config.Ref{Router: uidA, N: src}, Dsts: []config.Ref{{Router: router, N: dst}}, Levels: []int{1}, Ties: ties}}
+	}
+	if _, err := a.ProfileSave(rightsSignedIn(t, a, "Ana"), profileReq{Name: "Ana", Presets: []config.Preset{
+		{ID: "plain", Name: "Plain", Items: at(4, uidA, 1)},
+		{ID: "tied", Name: "Tied", Items: at(4, "b2b2b2b2", 2, "t1")},
+		{ID: "inside", Name: "Inside", Items: at(3, uidA, 1)},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	ana := userKey(t, a, "Ana")
+	log := connectLog(fa, fb)
+	for _, name := range []string{"Plain", "Tied"} {
+		wantErr(t, apiPost(a, "/api/v1/presets/me/"+name, ana, "", nil), http.StatusForbidden, "outside_rights")
+	}
+	if got := log(); len(got) != 0 {
+		t.Fatalf("connects %v, want none", got)
+	}
+	if rec := apiPost(a, "/api/v1/presets/me/Inside", ana, "", nil); rec.Code != http.StatusOK {
+		t.Fatalf("a preset inside the Rights: %d %s", rec.Code, rec.Body)
+	}
+}
+
 // A deleted tie line makes the preset Broken with the tie kind. A fire leaves that route out and names it, and the
 // other routes go with no confirm.
 func TestPresetDeletedTieLineIsBroken(t *testing.T) {
