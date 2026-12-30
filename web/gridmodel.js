@@ -189,9 +189,11 @@ export function setCells(g, ats, patchOf) {
 }
 
 // A change of a cell's levels. With no item yet the cell takes the router whose levels were shown (own), since the
-// server refuses levels with no router. The router goes again when the cell has neither.
+// server refuses levels with no router. The router goes again when the cell has neither. An item with no router keeps none:
+// its number can be of any router, so only a new choice of the item says which.
 export function cellLevelsPatch(cell, levels, own) {
-  return { levels, router: Number.isInteger(cell.n) || levels ? cell.router || own || undefined : undefined };
+  const item = Number.isInteger(cell.n);
+  return { levels, router: item ? cell.router || undefined : levels ? cell.router || own || undefined : undefined };
 }
 
 export const canMerge = (g) => selSquares(g) >= 2;

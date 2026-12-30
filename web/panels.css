@@ -1458,7 +1458,7 @@ body {
 }
 .sode-find__note {
   margin: 0;
-  min-height: 1.2em;
+  min-height: 1lh;
 }
 
 .sode-tpl__list,
@@ -2425,6 +2425,10 @@ body {
 }
 .sode-arttool .sode-side__icons {
   max-height: 10rem;
+}
+/* Two lines from the start: the flyout stands on its item, so a note that comes would move the buttons over it. */
+.sode-arttool .sode-find__note {
+  min-height: 2lh;
 }
 /* The grid is a kit panel; the grip stands out past its corner, so it does not clip. */
 .sode-ed__grid {

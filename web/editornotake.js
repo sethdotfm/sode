@@ -3,13 +3,18 @@
 import { el } from './core.js';
 import { btn } from './formbits.js';
 import { question } from './modal.js';
+import { guardNext } from './pressguard.js';
 
 let shown = null;
 
 // Answers true for Save anyway, else null (Cancel, Escape, the backdrop or the Lock). Cancel has the focus.
 export function askNoTake(back) {
   shown?.close(null);
-  const cancel = btn('bl-btn--outline', 'Cancel', () => q.close(null), 'ed-notake-cancel');
+  const answer = (v) => () => {
+    guardNext();
+    q.close(v);
+  };
+  const cancel = btn('bl-btn--outline', 'Cancel', answer(null), 'ed-notake-cancel');
   const q = (shown = question({
     back,
     titleId: 'ed-notake-title',
@@ -23,7 +28,7 @@ export function askNoTake(back) {
       el('p', null, 'This panel has no Take button. Users can stage a route but cannot take it.'),
       el('p', 'bl-hint sode__hint', 'Add a Take cell to a Page, or set Mode to Instant in the Panel tab.'),
     ),
-    foot: [cancel, btn('bl-btn--commit', 'Save anyway', () => q.close(true), 'ed-notake-save')],
+    foot: [cancel, btn('bl-btn--commit', 'Save anyway', answer(true), 'ed-notake-save')],
   }));
   cancel.focus();
   return q.answer;

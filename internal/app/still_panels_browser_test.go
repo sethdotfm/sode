@@ -57,6 +57,30 @@ func stillGridRun(w, h int, phone bool) func(stillPage) {
 
 func stillEditorOf(p stillPage) { p.editor(p.buttons) }
 
+// stillCell opens the editor with one square selected. menu is the smart menu item whose flyout opens too, or "".
+func stillCell(r, c1, c2 int, menu string) func(stillPage) {
+	return func(p stillPage) {
+		p.t.Helper()
+		p.editor(p.buttons)
+		pressSquare(p.tab, r, c1, false)
+		if c2 != c1 {
+			pressSquare(p.tab, r, c2, true)
+		}
+		// During a drag the menu takes no pointer.
+		p.eval(`document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); true`)
+		p.waitFor("the smart menu", `!!document.querySelector('.sode-ed__menu .bl-menu__item')?.offsetParent`)
+		if menu == "" {
+			return
+		}
+		// The pointer is on the item, as in use.
+		p.eval(fmt.Sprintf(`(() => { const i = [...document.querySelectorAll('.sode-ed__menu .bl-menu__item')].find((x) => x.textContent.includes(%q)); i.parentElement.dataset.still = 'item'; return true; })()`, menu))
+		pointAt(p.tab, `.sode-ed__menu [data-still=item] > .bl-menu__item`)
+		p.eval(`new Promise((ok) => setTimeout(ok, 300))`)
+		// The still check leaves out a menu, so the case itself compares the places of the flyout's buttons.
+		p.eval(`window.flyAt = () => [...document.querySelectorAll('.sode-ed__menu .sode-arttool [data-choice^="label:"], .sode-ed__menu .sode-ed__sub button')].map((x) => { const r = x.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); }).join(); window.fly = flyAt(); true`)
+	}
+}
+
 func TestChromeButtonsStayInPlacePanels(t *testing.T) {
 	stillRun(t, []stillCase{
 		{"Buttons panel, a refused source", stillButtons(1440, 900, false), "main", stillSource, stillRefused},
@@ -95,6 +119,10 @@ func TestChromeButtonsStayInPlacePanels(t *testing.T) {
 			p.click("#ed-templates")
 			p.waitFor("the empty list", `document.querySelector('.sode-tpl__list')?.textContent.includes('No templates yet')`)
 		}, ".bl-modal:has(#tpl-save)", "#tpl-save", `!!document.querySelector('.sode-tpl__row')`},
+		{"Editor, the Label selector", stillCell(4, 7, 7, ""), "main", `#ed-cell-label [data-choice="label:top"]`, `document.querySelector('#ed-cell-label [data-choice="label:top"]').getAttribute('aria-pressed') === 'true'`},
+		{"Editor, the Label selector of the Artwork flyout", stillCell(4, 7, 7, "Artwork"), "body", `.sode-arttool [data-choice="label:top"]`, `flyAt() === fly && document.querySelector('#ed-cell-label [data-choice="label:top"]').getAttribute('aria-pressed') === 'true'`},
+		{"Editor, Show ID", stillCell(1, 1, 1, ""), "main", "label:has(> #ed-cell-showid)", `document.getElementById('ed-cell-showid').checked`},
+		{"Editor, Multi-select", stillCell(1, 1, 2, "Multi-select"), "body", `.sode-ed__menu [data-still=item] .bl-menu__sub li:nth-child(4) .bl-menu__item`, `[...document.querySelectorAll('.sode-ed__sub [aria-current]')].some((x) => x.textContent.includes('Down, then across'))`},
 		{"Editor, Sources follow the router", func(p stillPage) { p.editor(p.grid) }, "main", "label:has(> #ed-sources-all)", `!document.getElementById('ed-sources-all').checked`},
 		{"Share, Copy link", func(p stillPage) {
 			p.list("share")
