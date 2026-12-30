@@ -120,7 +120,8 @@ export function pickBox(input, chip) {
       e.preventDefault();
       return editId();
     }
-    whole = !!input.value && allSelected();
+    // An undo can leave the text as it was. The pick then stays, since another end can have the same name.
+    whole = !!input.value && allSelected() && !e.inputType.startsWith('history');
   });
   input.addEventListener('input', () => {
     hold.edit(input.value, whole);

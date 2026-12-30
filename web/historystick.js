@@ -8,6 +8,7 @@ import { stepScroll, homeScroll } from './historystickrules.js';
 const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 // The kit panel's fill, only while something that comes after the tools is under them.
 const FILL = ['bl-panel', 'bl-panel--flush'];
+const SCROLL_MAX_MS = 1000; // a browser without the scrollend event; keep in step with historyfound.js
 const SLACK = 1; // px: a scroll position is a whole pixel, and a place in the page is not
 
 export function stickTools(tools) {
@@ -20,6 +21,7 @@ export function stickTools(tools) {
 
   // The scroll that a step is on its way to. It needs its room until it is there.
   let goal = null;
+  let goalTimer = 0;
 
   // The least height of the section, so that a shorter list does not move the page.
   let room = null;
@@ -105,6 +107,7 @@ export function stickTools(tools) {
   document.addEventListener('scroll', () => (tools.hasAttribute('data-stick') || room !== null) && follow(), { capture: true, passive: true });
   // A wheel or a finger stops a scroll that is on its way, and that gives a scrollend too.
   const arrived = () => {
+    clearTimeout(goalTimer);
     if (goal === null) return;
     goal = null;
     follow();
@@ -136,6 +139,8 @@ export function stickTools(tools) {
     setTop(to.top);
     setRoom(Math.max(roomFor(at), roomFor(to.scroll)));
     scroller().scrollTo({ top: to.scroll, behavior: CALM.matches ? 'instant' : 'smooth' });
+    clearTimeout(goalTimer);
+    if (goal !== null) goalTimer = setTimeout(arrived, SCROLL_MAX_MS);
     return true;
   };
 }

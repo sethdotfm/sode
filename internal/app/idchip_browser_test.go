@@ -127,6 +127,23 @@ func TestChromeBoxIDChip(t *testing.T) {
 	}
 	b.eval(`document.getElementById('confirm-cancel').click(); true`)
 	b.waitFor("the Confirm closes", `document.getElementById('confirm').hidden`)
+
+	// An undo that changes no text keeps the pick. A.13 has the same name and comes first in a search for it.
+	pick("src", "A.41", "A.41 Camera B")
+	b.eval(`(() => { const i = document.getElementById('src'); window.__undone = 0; i.addEventListener('input', () => window.__undone++, { once: true }); i.focus(); i.select(); return true; })()`)
+	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyDown", "key": "z", "code": "KeyZ", "windowsVirtualKeyCode": 90, "modifiers": 2, "commands": []string{"undo"}})
+	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyUp", "key": "z", "code": "KeyZ", "windowsVirtualKeyCode": 90, "modifiers": 2})
+	b.waitFor("the browser undoes in the box", `window.__undone === 1`)
+	if got := b.eval(boxText("src")); got != "A.41 Camera B" {
+		t.Errorf("after an undo the box says %q, want the pick A.41 Camera B", got)
+	}
+	b.eval(`document.getElementById('patch').click(); true`)
+	b.waitFor("the Confirm", `!document.getElementById('confirm').hidden`)
+	if body := b.eval(`document.getElementById('confirm-body').textContent`).(string); !strings.Contains(body, "A.41 Camera B") {
+		t.Errorf("the Confirm after an undo says %q", body)
+	}
+	b.eval(`document.getElementById('confirm-cancel').click(); true`)
+	b.waitFor("the Confirm closes", `document.getElementById('confirm').hidden`)
 	b.check()
 }
 
