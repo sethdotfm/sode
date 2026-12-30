@@ -227,10 +227,10 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
   - `settings.wake`.
   - `settings.haptics`: read-only legacy. It is ignored, so an old file still loads.
   - `settings.fullscreen`, `settings.landscape`.
-  - Cell `art`, `artB`, `fontSize` and `hideText`.
+  - Cell `art`, `artB`, `fontSize`, `hideText`, `labelPos` and `showId`.
   - Cell `color` and `tone` on a display cell (`current`, `panelName`, `instanceName`, `pageName` or `info`): `color` is `#rrggbb` in lower case. `tone` is `solid` (Saturated in the Cell tab) or absent for Muted, and it needs a color. Push, Copy, a copied block, export and import keep both.
 
-  `hideText` is true to hide the text under artwork, false only to show it against the item's Default artwork, and removed to follow the default. Level subsets show as lit level buttons in the editor (the main page's picker), and the stored `levels` stay as before (removed for every level). `art` holds `icon:<name>`, `lib:<id>` (an Icon library icon; an id the library does not hold saves and draws nothing) or an artwork id. `artB` is Icon B, one of `0` to `16` or `A` to `Z`, drawn beside Icon A. It is removed when cleared, and a cell without it loads as before.
+  `hideText` is true to hide the text under artwork, false only to show it against the item's Default artwork, and removed to follow the default. `labelPos` is `top`, `middle` or `bottom`, the place of the text above, over or below the artwork. A cell without it loads as before and draws as `middle`. Push, Copy, templates, a copied block, export and import keep it. `showId` is true to show the ID of a Source or Destination cell on the panel page, and removed when off. The same actions keep it, and a change to another Type removes it. Level subsets show as lit level buttons in the editor (the main page's picker), and the stored `levels` stay as before (removed for every level). `art` holds `icon:<name>`, `lib:<id>` (an Icon library icon; an id the library does not hold saves and draws nothing) or an artwork id. `artB` is Icon B, one of `0` to `16` or `A` to `Z`, drawn beside Icon A. It is removed when cleared, and a cell without it loads as before.
 
 ## Presets strip order (new, no retired word)
 

@@ -53,6 +53,8 @@ export const REFUSALS = [
   ["a cell's color is hex", COLOR],
   ["a cell's tone", COLOR],
   ['Page Name or Info cell has a color', COLOR],
+  ["a cell's labelPos is", 'A cell has a label that Sode cannot place. Choose its Label again in the Cell tab.'],
+  ["a cell's showId is", 'Sode cannot read the Show ID setting of a cell. Set Show ID again in the Cell tab.'],
   ['fixed destinations are at most', 'The Fixed destination list has too many items, or an item of another router. Change the list in the Panel tab.'],
   ['settings.levels is a list of levels', 'The default levels are not valid. Choose the levels again in the Panel tab.'],
   ['the take flow (settings.mode)', 'The Mode is not valid. Choose the Mode again in the Panel tab.'],
@@ -115,6 +117,10 @@ export function saveRefusal(e) {
 }
 
 export const notSaved = (why) => ['Not saved.', bare(why), 'Your changes are still here.'].filter(Boolean).join(' ');
+
+// A long refusal, with a name in it. A note keeps the room of these words from the start (editorstatus.js noteRoom).
+const LONG_NAME = { cell: { r: 24, c: 24, caption: 'A name of usual length' }, page: 16 };
+export const LONG_REFUSAL = notSaved(unroutedText([LONG_NAME, LONG_NAME], (c) => c.caption));
 
 // Whether users can stage a route on this Buttons panel and have no Take cell to send it. In Instant mode a press sends
 // the route. A Source press needs a destination: a Destination cell on any enabled Page, or a fixed destination. A

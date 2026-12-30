@@ -81,6 +81,27 @@ func TestChromeEditorClipRow(t *testing.T) {
 	b.check()
 }
 
+// At Scale 150 a window can be too short for the facts, every item and the button row. The Cell tab has the facts too, so
+// they give way, and each item and each button stays in the window with nothing over it.
+func TestChromeEditorMenuInShortWindow(t *testing.T) {
+	b := plainHTTPEditor(t, clipRowCells)
+	b.eval(`window.blPrefs.set('scale', '150'); window.cut = () => { const all = [...document.querySelectorAll('.sode-ed__menu > li > .bl-menu__item, .sode-ed__clip button')]; if (all.length < 9) return 'only ' + all.length; return all.filter((n) => { const r = n.getBoundingClientRect(); return r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth || !n.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }).map((n) => n.textContent).join(); }; true`)
+	for _, s := range []struct {
+		h     int
+		facts bool
+	}{{720, true}, {600, true}, {480, false}} {
+		sizeTo(b, 1280, s.h)
+		b.eval(`document.getElementById('ed-grid').focus(); true`)
+		realKeyMods(b, "a", "KeyA", 65, modCtrl)
+		b.waitFor(fmt.Sprintf("all items and buttons in a window of %d px", s.h), `cut() === ''`)
+		if got := b.eval(`document.querySelector('.sode-ed__head').getClientRects().length > 0`); got != s.facts {
+			t.Errorf("at %d px the facts show: %v, want %v", s.h, got, s.facts)
+		}
+		b.shot(fmt.Sprintf("short-%d", s.h))
+	}
+	b.check()
+}
+
 // A press in the row changes the selection and the items of the menu. The buttons stay under the pointer, and once it
 // goes the menu is off the selection again.
 func TestChromeButtonsStayInPlaceClipRow(t *testing.T) {

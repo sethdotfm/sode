@@ -28,6 +28,7 @@ import { menuItems } from './editormenuitems.js';
 import { createArt } from './panelart.js';
 import { createSmartMenu } from './editormenu.js';
 import { createClipRow } from './editorcliprow.js';
+import { createFacts } from './editorfacts.js';
 import { gridCommand } from './gridchords.js';
 import { createLive } from './editorlive.js';
 import { copyBlock, blockText, readBlock, pastePlan, applyPaste, pasteNote } from './gridclip.js';
@@ -47,7 +48,7 @@ import { edgesIn, UNKNOWN_ROUTER } from './gridedgerefs.js';
 import { makePlaces } from './routerids.js';
 import { readRouterNames } from './routernames.js';
 import { panelsBar } from './panelsbar.js';
-import { say } from './editorstatus.js';
+import { say, noteRoom } from './editorstatus.js';
 import { unroutedCells, unroutedText, saveRefusal, notSaved, needsTake } from './editorsaverules.js';
 import { askNoTake } from './editornotake.js';
 import { createLeave } from './editorleave.js';
@@ -63,6 +64,7 @@ const RECHECK_MS = 15000;
 const edCall = (what, down) => jsonCall(sessionFetch, { failed: (s) => `${what} (${s})`, down });
 
 export async function runEditor() {
+  noteRoom($('ed-status'), 'bl-note sode__hint');
   let g = createGrid();
   let loaded = null; // the stored panel being edited; null for a new one
   // The panel's Pages. g is the focused Page (focus, its id), so that entry's cells here are stale: livePages() has
@@ -310,12 +312,14 @@ export async function runEditor() {
     editor: () => seams,
   });
   fieldWatchers.push(() => live.changed());
+  const facts = createFacts({ names: () => names, pages: () => livePages() }, { fixed: true });
   // The menu and its flyouts keep off the sidebar while there is a place beside the grid (menuArea).
   const clipRow = createClipRow((name) => {
     $('ed-grid').focus({ preventScroll: true }); // so the keys work after a press, and a button that turns off loses no focus
     gridCommands[name === 'paste' ? 'pasteAsk' : name]();
   });
   const menu = createSmartMenu($('ed-grid'), {
+    head: facts.node,
     foot: clipRow.node,
     box: () => grid.selectionBox(),
     onEscape: () => $('ed-grid').focus(),
@@ -485,6 +489,7 @@ export async function runEditor() {
     bar.paint({ pages: live, open, focus, readOnly: ro });
     const box = ro ? null : grid.selectionBox();
     clipRow.paint(selCells(g).length > 0);
+    if (g.sel) facts.update(selCells(g));
     menu.show(
       menuAway ? null : box,
       menuItems(() => g, fixedOn(), menuSections, setGrid),

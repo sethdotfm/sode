@@ -739,8 +739,38 @@ body {
 .sode-ed__sq > :not(.sode-panel__art) {
   max-inline-size: 100%;
 }
-.sode-ed__text {
-  font-size: min(1em, 20cqi);
+/* The ID keeps its line, and the name gives way to it in a small square. The ID and what is beside it wrap apart when
+   they do not fit. */
+.sode-panel__id,
+.sode-ed__id {
+  flex: none;
+  white-space: nowrap;
+}
+.sode-panel__withid,
+.sode-ed__id {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--bl-space-1);
+  justify-content: center;
+}
+.sode-panel__withid {
+  align-items: baseline;
+  gap: 0 var(--bl-space-2);
+}
+/* An ID has about 6 characters or fewer, so it can take more of the width than a name. */
+.sode-ed__id {
+  --sode-fit: 32cqi;
+}
+.sode-ed__text,
+.sode-ed__sq > .sode-ed__id {
+  font-size: min(1em, var(--sode-fit, 20cqi));
+}
+/* No room for both: the ID stays, and the fill of the square still tells a Source from a Destination. */
+@container (max-width: 2.75rem) {
+  .sode-ed__id > .sode-ed__idicon {
+    display: none;
+  }
 }
 /* The cell's font size, or more in a big cell; the panel's and the cell's Font size multiply both. cqi here is the
    cell's width, since the cell is the container. */
@@ -807,8 +837,27 @@ body {
   position: absolute;
   z-index: -1;
 }
-[data-hide-text] > .sode-panel__art {
+:is([data-hide-text], [data-label-pos]) > .sode-panel__art {
   opacity: 1;
+}
+/* A label at the top or the bottom (paintLabel in panelview.js): the artwork takes the room that the words leave, down to
+   none, and the words never give way to it. */
+[data-label-pos] > .sode-panel__art {
+  align-self: stretch;
+  flex: 1 1 0;
+  inset: auto;
+  min-height: 0;
+  padding: 0;
+  position: relative;
+}
+[data-label-pos] > :not(.sode-panel__art) {
+  flex: none;
+}
+[data-label-pos="top"] > .sode-panel__art {
+  order: 1;
+}
+.sode-side__art[data-label-pos] {
+  flex-direction: column;
 }
 .sode-panel__art-a {
   flex: 0 1 auto;
@@ -1081,6 +1130,22 @@ body {
   background: var(--bl-commit-fill);
 }
 
+/* The room of a refused save, there from the start (editorstatus.js noteRoom). */
+.sode-noteroom {
+  min-width: 0;
+  position: relative;
+}
+.sode-noteroom__hold {
+  margin: 0;
+  visibility: hidden;
+}
+.sode-noteroom > [role="status"] {
+  align-content: safe center;
+  inset: 0;
+  margin: 0;
+  overflow-y: auto;
+  position: absolute;
+}
 /* The panel editor (/panels/editor): toolbar, grid and the smart menu. Selection is a ring, state is never color alone. */
 /* The toolbar sits in a kit panel for round corners. Its own bottom rule goes one rule width past the panel's inner
    edge, so the panel's overflow hides it and the rim is the one edge. */
@@ -1091,22 +1156,25 @@ body {
 .sode-ed__bar {
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--bl-space-3) var(--bl-space-5);
+  /* Rename in sidebar and the other words fit in one row at 1280 px. */
+  gap: var(--bl-space-3) var(--bl-space-4);
   padding: var(--bl-space-4) var(--bl-space-5);
+}
+.sode-ed__bar > .sode-panels__spacer {
+  margin-inline-start: calc(-1 * var(--bl-space-4));
 }
 .sode-ed__grp {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--bl-space-3) var(--bl-space-5);
+  gap: var(--bl-space-3) var(--bl-space-4);
 }
 /* The save state and Save stay at the right when they wrap to a row of their own. */
 .sode-ed__bar > .sode-ed__grp:last-child {
   margin-inline-start: auto;
 }
 .sode-ed__pick {
-  /* Less at 1280 px, so the toolbar stays one row there. */
-  min-width: clamp(10rem, 13.5vw, 14rem);
+  min-width: 14rem;
   padding-block: var(--bl-space-2);
 }
 .sode-ed__keys + .bl-menu__hint {
@@ -1256,6 +1324,8 @@ body {
 }
 .sode-ed__menu {
   list-style: none;
+  /* The facts and every item are taller than the kit's limit at a large Scale. */
+  max-height: calc(100dvh - var(--bl-overlay-margin) * 2);
   position: static;
   width: fit-content;
 }
@@ -1275,6 +1345,14 @@ body {
   margin-top: var(--bl-space-2);
   padding: var(--bl-space-2);
   width: fit-content;
+}
+/* The facts block keeps one width, so a long name never widens the menu. */
+.sode-ed__head {
+  padding: var(--bl-space-2) var(--bl-space-3);
+  width: 17rem;
+}
+.sode-ed__head:has(> [hidden]) {
+  display: none;
 }
 /* Shift is held (editormenu.js giveWay). */
 .sode-ed__pop[data-shift] :is(.sode-ed__sub, .sode-find) {
@@ -1590,6 +1668,17 @@ body {
 .sode-live__title {
   margin: 0;
 }
+.sode-live__save {
+  display: flex;
+  min-width: 5rem;
+}
+.sode-live__save > #ed-live-save {
+  flex: 1 1 0;
+}
+/* One width for each text, so no text wraps the bar. */
+.sode-live__note {
+  flex: 1 1 20rem;
+}
 .sode-live__drawer .bl-drawer__body {
   display: flex;
   flex-direction: column;
@@ -1692,16 +1781,6 @@ body {
     box-sizing: border-box;
     height: 100dvh;
     padding-bottom: var(--bl-space-5);
-  }
-  /* The room of one line of the error note, which is higher than the hint. */
-  :root:not([data-layout="phone"]) .sode-ed > #ed-status {
-    margin-top: 0;
-    min-height: calc(var(--bl-text-sm) * var(--bl-leading-normal));
-  }
-  /* The kit's [hidden] rule takes the hidden line out of the flow, so the body keeps its room: the same line and the
-     page's gap. */
-  :root:not([data-layout="phone"]) .sode-ed:has(> #ed-status[hidden]) > .sode-ed__body {
-    margin-top: calc(var(--bl-text-sm) * var(--bl-leading-normal) + var(--bl-space-5));
   }
   :root:not([data-layout="phone"]) .sode-ed__body {
     align-items: stretch;
@@ -2217,6 +2296,17 @@ body {
 }
 .sode-side__step > label {
   margin: 0;
+}
+.sode-side__labelrow {
+  align-items: center;
+}
+.sode-facts {
+  margin: 0;
+}
+/* The block at the top of the smart menu: every row keeps its line, so the items under it never move. */
+.sode-facts--fixed {
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-rows: repeat(var(--sode-fact-rows), 1lh);
 }
 .sode-side__inline,
 .sode-side__sizerow {

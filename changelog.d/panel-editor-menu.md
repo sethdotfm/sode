@@ -2,3 +2,5 @@
 - In the panel editor, the fill order buttons moved from Find and Artwork to a new menu item, Multi-select. It names each order in words and says what the order does. It shows when two or more squares are selected, or after a drag of the corner grip.
 - In the panel editor, Cut, Copy, Paste and Delete are now buttons under the menu beside the selected cells. They do the same as the keys. Without HTTPS, the Paste button pastes the cells that you last copied or cut on that page.
 - In the panel editor, Rename is now Rename in sidebar. It scrolls the Name field into view and selects the name.
+- In the panel editor and in the Live Editor of a Grid panel, the words of a refused save no longer move the buttons.
+- At a large Scale or in a narrow window, the bar of the Live Editor of a Grid panel is at the top again. The Levels and Find boxes have their full width.

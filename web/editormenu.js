@@ -96,14 +96,18 @@ const viewport = () => ({ left: 0, top: 0, right: document.documentElement.clien
 // Puts a page's own flyout (Find, Artwork) in its place again after it opened or changed.
 export const fitFlyout = (panel) => panel.parentElement?._fit?.();
 
-export function createSmartMenu(host, { onEscape, area = viewport, place = placeBox, box: readBox, foot = null }) {
+// head is a node of fixed height over the items. It hides in a window too short for it.
+export function createSmartMenu(host, { onEscape, head, area = viewport, place = placeBox, box: readBox, foot = null }) {
   const root = el('ul', 'bl-menu sode-ed__menu');
   root.setAttribute('role', 'menu');
   root.hidden = true;
-  // The box that is placed: all that floats beside the selection. What goes over the list is put before root.
+  // The box that is placed: all that floats beside the selection.
   const pop = el('div', 'sode-ed__pop', root, foot);
   pop.hidden = true;
   document.body.append(pop);
+
+  const top = head ? [el('li', 'sode-ed__head', head)] : [];
+  for (const li of top) li.setAttribute('role', 'none');
 
   let current = [];
   let spot = null; // the last placing: { sel, anchor, areas, side }
@@ -249,6 +253,11 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
 
   // The menu goes where its largest flyout has room too, so no flyout must cover the selection later.
   function settle(sel) {
+    // A window too short for all of the box: head gives way, since no item and no button is cut off.
+    if (head) {
+      head.hidden = false;
+      head.hidden = pop.offsetHeight > viewport().bottom - 2 * GAP;
+    }
     const lis = [...root.children].filter((li) => li._sub);
     const sizes = lis.map((li) => measured(li, (sub) => ({ w: sub.offsetWidth, h: sub.offsetHeight })));
     const sub = sizes.length ? { w: Math.max(...sizes.map((x) => x.w)), h: Math.max(...sizes.map((x) => x.h)) } : null;
@@ -276,7 +285,7 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
       releaseAim();
       root.hidden = pop.hidden = false;
       pop.style.visibility = '';
-      root.replaceChildren(...items.map(item));
+      root.replaceChildren(...top, ...items.map(item));
       settle(box);
       if (focused >= 0) root.querySelectorAll('.bl-menu__item')[focused]?.focus();
     },

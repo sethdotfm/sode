@@ -75,6 +75,13 @@ func TestChromeEditorTwoRoutersSave(t *testing.T) {
 	b.shot("levels")
 
 	// Router B has levels 1 and 2 only. The editor says so when the chosen levels leave none of them.
+	// Find is still open over the square, so Esc closes it and drops the selection first.
+	for range 2 {
+		if b.eval(`!!document.querySelector('.is-sel')`) == true {
+			realKey(b, "Escape", "Escape", 27)
+		}
+	}
+	b.waitFor("Esc cleared the way to the square", `!document.querySelector('.is-sel') && !!document.elementFromPoint(mid(sq(4, 6)).clientX, mid(sq(4, 6)).clientY)?.closest('.sode-ed__sq')`)
 	b.eval(`pick(4, 6); type('Source'); true`)
 	b.waitFor("one more Source cell", `sq(4, 6).classList.contains('has-cell') && on().startsWith('1,2')`)
 	b.eval(`levels()[0].click(); true`)
