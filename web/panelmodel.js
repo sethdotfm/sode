@@ -28,6 +28,9 @@ export function createState(settings = {}) {
     holdAt: 0, // start of a hold, 0 when none is running
     fixed: fixed.length ? fixed : null,
     view: fixedView(fixed), // { dst, levels }: levels is the destination cell's own set, null for all
+    // The cell whose press gave the view: { view, page, r, c, opens }. opens is the Page that a pip press opened. It is
+    // about the present view only while view is that same object (viewedCell).
+    viewAt: null,
     staged: [], // [{ dst, src, levels }] in the order staged
     busy: false,
     // The routes pressed while an Instant take is out (panelqueue.js). queuedAt is the newest press.
@@ -53,11 +56,21 @@ export function pressPage(st, cell, pages, wrap) {
 
 const openPage = (st, page) => ({ ...st, page, guardAt: 0, holdAt: 0 });
 
+const viewOf = (cell) => ({ dst: cell.n, levels: cell.levels || null });
+
+const viewCell = (st, cell, opens = '') => {
+  const view = viewOf(cell);
+  return { ...st, view, viewAt: { view, page: st.page, r: cell.r, c: cell.c, opens }, error: null };
+};
+
+// null when a Preset, an Undo or nothing gave the view.
+const viewedCell = (st) => (st.view && st.viewAt?.view === st.view ? st.viewAt : null);
+
 // A pip press never unstages, so it is not pressDestination. A greyed pip (its Page is deleted or disabled) returns st itself.
 export function pressPip(st, cell, panel) {
   const to = pipTarget(panel, cell);
   if (to === null) return st;
-  return { ...openPage(dropFailed(st, cell.n), to), multiviewFrom: st.page, view: { dst: cell.n, levels: cell.levels || null }, error: null };
+  return { ...openPage(viewCell(dropFailed(st, cell.n), cell, to), to), multiviewFrom: st.page };
 }
 
 export function pressBack(st, panel) {
@@ -164,7 +177,7 @@ export function pressDestination(st, cell) {
   const own = !queues(st) && st.staged.some((x) => x.dst === cell.n);
   if (st.view?.dst === cell.n && own && st.undoId !== null) return dropUndo(st);
   if (st.view?.dst === cell.n && own) return unstage(st, cell.n);
-  return { ...st, view: { dst: cell.n, levels: cell.levels || null }, error: null };
+  return viewCell(st, cell);
 }
 
 const sameRoute = (x, y) => y.dst === x.dst && y.src === x.src && String(y.levels) === String(x.levels);
@@ -446,13 +459,28 @@ export function resultShown(st, dst, now) {
 
 export const errorOf = (st, now) => (st.error && now - st.error.at <= ERROR_MS ? st.error : null);
 
-// A live update builds a fresh state; the viewed destination survives it when the new copy still has that cell.
-// A fixed list in the new copy is its own view. The Page that Back to Multiview returns to survives too.
-export function carryView(next, prev, cells) {
+const sameLevels = (a, b) => String(a || null) === String(b || null);
+
+// The cell of the new copy that view stands for, as { page, cell }, or undefined. at is the pressed cell (viewedCell). The
+// same destination can be on two Pages with different levels, so levels never come from a cell that was not pressed.
+function cellOfView(pages, view, at) {
+  const same = pages.flatMap(({ id, cells }) => cells.filter((c) => c.kind === 'destination' && c.n === view.dst).map((cell) => ({ page: id, cell })));
+  const pressed = at && same.find((x) => x.page === at.page && x.cell.r === at.r && x.cell.c === at.c);
+  if (pressed) return pressed;
+  const alike = same.filter((x) => sameLevels(x.cell.levels, view.levels));
+  return alike.find((x) => x.page === at?.page) || alike[0] || (at ? undefined : same[0]);
+}
+
+// A live update builds a fresh state; the viewed destination survives it when the new copy still has its cell. pages is
+// [{ id, cells }]. A fixed list in the new copy is its own view. The Page that Back to Multiview returns to survives too.
+export function carryView(next, prev, pages) {
   if (prev.multiviewFrom !== next.multiviewFrom) next = { ...next, multiviewFrom: prev.multiviewFrom };
   if (!prev.view || next.fixed) return next;
-  const cell = cells.find((c) => c.kind === 'destination' && c.n === prev.view.dst);
-  return cell ? { ...next, view: { dst: cell.n, levels: cell.levels || null } } : next;
+  const at = viewedCell(prev);
+  const hit = cellOfView(pages, prev.view, at);
+  if (!hit) return next;
+  const view = viewOf(hit.cell);
+  return { ...next, view, viewAt: at && { ...at, view, page: hit.page, r: hit.cell.r, c: hit.cell.c } };
 }
 
 // next is what carryView gave. The Page stays, unless the update took it away or took the viewed pip away. A person who

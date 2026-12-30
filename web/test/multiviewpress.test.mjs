@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createState,
+  pressDestination,
   showPage,
   pressPip,
   pressBack,
@@ -89,7 +90,7 @@ test('a Page change by a pip or Back ends a half-done Take guard', () => {
 test('a live update keeps the Multiview Page that Back returns to, with a viewed pip or without', () => {
   const st = pressPip(on('m2'), pip(6, 'cams'), panel);
   for (const prev of [st, { ...st, view: null }]) {
-    assert.equal(pressBack(showPage(carryView(createState(), prev, [pip(6, 'cams')]), 'cams'), panel).page, 'm2');
+    assert.equal(pressBack(showPage(carryView(createState(), prev, [{ id: 'm2', cells: [pip(6, 'cams')] }]), 'cams'), panel).page, 'm2');
   }
 });
 
@@ -143,11 +144,7 @@ test('one Take sends the pips staged from different Source Pages', () => {
 
 // The panel page's live update: a fresh state, the carried view, then the Page.
 const update = (prev, p) => {
-  const next = carryView(
-    createState(p.settings),
-    prev,
-    p.pages.flatMap((x) => x.cells),
-  );
+  const next = carryView(createState(p.settings), prev, p.pages);
   return carryPage(next, prev, p);
 };
 const withPages = (fn) => ({ ...panel, pages: fn(panel.pages.map((p) => ({ ...p }))) });
@@ -192,4 +189,45 @@ test('a live update leaves a person who came to a Source Page with no pip there'
 test('a live update that takes the viewed destination away keeps a Page that has pips', () => {
   const both = withPages(([m1, m2, cams]) => [m1, m2, { ...cams, cells: [pip(8, 'm2')] }]);
   assert.equal(update({ ...onCams(), view: { dst: 99, levels: null } }, both).page, 'cams');
+});
+
+// Two walls share pip 6. The second one sends level 1 only.
+const twoLevels = (first, second) => ({
+  ...panel,
+  pages: [{ id: 'm1', enabled: true, cells: first }, { id: 'm2', enabled: true, cells: second }, panel.pages[2]],
+});
+const narrow = { levels: [1] };
+const levelsOf = (st) => st.view && [st.view.dst, st.view.levels];
+
+test('a live update keeps the levels of the pip that was pressed, not of the same destination on another Page', () => {
+  const p = twoLevels([pip(6, 'cams')], [pip(6, 'cams', narrow)]);
+  let st = pressPip(on('m2'), pip(6, 'cams', narrow), p);
+  st = update(update(st, p), p);
+  assert.deepEqual(levelsOf(st), [6, [1]]);
+  assert.deepEqual(pressSource(st, src(2), look, 0).staged, [{ dst: 6, src: 2, levels: [1] }]);
+});
+
+test('a live update that changes the levels of the pressed pip takes them, also when another Page has the old ones', () => {
+  const p = twoLevels([pip(6, 'cams', narrow)], [pip(6, 'cams', { levels: [2] })]);
+  assert.deepEqual(levelsOf(update(pressPip(on('m2'), pip(6, 'cams', narrow), p), p)), [6, [2]]);
+});
+
+test('a live update that moves the pressed pip keeps it, and a later one still knows it', () => {
+  const moved = twoLevels([pip(6, 'cams')], [pip(9, 'cams', { c: 6 }), pip(6, 'cams', { ...narrow, c: 7 })]);
+  const st = update(pressPip(on('m2'), pip(6, 'cams', narrow), moved), moved);
+  assert.deepEqual(levelsOf(st), [6, [1]]);
+  const wider = twoLevels([pip(6, 'cams')], [pip(6, 'cams', { levels: [2], c: 7 })]);
+  assert.deepEqual(levelsOf(update(st, wider)), [6, [2]]);
+});
+
+test('a live update that takes the pressed pip away never takes other levels from a different pip', () => {
+  const p = twoLevels([pip(6, 'cams')], [pip(7, 'cams')]);
+  const st = update(pressPip(on('m2'), pip(6, 'cams', narrow), p), p);
+  assert.deepEqual([st.view, st.page], [null, 'm2']);
+});
+
+test('a live update keeps the levels of a plain Destination cell that was pressed', () => {
+  const plain = (n, more) => ({ ...pip(n, undefined, more) });
+  const p = { ...twoLevels([plain(6)], [plain(6, narrow)]), settings: {} };
+  assert.deepEqual(levelsOf(update(pressDestination(on('m2'), plain(6, narrow)), p)), [6, [1]]);
 });

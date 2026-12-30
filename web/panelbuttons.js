@@ -51,8 +51,8 @@ const UNDO_MOVED = 'Undo target changed. Press again.';
 
 // A pip shows its source's artwork, so its own Default artwork stays off (pipface.js).
 const cellsOf = (p, page) => drawnCells(p, pageIndex(pagesOf(p), page)).map((c) => (isPip(p, c) ? c : withDefault(c, defaultsBy(p.artDefaults))));
-// Every Page's cells, so a live update keeps a Destination viewed on another Page.
-const everyCell = (p) => pagesOf(p).flatMap((_, i) => drawnCells(p, i));
+// Every Page, so a live update keeps a Destination viewed on another Page.
+const everyPage = (p) => pagesOf(p).map((page, i) => ({ id: page.id, cells: drawnCells(p, i) }));
 const stateOf = (p) => {
   const set = p.settings || {};
   return createState({
@@ -324,7 +324,7 @@ export function buttonsBody(ctx, first) {
       clearTimeout(holdTimer);
       panel = p;
       defaults = pipDefaults();
-      st = carryPage(carryView(stateOf(p), st, everyCell(p)), st, p);
+      st = carryPage(carryView(stateOf(p), st, everyPage(p)), st, p);
       notePage();
       cells = cellsOf(p, st.page);
       undoCells = hasUndo(p);

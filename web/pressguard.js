@@ -53,7 +53,7 @@ if (globalThis.document) {
       true,
     );
   // Its release goes to the window that has the focus then.
-  addEventListener('blur', () => {
+  document.defaultView?.addEventListener('blur', () => {
     enterDown = false;
     if (last) last = { ...last, held: false };
   });
