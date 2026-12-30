@@ -101,6 +101,13 @@ test('a flyout opens beside its item, on the other side when that has room, and 
   assert.equal(to({ sub: { w: 300, h: 500 } }).top, 92);
 });
 
+test('with no place for the menu and its flyouts, the menu itself still keeps off the selection', () => {
+  const sel = { left: 253, top: 170, right: 736, bottom: 421 };
+  const o = { sel, box: { w: 180, h: 260 }, sub: { w: 300, h: 380 }, areas: [{ left: 0, top: 0, right: 832, bottom: 447 }], gap: 8 };
+  assert.equal(cover(at(placeBox(o), o.box), sel), 0);
+  assert.equal(cover(at(placeBox({ ...o, anchor: { left: 253, top: 170, right: 313, bottom: 232 } }), o.box), sel), 0);
+});
+
 test('placeAbove puts the Live Editor menu over a Source bar name, else under it, inside the area', () => {
   const area = { left: 0, top: 0, right: 1000, bottom: 800 };
   const menu = { w: 200, h: 150 };

@@ -240,6 +240,8 @@ test('levels on a cell with no item name a router, which goes when neither is le
   // A cell with an item keeps its own router.
   assert.deepEqual(cellLevelsPatch(S(1, 1, 4, { router: 'bb' }), [2], 'aa'), { levels: [2], router: 'bb' });
   assert.deepEqual(cellLevelsPatch(S(1, 1, 4, { router: 'bb', levels: [2] }), undefined, 'aa'), { levels: undefined, router: 'bb' });
+  // An item with no router is not made an item of the router whose levels are shown.
+  assert.deepEqual(cellLevelsPatch(S(1, 1, 4), [2], 'aa'), { levels: [2], router: undefined });
 });
 
 test('the six fill orders walk a 2x3 block as their icons say', () => {

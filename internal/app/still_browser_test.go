@@ -433,7 +433,7 @@ func stillRun(t *testing.T, cases []stillCase) {
 	waitNamesAndTally(t, a, ana)
 	panel := makePanel(t, a, ana, `{"name":"Still","cells":[]}`)
 	buttons := makePanel(t, a, ana, fmt.Sprintf(`{"name":"Still buttons","rows":4,"cols":8,"cells":[
-		{"r":1,"c":1,"kind":"source","n":%d},{"r":1,"c":2,"kind":"destination","n":%d},{"r":4,"c":7,"kind":"clear"},{"r":4,"c":8,"kind":"take"}],
+		{"r":1,"c":1,"kind":"source","n":%d},{"r":1,"c":2,"kind":"destination","n":%d},{"r":4,"c":7,"kind":"clear","art":"icon:tv"},{"r":4,"c":8,"kind":"take"}],
 		"settings":{"mode":"take","askInstanceName":false}}`, simSrc, simDst))
 	grid := makePanel(t, a, ana, `{"name":"Still grid","type":"grid","sources":{"members":"all"},"destinations":{"members":"all"},"settings":{"mode":"takeOnly","askInstanceName":false}}`)
 	start := func() stillPage {

@@ -62,6 +62,9 @@ export function modal({
   };
 }
 
+// Whether any modal is on screen. A key of the page behind it does nothing then.
+export const modalOpen = () => !!document.querySelector('.bl-modal-backdrop:not([hidden])');
+
 // A modal built for one answer and removed with it: close(v) resolves answer with v; Esc, the backdrop and a Lock
 // give null. back gets focus again.
 export function question({ back, ...opts }) {

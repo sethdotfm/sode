@@ -58,6 +58,13 @@ func TestChromeEditorLeaveAsks(t *testing.T) {
 	b.eval(`answer('stay'); true`)
 	at("Stay keeps One", one, "One edited")
 	b.eval(`history.back(); true`)
+	b.waitFor("Back asks for the answer to leave", `leaveAsks()`)
+	b.eval(`answer('drop'); true`)
+	at("Leave without saving goes back to Two", two, "Two")
+	name(one, "One")
+	b.eval(`history.forward(); true`)
+	at("and forward to One, as it is stored", one, "One")
+	b.eval(`retitle('One edited'); history.back(); true`)
 	b.waitFor("Back asks again", `leaveAsks()`)
 	b.eval(`answer('save'); true`)
 	at("Save and leave goes back to Two", two, "Two")
@@ -154,6 +161,19 @@ func TestChromeEditorNoTakeAsks(t *testing.T) {
 	b.eval(`no(); true`)
 	b.waitFor("Cancel keeps the page", `window.stays === 1 && !document.getElementById('ed-notake') && !document.getElementById('ed-leave') && nameNow() === 'Bare 1'`)
 
+	// A double press on Save and leave does not answer the next question too.
+	b.eval(`document.querySelector('.sode-ed .sode-bar__home').click(); true`)
+	b.waitFor("the question to leave", `leaveAsks()`)
+	at := b.stillBoxes("#ed-leave-save")[0]
+	x, y := (at.Left+at.Right)/2, (at.Top+at.Bottom)/2
+	b.mouseAt(x, y)
+	b.mouseAt(x, y)
+	b.eval(`new Promise((ok) => setTimeout(ok, 600))`)
+	if got := b.eval(`!!document.getElementById('ed-notake') + ' ' + window.puts`); got != "true 0" {
+		t.Errorf("after a double press on Save and leave: the question about Take is open and the saves sent are %v, want true 0", got)
+	}
+	b.eval(`no(); true`)
+
 	b.eval(`document.getElementById('tab-ed-access').click(); document.querySelector('#ed-acts input[value="both"]').click(); true`)
 	b.waitFor("the switch asks for its own Confirm", `document.querySelector('#ed-side .sode__confirm-ok')?.disabled === false`)
 	b.eval(`document.querySelector('#ed-side .sode__confirm-ok').click(); true`)
@@ -171,5 +191,89 @@ func TestChromeEditorNoTakeAsks(t *testing.T) {
 	b.waitFor("each save asks", `asks()`)
 	b.eval(`no(); true`)
 	_ = ana
+	b.check()
+}
+
+// An edit made while the page still reads its lists stays, and the picker works.
+func TestChromeEditorEarlyEditStays(t *testing.T) {
+	b, _, _, one := editorTabPrep(t, `{"name":"One","rows":1,"cols":2,"cells":[]}`, func(b *tab, _ *App, _, _ string) {
+		b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": `(() => {
+			const real = window.fetch;
+			window.go = null;
+			const wait = location.search === '?new' && new Promise((ok) => (window.go = ok));
+			window.fetch = async (url, init) => { if (wait && /api\/v1\/(names|routers)/.test(String(url))) await wait; return real(url, init); };
+		})();`})
+	})
+	b.open(strings.Split(b.eval(`location.href`).(string), "/panels")[0] + "/panels/editor?new")
+	b.waitFor("the list is there and the names are not", `document.querySelectorAll('#ed-pick option').length === 2 && !!window.go && document.getElementById('ed-name').value === 'New panel'`)
+	b.eval(leaveSetup)
+	b.eval(`retitle('Fresh'); window.go(); new Promise((ok) => setTimeout(ok, 800))`)
+	if got := b.eval(`nameNow()`); got != "Fresh" {
+		t.Errorf("the page's first open put the name %q over the edit", got)
+	}
+	b.eval(`pickTo('` + one + `'); true`)
+	b.waitFor("the picker asks", `leaveAsks()`)
+	b.eval(`answer('drop'); true`)
+	b.waitFor("One opens", `opened() === '`+one+`' && nameNow() === 'One'`)
+	b.check()
+}
+
+// A slow save never puts its answer on another panel than the one it sent, so no panel gets the cells of another.
+func TestChromeEditorSlowSaveKeepsPanelsApart(t *testing.T) {
+	cells := func(name string, n ...int) string {
+		var out []string
+		for i, x := range n {
+			out = append(out, fmt.Sprintf(`{"r":1,"c":%d,"rs":1,"cs":1,"kind":"source","n":%d}`, i+1, x))
+		}
+		return fmt.Sprintf(`{"name":%q,"rows":1,"cols":4,"cells":[%s]}`, name, strings.Join(out, ","))
+	}
+	b, a, ana, one := editorTabPrep(t, cells("One", 1), func(b *tab, _ *App, _, _ string) {
+		b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": holdPuts})
+	})
+	two := makePanel(t, a, ana, cells("Two", 5, 6))
+	b.reload()
+	b.waitFor("both panels in the picker", `document.getElementById('ed-name').value === 'One' && document.querySelectorAll('#ed-pick option').length === 3`)
+	b.eval(leaveSetup + `; window.chord = () => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 's', code: 'KeyS', ctrlKey: true }));
+		window.holdNow = () => { window.hold = new Promise((ok) => (window.release = () => { window.hold = null; ok(); })); };
+		window.shown = () => [...document.querySelectorAll('#ed-grid .has-cell')].length; true`)
+	stored := func(what, id, name string, want ...int) {
+		t.Helper()
+		p, _ := a.panels.Get(id)
+		var got []string
+		for _, c := range p.Pages[0].Cells {
+			got = append(got, fmt.Sprint(c["n"]))
+		}
+		if g, w := strings.Join(got, " "), strings.Trim(fmt.Sprint(want), "[]"); p.Name != name || g != w {
+			t.Errorf("%s: %q holds the sources %s, want %q with %s", what, p.Name, g, name, w)
+		}
+	}
+
+	b.eval(`retitle('One edited'); holdNow(); pickTo('` + two + `'); true`)
+	b.waitFor("the question", `leaveAsks()`)
+	b.eval(`chord(); answer('drop'); true`)
+	b.waitFor("Two is open", `opened() === '`+two+`' && nameNow() === 'Two' && shown() === 2`)
+	b.eval(`window.release(); new Promise((ok) => setTimeout(ok, 500))`)
+	b.waitFor("nothing is out", `state() !== 'Saving'`)
+	b.eval(`retitle('Two edited'); document.getElementById('ed-save').click(); true`)
+	b.waitFor("Two is saved", `state() === 'Saved' && nameNow() === 'Two edited'`)
+	stored("Ctrl+S under the question", one, "One", 1)
+	stored("Ctrl+S under the question", two, "Two edited", 5, 6)
+
+	// The save is out before the user leaves: each way waits for it.
+	for i, go1 := range []string{`pickTo('` + one + `')`, `history.back()`, `pickTo('')`} {
+		b.eval(fmt.Sprintf(`window.puts = 0; holdNow(); retitle('Two v%d'); chord(); true`, i))
+		b.waitFor("the save is out", `window.puts === 1 && state() === 'Saving'`)
+		b.eval(go1 + `; true`)
+		b.eval(`new Promise((ok) => setTimeout(ok, 300))`)
+		if got := b.eval(`nameNow() + ' ' + shown()`); got != fmt.Sprintf("Two v%d 2", i) {
+			t.Errorf("%s while a save is out shows %v", go1, got)
+		}
+		b.eval(`window.release(); true`)
+		b.waitFor("the other panel opens after the save", `state() !== 'Saving' && !leaveAsks() && nameNow() !== 'Two v`+fmt.Sprint(i)+`'`)
+		stored(go1, one, "One", 1)
+		stored(go1, two, fmt.Sprintf("Two v%d", i), 5, 6)
+		b.eval(`pickTo('` + two + `'); true`)
+		b.waitFor("Two again", `nameNow() === 'Two v`+fmt.Sprint(i)+`' && opened() === '`+two+`' && shown() === 2`)
+	}
 	b.check()
 }
