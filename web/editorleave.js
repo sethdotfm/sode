@@ -4,6 +4,7 @@
 import { el } from './core.js';
 import { btn } from './formbits.js';
 import { question } from './modal.js';
+import { guardNext } from './pressguard.js';
 import { editorTarget } from './editorrules.js';
 
 let shown = null;
@@ -12,7 +13,12 @@ let shown = null;
 // saved. Stay has the focus.
 export function askLeave(name, back) {
   shown?.close(null);
-  const stay = btn('bl-btn--outline', 'Stay', () => q.close(null), 'ed-leave-stay');
+  // The next question can open with its button in the same place, so a second press does nothing.
+  const answer = (v) => () => {
+    guardNext();
+    q.close(v);
+  };
+  const stay = btn('bl-btn--outline', 'Stay', answer(null), 'ed-leave-stay');
   const q = (shown = question({
     back,
     titleId: 'ed-leave-title',
@@ -33,8 +39,8 @@ export function askLeave(name, back) {
     ),
     foot: [
       stay,
-      btn('bl-btn--danger', 'Leave without saving', () => q.close('drop'), 'ed-leave-drop'),
-      btn('bl-btn--commit', 'Save and leave', () => q.close('save'), 'ed-leave-save'),
+      btn('bl-btn--danger', 'Leave without saving', answer('drop'), 'ed-leave-drop'),
+      btn('bl-btn--commit', 'Save and leave', answer('save'), 'ed-leave-save'),
     ],
   }));
   stay.focus();

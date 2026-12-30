@@ -52,6 +52,7 @@ import { say, noteRoom } from './editorstatus.js';
 import { unroutedCells, unroutedText, saveRefusal, notSaved, needsTake } from './editorsaverules.js';
 import { askNoTake } from './editornotake.js';
 import { createLeave } from './editorleave.js';
+import { modalOpen } from './modal.js';
 
 const GRID_EDGE = Object.freeze({ members: 'all' });
 
@@ -527,7 +528,9 @@ export async function runEditor() {
     drawPicker(list, loaded);
   }
 
+  let shows = 0; // counts the panels shown, so an answer knows that its panel is still the open one
   function show(panel) {
+    shows++;
     live.stop();
     loaded = edgesIn(panel, places);
     edits = {};
@@ -541,6 +544,7 @@ export async function runEditor() {
     nameBox.value = (panel || newPanel()).name;
     toldRev = 0;
     // The new copy is on screen, so an earlier refusal is over.
+    saveState.busy = false;
     saveState.failed = '';
     say('ed-status', '');
     $('ed-pick').value = panel?.id || '';
@@ -550,20 +554,25 @@ export async function runEditor() {
     fieldsChanged();
   }
 
-  // Only the newest open counts: a slow answer for a panel picked earlier must not replace a later pick.
+  // Only the newest open counts: a slow answer for a panel picked earlier must not replace a later pick. A save that is
+  // out ends first, here and before the new panel shows. boot: the page's own first open. It leaves a new panel that the
+  // user already edits or saves.
   let opening = 0;
-  async function openPanel(id, push) {
+  async function openPanel(id, push, boot = false) {
     const mine = ++opening;
+    while (saving) await saving;
+    if (mine !== opening) return;
     // Without the router list, the items of another router would read as the first router's (gridedgerefs.js).
     if (!(await routersKnown())) {
       if (mine !== opening) return;
       say('ed-status', ROUTERS_UNKNOWN);
-      setTimeout(() => mine === opening && openPanel(id, push), ROUTERS_RETRY_MS);
+      setTimeout(() => mine === opening && openPanel(id, push, boot), ROUTERS_RETRY_MS);
       return;
     }
     if (mine !== opening) return;
     if ($('ed-status').textContent === ROUTERS_UNKNOWN) say('ed-status', '');
     if (!id) {
+      if (boot && (loaded || dirty())) return;
       if (push) leaver.push('panels/editor?new');
       return show(null);
     }
@@ -577,6 +586,7 @@ export async function runEditor() {
       drawPicker(list, loaded);
       return;
     }
+    while (saving) await saving;
     if (mine !== opening) return;
     if (push) leaver.push(`panels/editor?panel=${id}`);
     show(panel);
@@ -624,17 +634,21 @@ export async function runEditor() {
     return text;
   }
 
-  // What the editor can see for itself is said before it sends: the server's refusal names no cell.
-  async function checkedSave(asked) {
+  // What the editor can see for itself is said before it sends: the server's refusal names no cell. '' when each cell
+  // has its router.
+  function refuseUnrouted() {
     const lost = isGridPanel(fields()) ? [] : unroutedCells(livePages(), places.many);
-    if (lost.length) {
-      const { id, cell } = lost[0];
-      if (id !== focus) pageActs.open(id, false);
-      menuAway = false;
-      setGrid(select(g, cell.r, cell.c));
-      $('ed-grid').focus({ preventScroll: true });
-      return refused(unroutedText(lost, names.of));
-    }
+    if (!lost.length) return '';
+    const { id, cell } = lost[0];
+    if (id !== focus) pageActs.open(id, false);
+    menuAway = false;
+    setGrid(select(g, cell.r, cell.c));
+    $('ed-grid').focus({ preventScroll: true });
+    return refused(unroutedText(lost, names.of));
+  }
+  async function checkedSave(asked) {
+    const text = refuseUnrouted();
+    if (text) return text;
     const { type, settings } = fields();
     if (!asked && needsTake({ type, settings, rows: g.rows, cols: g.cols, pages: livePages() })) {
       const yes = await askNoTake(document.activeElement);
@@ -655,30 +669,40 @@ export async function runEditor() {
     refresh();
     let sentEdits, sentName, sentPages, body, stored;
     let joined = false; // a change made elsewhere is in the copy that this save sends
+    // Nothing opens a panel while a save is out (openPanel). If one shows all the same, the answer is not put on it: its
+    // cells would then go onto the panel that this save sent.
+    const mine = shows;
+    const made = !loaded;
+    const path = made ? 'api/v1/panels' : `api/v1/panels/${loaded.id}`;
     const send = () =>
-      edCall('The panel was not saved', 'Sode did not answer. Not saved.')(loaded ? `api/v1/panels/${loaded.id}` : 'api/v1/panels', {
-        method: loaded ? 'PUT' : 'POST',
+      edCall('The panel was not saved', 'Sode did not answer. Not saved.')(path, {
+        method: made ? 'POST' : 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body,
         // Signed out, a save is refused at once: waiting would send it under the next sign-in, maybe someone else's.
         noWait: true,
       });
     for (let tries = 1; !stored; tries++) {
+      // Again on each try: a copy joined with a change made elsewhere is new here, and so is an edit made in the meantime.
+      const text = tries > 1 && refuseUnrouted();
+      if (text) return text;
       sentEdits = edits;
       sentName = nameBox.value;
       sentPages = livePages();
       try {
         if (!(await routersKnown())) throw new Error(UNKNOWN_ROUTER);
+        if (shows !== mine) return notSaved('');
         body = JSON.stringify(
           saveBody(loaded || { ...newPanel(), acts: fields().acts }, sentName, firstGrid(), sentEdits, sentPages, places.many ? places : routerData('').uid),
         );
         stored = await send().catch(async (e) => {
-          if (!loaded || (e.status !== 0 && !(e.status >= 500))) throw e;
+          if (made || (e.status !== 0 && !(e.status >= 500))) throw e;
           await new Promise((ok) => setTimeout(ok, RETRY_MS));
           return send();
         });
       } catch (e) {
-        const news = e.status === 409 ? await changedCopy() : null;
+        const news = shows === mine && e.status === 409 ? await changedCopy() : null;
+        if (shows !== mine) return notSaved(saveRefusal(e));
         if (news && !news.both.length && tries < JOIN_TRIES) {
           rebase(news);
           joined = true;
@@ -689,7 +713,10 @@ export async function runEditor() {
         return text;
       }
     }
-    const made = !loaded;
+    if (shows !== mine) {
+      await loadList().catch(() => {});
+      return '';
+    }
     loaded = edgesIn(stored, places);
     // Pages edited during the save stay as they are now; the rest take the stored copy. The first save gives an
     // unsaved Page 1 its id.
@@ -769,7 +796,8 @@ export async function runEditor() {
     (e) => {
       if (!saveChord(e)) return;
       e.preventDefault();
-      if (!$('ed-save').disabled) save();
+      // A question on screen can be about these very edits.
+      if (!$('ed-save').disabled && !modalOpen()) save();
     },
     true,
   );
@@ -779,8 +807,9 @@ export async function runEditor() {
   $('ed-live').addEventListener('click', async () => {
     if (live.on()) return live.stop();
     // A second click while the save runs waits for the same save.
+    const mine = shows;
     if (!readOnly() && (saving || dirty())) await save();
-    if (loaded && !dirty() && !live.on()) live.start(loaded.id, focus, isGridPanel(loaded));
+    if (shows === mine && loaded && !dirty() && !live.on()) live.start(loaded.id, focus, isGridPanel(loaded));
   });
 
   $('ed-copylink').addEventListener('click', async () => {
@@ -788,6 +817,7 @@ export async function runEditor() {
   });
 
   $('ed-copy').addEventListener('click', async () => {
+    const mine = ++opening;
     let copy;
     try {
       copy = await edCall('The copy was not saved', 'Sode did not answer. No copy made.')(`api/v1/panels/${loaded.id}/copy`, {
@@ -799,8 +829,9 @@ export async function runEditor() {
     } catch (e) {
       return say('ed-status', e.message);
     }
-    leaver.push(`panels/editor?panel=${copy.id}`);
     await loadList().catch(() => {});
+    if (mine !== opening) return; // the user opened another panel in the meantime
+    leaver.push(`panels/editor?panel=${copy.id}`);
     show(copy);
     say('ed-status', `Saved a copy. You own it. ${artLeftOut(copy.artSkipped)}`.trim());
   });
@@ -880,7 +911,7 @@ export async function runEditor() {
       await loadList();
       await readNames();
       await loadDefaults();
-      await openPanel(editorTarget(location.search).id, false);
+      if (!opening) await openPanel(editorTarget(location.search).id, false, true);
     } catch (err) {
       bootFailed(err);
     }
@@ -940,8 +971,11 @@ export async function runEditor() {
     step,
     fixedOn,
     // A panel stored elsewhere (the Share modal). My unsaved parts stay. When someone else changed one of them too, only
-    // the new sharing comes in and the old rev stays, so the next save asks.
-    replaceLoaded(panel) {
+    // the new sharing comes in and the old rev stays, so the next save asks. A save that is out ends first. An answer for
+    // another panel, or from before that save, says nothing about the open copy.
+    async replaceLoaded(panel) {
+      while (saving) await saving;
+      if (panel.id !== loaded?.id || panel.rev < loaded.rev) return;
       const news = compare(edgesIn(panel, places));
       if (news.both.length) loaded = { ...loaded, share: panel.share };
       else rebase(news);
