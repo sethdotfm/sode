@@ -368,7 +368,7 @@ func (h *History) saveNew() error {
 		e := h.mem[h.saved]
 		h.writing = true
 		h.mu.Unlock()
-		b, err := json.Marshal(e)
+		b, err := marshalFile(e)
 		if err == nil {
 			b = append(b, '\n')
 			err = h.put(b)
@@ -514,7 +514,7 @@ func rewriteSeg(path, temp string, s *histSeg, lines map[int]*Entry) (*histSeg, 
 		_, n := s.line(i)
 		out.offs = append(out.offs, out.size)
 		if e := lines[i]; e != nil {
-			b, _ := json.Marshal(e)
+			b, _ := marshalFile(*e)
 			b = append(b, '\n')
 			if _, err = r.Discard(int(n)); err == nil {
 				_, err = w.Write(b)
@@ -636,10 +636,10 @@ func (h *History) Update(id int, fn func(*Entry)) (Entry, bool) {
 		}
 		return Entry{}, false
 	}
-	was, _ := json.Marshal(e)
+	was, _ := marshalFile(e)
 	fn(&e)
 	e.ID = id
-	b, err := json.Marshal(e)
+	b, err := marshalFile(e)
 	if err != nil {
 		log.Printf("history: update %d: %v", id, err)
 		return e, false
@@ -862,8 +862,8 @@ func (h *History) load(id int) (Entry, error) {
 		if err != nil {
 			return Entry{}, err
 		}
-		var e Entry
-		if err := json.Unmarshal(b, &e); err != nil {
+		e, err := unmarshalFile(b)
+		if err != nil {
 			return Entry{}, fmt.Errorf("history entry %d: %w", id, err)
 		}
 		e.ID = id
