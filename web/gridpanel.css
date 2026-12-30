@@ -586,19 +586,22 @@ html:has(.sode-gridpanel) {
   box-shadow: inset calc(var(--bl-border-w) * 4) 0 0 var(--bl-accent);
 }
 /* What Find or a jump went to pulses (gridpanelview.js goTo; HIT_MS there is 3 x 0.45s): a ring in the strong text
-   color round each name and round the crosspoint, with no change to their own colors. Two equal animations, so a
+   color round each name and round the crosspoint, with no change to their own colors. A History row that Find went to does the same (historyfound.js). Two equal animations, so a
    new hit restarts the pulse on a node that has the last one. All parts get the attribute at once, so one phase. */
 .sode-gridpanel__src[data-hit],
-.sode-gridpanel__dst[data-hit] {
+.sode-gridpanel__dst[data-hit],
+.sode__hist-row[data-hit] {
   outline: calc(var(--bl-border-w) * 3) solid transparent;
   outline-offset: calc(var(--bl-border-w) * -3);
 }
 .sode-gridpanel__src[data-hit="0"],
-.sode-gridpanel__dst[data-hit="0"] {
+.sode-gridpanel__dst[data-hit="0"],
+.sode__hist-row[data-hit="0"] {
   animation: sode-gridpanel-hit-a 0.45s ease-out 3;
 }
 .sode-gridpanel__src[data-hit="1"],
-.sode-gridpanel__dst[data-hit="1"] {
+.sode-gridpanel__dst[data-hit="1"],
+.sode__hist-row[data-hit="1"] {
   animation: sode-gridpanel-hit-b 0.45s ease-out 3;
 }
 @keyframes sode-gridpanel-hit-a {
@@ -635,7 +638,8 @@ html:has(.sode-gridpanel) {
 }
 @media (prefers-reduced-motion: reduce) {
   .sode-gridpanel__src[data-hit],
-  .sode-gridpanel__dst[data-hit] {
+  .sode-gridpanel__dst[data-hit],
+  .sode__hist-row[data-hit] {
     animation: none;
     outline-color: var(--bl-text-strong);
   }

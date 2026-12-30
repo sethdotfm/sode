@@ -4,6 +4,7 @@
 import { dstNow, srcNow } from './gridpanelnow.js';
 import { viaNames } from './viarules.js';
 import { acrossRouters } from './routerids.js';
+import { plural } from './previewrules.js';
 
 // The tally with the real source in the place of a tie line's own end. So a picked source also finds what it feeds through
 // tie lines. A mixed row counts for its first source, and then the capture leaves it out by name.
@@ -105,13 +106,11 @@ export function captureOf(picks, w) {
   return { routes, out };
 }
 
-const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
-
 // "10 destinations, 12 routes to save, 2 left out" in the popup's bar.
 export function captureWords({ routes, out }) {
   if (!routes.length) return out.length ? 'Nothing to save' : 'Pick destinations or sources to save';
   const dsts = new Set(routes.map((r) => r.dst)).size;
-  return `${many(dsts, 'destination')}, ${many(routes.length, 'route')} to save${out.length ? `, ${out.length} left out` : ''}`;
+  return `${plural(dsts, 'destination')}, ${plural(routes.length, 'route')} to save${out.length ? `, ${out.length} left out` : ''}`;
 }
 
 const REASON = {

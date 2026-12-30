@@ -73,6 +73,16 @@ Cause B: `noRouterProblem` also refuses a cell that has `levels` and no `router`
 
 **2.5 Rename.** The toolbar's Rename moves focus to the Name field of the Panel tab, and people do not see it. Decided: the button says "Rename in sidebar" with an icon from the kit's sprite that points to the side. After the press, the field is scrolled into view, focused and selected, and it gets a short highlight from a kit class or kit state. With reduced motion the highlight does not move. Do not add a new look: if the kit has none that fits, use its focus ring and say so in the PR. The Page Rename button keeps its place.
 
+**2.6 One Mode control.** Added 2026-12-30, relayed by the owner's planning session. The owner's words: "The enable take mode in panel editor is two steps but it should be one, combine the take mode and behavior toggles."
+
+Now the Panel tab (web/editorpanel.js, Behavior) of a Buttons panel has Mode (Stage + Take, Instant) and under it Take button behavior (None, Hold, Twice). Make it one control with four choices (Decided): Instant, Take, Hold to Take, Press Take twice.
+
+- Each choice has a short hint that says what a press does. If four do not fit the sidebar in one row at Scale 150, use the kit's select, not smaller text.
+- The stored fields do not change: `settings.mode` and `settings.guard`. A choice writes both in one edit, so one editor undo takes it back. Instant writes `guard: none`. A stored panel with Instant and a guard shows Instant and is not written until someone changes it.
+- A Grid panel keeps its three choices, since it has no guard. Use the same words for the same thing in both lists.
+- The warning for a missing Take cell (1.3) must agree: its words name the choice as the control shows it.
+- Update the words in the manual, docs/panels-design.md, the MCP help and the save errors that name Mode or Take button behavior.
+
 ## Stream 3: the live panel page
 
 **3.1 Instances get an ID of their own, and Instance name is off by default.** Owner: the setting is off for new panels, and Undo must not depend on the name.
@@ -133,6 +143,22 @@ Rules: a press that needs a second press in the same place calls `guardNext`, an
 Tests. Node: the words and the actions for a panel, an instance, both, and many. Go: a whole-panel watcher who left out one instance gets no notice for it, gets one for another instance and gets one when the whole panel goes offline; the entry is still there after a restart; a rename moves it. TestChrome: stop from a toast on a page that is not Home, and see it leave Home also.
 
 Update the manual, docs/panels-design.md (Monitoring) and the changelog fragment. Add each new stored name to "Names to approve".
+
+**3.8 Panel text size: Small, Medium, Large.** Added 2026-12-30, relayed by the owner's planning session. The owner's words: "Panel text size doesn't appear to work on some devices and phones. I'd like that to be a small med large overall size for the panel."
+
+The cause, from the code (check it on the screen first):
+
+- Buttons panel: the text is `min(max(1em, 11cqi * size), 20cqi)` in web/panels.css. In a small cell the 20cqi cap (14cqi for the small line) is under 1em already, so the size changes nothing. On the phone the `--bl-text-2xs` floor then wins too. So the setting works only in large cells.
+- Grid panel: `settings.fontSize` sets `--panel-fs`, and no Grid CSS or module reads it. It does nothing there, but the Panel tab shows it.
+
+What to build:
+
+- In place of the percent field, one control "Text size" with Small, Medium and Large for the whole panel. Each step must make a difference that a person can see, on each layout and each cell size: a tablet, a phone with 8 columns, a merged cell, a Grid panel. So the cap and the phone's floor scale with the size too. Medium looks as 100% does today.
+- Store it in `settings.fontSize` as it is now, one number for each step (Decided: start from 80, 100 and 130, and set the numbers from what you see). A panel with another number keeps its look until someone picks a step. The control then shows no step as picked and says "Custom size, 115%". No new stored name.
+- On a Grid panel the size applies to the names, the numbers and the header of the grid, and not to the viewer's Scale. A name that does not fit is cut as it is now, with its full name in the tip.
+- The cell's own Font size stays a percent in the Cell tab, and it must work in small cells too, by the same fix.
+- Text must not run out of a cell or over the artwork, the ID (2.4) or the Label (3.3). A long name breaks as now. What does not fit is cut at the cell's edge, never over another cell.
+- Test it with a measured size: a named TestChrome check reads the computed font size of the same cell at each step and wants Small < Medium < Large, on the desktop and the phone layout, for a panel of 8 columns and for a Grid panel.
 
 ## Stream 4: Assign, manual and icons
 
@@ -199,6 +225,22 @@ Update the manual, docs/panels-design.md (Monitoring) and the changelog fragment
 - Look at the screen: a panel that comes in while the list is scrolled, a long list, an active Find and chips, the deleted panel's words, and the phone layout.
 - Add the behavior to docs/panels-design.md, the manual page on panels and the changelog fragment.
 - Not in this item: a smaller answer or an ETag for the list. A rough measure gave about 175 KB a read for 100 full panels, the same as before. The PR names it as a possible follow-up.
+
+**5.6 The ID is a chip in the Source and Destination boxes.** Added 2026-12-30, relayed by the owner's planning session. The owner's words: "Incrementing source and dest on the home page is clunky because if I change A.123 Camera A manually to A.123 Camera B (edit one letter) it doesn't work because the id isn't right. I propose we split the id to its own little chip and search can work against chips and names."
+
+Now a pick puts its whole label in the box ("A.123 Camera A"). An edit of the name then searches for the number and the name together (`labelPrefix` in `boxSearch`, core.js), so "A.123 Camera B" finds nothing.
+
+- After a pick, the box shows the ID ("A.123", or "123" with one router) as a small chip at its start, and only the name is text. Use `sode-chip`, as the owner allowed for chips (ADR 0015). It is on the desktop and on the phone.
+- An edit of the name drops the pick and its chip, and searches names with what is in the box, as if it was typed. So "Camera A" to "Camera B" finds Camera B. The router of the pick is searched first, then the others. A name that starts with digits ("4 ME 1") is still a name when it comes from a pick.
+- Search works on both (owner): "123", "A.123", "A123", "Camera B", "A.cam" and "123 cam" find what they find now. A pasted or typed full label ("A.123 Camera A") still finds it.
+- To change the ID: a press on the chip, or Backspace at the start of the name, turns the chip back into text ("A.123") with the cursor at its end and the name gone. Then one digit can change (Decided).
+- Focus on a box selects as it does now, and typing over a selected pick starts a new search: chip and name both go. Copy of a whole pick gives the full label.
+- Screen readers hear the ID and the name. The chip has a name that says what a press does, and it is not a Tab stop, since Backspace does the same.
+- Keep as they are: +, Ctrl+Enter, lists, Last, Next, the armed add, the box's router button, a name that changes while it is picked (`readPicks`), the red invalid mark, the History fill, and the additional destination chips. Each of them reads or writes `input.value` as a label now, so find each use (`sel`, `typeRouter`, `textRouter`, `routerOfBox`, `pickTyped`, `useLast`, mobile.js) before you start.
+- The boxes, Take, Clear, + and the chips' slots do not move or change size when the ID chip comes or goes. A long name is cut in the box, and the ID always shows whole.
+- Other fields that use `combobox` (the tie line editor, swap, the presets editor, the History search) stay as they are, unless the same small change is safe there. Name what you left in the PR.
+- This is on the main page, where a wrong pick is a wrong take. Test the rules in Node, and add TestChrome checks for: the one-letter edit, the ID edit, a digit-first name, two routers with the same number, and that Take never sends the old pick after an edit.
+- Add the behavior to docs/agents/web-layout.md, the manual and the changelog fragment.
 
 ## Finish
 

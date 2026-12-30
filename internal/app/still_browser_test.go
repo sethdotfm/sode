@@ -275,6 +275,19 @@ func stillGrid(p stillPage) {
 	p.waitFor("a staged route", gridXp(1, 5)+`?.dataset.s === 'staged'`)
 }
 
+// stillCapture is stillGrid with Capture status on, and with a destination picked when picked is true.
+func stillCapture(picked bool) func(stillPage) {
+	return func(p stillPage) {
+		stillGrid(p)
+		p.click(".sode-gridpop__capture")
+		p.waitFor("Capture status", `document.querySelector('.sode-gridpop__capture').getAttribute('aria-pressed') === 'true'`)
+		if picked {
+			p.click(`#grid-pop .sode-gridpanel__dst[data-dst="5"]:not([hidden])`)
+			p.waitFor("a route to save", `!document.querySelector('.sode-gridpop__save').disabled`)
+		}
+	}
+}
+
 func stillEditor(p stillPage) {
 	p.home(false)
 	p.open(p.url + "/panels/editor?panel=" + p.panel)
@@ -364,6 +377,36 @@ func stillPhone(step string) func(stillPage) {
 	}
 }
 
+// stillHistoryFind gives a search in Find mode with matches near the top, so a step does not scroll. With a scroll, the
+// tools go with the page until they are at the top (historyfound.js), and guardNext stops the second press.
+func stillHistoryFind(phone bool) func(stillPage) {
+	return func(p stillPage) {
+		p.home(phone)
+		src := "7 + (i % 2)"
+		if phone {
+			src = "7" // shown as 8; the phone shows few rows, so each one matches
+		}
+		p.eval(`Promise.all([import('/history.js'), import('/core.js')]).then(([h, c]) => {
+			for (let i = 0; i < 6; i++) h.putEntry({ id: 99000 + i, time: new Date().toISOString(), src: ` + src + `, srcName: 'S', dst: 20 + i, dstName: 'D' + i, levels: [1], prev: [], ok: true });
+			c.emit('history');
+			if (h.searchMode() !== 'find') h.switchSearchMode();
+			return true;
+		})`)
+		root, find := "#history-search", "#history-find"
+		if phone {
+			root, find = "#m-filterbox", "#m-history-find"
+			p.click("#m-filters")
+			p.wait(find)
+		}
+		histType(p.tab, root, "src", "8-8")
+		p.waitFor("the first match", stillFindAt(find, 1))
+	}
+}
+
+func stillFindAt(find string, n int) string {
+	return fmt.Sprintf(`document.querySelector('%s .sode__find-count').textContent.startsWith('%d of ')`, find, n)
+}
+
 // stillCase is one line of the tables below. root is the container whose buttons and fields must stay. press is the
 // control that takes a real click, and until is the page's answer to it.
 type stillCase struct {
@@ -449,9 +492,20 @@ func TestChromeButtonsStayInPlaceMain(t *testing.T) {
 		{"Save as preset, an existing preset", stillPresetSave, "#preset-save", "#preset-save-into", `true`},
 		{"Grid popup level pick", stillGrid, ".sode-gridpop__band", "#panel-lvl-pick > button:nth-child(3)", `document.getElementById('panel-lvl').value !== ''`},
 		{"Grid popup Capture status", stillGrid, ".sode-gridpop__band", ".sode-gridpop__capture", `document.querySelector('.sode-gridpop__capture').getAttribute('aria-pressed') === 'true'`},
+		{"Capture status, a pick", stillCapture(false), ".sode-gridpop__band", `#grid-pop .sode-gridpanel__dst[data-dst="5"]:not([hidden])`, `!document.querySelector('.sode-gridpop__save').disabled`},
+		{"Capture status Save as preset", stillCapture(true), ".sode-gridpop__band", ".sode-gridpop__save", `!!document.getElementById('preset-save-name')?.offsetParent`},
+		{"Capture status Clear", stillCapture(true), ".sode-gridpop__band", ".sode-gridpop__clear", `document.querySelector('.sode-gridpop__save').disabled`},
+		{"Capture status, the end", stillCapture(true), ".sode-gridpop__band", ".sode-gridpop__capture", `!document.querySelector('.sode-gridpop__take').disabled`},
 		{"Grid popup Select All", stillGrid, ".sode-gridpop__band", "#panel-lvl-all", `true`},
 		{"History three dots", func(p stillPage) { p.home(false) }, "#patch-view", "#history .sode__hist-more-btn", `!!document.querySelector('.sode-more__menu')`},
 		{"History level grid", func(p stillPage) { p.home(false) }, ".sode__boxes", "#history .sode__hist-bar .sode__bar-pick", `document.getElementById('lvl').value !== ''`},
+		{"History Find or Filter", stillHistoryFind(false), ".sode__recent-tools", "#history-find .bl-switch__input", `document.querySelector('#history-search [data-search-src]').placeholder === 'Filter by Source'`},
+		{"History Next match", stillHistoryFind(false), ".sode__recent-tools", `#history-find [data-dir="1"]`, stillFindAt("#history-find", 2)},
+		{"History Previous match", func(p stillPage) {
+			stillHistoryFind(false)(p)
+			p.click(`#history-find [data-dir="1"]`)
+			p.waitFor("the second match", stillFindAt("#history-find", 2))
+		}, ".sode__recent-tools", `#history-find [data-dir="-1"]`, stillFindAt("#history-find", 1)},
 		{"History Failed badge", func(p stillPage) {
 			p.home(false)
 			p.eval(`Promise.all([import('/history.js'), import('/core.js')]).then(([h, c]) => {
@@ -682,6 +736,8 @@ func TestChromeButtonsStayInPlacePhone(t *testing.T) {
 		}, "#mobile-view", "#m-go", `document.getElementById('m-nomatch').textContent === 'No match'`},
 		{"Phone Source, Cancel", stillPhone("src"), "#m-bar", "#m-cancel", `document.getElementById('m-src').value === ''`},
 		{"Phone Filters", func(p stillPage) { p.home(true) }, ".sode-m__composer", "#m-filters", `!document.getElementById('m-filterbox').hidden`},
+		{"Phone History Filter", stillHistoryFind(true), "#m-history-find", `#m-history-find label[for="m-history-find-mode-filter"]`, `document.querySelector('#m-filterbox [data-search-src]').placeholder === 'Filter by Source'`},
+		{"Phone History Next match", stillHistoryFind(true), "#m-history-find", `#m-history-find [data-dir="1"]`, stillFindAt("#m-history-find", 2)},
 		{"Phone Undo in the History head", func(p stillPage) {
 			p.home(true)
 			p.phoneTake()

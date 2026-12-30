@@ -64,6 +64,15 @@ func TestChromeHistoryFind(t *testing.T) {
 	b.shot("find")
 	realKey(b, "Enter", "Enter", 13)
 	b.waitFor("Enter goes to the next match", histFoundN+` === '2 of 10' && `+histCurrent+` !== '`+first+`'`)
+	b.waitFor("the current match pulses, as a Grid name does", `document.querySelector('#history tr[data-hit]')?.dataset.key === `+histCurrent)
+	b.shot("pulse")
+	b.waitFor("the pulse ends", `!!document.querySelector('#history tr[aria-current]') && !document.querySelector('#history [data-hit]')`)
+	if n := b.eval(`document.querySelectorAll('#history .sode-cursor').length`); n != 0.0 {
+		t.Fatalf("a search shows the keyboard cursor's look on %v rows", n)
+	}
+	if ok := b.eval(`document.querySelector('#history-find [data-dir="1"]').classList.contains('bl-btn--async')`); ok != true {
+		t.Fatal("Next can show the loading look, but it does not have bl-btn--async")
+	}
 	realKeyMods(b, "Enter", "Enter", 13, 8)
 	b.waitFor("Shift+Enter goes back", histFoundN+` === '1 of 10' && `+histCurrent+` === '`+first+`'`)
 	b.pressHoldsStill("Next match", ".sode__recent-tools", `#history-find [data-dir="1"]`, histFoundN+` === '2 of 10'`)
