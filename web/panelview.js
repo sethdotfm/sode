@@ -142,10 +142,10 @@ const CELL_CLASS = {
 export function buildGrid(host, panel, cells, onPress, hold, art) {
   host.replaceChildren();
   // --sode-cell-min is 0 but on a phone (panels.css), where the cells keep a width that holds a word.
-  // A row is never higher than its share, or a long name would change the shape. --sode-row-min is auto on a phone.
-  host.style.gridTemplate = `repeat(${panel.rows}, minmax(var(--sode-row-min, 0px), 1fr)) / repeat(${panel.cols}, minmax(var(--sode-cell-min, 0px), 1fr))`;
+  host.style.gridTemplate = `repeat(${panel.rows}, minmax(var(--sode-row-min, auto), 1fr)) / repeat(${panel.cols}, minmax(var(--sode-cell-min, 0px), 1fr))`;
   // The Cell shape, except on a phone, where the grid fills the screen (panels.css).
   const shape = shapeFactor(panel);
+  host.toggleAttribute('data-even-rows', shape !== 1 || multiviewOn(panel));
   host.toggleAttribute('data-cell-shape', shape !== 1);
   host.style.setProperty('--sode-ratio', `${panel.cols * shape} / ${panel.rows}`);
   // On the page too, so the header can end where the grid ends (panels.css).
@@ -296,8 +296,8 @@ const pipLine = (cls, ...kids) => {
 };
 const stagedLine = (f, cls = '') => pipLine(cls, '→ ', f.staged);
 
-// The pip's own name is one small line at the top (owner), and the source is the large one in the middle of the rest. Hide text hides the source's words only
-// (sode-panel__text): the artwork names the source, and nothing else on the cell names the pip or its state.
+// Name small at the top, source large under it (owner, docs/panels-design.md, Multiview). Hide text hides the source's
+// words only (sode-panel__text), since the artwork names nothing else.
 function paintPip(b, cell, ctx) {
   const f = pipFace(cell, ctx);
   const failed = f.result?.result === 'failed';
@@ -387,7 +387,7 @@ function paintNav(b, cell, { st, pages = [], wrap = true }) {
 // Greyed when there is no other Page to go to, or Multiview does nothing. With no viewed pip it shows its words only.
 function paintBack(b, cell, ctx) {
   const { st, names, panel } = ctx;
-  b.disabled = backTarget(panel, st.page, st.multiviewFrom) === null;
+  b.disabled = backTarget(panel, st.page, st.trail) === null;
   const words = names.of(cell);
   const f = st.view && !b.disabled ? pipFace({ kind: 'destination', n: st.view.dst, levels: st.view.levels }, ctx) : null;
   sayLabel(b, f ? backLabel(words, f) : words);

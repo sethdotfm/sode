@@ -13,6 +13,7 @@ export function initMultiviewWarnings(ed) {
   const node = el('div', 'sode-pages__warnroom', alert);
   // In one column, what is under the Pages moves with their height. There the warnings go under the sidebar, in a room of
   // one height (panels.css), or a page scrolled to its end would move with them.
+  // Keep the width in step with the one-column media queries in panels.css.
   const oneColumn = matchMedia('(max-width: 64rem)');
   const place = () => (oneColumn.matches ? document.querySelector('.sode-ed__body').after(node) : $('ed-pages').append(node));
   oneColumn.addEventListener('change', place);

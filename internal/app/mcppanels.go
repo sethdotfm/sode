@@ -711,8 +711,16 @@ var mcpSettings = map[string]any{"type": "object", "properties": map[string]any{
 // mcpSetSettings has no mode, since null must stay possible there: a null removes a key.
 var mcpSetSettings = map[string]any{"type": "object", "properties": map[string]any{
 	"multiview": map[string]any{"type": []string{"boolean", "null"}, "description": "Multiview. false or null turns it off"},
-	"cellShape": map[string]any{"enum": []any{"16:9", "4:3", "square", nil}, "description": "The shape of one square of a Buttons panel. With null the cells are square, or 16:9 with Multiview on"},
+	"cellShape": map[string]any{"enum": orNull(cellShapes), "description": "The shape of one square of a Buttons panel. With null the cells are square, or 16:9 with Multiview on"},
 }}
+
+func orNull(values []string) []any {
+	out := make([]any, 0, len(values)+1)
+	for _, v := range values {
+		out = append(out, v)
+	}
+	return append(out, nil)
+}
 
 var mcpActs = map[string]any{"type": "string", "enum": []string{panelActsSession, panelActsAPI, panelActsBoth, panelActsPublic},
 	"description": "session: people sign in. public: anyone with the link. api and both: a key in the link. " +

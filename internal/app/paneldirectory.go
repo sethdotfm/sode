@@ -74,7 +74,7 @@ func (a *App) apiPanelDirectory(w http.ResponseWriter, r *http.Request, _ *apiCt
 }
 
 func directoryOut(p Panel) directoryPanel {
-	d := directoryPanel{ID: p.ID, Name: p.Name, Type: p.Type, Settings: directorySettings(p.Settings)}
+	d := directoryPanel{ID: p.ID, Name: p.Name, Type: p.Type, Settings: directorySettings(p)}
 	if p.Type == panelTypeGrid {
 		d.Sources, d.Destinations = directoryEdgeOf(p.Sources), directoryEdgeOf(p.Destinations)
 		return d
@@ -126,8 +126,8 @@ func directoryEdgeOf(e *GridEdge) *directoryEdge {
 
 // Settings are free-form, so only a value that a chip or the picture knows goes out. Keep in step with PANEL_CHIPS in
 // web/panelchips.js.
-func directorySettings(s map[string]any) map[string]any {
-	out := map[string]any{}
+func directorySettings(p Panel) map[string]any {
+	s, out := p.Settings, map[string]any{}
 	for _, k := range []string{"kiosk", "fullscreen", "landscape", "wake"} {
 		if s[k] == true {
 			out[k] = true
@@ -141,7 +141,7 @@ func directorySettings(s map[string]any) map[string]any {
 	if v := s[panelCellShapeKey]; validCellShape(v) {
 		out[panelCellShapeKey] = v
 	}
-	if fixed, _ := fixedList(s[panelFixedKey]); s[panelMultiviewKey] == true && len(fixed) == 0 {
+	if multiviewOn(p) {
 		out[panelMultiviewKey] = true
 	}
 	return out

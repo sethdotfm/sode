@@ -104,7 +104,7 @@ func TestStoredUnknownCellShapeLoads(t *testing.T) {
 	if !ok || p.Settings["cellShape"] != "21:9" {
 		t.Fatalf("loaded %v %v, problems %v", ok, p.Settings, s.probs)
 	}
-	if got := directorySettings(p.Settings); got["cellShape"] != nil {
+	if got := directorySettings(p); got["cellShape"] != nil {
 		t.Errorf("the public directory gives the unknown shape %v", got)
 	}
 }

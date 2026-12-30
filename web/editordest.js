@@ -33,7 +33,7 @@ export function createDestPick({ ed, id, label, onPick }) {
   input.setAttribute('aria-autocomplete', 'list');
   input.setAttribute('aria-controls', list.id);
   input.setAttribute('aria-expanded', 'false');
-  const node = el('div', 'sode-destpick', input, list);
+  const node = el('div', 'bl-menu-wrap sode-destpick', input, list);
 
   function row(e, i) {
     const li = el(

@@ -493,8 +493,13 @@ body {
   aspect-ratio: var(--sode-ratio, auto);
   display: grid;
   gap: var(--bl-space-3);
-  min-height: 0;
   width: 100%;
+}
+/* A row is never higher than its share, or a long name would change the shape. Square cells with Multiview off grow, as
+   panels from before the Cell shape do. */
+.sode-panel__grid[data-even-rows] {
+  --sode-row-min: 0px;
+  min-height: 0;
 }
 /* On a phone a Buttons panel fills the screen under its header: square cells of 8 columns would be 40 px wide and
    leave half the screen empty. The cells grow tall instead, with room for their words and a finger. Each row keeps
@@ -1013,6 +1018,7 @@ body {
   :root:not([data-layout="phone"]) .sode-panel__cell > .sode-pip__pip {
     --sode-small-max: min(28cqh, 160cqi / var(--sode-chars, 1));
   }
+  .sode-pip__source:has(+ .sode-pip__state) > .sode-pip__cut,
   :root:not([data-layout="phone"]) .sode-pip__pip > .sode-pip__cut {
     display: block;
     text-overflow: ellipsis;
@@ -1020,11 +1026,6 @@ body {
   }
   .sode-pip__source:has(+ .sode-pip__state) {
     --sode-text-max: min(34cqh, 160cqi / var(--sode-chars, 1));
-  }
-  .sode-pip__source:has(+ .sode-pip__state) > .sode-pip__cut {
-    display: block;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 }
 @container (max-height: 5rem) {
@@ -2900,22 +2901,16 @@ body {
 /* The box that finds a destination (editordest.js). The match list lies over the page, above the box when there is no
    room under it. */
 .sode-destpick {
-  position: relative;
+  display: block;
 }
 .sode-destpick__list {
-  left: 0;
+  inset-inline-end: 0;
   max-height: calc(var(--bl-control-h) * 6.5);
   min-width: 0;
-  overflow: hidden auto;
-  position: absolute;
-  right: 0;
-  top: calc(100% + var(--bl-space-1));
   width: auto;
-  z-index: var(--bl-z-dropdown);
 }
 .sode-destpick[data-up] > .sode-destpick__list {
-  bottom: calc(100% + var(--bl-space-1));
-  top: auto;
+  inset-block: auto calc(100% + var(--bl-space-2));
 }
 .sode-destpick__list[hidden] {
   display: none;
@@ -2939,6 +2934,7 @@ body {
   flex: 1 1 21rem;
 }
 .sode-mvlay__set--pips {
+  container: sode-mvlay / inline-size;
   flex: 1 1 25rem;
 }
 .sode-mvlay__set,
@@ -2986,32 +2982,36 @@ body {
 .sode-mvlay__list {
   display: grid;
   gap: var(--bl-space-3) var(--bl-space-5);
+  grid-auto-flow: column;
+  grid-template: repeat(8, auto) / repeat(2, minmax(0, 1fr));
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.sode-mvlay__list[data-cols="2"] {
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  grid-template-rows: repeat(8, auto);
-}
-/* In two columns a box is narrow, so its match list is wider and goes over the other column. */
-.sode-mvlay__list[data-cols="2"] .sode-destpick__list {
-  right: auto;
+/* A box is narrow, so its match list is wider and goes over the other column. */
+.sode-mvlay__list .sode-destpick__list {
+  inset-inline-end: auto;
   width: 18rem;
 }
-.sode-mvlay__list[data-cols="2"] > :nth-child(n + 9) .sode-destpick__list {
-  left: auto;
-  right: 0;
+.sode-mvlay__list > :nth-child(n + 9) .sode-destpick__list {
+  inset-inline: auto 0;
+}
+/* The width of the dialog chooses one column, never the layout. */
+@container sode-mvlay (width < 24rem) {
+  .sode-mvlay__list {
+    grid-auto-flow: row;
+    grid-template: none / minmax(0, 1fr);
+  }
+  .sode-mvlay__list > :nth-child(n) .sode-destpick__list {
+    inset-inline: 0;
+    width: auto;
+  }
 }
 .sode-mvlay__row {
   align-items: center;
   display: grid;
   gap: var(--bl-space-3);
   grid-template-columns: 3.5rem minmax(0, 1fr);
-}
-.sode-mvlay__row[hidden] {
-  display: none;
 }
 .sode-mvlay__go {
   display: grid;

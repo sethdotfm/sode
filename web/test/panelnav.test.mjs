@@ -103,7 +103,7 @@ test('a press that goes nowhere leaves the state as it was', () => {
 
 test('a live update keeps a Destination viewed on another Page', () => {
   const panel = { rows: 1, cols: 2, pages: [P('a', { cells: [go('b')] }), P('b', { cells: [{ r: 1, c: 1, rs: 1, cs: 1, kind: 'destination', n: 5 }] })] };
-  const every = panel.pages.flatMap((_, i) => cellsIn(panel, i));
+  const every = panel.pages.map((p, i) => ({ id: p.id, cells: cellsIn(panel, i) }));
   const prevSt = pressDestination(showPage(createState(), 'a'), D(5));
   assert.deepEqual(carryView(createState(), prevSt, every).view, { dst: 5, levels: null });
 });

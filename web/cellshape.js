@@ -9,6 +9,7 @@ export const CELL_SHAPES = [
   ['4:3', '4:3'],
   ['square', 'Square'],
 ];
+// Keep in step with newCellShape there.
 export const NEW_SHAPE = '16:9';
 
 const FACTOR = new Map([
