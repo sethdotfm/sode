@@ -1,0 +1,4 @@
+- On the phone, the message that a panel changed shows all of its text, with Snooze and Apply now at their full size. A status shows over it. The row for messages is higher, and it always has that room, so no cell moves.
+- The message that a panel changed is shorter: "Panel changed", then when the change applies.
+- The Offline message on a panel says what happened, that presses send nothing and the routes stay as they are, and what to do.
+- When one of two or more routers is down, a panel names the router and says that its cells are off until it is back.

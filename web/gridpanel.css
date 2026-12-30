@@ -1177,7 +1177,7 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__id {
   flex: 0 1 auto;
 }
-/* The status slot (gridpanelheadview.js): the result line or the "This panel was changed" banner, at the right, next
+/* The status slot (gridpanelheadview.js): the result line or the "Panel changed" banner, at the right, next
    to the status block. One fixed height, a little more than the header's, so the banner's two lines fit and nothing it
    shows moves the grid. A long result line is cut with an ellipsis. */
 :root:not([data-layout="phone"]) .sode-gridpanel__slot {
@@ -1517,7 +1517,7 @@ html:has(.sode-gridpanel) {
 }
 /* Below 89rem (1424 px at scale 100) the controls row is tight: a smaller gap and Take, and a Levels box that gives way past the search
    boxes' least width (5rem), with smaller words so the placeholder still fits. The message box keeps 11.5rem, the
-   room of the "This panel was changed" banner with its two buttons, and the Levels box gives the search boxes room
+   room of the "Panel changed" banner with its two buttons, and the Levels box gives the search boxes room
    past 7rem, so their placeholders fit. */
 @container sode-gridpage (max-width: 88.9rem) {
   :root:not([data-layout="phone"]) .sode-gridpanel__deck {
