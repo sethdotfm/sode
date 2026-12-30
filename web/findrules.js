@@ -19,13 +19,27 @@ export const CATEGORIES = [
   'goToPage',
   'nextPage',
   'previousPage',
+  'backToMultiview',
 ];
 // One entry each, placed with nothing chosen: a Go to Page cell gets its Page in the Cell tab.
-const NUMBERLESS = ['take', 'clear', 'undo', 'current', 'panelName', 'instanceName', 'pageName', 'info', 'goToPage', 'nextPage', 'previousPage'];
+const NUMBERLESS = [
+  'take',
+  'clear',
+  'undo',
+  'current',
+  'panelName',
+  'instanceName',
+  'pageName',
+  'info',
+  'goToPage',
+  'nextPage',
+  'previousPage',
+  'backToMultiview',
+];
 // The kinds with a list behind them get a chip; the others are one entry each and show under All.
 export const CHIP_CATEGORIES = ['source', 'destination', 'preset', 'page'];
 // What each chip narrows to: Pages also holds every kind that is about Pages, one entry each.
-const CHIP_KINDS = { page: ['page', 'pageName', 'goToPage', 'nextPage', 'previousPage'] };
+const CHIP_KINDS = { page: ['page', 'pageName', 'goToPage', 'nextPage', 'previousPage', 'backToMultiview'] };
 export const chipKinds = (chip) => (chip ? CHIP_KINDS[chip] || [chip] : []);
 export const CATEGORY_LABEL = {
   source: 'Sources',
@@ -42,6 +56,7 @@ export const CATEGORY_LABEL = {
   goToPage: 'Go to Page',
   nextPage: 'Next Page',
   previousPage: 'Previous Page',
+  backToMultiview: 'Back to Multiview',
   page: 'Pages',
 };
 export const CATEGORY_ICON = {
@@ -69,9 +84,10 @@ const RIGHTS_KIND = { source: 'sources', destination: 'dsts', preset: 'presets' 
 // the router's own (n); num is what a person sees. Hidden removes what the Rights exclude, Read-only
 // (the default) keeps it with off set. Names and presets are the /api/v1 replies. With fixed (the panel's
 // Fixed destination is on) every Destination is off too, whatever the Rights, since its cell would not be drawn.
+// Back to Multiview is there only with multiview (multiviewOn), as in the Type menu.
 // places (routerids.js): with two or more routers, names hold the items of every router on item numbers. Then num is
 // the number with its router prefix (B.12), and an entry carries its router and router number (rn) for the cell.
-export function findEntries(namesReply, presetsReply, rights, { fixed = false, places = null } = {}) {
+export function findEntries(namesReply, presetsReply, rights, { fixed = false, multiview = false, places = null } = {}) {
   const off = namesReply?.numberOffset || 0;
   const many = !!places?.many && !!namesReply?.prefixes;
   const shown = numText(namesReply);
@@ -98,7 +114,8 @@ export function findEntries(namesReply, presetsReply, rights, { fixed = false, p
   const byName = [...(presetsReply?.presets || [])].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
   for (const p of byName) add({ category: 'preset', key: `preset:${p.scope}:${p.name}`, label: p.name, scope: p.scope, id: p.id }, p.id);
   // The numberless kinds are always placeable: Rights limit Sources, Destinations and Presets only.
-  for (const category of NUMBERLESS) out.push({ category, key: category, label: CATEGORY_LABEL[category], off: false });
+  for (const category of NUMBERLESS)
+    if (multiview || category !== 'backToMultiview') out.push({ category, key: category, label: CATEGORY_LABEL[category], off: false });
   return out;
 }
 

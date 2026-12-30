@@ -65,7 +65,7 @@ Decided on 2026-12-30 and not built yet. ADR 0017 tells why it is a mode of a Bu
 - Back to Multiview is a new cell kind. It shows the name of the pip, its current source and its staged source. A press returns to the Multiview Page that the person came from. With no such Page, it goes to the first Multiview Page.
 - Take sends every staged route, from any Page. The Take cell shows the count when more than one route is staged ("Take 3").
 - A reload on a Source Page opens the Multiview Page that the person came from, since the page does not keep the viewed pip.
-- The editor warns and never blocks a save. In Take mode, a Multiview Page and a Source Page each warn when they have no Take cell. A Source Page also warns when it has no Back to Multiview cell. An index Page has no warning.
+- The editor warns and never blocks a save. In Take mode, a Multiview Page and a Source Page each warn when they have no Take cell. A Source Page also warns when it has no Back to Multiview cell. A pip that opens a deleted, disabled or empty Page warns too. The warnings are a list under the Pages, one line for each Page. An index Page has no warning.
 - The editor has ready layouts: 2 x 2, 3 x 3, 4 x 4, 1 + 5 and 2 + 8. They are merged cells, so a person can change any of them. The person chooses the first destination, and Sode fills the others in router order. When the layout does not fit the grid, the editor offers to make the panel larger. The list shows before it applies. The person can change each destination there, and later in the Cell tab.
 - A ready layout never makes a Source Page. The person builds each Source Page.
 - One press acts on one pip. A Preset cell on a Multiview Page can set many pips.

@@ -459,9 +459,10 @@ export async function runEditor() {
     // Grid panels have no cells, size or Pages: CSS hides the grid, the Pages bar and Templates.
     document.querySelector('.sode-ed').dataset.type = isGridPanel(fields()) ? 'grid' : 'buttons';
     const live = livePages();
-    grid.paint(g, names, { readOnly: ro, art, defaults, pages: live, page: focus });
-    openView.paint(live, open, focus, { rows: g.rows, cols: g.cols, names, fixed: fixedOn(), readOnly: ro, art, defaults });
-    bar.paint({ pages: live, open, focus, readOnly: ro });
+    const panel = { ...fields(), pages: live };
+    grid.paint(g, names, { readOnly: ro, art, defaults, panel, page: focus });
+    openView.paint(live, open, focus, { rows: g.rows, cols: g.cols, names, fixed: fixedOn(), readOnly: ro, art, defaults, panel });
+    bar.paint({ panel, pages: live, open, focus, readOnly: ro });
     const box = ro ? null : grid.selectionBox();
     menu.show(
       menuAway ? null : box,
