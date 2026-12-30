@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROWS_MARK, copyRows, rowsText, readRows, pasteRows, pasteRowsNote, pickAfterRemove } from '../edgeclip.js';
 import { CLIP_MARK } from '../gridclip.js';
-import { edgeSnap, sameEdges } from '../gridundo.js';
+import { edgeSnap, edgesBack, sameEdges } from '../gridundo.js';
 import { namesReply } from './gridpanelfixture.mjs';
 
 const router = namesReply({
@@ -126,4 +126,15 @@ test('after a Remove the pick is the name before the removed ones, else the name
   assert.equal(pickAfterRemove([5, 6, 7, 8], new Set([6, 8])), 5);
   assert.equal(pickAfterRemove([5, 6, 7, 8], new Set([5, 6])), 7);
   assert.equal(pickAfterRemove([5], new Set([5])), null);
+});
+
+test('a Mode step holds mode and guard only, so its undo keeps a later change of another setting', () => {
+  const before = edgeSnap({ settings: { guard: 'hold', kiosk: true } }, ['settings']);
+  const after = { settings: { mode: 'instant', kiosk: true } };
+  assert.equal(sameEdges(before, edgeSnap(after, ['settings'])), false);
+  assert.equal(sameEdges(before, edgeSnap({ settings: { guard: 'hold' } }, ['settings'])), true);
+  const later = { settings: { mode: 'instant', wake: true } };
+  assert.deepEqual(edgesBack(before, later), { settings: { wake: true, guard: 'hold' } });
+  const lists = edgeSnap({ sources: { members: [1] } }, ['sources']);
+  assert.deepEqual(edgesBack(lists, later), { sources: { members: [1] } });
 });

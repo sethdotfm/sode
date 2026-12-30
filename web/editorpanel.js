@@ -4,7 +4,7 @@ import { el, $, routerData, setTip } from './core.js';
 import { field, check, opt, segmented } from './formbits.js';
 import { THEMES } from './panellook.js';
 import { featureSupport, fullscreenNote, LANDSCAPE_HINT } from './panelfeel.js';
-import { setSetting, TEXT_SIZES, textSizeOf } from './sidebarrules.js';
+import { modeChoices, modeOf, setMode, setSetting, TEXT_SIZES, textSizeOf } from './sidebarrules.js';
 import { createSlugField } from './editorslug.js';
 import { linkRow } from './panellinkrow.js';
 import { createLevelBoxes } from './editorlevels.js';
@@ -87,42 +87,23 @@ export function createPanelTab(ed) {
     el('div', 'sode__field', Object.assign(el('label', null, 'Theme'), { htmlFor: 'ed-set-theme' }), theme.node),
   );
 
-  // One stored mode for both types. A Grid panel adds takeOnly, its Take mode with no confirm box. A Buttons panel
-  // has no confirm box, so it shows only take and instant.
-  const modeOptions = {
-    buttons: [
-      ['take', 'Stage + Take'],
-      ['instant', 'Instant'],
-    ],
-    grid: [
-      ['instant', 'Instant'],
-      ['takeOnly', 'Stage + Take'],
-      ['take', 'Stage + Take + Confirm'],
-    ],
+  // One control for Mode and the guard of Take. A select, since the choices of a Buttons panel do not fit one row.
+  const mode = select('ed-set-mode', []);
+  const modeNote = el('span', 'bl-hint sode__hint');
+  modeNote.id = 'ed-set-mode-note';
+  mode.select.setAttribute('aria-describedby', modeNote.id);
+  mode.select.addEventListener('change', () => {
+    const f = ed.fields();
+    ed.editEdges({ settings: setMode(f.settings, mode.select.value, isGridPanel(f)) }, 'mode change');
+  });
+  const modeField = el('div', 'sode__field', Object.assign(el('label', null, 'Mode'), { htmlFor: 'ed-set-mode' }), mode.node, modeNote);
+  const drawMode = (s, grid, ro) => {
+    const choices = modeChoices(grid);
+    if (mode.select.options.length !== choices.length) mode.select.replaceChildren(...choices.map((c) => opt(c.id, c.label)));
+    mode.select.value = modeOf(s, grid);
+    mode.select.disabled = ro;
+    modeNote.textContent = choices.find((c) => c.id === mode.select.value).hint;
   };
-  let modeType = '';
-  let mode = null;
-  const modeField = el('div', 'sode__field', el('span', 'sode__field-label', 'Mode'));
-  const drawMode = (kind) => {
-    if (kind === modeType) return;
-    modeType = kind;
-    const next = segmented('ed-set-mode', 'Mode', modeOptions[kind], (v) => set('mode', v), FULL);
-    if (mode) mode.node.replaceWith(next.node);
-    else modeField.append(next.node);
-    mode = next;
-  };
-  drawMode('buttons');
-  const guard = segmented(
-    'ed-set-guard',
-    'Take button behavior',
-    [
-      ['none', 'None'],
-      ['hold', 'Hold'],
-      ['double', 'Twice'],
-    ],
-    (v) => set('guard', v),
-    FULL,
-  );
   // The boxes edit the first router's subset; the subsets of other routers stay.
   const levelBoxes = createLevelBoxes({ ed, onPatch: (v) => set('levels', putLevels(ed.fields().settings?.levels, routerData('').uid, v?.length ? v : null)) });
   const levelField = el('div', 'sode__field', el('span', 'sode__field-label', 'Default levels'), levelBoxes.node);
@@ -131,14 +112,13 @@ export function createPanelTab(ed) {
   const multiNote = el('span', 'bl-hint sode__hint');
   multiNote.id = 'ed-multi-note';
   multi.append(multiNote);
-  const guardField = el('div', 'sode__field', el('span', 'sode__field-label', 'Take button behavior'), guard.node);
   const resultText = toggle('resultText', 'Show the result as text on a Destination');
   const wrapPages = toggle('wrapPages', 'Wrap between Pages');
   // Settings that only a Buttons panel uses; a Grid panel keeps them stored but does not show them.
-  const buttonsOnly = [sizes.node, guardField, fixed.node, multi, resultText, wrapPages];
+  const buttonsOnly = [sizes.node, fixed.node, multi, resultText, wrapPages];
   const ties = createTieField(ed);
   let tiesFor = null; // the panel id the tie line list was read for
-  const behavior = section('Behavior', modeField, guardField, fixed.node, multi, levelField, ties.node, resultText, toggle('kiosk', 'Kiosk mode'), wrapPages);
+  const behavior = section('Behavior', modeField, fixed.node, multi, levelField, ties.node, resultText, toggle('kiosk', 'Kiosk mode'), wrapPages);
 
   // A Grid panel's edges: each one is the router's list, or holds its own.
   const followSwitches = ['sources', 'destinations'].map((key) => {
@@ -229,11 +209,7 @@ export function createPanelTab(ed) {
       textSize.disable(ro);
       // Always one line, so a pick moves nothing.
       textNote.textContent = shownSize.custom || 'For all the text of the panel.';
-      drawMode(grid ? 'grid' : 'buttons');
-      mode.set(s.mode === 'instant' ? 'instant' : grid && s.mode === 'takeOnly' ? 'takeOnly' : 'take');
-      mode.disable(ro);
-      guard.set(s.guard === 'hold' || s.guard === 'double' ? s.guard : 'none');
-      guard.disable(ro);
+      drawMode(s, grid, ro);
       levelField.hidden = !routerData('').levels.length;
       levelBoxes.draw(levelsOn(s.levels, routerData('').uid));
       sizes.update();

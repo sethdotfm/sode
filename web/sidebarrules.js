@@ -68,6 +68,35 @@ export const dropFixed = (settings, n) =>
     fixedDestsOf({ settings }).filter((x) => x !== n),
   );
 
+// The Mode of a panel: one choice that writes settings.mode and, on a Buttons panel, settings.guard. A Grid panel has
+// no guard and has the take confirm, so it keeps a stored guard as it is. The hints have one line of the sidebar.
+const INSTANT = { id: 'instant', label: 'Instant', hint: 'A press sends the route at once.', set: { mode: 'instant', guard: 'none' } };
+const TAKE = { id: 'take', label: 'Take', hint: 'A press stages the route. Take sends it.', set: { mode: 'take', guard: 'none' } };
+const BUTTONS_MODES = [
+  INSTANT,
+  TAKE,
+  { id: 'hold', label: 'Hold to Take', hint: 'A press stages the route. Hold Take to send it.', set: { mode: 'take', guard: 'hold' } },
+  { id: 'double', label: 'Press Take twice', hint: 'A press stages the route. The second Take sends it.', set: { mode: 'take', guard: 'double' } },
+];
+const GRID_MODES = [
+  { ...INSTANT, set: { mode: 'instant' } },
+  { ...TAKE, set: { mode: 'takeOnly' } },
+  { id: 'confirm', label: 'Take + Confirm', hint: 'A press stages the route. Take opens the Confirm.', set: { mode: 'take' } },
+];
+export const modeChoices = (grid) => (grid ? GRID_MODES : BUTTONS_MODES);
+export const INSTANT_WORD = INSTANT.label;
+
+// The choice that a stored panel shows. It reads the settings as the panel page does (panelmodel.js createState).
+export function modeOf(settings, grid) {
+  const { mode, guard } = settings || {};
+  if (mode === 'instant') return 'instant';
+  if (grid) return mode === 'takeOnly' ? 'take' : 'confirm';
+  return guard === 'hold' || guard === 'double' ? guard : 'take';
+}
+
+export const setMode = (settings, id, grid) =>
+  Object.entries(modeChoices(grid).find((c) => c.id === id).set).reduce((s, [key, v]) => setSetting(s, key, v), settings);
+
 // A panel's Text size: the stored settings.fontSize, in percent, and its word. panels.css and gridpanel.css draw it.
 export const TEXT_SIZES = [
   ['80', 'Small'],

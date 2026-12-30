@@ -76,7 +76,7 @@ func TestChromePanelEditorButtonsLayout(t *testing.T) {
 	}
 	b.sameLeft("Text size under the check box", `#ed-set-titleBar`, `#ed-set-text-80`)
 	panelText := text(`document.getElementById('panel-ed-panel').textContent`)
-	for _, want := range []string{"ID " + id, "Owner: Ana", "Short name for the link", "Letters, digits and hyphens. Empty uses the ID.", "Stage more than one destination", "Go to full screen at the first press", "Keep the page in landscape", "Ask users to set an instance name", "Take button behavior"} {
+	for _, want := range []string{"ID " + id, "Owner: Ana", "Short name for the link", "Letters, digits and hyphens. Empty uses the ID.", "Stage more than one destination", "Go to full screen at the first press", "Keep the page in landscape", "Ask users to set an instance name", "Hold to Take", "Press Take twice"} {
 		if !strings.Contains(panelText, want) {
 			t.Errorf("the Panel tab lacks %q", want)
 		}

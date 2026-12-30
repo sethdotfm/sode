@@ -42,16 +42,16 @@ func TestChromeGridPanelTakeFlow(t *testing.T) {
 	b.eval(`document.getElementById('panel-take').click()`)
 	tallyHas(t, a, ana, simDst, simSrc)
 	if b.eval(`document.getElementById('confirm').hidden`) != true {
-		t.Error("the confirm box opened for a Stage + Take panel")
+		t.Error("the confirm box opened for a panel in Take")
 	}
 
 	b.open(srv.URL + "/panels/editor?new")
 	signInOnPad(b)
 	b.waitFor("the lock goes", `!document.documentElement.dataset.sodeLock`)
-	b.waitFor("a Buttons panel has two choices", `document.querySelectorAll('#ed-set-mode input').length === 2`)
+	b.waitFor("a Buttons panel has four choices", `document.getElementById('ed-set-mode').options.length === 4`)
 	b.eval(`document.getElementById('ed-set-type-grid').click(); true`)
-	b.waitFor("a Grid panel has three, on the default", `document.querySelectorAll('#ed-set-mode input').length === 3 && document.getElementById('ed-set-mode-take').checked`)
-	b.eval(`document.getElementById('ed-set-mode-takeOnly').click(); true`)
-	b.waitFor("Stage + Take stays chosen", `document.getElementById('ed-set-mode-takeOnly').checked`)
+	b.waitFor("a Grid panel has three, on the default", `document.getElementById('ed-set-mode').options.length === 3 && document.getElementById('ed-set-mode').value === 'confirm'`)
+	b.eval(`const m = document.getElementById('ed-set-mode'); m.value = 'take'; m.dispatchEvent(new Event('change', { bubbles: true })); true`)
+	b.waitFor("Take stays chosen", `document.getElementById('ed-set-mode').value === 'take' && document.getElementById('ed-set-mode-note').textContent.includes('Take sends it')`)
 	b.check()
 }

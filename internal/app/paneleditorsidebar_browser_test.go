@@ -86,7 +86,7 @@ func TestChromeEditorSidebar(t *testing.T) {
 		document.getElementById('ed-cols').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: box.right - 6, clientY: box.top + 6 }));
 		document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 })); true`)
 	b.waitFor("the grid took the new size", `document.getElementById('ed-rows').value === '3' && document.getElementById('ed-cols').value === '3'`)
-	b.waitFor("Take button behavior follows Mode, and Updates is gone", `document.getElementById('ed-set-guard').closest('.sode__field').previousElementSibling.contains(document.getElementById('ed-set-mode')) && ![...document.querySelectorAll('#panel-ed-panel .sode-side__h')].some((h) => h.textContent === 'Updates')`)
+	b.waitFor("Mode is one control, and Updates is gone", `document.getElementById('ed-set-mode').options.length === 4 && !document.getElementById('ed-set-guard') && ![...document.querySelectorAll('#panel-ed-panel .sode-side__h')].some((h) => h.textContent === 'Updates')`)
 	// Landscape asks for fullscreen on a press too, so the editor says so beside both switches.
 	fsNote := `document.getElementById('ed-fullscreen-note').textContent`
 	b.eval(`document.getElementById('ed-set-landscape').click(); true`)
@@ -98,7 +98,7 @@ func TestChromeEditorSidebar(t *testing.T) {
 	b.waitFor("with no subset stored every level box is ticked", `(() => { const l = [...document.querySelectorAll('#panel-ed-panel .sode__picker .sode__pick')]; return l.length > 0 && l.every((x) => x.getAttribute('aria-pressed') === 'true'); })()`)
 	b.eval(`document.querySelector('#panel-ed-panel .sode__picker .sode__pick').click(); true`)
 	b.waitFor("the first level goes off and All is offered again", `(() => { const p = document.querySelector('#panel-ed-panel .sode__picker .sode__pick'); return p.getAttribute('aria-pressed') === 'false' && !document.querySelector('#panel-ed-panel .sode__all').disabled; })()`)
-	b.eval(`document.getElementById('ed-set-guard-hold').click(); true`)
+	b.eval(`const m = document.getElementById('ed-set-mode'); m.value = 'hold'; m.dispatchEvent(new Event('change', { bubbles: true })); true`)
 	b.eval(`document.getElementById('tab-ed-access').click(); true`)
 	b.waitFor("Access says who it acts as", `document.getElementById('panel-ed-access').textContent.includes('Authentication mode') && !document.getElementById('ed-acts-api').disabled`)
 	box := `document.querySelector('#panel-ed-access .sode-ov__keyconfirm')`

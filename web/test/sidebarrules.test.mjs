@@ -2,7 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { textSizeOf, TEXT_SIZES, setSetting, fontPercent, artProblem, levelsPatch, ART_ICONS, artFilter, rightsRows } from '../sidebarrules.js';
+import {
+  textSizeOf,
+  modeChoices,
+  modeOf,
+  setMode,
+  TEXT_SIZES,
+  setSetting,
+  fontPercent,
+  artProblem,
+  levelsPatch,
+  ART_ICONS,
+  artFilter,
+  rightsRows,
+} from '../sidebarrules.js';
 import { artOf, lookOf } from '../panellook.js';
 
 // The server reads a missing askInstanceName back as true, so dropping it would leave the editor unsaved after off and on.
@@ -150,4 +163,39 @@ test('Text size has three steps, and another stored number shows as a custom siz
   for (const [v] of TEXT_SIZES) assert.deepEqual(at(Number(v)), { step: v, custom: '' });
   assert.deepEqual(at(115), { step: '', custom: 'Custom size, 115%' });
   assert.equal(at('big').step, '100', 'the panel page draws a bad value at 100%');
+});
+
+test('Mode is one choice for a panel: each one writes mode and guard together', () => {
+  const buttons = modeChoices(false);
+  assert.deepEqual(
+    buttons.map((c) => c.label),
+    ['Instant', 'Take', 'Hold to Take', 'Press Take twice'],
+  );
+  assert.ok([...buttons, ...modeChoices(true)].every((c) => c.hint));
+  const kept = { kiosk: true };
+  assert.deepEqual(setMode({ ...kept, guard: 'hold' }, 'instant', false), { kiosk: true, mode: 'instant' });
+  assert.deepEqual(setMode({ ...kept, mode: 'instant' }, 'hold', false), { kiosk: true, guard: 'hold' });
+  assert.deepEqual(setMode({ ...kept, guard: 'hold' }, 'double', false), { kiosk: true, guard: 'double' });
+  assert.deepEqual(setMode({ ...kept, mode: 'instant', guard: 'hold' }, 'take', false), kept);
+  for (const c of buttons) assert.equal(modeOf(setMode({}, c.id, false), false), c.id);
+});
+
+test('a stored panel shows the choice that its page does', () => {
+  assert.equal(modeOf({}, false), 'take');
+  assert.equal(modeOf({ mode: 'instant', guard: 'hold' }, false), 'instant');
+  assert.equal(modeOf({ mode: 'takeOnly', guard: 'double' }, false), 'double');
+  assert.equal(modeOf({ guard: true }, false), 'take');
+});
+
+test('a Grid panel has three choices, with the same words for the same thing, and no guard', () => {
+  const grid = modeChoices(true);
+  assert.deepEqual(
+    grid.map((c) => c.label),
+    ['Instant', 'Take', 'Take + Confirm'],
+  );
+  assert.equal(modeOf({}, true), 'confirm');
+  assert.equal(modeOf({ mode: 'takeOnly', guard: 'hold' }, true), 'take');
+  assert.deepEqual(setMode({ guard: 'hold' }, 'take', true), { mode: 'takeOnly', guard: 'hold' });
+  assert.deepEqual(setMode({ mode: 'takeOnly' }, 'confirm', true), {});
+  for (const c of grid) assert.equal(modeOf(setMode({}, c.id, true), true), c.id);
 });
