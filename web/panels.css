@@ -721,6 +721,26 @@ body {
     display: none;
   }
 }
+/* A staged Destination in such a cell has one line each for its name, its present source and its staged source, so the
+   staged source is always whole. --sode-chars is panelview.js's. */
+:root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination:not(.sode-pip):has(> .sode-panel__staged) {
+  --sode-text-max: min(24cqh, 160cqi / var(--sode-chars, 1));
+  --sode-small-max: min(19cqh, 160cqi / var(--sode-chars, 1));
+}
+:root:not([data-layout="phone"])
+  .sode-panel__grid[data-cell-shape]
+  > .sode-panel__cell--destination:not(.sode-pip):has(> .sode-panel__staged)
+  :is(span.sode-panel__text, small:not(.sode-panel__staged), .sode-panel__stagedname) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The arrow's room is on its own side only, so the name has more of a narrow cell. */
+:root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination:not(.sode-pip) > .sode-panel__staged {
+  margin-inline-start: 1.3em;
+  max-inline-size: calc(100% - 1.3em);
+}
 /* A staged destination: the staged source under the present one, both the same size and centered. The arrow hangs at its
    left, out of the centering, and the width keeps the arrow's room on both sides. */
 .sode-panel__cell > .sode-panel__staged {
@@ -746,7 +766,10 @@ body {
 /* On the phone a panel of 8 columns has cells about 40 px wide, where the 14cqi and 20cqi caps give text of 4 to 6 px.
    The phone keeps the text at text-2xs or more; it breaks onto more lines in the cell's height instead. */
 [data-layout="phone"] .sode-panel__cell span.sode-panel__text {
-  font-size: max(var(--bl-text-2xs), min(max(1em, calc(var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1))), 20cqi));
+  font-size: max(
+    var(--bl-text-2xs),
+    min(max(1em, calc(var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1))), 20cqi, var(--sode-text-max, 100vmax))
+  );
 }
 [data-layout="phone"] .sode-panel__cell small {
   font-size: max(
@@ -756,7 +779,8 @@ body {
         calc(var(--bl-text-xs) * var(--sode-big) * var(--panel-fs, 1) * var(--cell-fs, 1)),
         calc(var(--sode-grow) * 0.8cqi * var(--panel-fs, 1) * var(--cell-fs, 1))
       ),
-      14cqi
+      14cqi,
+      var(--sode-small-max, 100vmax)
     )
   );
 }
@@ -780,11 +804,20 @@ body {
 .sode-pip,
 .sode-panel__cell--backToMultiview {
   container-type: size;
+  padding: var(--bl-space-1);
 }
 .sode-pip > *,
 .sode-panel__cell--backToMultiview > * {
   --sode-grow: calc(14 * var(--sode-flat, 1));
   flex: none;
+}
+/* A long line is smaller, so that all of it shows: names often differ only at the end. */
+.sode-panel__cell > .sode-pip__line {
+  --sode-small-max: calc(160cqi / var(--sode-chars, 1));
+}
+.sode-panel__cell .sode-pip__icon {
+  height: 1.1em;
+  width: 1.1em;
 }
 .sode-panel__cell > :is(.sode-pip__line, .sode-pip__words) {
   --sode-grow: calc(8 * var(--sode-flat, 1));
@@ -836,14 +869,32 @@ body {
   .sode-pip__name {
     margin-block-start: 0;
   }
+  .sode-panel__cell > .sode-pip__line {
+    --sode-small-max: min(19cqh, 160cqi / var(--sode-chars, 1));
+  }
+  .sode-panel__cell > .sode-pip__name {
+    --sode-small-max: min(16cqh, 160cqi / var(--sode-chars, 1));
+  }
+  .sode-pip__source:has(+ .sode-pip__state) {
+    --sode-text-max: 21cqh;
+  }
   .sode-panel__cell .sode-pip__low {
     display: inline-block;
   }
-  /* Small, so a name of 16 characters fits its two lines on a 320 px phone. */
   .sode-panel__cell .sode-pip__pip .sode-pip__low {
-    height: 0.75em;
+    height: 1.1em;
     margin-inline-end: 0.15em;
+    width: 1.1em;
+  }
+  /* Small, so a name of 16 characters fits its two lines on a 320 px phone. */
+  [data-layout="phone"] .sode-panel__cell .sode-pip__pip .sode-pip__low {
+    height: 0.75em;
     width: 0.75em;
+  }
+}
+@container (max-height: 5.5rem) {
+  .sode-pip__source:has(+ .sode-pip__state) {
+    --sode-text-max: min(34cqh, 160cqi / var(--sode-chars, 1));
   }
   .sode-pip__source:has(+ .sode-pip__state) > .sode-pip__cut {
     display: block;
@@ -852,10 +903,24 @@ body {
   }
 }
 @container (max-height: 5rem) {
+  .sode-pip__source {
+    --sode-text-max: min(34cqh, 160cqi / var(--sode-chars, 1));
+  }
   .sode-pip__source > .sode-pip__cut {
     display: block;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+}
+/* No room for three lines: a state takes the place of a pip's own name, and a staged source that of the present source
+   of a plain Destination. */
+@container (max-height: 3rem) {
+  .sode-pip__name:has(~ .sode-pip__state),
+  :root:not([data-layout="phone"])
+    .sode-panel__grid[data-cell-shape]
+    > .sode-panel__cell--destination:not(.sode-pip):has(> .sode-panel__staged)
+    > small:not(.sode-panel__staged, .sode-panel__result) {
+    display: none;
   }
 }
 /* With Hide text the artwork is the source, so it is under the name and not behind the words. */

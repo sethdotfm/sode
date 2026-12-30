@@ -227,13 +227,31 @@ function paintResult(b, good) {
   }
 }
 
+// --sode-chars is how many characters a line has, so that a low cell can make a line small enough to show all of it
+// (panels.css). more is the room of its icons, in characters. Past 20, small text would help less than an ellipsis.
+const fitted = (n, more = 0) => {
+  n.style.setProperty('--sode-chars', Math.min(20, Math.max(1, n.textContent.trim().length + more)));
+  return n;
+};
+
 // A destination's present source (or Protected), and its staged source with an arrow when it has one.
 function routeLines({ st, env, names }, cell) {
   const cur = currentOfDestination(st, env, cell);
   const under = env.protectedDsts.has(cell.n) ? 'Protected' : cur >= 0 ? names.source(cur) : '';
   const staged = pendingRoutes(st).find((x) => x.dst === cell.n);
-  const lines = [el('small', 'sode-panel__text', under)];
-  if (staged) lines.push(el('small', 'sode-panel__staged sode-panel__text', el('span', 'sode-panel__arrow', '→ '), names.source(staged.src)));
+  const lines = [fitted(el('small', 'sode-panel__text', under))];
+  if (staged)
+    lines.push(
+      fitted(
+        el(
+          'small',
+          'sode-panel__staged sode-panel__text',
+          el('span', 'sode-panel__arrow', '→ '),
+          el('span', 'sode-panel__stagedname', names.source(staged.src)),
+        ),
+        4,
+      ),
+    );
   return lines;
 }
 
@@ -258,7 +276,11 @@ const stateIcon = (id, label) => {
   return i;
 };
 
-const pipLine = (cls, ...kids) => el('small', `sode-pip__line bl-truncate ${cls}`.trim(), ...kids);
+const pipLine = (cls, ...kids) => {
+  const icons = kids.filter((k) => typeof k === 'object');
+  for (const i of icons) i.classList.add('sode-pip__icon');
+  return fitted(el('small', `sode-pip__line bl-truncate ${cls}`.trim(), ...kids), 2 * icons.length);
+};
 const stagedLine = (f, cls = '') => pipLine(cls, '→ ', f.staged);
 
 // The pip's own name is one small line at the top (owner), and the source is the large one in the middle of the rest. Hide text hides the source's words only
@@ -284,7 +306,7 @@ function paintPip(b, cell, ctx) {
     lock.classList.add('sode-pip__low');
     marks.push(lock, ' ');
   }
-  const main = [el('span', 'sode-pip__source sode-panel__text', el('span', 'bl-clamp-2 sode-pip__cut', f.source)), ...states];
+  const main = [fitted(el('span', 'sode-pip__source sode-panel__text', el('span', 'bl-clamp-2 sode-pip__cut', f.source))), ...states];
   main.at(-1).classList.add('sode-pip__last');
   fill(b, pipLine('sode-pip__name', ...marks, f.name), ...main);
   const label = pipLabel(f, { down: !!b._down, status: b._status?.getAttribute('aria-label') || '' });
@@ -301,7 +323,7 @@ function paintDestination(b, cell, ctx) {
   b.dataset.v = st.view?.dst === cell.n ? '1' : '';
   b.classList.toggle('bl-xpt--protected', env.protectedDsts.has(cell.n));
   if (pip) return paintPip(b, cell, ctx);
-  const name = el('span', '', el('span', 'sode-panel__text', names.of(cell)));
+  const name = el('span', '', fitted(el('span', 'sode-panel__text', names.of(cell))));
   const shown = resultShown(st, cell.n, now);
   // A failure is a line of its own with its words. Other Results are the mark in the corner, so the name does not move.
   const good = shown && shown.result !== 'failed' ? shown : null;

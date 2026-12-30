@@ -115,12 +115,14 @@ export function createEditorGrid(host, on) {
             b.classList.add('has-cell', `sode-ed__sq--${cell.kind}`);
             if (isUnassigned(cell) || lost(cell)) b.classList.add('is-unassigned', 'bl-state-standby');
             if (rs * cs > 1) b.classList.add('is-merged');
-            const drawn = withDefault(cell, defaults);
+            // A pip never shows its destination's Default artwork, and Hide text never hides its name (pipface.js).
+            const pip = isPip(panel, cell);
+            const drawn = pip ? cell : withDefault(cell, defaults);
             const art = artNode(drawn, artSource);
             if (art) b.append(art);
             if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));
             paintCellColor(b, cell);
-            if (textHidden(drawn)) b.dataset.hideText = '1'; // the square hides its words as the panel page will (panels.css)
+            if (!pip && textHidden(drawn)) b.dataset.hideText = '1'; // the square hides its words as the panel page will (panels.css)
             const kind = icon(CATEGORY_ICON[cell.kind] || 'square-dashed');
             kind.classList.add('sode-ed__kind');
             b.append(kind, el('span', 'bl-clamp-3 sode-ed__text', cellText(cell, names, pages, page)));
