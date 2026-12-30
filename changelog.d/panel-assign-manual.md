@@ -1,0 +1,1 @@
+- Assign to sends an instance to a different panel with no PIN recheck. Making a panel key or a setup link still asks for your PIN.

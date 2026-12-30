@@ -2240,7 +2240,9 @@ paths:
         must not be at its 20 instances (409 `conflict`, checked first). If a target already holds
         an instance of that name, it answers 409 `name_taken` with `error.suggest`, a free
         name. Send that name or another as `name`, and the instance uses it as its device name on
-        the target. Sode never rotates the key of the held name.
+        the target. Sode never rotates the key of the held name. The Rights and the scopes of the
+        target's client must be within the caller's own (403 `administrator_only`, 403 `scope`).
+        The user must have a PIN (403 `pin_required`). An Assign needs no PIN recheck.
 
         Sode makes a key for the target's client named for the instance, so the key carries the
         target's rights. Sode sends the key as the last line of that instance's stream only. The
