@@ -55,8 +55,8 @@ const listIn = (m, { w, h, top }, side) => rectAt(side === 'left' ? m.right - w 
 // Where the menu goes. box is the size of all of it, and sub the size of its largest flyout. box.list is the size of
 // the list in it, with its top, when that is less than the box. areas is where to look, the best first (editorrules.js
 // menuArea, then the window). In each area it goes right of the selection, else left, below or above, where there is
-// room for a flyout too. With no such place it covers least of the selection, and of anchor, the cell that the selection
-// started on.
+// room for a flyout too. With no such place, one where the menu itself is off the selection comes first. Else it covers
+// least of the selection, and of anchor, the cell that the selection started on.
 export function placeBox({ sel, anchor = null, box, sub = null, areas, gap }) {
   // Each place at one side of rect r. Over and under it, the box can move along to make room for a flyout.
   const beside = (r, side, area) => {
@@ -100,7 +100,7 @@ export function placeBox({ sel, anchor = null, box, sub = null, areas, gap }) {
         const m = rectAt(clamp(raw.left, area.left, area.right - box.w), clamp(raw.top, area.top, area.bottom - box.h), box);
         const all = [m, ...subs(listIn(m, list, side), side, [whole])];
         const sum = (over) => all.reduce((n, x) => n + shared(x, over), 0);
-        places.push({ side, left: m.left, top: m.top, cost: [sum(anchor), shared(m, sel), sum(sel)] });
+        places.push({ side, left: m.left, top: m.top, cost: [shared(m, sel) ? 1 : 0, sum(anchor), shared(m, sel), sum(sel)] });
       }
   const { side, left, top } = cheapest(places);
   return { side, left, top };

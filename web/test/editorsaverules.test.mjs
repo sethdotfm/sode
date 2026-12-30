@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { unroutedCells, unroutedText, saveRefusal, notSaved, REFUSALS, needsTake } from '../editorsaverules.js';
+import { unroutedCells, unroutedText, saveRefusal, notSaved, REFUSALS, CODES, TIES, needsTake } from '../editorsaverules.js';
 
 const src = (r, c, more) => ({ r, c, rs: 1, cs: 1, kind: 'source', ...more });
 const page = (cells, more) => ({ id: 'p1', enabled: true, cells, ...more });
@@ -37,7 +37,10 @@ test('the words name the Page, row, column and name of the first cell, and what 
 test('a refusal says what is wrong in words with no API path, field or uid', () => {
   const said = (e) => saveRefusal({ status: 400, code: 'bad_request', message: '', ...e });
   const api = 'Sode has two or more routers. Give each item its router, with a uid from GET /api/v1/routers';
-  assert.equal(said({ code: 'router_needed', message: api }), 'An item on this panel has no router. Choose the item again.');
+  assert.equal(
+    said({ code: 'router_needed', message: api }),
+    'A part of this panel has no router: a cell, a fixed destination, the default levels or the Rights. Choose it again.',
+  );
   assert.equal(said({ message: 'a panel needs a name' }), 'The panel has no name. Type a name.');
   assert.match(said({ status: 409, code: 'conflict', message: 'another panel already has that short name' }), /short name/);
   assert.match(
@@ -78,6 +81,15 @@ test('each message with its own words is a message of the server', () => {
     .map((f) => readFileSync(new URL(f, dir), 'utf8'))
     .join('\n');
   for (const [part] of REFUSALS) assert.ok(go.includes(part), `no Go file has: ${part}`);
+  for (const code of Object.keys(CODES)) assert.ok(go.includes(`"${code}"`), `no Go file has the code ${code}`);
+  // The tie line messages carry names, so the Go format with names in it must still get words.
+  const formats = [...go.matchAll(/"((?:tieLines\.reserved: )?%s (?:and %s join the same|is Reserved by panel)[^"]*)"/g)].map((m) => m[1]);
+  assert.equal(formats.length, TIES.length);
+  for (const f of formats)
+    assert.ok(
+      TIES.some(([re]) => re.test(f.replaceAll('%s', 'TIE 1'))),
+      `no words for: ${f}`,
+    );
   assert.ok(go.includes('"(not shared with you)"'));
 });
 

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -26,6 +27,7 @@ func TestChromeEditorTwoRoutersSave(t *testing.T) {
 		{"r":1,"c":2,"kind":"source","router":%[2]q,"n":11},
 		{"r":2,"c":1,"kind":"source","router":%[1]q,"n":%[3]d,"levels":[1]}]}`, uids[0], uids[1], simSrc))
 
+	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": holdPuts})
 	b.open(srv.URL + "/panels/editor?panel=" + id)
 	signInOnPad(b)
 	b.waitFor("panel loaded", `!document.documentElement.dataset.sodeLock && document.getElementById('ed-name').value === 'Two routers'`)
@@ -147,5 +149,24 @@ func TestChromeEditorTwoRoutersSave(t *testing.T) {
 	if f := stored.Settings.FixedDests; len(f) != 1 || f[0].Router != uids[0] {
 		t.Errorf("fixed destinations stored as %v", f)
 	}
-	b.check()
+
+	// While a save is out, someone else changes the panel, and a cell with no router is pasted. The save joins the two and
+	// tries again, so it must look at the cells again.
+	b.eval(`window.puts = 0; window.hold = new Promise((ok) => (window.release = () => { window.hold = null; ok(); }));
+		pick(3, 5); type('Take'); document.getElementById('ed-save').click(); true`)
+	b.waitFor("the save is out", `window.puts === 1`)
+	if rec := apiSend(a, "PUT", "/api/v1/panels/"+id, ana, strings.Replace(string(raw), `"Two routers"`, `"Changed elsewhere"`, 1)); rec.Code != 200 {
+		t.Fatalf("a change made elsewhere: %d %s", rec.Code, rec.Body.String())
+	}
+	b.eval(`pick(1, 6); (() => { const d = new DataTransfer(); d.setData('text/plain', JSON.stringify({ sode: 'sode-panel-cells', version: 1, panel: '', rows: 1, cols: 1, cells: [{ r: 1, c: 1, rs: 1, cs: 1, kind: 'source', n: 4 }] }));
+		const g = document.getElementById('ed-grid'); g.focus(); g.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: d })); })(); true`)
+	b.waitFor("a bare cell", `sq(1, 6).classList.contains('has-cell')`)
+	b.eval(`window.release(); true`)
+	b.waitFor("the second try names the cell and is not sent", `window.puts === 1 && document.getElementById('ed-state').textContent === 'Not saved' && sq(1, 6).classList.contains('is-sel') && !sq(3, 5).classList.contains('is-sel')`)
+	b.shot("joined-bare")
+	for _, e := range b.problems() {
+		if !strings.Contains(e, "status of 409") { // the refusal that this check makes
+			t.Errorf("page error: %s", e)
+		}
+	}
 }
