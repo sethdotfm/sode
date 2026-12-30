@@ -5,7 +5,7 @@ import { field } from './formbits.js';
 import { single, setCells, selCells, cellLevelsPatch, LEVEL_KINDS } from './gridmodel.js';
 import { kindLabel } from './editorrules.js';
 import { fontPercent } from './sidebarrules.js';
-import { createLevelBoxes, fitLevels } from './editorlevels.js';
+import { createLevelBoxes, fitLevels, noneFit, allLevelsNote } from './editorlevels.js';
 import { createArtControl } from './editorart.js';
 import { createDefaultRow } from './editordefault.js';
 import { createPageTarget } from './editorpagetarget.js';
@@ -45,7 +45,11 @@ export function createCellTab(ed, { picked }) {
   const levelsRouter = () => cells().find((x) => LEVEL_KINDS.includes(x.kind))?.router || routerData('').uid;
   const levelBoxes = createLevelBoxes({
     ed,
-    onPatch: (v) => patch((x) => cellLevelsPatch(x, fitLevels(x.router || levelsRouter(), v), levelsRouter()), null, LEVEL_KINDS),
+    onPatch(v) {
+      const lost = cells().filter((x) => LEVEL_KINDS.includes(x.kind) && noneFit(x.router, v)).length;
+      patch((x) => cellLevelsPatch(x, fitLevels(x.router || levelsRouter(), v), levelsRouter()), null, LEVEL_KINDS);
+      if (lost) ed.status(allLevelsNote(lost));
+    },
   });
   const levelNote = el('span', 'bl-hint sode__hint');
   const levelField = el('div', 'sode__field', el('span', 'sode__field-label', 'Levels'), levelBoxes.node, levelNote);

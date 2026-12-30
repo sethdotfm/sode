@@ -14,6 +14,8 @@ import { rowGuard } from './rowguard.js';
 import { layout } from './layout.js';
 import { openFilters } from './filters.js';
 import { emptyNote } from './searchbox.js';
+import { findNow } from './historyfinder.js';
+import { paintFound, showFound, stickTools } from './historyfound.js';
 import { rowView, rowActions, disclosureAria, followersHead } from './historyrows.js';
 import { isPicked, picking, pickBox, togglePick, bindPick } from './historypick.js';
 import { SAVE_WORD, savePreset } from './presetsave.js';
@@ -350,11 +352,14 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     return t;
   }
 
-  // The keyboard cursor's row: the one cursor look (sodeparts.css) while the list has the keys (paintCur).
+  // The keyboard cursor's row: the one cursor look (sodeparts.css) while the list has the keys (paintCur). Else the look
+  // is on the current match of a search, where a step puts the cursor.
   const curClass = (key) => (key === cursor ? ' sode__hist-row--cur' + (keyMode() ? ' sode-cursor' : '') : '');
   function paintCur() {
     for (const n of histList.querySelectorAll('.sode__hist-row.sode-cursor')) n.classList.remove('sode-cursor');
-    if (keyMode()) histList.querySelector('.sode__hist-row--cur')?.classList.add('sode-cursor');
+    const { key } = findNow();
+    const row = keyMode() ? '.sode__hist-row--cur' : key && `[data-key="${CSS.escape(key)}"]`;
+    if (row) histList.querySelector(row)?.classList.add('sode-cursor');
   }
 
   const pager = historyPager(10, () => layout() === 'desktop');
@@ -374,8 +379,30 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     // No head over an empty list: Chrome then keeps it a layout table, as before the head.
     histList.replaceChildren(...(list.length ? [histHead] : []), ...list.map((r) => (r.f ? groupRow(r.f) : el('tbody', null, ...histRow(r.e)))));
     $('history-more').replaceChildren(...[emptyNote(list, pager.fetching()), pager.button()].filter(Boolean));
+    paintFind();
     if (scroll === true && keyMode()) histList.querySelector('.sode__hist-row--cur')?.scrollIntoView({ block: 'nearest' });
   }
+
+  // The marks of a search (historyfound.js). toMatch waits for a draw that has the row, since an open menu holds one back.
+  const stick = stickTools($('patch-view').querySelector('.sode__recent-tools'));
+  let toMatch = false;
+  function paintFind() {
+    const now = findNow();
+    paintFound(histList, now, (row, on) => row.classList.toggle('bl-selected', on));
+    paintCur();
+    if (toMatch && showFound(histList, now)) toMatch = false;
+  }
+  on('find', (go, draw) => {
+    if (layout() !== 'desktop') return;
+    stick();
+    const { key, row } = findNow();
+    toMatch = !!go && row >= 0;
+    if (!toMatch) return paintFind();
+    pager.reveal(row);
+    cursor = key;
+    if (!draw && histList.querySelector(`[data-key="${CSS.escape(key)}"]`)) paintFind();
+    else renderHistory();
+  });
 
   // Keyboard mode: focus on the History list, where single keys act. Cursor is 'e<id>' on a take, 'f<group>' on a
   // Group. Keyboard entry only; any click leaves it.

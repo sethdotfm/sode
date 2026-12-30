@@ -337,8 +337,8 @@ A straight line that a person drags across a Grid panel's crosspoints to stage r
 **Levels box**:
 The Levels box (see Patch boxes) as a Grid panel shows it, in the band over the grid. A crosspoint press stages its routes on the levels in it.
 
-**Find** / **Filter** (Grid panel):
-The two modes of a Grid panel's search boxes. Find marks the names that match and moves to them; Filter shows only the names that match. A switch beside the boxes changes the mode. Not the same as a History Filter.
+**Find** / **Filter** (search boxes):
+The two modes of the search boxes of a Grid panel and of History. Find marks the names or rows that match and moves to them; Filter shows only those that match. A switch beside the boxes changes the mode. Not the same as a History Filter in a filter set.
 
 **Cell color**:
 A display cell's own color on a Buttons panel, set in the editor's Cell tab. The display cells are Current Source, Panel Name, Instance Name, Page Name and Info. Muted mixes it into the control fill and Saturated fills the cell with it. A Role color never replaces it.

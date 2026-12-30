@@ -27,6 +27,16 @@ let searchSrc = anything,
   searchDst = anything;
 
 export const searchActive = () => asks(query.src) || asks(query.dst);
+// Filter shows only the rows that match. Find keeps the rows as they are and marks the matches (historyfinder.js). One
+// mode for both boxes and both layouts, not kept.
+let mode = 'filter';
+export const searchMode = () => mode;
+export const narrowed = () => searchActive() && mode === 'filter';
+export function switchSearchMode() {
+  mode = mode === 'filter' ? 'find' : 'filter';
+  emit('search', false);
+  emit('history');
+}
 // A pick is its number on its own router. Text that does not parse gives null, and the last good search stays.
 function matcher({ text, picks }) {
   const p = parseFilter(text);
@@ -40,7 +50,7 @@ export function setSearch(next) {
   if (was && !searchActive()) trimHist();
   searchSrc = matcher(query.src) || searchSrc;
   searchDst = matcher(query.dst) || searchDst;
-  emit('search');
+  emit('search', true);
   emit('history');
 }
 export const searchRespectsFilters = () => pref('searchFilters') === 'on';
@@ -87,10 +97,19 @@ function found(e) {
 
 function passes(e) {
   if (searchActive()) {
-    if (!found(e)) return false;
+    if (mode === 'filter' && !found(e)) return false;
     if (!searchRespectsFilters()) return true;
   }
   return filterAllows(e);
+}
+
+// Whether a row of histRows fits the search: any entry that the row shows, or an External follow of it. A Group with no
+// destination entry yet matches by its hops (buildRows).
+export function rowFound(row) {
+  if (row.e) return found(row.e) || !!row.e.chain?.some(found);
+  const { entries, shown, followers = [] } = row.f;
+  const hopsOnly = entries.every(isHop);
+  return shown.some((e) => found(hopsOnly ? { ...e, tie: '' } : e)) || followers.some(found);
 }
 
 // Changes to one destination on the same levels show as one stacked row when each comes at most
@@ -123,9 +142,9 @@ export function histRows(list) {
   return rows;
 }
 
-// No search stacks or folds.
+// Filter never stacks or folds. Find does, since its rows stay as they were.
 function buildRows(list) {
-  const gap = searchActive() ? 0 : stackGapMs();
+  const gap = narrowed() ? 0 : stackGapMs();
   // External follow entries go with the take they probably followed (e.follows) when it is loaded and shown. One whose take is
   // hidden stands alone if it passes the filters itself.
   const byId = new Map(list.map((e) => [e.id, e]));
@@ -158,7 +177,7 @@ function buildRows(list) {
   const followers = new Map();
   for (const e of list) {
     if (!e.ext || !e.followGroup || !groups.has(e.followGroup)) continue;
-    if (!shows.has(e.followGroup) && !(searchActive() && passes(e))) continue;
+    if (!shows.has(e.followGroup) && !(narrowed() && passes(e))) continue;
     attached.add(e);
     if (!followers.has(e.followGroup)) followers.set(e.followGroup, []);
     followers.get(e.followGroup).push(e);
@@ -216,7 +235,7 @@ function buildRows(list) {
     if (!f) continue;
     const shown = fs.filter(passes);
     if (shown.length) f.followers = shown;
-    if (shown.length && searchActive() && !f.shown.length) f.shown = groupRowEntries(f);
+    if (shown.length && narrowed() && !f.shown.length) f.shown = groupRowEntries(f);
   }
   for (const row of byGroup.values()) {
     row.shows = row.f.shown.length > 0;
@@ -354,7 +373,7 @@ export function takePage(m) {
   return true;
 }
 
-function requestHistory(n = 0) {
+export function requestHistory(n = 0) {
   if (!S.histMore || S.histLoading || !S.hist.length) return false;
   S.histLoading = wsSend({ t: 'history', before: S.hist[S.hist.length - 1].id, ...(n ? { n } : {}) });
   return S.histLoading;
@@ -362,12 +381,13 @@ function requestHistory(n = 0) {
 
 const AUTO_PAGES = 5;
 const SEARCH_PAGES = 40;
-const SEARCH_PAGE = 500;
+export const SEARCH_PAGE = 500;
 
 // more() reveals the next step, and fetches another page when loaded entries run out. visible:
 // whether this layout is showing; the hidden one does not fetch.
 export function historyPager(step, visible = () => true) {
-  const cap = () => (searchActive() ? SEARCH_PAGES : AUTO_PAGES);
+  const cap = () => (narrowed() ? SEARCH_PAGES : AUTO_PAGES);
+  let own = 0; // what pg.shown was before a match further down made it larger
   const pg = {
     shown: step,
     auto: 0,
@@ -377,9 +397,15 @@ export function historyPager(step, visible = () => true) {
     },
     list() {
       const rows = histRows(S.hist);
-      const s = searchActive();
+      const s = narrowed();
       if (visible() && rows.length < pg.shown && pg.auto < cap() && requestHistory(s ? SEARCH_PAGE : 0)) pg.auto++;
       return rows.slice(0, pg.shown);
+    },
+    // Shows the rows down to index i, for a match that is further down. The next search takes them off again.
+    reveal(i) {
+      if (i < pg.shown) return;
+      own ||= pg.shown;
+      pg.shown = i + step;
     },
     fetching: () => S.histLoading || (visible() && S.histMore && histRows(S.hist).length < pg.shown && pg.auto < cap()),
     hasMore: () => histRows(S.hist).length > pg.shown || S.histMore,
@@ -402,8 +428,11 @@ export function historyPager(step, visible = () => true) {
   on('filters', () => {
     pg.auto = 0;
   }); // it is possible that a new filter needs older pages
-  on('search', () => {
+  // First, since the new search can reveal its own match (historyfinder.js).
+  onFirst('search', () => {
     pg.auto = 0;
+    if (own) pg.shown = own;
+    own = 0;
   });
   pagers.add(pg);
   return pg;
