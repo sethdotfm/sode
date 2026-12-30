@@ -294,6 +294,5 @@ export function gripTip(plan, nameOf) {
   if (!plan) return '';
   const n = plan.slots.length;
   if (!n) return 'Nothing to add here';
-  const name = (s) => nameOf({ kind: s.kind, n: s.n });
-  return `${n} square${n > 1 ? 's' : ''}, ${n > 1 ? `${name(plan.slots[0])} to ${name(plan.slots[n - 1])}` : name(plan.slots[0])}`;
+  return `${n} square${n > 1 ? 's' : ''}, ${n > 1 ? `${nameOf(plan.slots[0])} to ${nameOf(plan.slots[n - 1])}` : nameOf(plan.slots[0])}`;
 }

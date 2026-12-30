@@ -17,6 +17,7 @@ import {
   setKind,
   setCell,
   setCells,
+  cellLevelsPatch,
   clearSelection,
   canMerge,
   merge,
@@ -141,6 +142,17 @@ test('Type to another kind keeps caption, levels and span but drops the number',
   assert.deepEqual([c.kind, c.n, c.caption, c.levels], ['destination', undefined, 'Cam', [1]]);
 });
 
+test('Type keeps the levels only on a kind that has them, and levels keep their router', () => {
+  const g = pick(grid([S(1, 1, 7, { router: 'aa', levels: [1] })]), 1, 1);
+  const dst = at(setKind(g, 'destination'), 1, 1);
+  assert.deepEqual([dst.n, dst.router, dst.levels], [undefined, 'aa', [1]]);
+  for (const kind of ['take', 'preset', 'current']) {
+    const c = at(setKind(g, kind), 1, 1);
+    assert.deepEqual([c.router, c.levels], [undefined, undefined], kind);
+  }
+  assert.equal(at(setKind(pick(grid([S(1, 1, 7, { router: 'aa' })]), 1, 1), 'destination'), 1, 1).router, undefined);
+});
+
 test('Type ignores a kind the panel page does not know, and a Take cell needs no number', () => {
   const g = pick(grid(), 1, 1);
   assert.equal(setKind(g, 'nonsense'), g);
@@ -210,6 +222,24 @@ test('setCell changes one cell by identity of position and drops a field set to 
   const h = setCell(g, { r: 1, c: 1 }, { caption: undefined, n: 5 });
   assert.deepEqual([h.cells[0].n, 'caption' in h.cells[0]], [5, false]);
   assert.equal(g.cells[0].n, 0);
+});
+
+test('Merge, Unmerge and a resize keep the router of the cell', () => {
+  let g = merge(pick(grid([S(1, 1, 4, { router: 'aa', levels: [1] }), S(1, 2, 4, { router: 'bb' })]), 1, 1, 2, 2));
+  const kept = () => [at(g, 1, 1).n, at(g, 1, 1).router, at(g, 1, 1).levels];
+  assert.deepEqual(kept(), [4, 'aa', [1]]);
+  g = resize(unmerge(g), 2, 2);
+  assert.deepEqual(kept(), [4, 'aa', [1]]);
+});
+
+test('levels on a cell with no item name a router, which goes when neither is left', () => {
+  const blank = { r: 1, c: 1, kind: 'source' };
+  const on = cellLevelsPatch(blank, [1, 2], 'aa');
+  assert.deepEqual(on, { levels: [1, 2], router: 'aa' });
+  assert.deepEqual(cellLevelsPatch({ ...blank, ...on }, undefined, 'aa'), { levels: undefined, router: undefined });
+  // A cell with an item keeps its own router.
+  assert.deepEqual(cellLevelsPatch(S(1, 1, 4, { router: 'bb' }), [2], 'aa'), { levels: [2], router: 'bb' });
+  assert.deepEqual(cellLevelsPatch(S(1, 1, 4, { router: 'bb', levels: [2] }), undefined, 'aa'), { levels: undefined, router: 'bb' });
 });
 
 test('the six fill orders walk a 2x3 block as their icons say', () => {
@@ -319,6 +349,21 @@ test('dragging the grip down or left continues columns downward or backward', ()
     [
       [2, 3],
       [1, 2],
+    ],
+  );
+});
+
+test('the grip gives each new cell the router of the cell it continues', () => {
+  const g = pick(grid([S(1, 1, 4, { router: 'aa' }), S(1, 2, 6, { router: 'aa' }), S(2, 1, 4, { router: 'aa' }), S(2, 2, 9, { router: 'bb' })]), 1, 1, 2, 2);
+  const h = applyExtend(g, extendPlan(g, { r1: 1, c1: 1, r2: 2, c2: 4 }));
+  // On row 2 the last two numbers are on two routers, so the gap between them is no step.
+  assert.deepEqual(
+    [at(h, 1, 3), at(h, 1, 4), at(h, 2, 3), at(h, 2, 4)].map((c) => [c.router, c.n]),
+    [
+      ['aa', 8],
+      ['aa', 10],
+      ['bb', 10],
+      ['bb', 11],
     ],
   );
 });

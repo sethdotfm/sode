@@ -8,6 +8,7 @@ import { sessionFetch, jsonCall } from './sessionkey.js';
 import { resultStep } from './keys.js';
 import { selSquares, single, selCells } from './gridmodel.js';
 import { createOrderPicker } from './editororder.js';
+import { fitLevels } from './editorlevels.js';
 import {
   CHIP_CATEGORIES,
   CATEGORY_LABEL,
@@ -265,7 +266,7 @@ export function initFind(editor) {
     if (!plan || !plan.slots.length) return;
     const one = selSquares(g) === 1 || !!single(g);
     clearPreview();
-    let next = applyFind(g, plan);
+    let next = applyFind(g, plan, fitLevels);
     if (one && picked.length < 2) {
       next = afterFill(next);
       // The next result is the next one that can be placed, so a row of clicks walks the list.

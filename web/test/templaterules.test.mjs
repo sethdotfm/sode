@@ -87,3 +87,12 @@ test('the note says what a template carries', () => {
   assert.equal(templateNote({ rows: 2, cols: 3, dests: true }), '3 columns by 2 rows, with Destinations, Sources unassigned');
   assert.equal(templateNote({ rows: 2, cols: 3, settings: {} }), '3 columns by 2 rows, with settings, cells unassigned');
 });
+
+test('a template cell keeps its router, with an item or with levels only', () => {
+  const cells = [
+    { r: 1, c: 1, rs: 1, cs: 1, kind: 'source', router: 'bb', n: 4 },
+    { r: 1, c: 2, rs: 1, cs: 1, kind: 'source', router: 'bb', levels: [1] },
+  ];
+  const sent = saveTemplateBody({ name: 'a', scope: 'me', grid: createGrid({ rows: 1, cols: 2, cells }), withSources: true });
+  assert.deepEqual(templateGrid(sent).cells, cells);
+});
