@@ -142,6 +142,30 @@ Addition to 3.3, 2026-12-30, relayed by the owner's planning session. The owner'
 - Prefer a kit part or a kit utility for the radius. If the kit has none that fits, add one narrow `ALLOW` entry in `web/test/kitlook.test.mjs` with the owner's words and the date, and an addendum to ADR 0015, since it says that the swatch has no corners. Both say that the words came through the planning session, and the PR lists the entry for the owner to confirm. Update the comment in `web/sodeparts.css` and docs/color-roles.md if they say the same as the ADR.
 - Look at it in dark and light, with levels on and off, at each Density and at Scale 150. The round corners must not cut a keyboard focus mark.
 
+**5.3 and 5.4: the Grid popup.** Added 2026-12-30, relayed by the owner's planning session. The owner's words: "We need a capture status mode in the grid editor where selecting inputs or outputs will enable the save a preset button. This way I could, without having to find their current sources, select 10 destinations and create a preset. Also, selected dests in the grid editor, their selection order number needs to move a few px right to be out of the way of the selection bar." "Grid editor" is read here as the Grid popup (`web/gridpopup.js`), the one grid with a Save as preset button. The PR says so, so that the owner can correct it.
+
+**5.3 Capture status.**
+- Now, Save as preset in the popup saves what Take would take, so it is off until a route is staged or the boxes hold one (`saveWhy` in web/desktop.js). To keep the present state of 10 destinations, a user has to find the source of each.
+- Add a "Capture status" toggle to the popup's bar, beside Save as preset, desktop layout only, since the phone has no Save as preset. It uses a kit toggle look and `aria-pressed`. Its tip: "Pick destinations or sources, then save what they have now as a preset. Nothing goes to the router."
+- While it is on, picks on the bars decide what is saved. Click, Shift, Ctrl or Cmd, drag, Space, `x` and the search work as they do now. A picked destination gives its present route. A picked source gives every destination that it feeds now. With both, the preset holds all of these, each destination one time (Decided).
+- Levels: only the levels in the popup's Levels box. A destination with different sources on different levels gives one preset item for each, as `planItems` already makes them.
+- The source of the state is the live tally, read when the user presses Save as preset. The dialog shows its usual preview (`planPreview`), so the user sees each route before the save. After it opens, a tally change does not change its routes.
+- Build it as a plan for `savePreset`, with a pure function in its own small module or in `presetsaverules.js`. Do not make a second save path. The name comes from `suggestName`.
+- Reuse what is there: `dstNow` and `srcNow` (web/gridpanelnow.js) give the present routes of a destination and of a source on the given levels, and Add to preset uses them in `pressItems` (web/gridpaneladd.js). Build the capture from those two over the picked names, and add only what they do not cover: the names of what was left out, and tie lines. In Capture status a name press picks, as in the normal grid. In Add to preset it adds at once. Keep that difference clear in the words and in the GLOSSARY.
+- What cannot be captured is left out and named in the dialog: a destination with nothing routed, with an unknown state, on a router that is down, or with a source outside the user's Rights. When nothing is left, Save as preset is off and its tip says why.
+- A destination that a tie line feeds: save its real source with the tie lines, as `planItems` does for a route across routers, using the Via fields of the tally. If that is not known, leave it out and say so. Never save the tie line's own end as the source without saying it.
+- Protects do not matter, since nothing is sent.
+- While it is on, a press on a crosspoint stages nothing and Take is off, with the reason in its tip. Use the press policy that Add to preset uses (`pressMode`, `addPolicy` in web/gridpaneladd.js), so there is one way to do this. Routes that were staged before stay staged and come back when the mode ends. They are not part of the capture.
+- It ends when the user presses the toggle again, closes the popup, or starts Add to preset. After a save it stays on and drops the picks, so the user can make the next preset. Esc keeps its order: search, picks, then close.
+- Show the state in words in the bar, for example "10 destinations, 12 routes to save". The toggle, Save as preset, Take and Clear do not move and do not change their size.
+- A key: only if a free one fits `gridpanelkeys.js`; else a Palette command, and none if neither is simple.
+- Add the term to GLOSSARY.md, the manual (Presets and the Grid popup), docs/agents/presets.md and the changelog fragment.
+- Tests: the pure rule in Node (10 destinations, a split by level, a picked source, both kinds, nothing routed, two routers, a tie line, a Levels box with a part of the levels), and one TestChrome check that picks destinations, saves, reads the preset back, and proves that nothing was sent to the simulator.
+
+**5.4 The number on a picked destination.** The order number on a picked name (`data-n`, the `::after` rule at `.sode-gridpanel__dst[data-n]` in web/gridpanel.css) sits against the role bar, which gets solid when the name is picked. Move the number a few pixels to the right with a kit space token, so that it is clear of the bar and its ring. The name must not move, and the number must not touch it.
+- Look at the Source bar too, and fix the same fault there if it has it.
+- Look at one-digit and two-digit numbers, a long name, a pinned name and a held name, at each Density and Scale 150, and on the phone layout. The rule is shared, so look at a Grid panel page and the Live Editor as well as the popup.
+
 ## Finish
 
 1. Merge the streams. Run the fast group, the linters and the browser checks that the run added or changed.
