@@ -146,7 +146,15 @@ func TestChromeButtonsStayInPlaceMultiviewLayout(t *testing.T) {
 		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": w, "height": 900, "deviceScaleFactor": 1, "mobile": false})
 		what := fmt.Sprintf("%d wide, ", w)
 		b.eval(`key('Escape', 'Escape'); $id('tab-ed-panel').click(); true`)
-		b.eval(`new Promise((r) => setTimeout(() => r(true), 300))`)
+		b.eval(`(async () => {
+			const at = () => [scrollY, $id('ed-set-multiview').getBoundingClientRect().y].join();
+			for (let was = '', still = 0; still < 10; ) {
+				await new Promise(requestAnimationFrame);
+				still = at() === was ? still + 1 : 0;
+				was = at();
+			}
+			return true;
+		})()`)
 		b.pressHoldsStill(what+"Multiview on", "main", "label:has(> #ed-set-multiview)", `!$id('ed-layouts').disabled`)
 		b.pressHoldsStill(what+"Use a ready layout", "", "#ed-layouts", `!!$id('ed-layout')`)
 		for _, k := range []string{"4x4", "1+5", "2+8", "3x3", "2x2"} {

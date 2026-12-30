@@ -49,6 +49,19 @@ export function fillPips(entries, first, count) {
   return Array.from({ length: count }, (_, i) => run[i] || null);
 }
 
+// Pip numbers in words: [7, 9, 10, 11] is "Pips 7 and 9 to 11".
+export function pipsText(list) {
+  const runs = [];
+  for (const n of list) {
+    const run = runs.at(-1);
+    if (run && n === run[1] + 1) run[1] = n;
+    else runs.push([n, n]);
+  }
+  const words = runs.map(([a, b]) => (a === b ? `${a}` : `${a} to ${b}`));
+  const last = words.pop();
+  return `${list.length > 1 ? 'Pips' : 'Pip'} ${words.length ? `${words.join(', ')} and ${last}` : last}`;
+}
+
 // An entry's fields on a cell, as applyFind (findrules.js) stores them. undefined takes a field away in setCells.
 export const destFields = (e) => ({ n: e ? (e.rn ?? e.n) : undefined, router: e?.router || undefined });
 

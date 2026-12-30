@@ -5,7 +5,7 @@ import { btn, labeled, opt, segmented } from './formbits.js';
 import { question } from './modal.js';
 import { createGrid, sizeText, plural } from './gridmodel.js';
 import { sameCells } from './gridundo.js';
-import { LAYOUTS, layoutPlan, fillPips, layoutCells } from './multiviewlayouts.js';
+import { LAYOUTS, layoutPlan, fillPips, layoutCells, pipsText } from './multiviewlayouts.js';
 import { multiviewOn } from './multiviewrules.js';
 import { targetChoices } from './panelnav.js';
 import { createDestPick, destEntries, cellEntry } from './editordest.js';
@@ -23,8 +23,6 @@ export function createLayoutButton(ed) {
     },
   };
 }
-
-const span = (from, to) => (from === to ? `Pip ${from} has` : `Pips ${from} to ${to} have`);
 
 function openLayouts(ed, back) {
   const grid = ed.grid();
@@ -151,7 +149,7 @@ function openLayouts(ed, back) {
       : `This layout needs ${sizeText(plan.rows, plan.cols)}. The panel has ${sizeText(grid.rows, grid.cols)}. All Pages get the new size.`;
     const lack = first ? filled.map((e, i) => (e || own.has(i) ? 0 : i + 1)).filter(Boolean) : [];
     few.hidden = !lack.length;
-    few.textContent = lack.length ? `The router has too few destinations. ${span(lack[0], lack.at(-1))} none.` : '';
+    few.textContent = lack.length ? `The router has too few destinations. ${pipsText(lack)} ${lack.length > 1 ? 'have' : 'has'} none.` : '';
     showSlot(plain, plan.fits);
     showSlot(larger, !plan.fits);
   }

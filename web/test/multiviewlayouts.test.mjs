@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LAYOUTS, layoutPlan, fillPips, layoutCells } from '../multiviewlayouts.js';
+import { LAYOUTS, layoutPlan, fillPips, layoutCells, pipsText } from '../multiviewlayouts.js';
 
 const box = (c) => [c.r, c.c, c.rs, c.cs];
 const plan = (id, rows, cols, take = false) => layoutPlan(id, { rows, cols, take });
@@ -146,4 +146,11 @@ test('the cells hold each destination, the Page and Take, and a pip with none ha
     { r: 1, c: 3, rs: 2, cs: 1, kind: 'take' },
   ]);
   assert.equal('page' in layoutCells(plan('2x2', 2, 2), [], '')[0], false);
+});
+
+test('the pips with no destination, in words', () => {
+  assert.equal(pipsText([4]), 'Pip 4');
+  assert.equal(pipsText([7, 8, 9]), 'Pips 7 to 9');
+  assert.equal(pipsText([7, 9, 10, 11]), 'Pips 7 and 9 to 11');
+  assert.equal(pipsText([3, 5, 6, 8]), 'Pips 3, 5 to 6 and 8');
 });
