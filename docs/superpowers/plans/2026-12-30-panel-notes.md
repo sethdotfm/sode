@@ -9,14 +9,23 @@ Source: the owner's notes after a user could not save a panel in the studio. "Ow
 - Test seams (Owner approved): the pure rule modules in `web/test/*.test.mjs`, the REST API in Go, named `TestChrome*` checks for clicks, focus and layout, and the manual page tests. No test at another seam.
 - AGENTS.md is the law, above all: Buttons stay in place, kit wins everywhere, Sode CSS is layout only, the 1000-line cap (`paneleditor.js` has 918 lines and `gridpanelrun.js` 952), docs/ste.md, GLOSSARY.md. A new kept look needs an owner decision, so find a kit part instead.
 - Run `go test -short ./...`, vet, staticcheck, the Node tests, Prettier and ESLint, and only the browser checks added or changed. CI runs the rest.
+- Models for subagents: opus for large work, sonnet for small and well-specified edits, haiku for lookups, fable for review.
+- PRs and merges into `integration/panel-notes` do not wait for CI.
+- Comments in code are short and say why, never what. No issue or PR numbers in them.
 - Simulator only. Never contact a real router or a live Sode server. The names in tests and pictures are invented.
-- At most 4 implementers at once, never two on the same files. Streams 1 and 2 share `paneleditor.js`, `gridmodel.js` and `editorcell.js`, so land the save fix (1.1) first, and sequence the items that share a file.
+- At most 4 implementers at once, never two on the same files. Streams 1 and 2 share `paneleditor.js`, `gridmodel.js` and `editorcell.js`, so land the save fix (1.1) first, and sequence the items that share a file. 2.4 (Show ID) and 3.3 (Name position) both add a cell field in the same files (`editorcell.js`, `panelview.js`, `panels.css`, the server's cell checks, openapi.yaml, docs/api.md): one implementer does them, one after the other.
 - Each user-visible change has a bullet in `changelog.d/`. Update the docs, the GLOSSARY and the manual in the same change. Never bump the version.
 - Finish with one PR from `integration/panel-notes` to `main`, disclosure badge first (see Finish). Do not merge it and do not turn on auto-merge.
 
 ## Stream 1: saves, errors and warnings
 
-**1.1 The save that failed.** Cause: `place()` in `web/gridmodel.js` writes `n` but no `router`. `applyExtend` uses it for a drag of the corner grip. With two or more routers, each dragged cell has no router, so `blankLayoutRouter` (internal/app/storedrefs.go) refuses the save with `router_needed`. Reproduced in Node: extending two source cells with router `abc` gives cells with `n` and no `router`. With one router the server fills it in, and Find always sets the router, so a panel built with Find saves.
+**1.1 The save that failed.** Two causes give this same refusal. The picture does not show which one the user met, so fix both and say so in the PR.
+
+Cause A: `place()` in `web/gridmodel.js` writes `n` but no `router`. `applyExtend` uses it for a drag of the corner grip. With two or more routers, each dragged cell has no router, so `blankLayoutRouter` (internal/app/storedrefs.go) refuses the save with `router_needed`. Reproduced in Node: extending two source cells with router `abc` gives cells with `n` and no `router`. With one router the server fills it in, and Find always sets the router, so a panel built with Find saves.
+
+Cause B: `noRouterProblem` also refuses a cell that has `levels` and no `router`. `setKind` removes `n` and `router` but keeps `levels`, so a change of Type after a level choice makes such a cell. Levels set on a Source or Destination cell with no item yet do the same.
+
+- The rule to hold and test: no cell leaves the editor with `n` or `levels` and no router. Decided for cause B: a change of Type to a kind with no levels removes them. A cell with levels and no item yet must save, so give it a router, or change the server's rule for an unassigned cell. Read docs/agents/panels.md and `levelsByRouter` before you choose. The levels must be right for the router of the item that the user picks later.
 - An extended cell takes the router of the cell it continues. The step between the last two numbers counts only when both are on the same router, else the step is 1.
 - The drag tip (`gripTip`) must name the cells on their own router.
 - A cell pasted, merged or made from a template keeps its router too: check each path and add a test where one is missing.
@@ -25,12 +34,12 @@ Source: the owner's notes after a user could not save a panel in the studio. "Ow
 
 **1.2 Errors that help.** The note read "Sode has two or more routers. Give each item its router, with a uid from GET /api/v1/routers Changes kept."
 - The REST message stays useful to an API caller. The editor shows its own words, by error code, for a person: what is wrong, which cell (Page, row, column and its name), and what to do. No API path, field name or uid shows in the editor.
-- Before it sends, the editor finds cells with a number and no router while Sode has two or more, and names them. It selects the first one, so the user sees it.
+- Before it sends, the editor finds cells with a number or levels and no router while Sode has two or more, and names them. It selects the first one, so the user sees it.
 - Go through every refusal that a panel save can get (`checkPanel`, `validatePanel`, `failWith`, rights, scope, artwork, size, name, link name) and give each a sentence a person can act on. An unknown code still shows the server's message.
 - Join sentences with correct punctuation. "Changes kept." must say that the panel is not saved: for example "Not saved. Your changes are still here."
 - A failed save shows as a kit error note or alert, not as plain grey text, in room that is already there.
 
-**1.3 No Take button.** Decided: a Buttons panel with mode `take` whose enabled Pages hold no Take cell asks before Save: "This panel has no Take button. Users can stage a route but cannot take it." Buttons: Save anyway, Cancel. It asks on each save by a person while that is true, for all ways to save (button, Ctrl+S, Live Editor, Authentication mode). A panel with only display, Page or Preset cells needs a look at the code: warn only when something on it can be staged. A Grid panel and mode Instant never ask. If some enabled Pages have a Take cell and others do not, do not ask.
+**1.3 No Take button.** Decided: a Buttons panel that is not Instant (a missing `settings.mode` is Take) whose enabled Pages hold no Take cell asks before Save: "This panel has no Take button. Users can stage a route but cannot take it." Buttons: Save anyway, Cancel. It asks on each save by a person while that is true, for all ways to save (button, Ctrl+S, Live Editor, Authentication mode). A panel with only display, Page or Preset cells needs a look at the code: warn only when something on it can be staged. Cancel makes `save()` return a text that is not empty, since `''` reads as saved and the Authentication mode switch would keep the new mode. A Grid panel and mode Instant never ask. If some enabled Pages have a Take cell and others do not, do not ask.
 
 **1.4 Dismissing a lost-instance toast keeps the selection.** `leave()` in `paneleditor.js` drops the selection on any press outside the grid. A press or focus in the toast stack (`.sode-toasts`, `panelwatch.js`) or in the Lost link banner must keep it, and the menu stays as it was.
 
@@ -61,7 +70,8 @@ Source: the owner's notes after a user could not save a panel in the studio. "Ow
 - With the ID, Undo works on a page with no name. Remove the "Undo needs an Instance name" state where it can no longer happen, with its texts and its test, and change the GLOSSARY and docs/agents/panels.md to match.
 - The ID proves nothing: it is what the caller says. It never leaves the server, not in History, the Communication Log view, exports, the monitor or the hello, because someone who reads it could undo that page's takes. Check the length and the characters. Add a test that no answer holds it.
 - Scope it to the panel: one ID in two panels does not undo across them, as now. Look at the Public panel case: there each page has the address as its name.
-- An instance that is renamed, or sent to another panel with Assign, keeps its ID.
+- One browser can hold pages opened with `?instance=A` and `?instance=B`, which are separate instances now. Keep one ID for each `?instance=` name and one for the stored device name, so they do not undo each other's takes. Test two such pages in one browser.
+- An instance that is renamed, or sent to another panel with Assign, keeps its ID, also when the address is rewritten.
 - New persisted and sent names need the owner's approval by AGENTS.md. Use `X-Sode-Instance-Id`, the localStorage key `sode-panel-instance-id` and the History field `instanceId`. List them in the PR under "Names to approve", and put them in docs/persisted-names.md if that file lists such names.
 
 **3.2 The placeholder.** The Instance name field shows "Lobby tablet", which reads like a value. Remove the placeholder. The label stays "Instance name". Where there is room, a hint outside the field says what it is for: "A name for this instance, for example Lobby tablet."
@@ -89,12 +99,16 @@ Source: the owner's notes after a user could not save a panel in the studio. "Ow
 **4.3 The Manual button.** Home has Manual only in the Lock menu, by a rule in `panelsbar.js` (`PAGE !== 'main'`) with no reason recorded. Show the book icon on Home as on the other pages, and take the Manual row out of the Lock menu on every page that has the icon. On the phone layout, where the header has no room for it, keep it in the menu. Look at the header at 1024 px and Scale 150.
 - "Open it in a new tab": the icon has `target="_blank"` and the menu uses `window.open`. Both should already do it. Add a browser check that a real press on each opens a new tab and leaves the page. If one does not, fix it. Report which it was.
 
-**4.4 Search words for icons.** The icon search (`artFilter`, `pickerSections`, `editorarttool.js`) matches names only. Add a map from an icon name to more words, in its own small module, used by both pickers. Owner: `video` also finds with camera and film, and `rotate-ccw` (and the other turn icons) with tape. Give each icon in `ART_ICONS` the words that broadcast people use, for example: tv and monitor: screen, display, multiviewer, program, preview; film and clapperboard: movie, clip, slate, VT; video: camera, film, cam, PTZ; refresh and rotate: tape, replay, VTR, EVS, reel; mic: microphone, audio, talent, lav; headphones: comms, intercom, IFB, PL; radio: RF, wireless, tally; cast: stream, encoder; globe: remote, web, feed; cable: SDI, fiber, tie line; layers: graphics, CG, key, overlay; image: still, slate, logo; users: guests, audience, talent; projector: LED wall, stage; layout-grid: multiviewer, quad. A match on a name comes before a match on a word. The tip shows the icon's name as now. Test that each key of the map is a real icon.
+**4.4 Search words for icons.** The icon search (`artFilter`, `pickerSections`, `editorarttool.js`) matches names only. Add a map from an icon name to more words, in its own small module, used by both pickers. Owner: `video` also finds with camera and film, and `rotate-ccw` (and the other turn icons) with tape. Give each icon in `ART_ICONS` the words that broadcast people use, for example: tv and monitor: screen, display, multiviewer, program, preview; film and clapperboard: movie, clip, slate, VT; video: camera, film, cam, PTZ; refresh and rotate: tape, replay, VTR, EVS, reel; mic: microphone, audio, talent, lav; headphones: comms, intercom, IFB, PL; radio: RF, wireless, tally; cast: stream, encoder; globe: remote, web, feed; cable: SDI, fiber, tie line; layers: graphics, CG, key, overlay; image: still, slate, logo; users: guests, audience, talent; projector: LED wall, stage; layout-grid: multiviewer, quad. A match on a name comes before a match on a word. The tip shows the icon's name as now. Test that each key of the map is a real icon. If the vocabulary scan flags a search word, add a `vocabAllow` entry with its reason, as `settingsindex.js` has.
 
 ## Finish
 
 1. Merge the streams. Run the fast group, the linters and the browser checks that the run added or changed.
 2. Look, do not only test. Take pictures over HTTP of every page and dialog that changed: dark and light, Scale 130 and 150, each Density, a phone at 320 and 390 px, a long name, an empty cell, one router and two. Check each picture against this file and fix what is wrong. Attach or list the pictures in the PR.
-3. Run `code-review` against `origin/main`, for standards and for this spec, and fix what it finds.
-4. Open the PR to `main`. Its body lists, by item number, what was done, what was left out and why, the "Decided" choices for the owner, the names to approve, and the exact text of any failing check.
+3. Run `code-review` (or, if it is not installed, two fresh reviewers) against `origin/main`, for standards and for this spec, and fix what it finds.
+4. Open the PR to `main`. The first line of its body is exactly:
+
+   `[![DISCLOSURE: This was written by an LLM.](https://seth.fm/badges/written-by-ai.svg)](https://seth.fm/blog/ai-policy)`
+
+   Then it lists, by item number, what was done, what was left out and why, the "Decided" choices for the owner, the names to approve, and the exact text of any failing check.
 5. Fix CI until it is green. Leave the PR open.
