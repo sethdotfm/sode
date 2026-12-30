@@ -148,7 +148,7 @@
 
 /* ---- sode-level: the level swatch (O2, docs/color-roles.md Level row) ----
    One look for a level pick (a button with aria-pressed) and a level slot (a span, sode-level--on when on): square,
-   flat, no rim, no corners. On is a fill in the level's color (--sode-c) with black or white ink by contrast
+   flat, no rim, no corners of its own. On the main page the outer corners of the block are round (below). On is a fill in the level's color (--sode-c) with black or white ink by contrast
    (--sode-ink, levels.js inkFor). Off is a stripe in that color, so on against off is a shape, not only a color.
    A pick that is off also has a pale wash of its color (owner, 2026-12-22). A slot has none, so a table stays calm.
    --sode-level-size is the one size, the main page pick's; a place that needs another size sets it on a container.
@@ -197,6 +197,24 @@
 .sode-level:is(.sode-level--on, [aria-pressed="true"]) > .sode-level__mark {
   height: auto;
   top: 0;
+}
+/* The outer corners of a level block on the main page (owner, 2026-12-30). levelcorners.js puts them on the squares that
+   are at the outside, so a block that wraps has no cut corner. The clip keeps the stripe in the corner, and an outline
+   (focus) is outside it. */
+.sode-level[data-corner] {
+  overflow: clip;
+}
+.sode-level[data-corner~="tl"] {
+  border-top-left-radius: var(--bl-radius-control);
+}
+.sode-level[data-corner~="tr"] {
+  border-top-right-radius: var(--bl-radius-control);
+}
+.sode-level[data-corner~="bl"] {
+  border-bottom-left-radius: var(--bl-radius-control);
+}
+.sode-level[data-corner~="br"] {
+  border-bottom-right-radius: var(--bl-radius-control);
 }
 /* A small swatch (a route in a take Confirm or a preset): regular weight and a smaller size, so a two-digit number keeps room on both
    sides. The cap trim sets the digits' box to their height, so they sit in the middle of the square (owner, 2026-12-22). */

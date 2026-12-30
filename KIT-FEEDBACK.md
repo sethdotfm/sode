@@ -726,3 +726,13 @@ Types:
 - **Workaround:** The text is in an inline-block span, which the underline of the link does not reach.
 - **Found by:** agent
 - **Reported:** no
+
+### 2026-12-30 · gap · No round corners for a block of buttons in rows
+
+- **Kit version:** 0.2.2
+- **Where:** web/sodeparts.css (`.sode-level[data-corner]`), web/levelcorners.js
+- **What happened:** The owner wants the main page's block of level picks to have four round corners, with square corners between the picks. `bl-btn-group` does this for one row only, and it wants `bl-btn` children. A clip on the box of the block would cut the focus mark.
+- **What was expected:** A button group that can have more than one row and that rounds only its outer corners.
+- **Workaround:** A script marks the squares at the outside of the block, and four rules give them the control radius. The kitlook `ALLOW` entry is "Level block corners" (ADR 0015 addendum, 2026-12-30).
+- **Found by:** person
+- **Reported:** no

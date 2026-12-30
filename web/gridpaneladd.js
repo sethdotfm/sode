@@ -24,6 +24,10 @@ export function pressItems(kind, n, w) {
   return srcNow(w.tally, n, w.levels, w.dsts);
 }
 
+// The press policy of Capture status (gridcapture.js). picks: a press on a name picks it, as with no policy. Only a
+// crosspoint press comes here, and it stages nothing.
+export const capturePolicy = (text) => ({ picks: true, marks: () => null, fresh() {}, press: () => ({ ok: false, text }) });
+
 // host: { add(r) -> { ok, text }, rows() -> preset items, words: { name, route } }. r is { kind, n, levels, items,
 // outside }. marks() is presetMarks with the words: words.name marks a name with a row, words.route ends a marked
 // crosspoint's label. It keeps one object until fresh(), after the rows change, so the run repaints on a new one.
