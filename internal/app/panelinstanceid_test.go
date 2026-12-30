@@ -2,6 +2,8 @@ package app
 
 import (
 	"encoding/json"
+	"io"
+	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
@@ -190,7 +192,40 @@ func TestNoAnswerHoldsAnInstanceID(t *testing.T) {
 		t.Fatalf("keepalive: %d %s", rec.Code, rec.Body)
 	}
 
-	// Each GET route, so a new one is checked too.
+	// The two streams of an open panel page: the beat, then the line that ends each one.
+	srv := strmServer(t, a)
+	for path, rename := range map[string]func() string{
+		"/instances/stream?device=Booth": func() string { return `"instance":"Booth"` },
+		"/instances/keyless?instance=Hall": func() string {
+			return `"keyless":"` + keylessRow(t, a, id, key, "Hall")["keyless"].(string) + `"`
+		},
+	} {
+		req, _ := http.NewRequest("GET", srv.URL+"/api/v1/panels/"+id+path, nil)
+		for k, v := range heads {
+			req.Header.Set(k, v)
+		}
+		if strings.Contains(path, "stream") {
+			req.Header.Set("Authorization", "Bearer "+key)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil || resp.StatusCode != 200 {
+			t.Fatalf("%s: %v %v", path, resp, err)
+		}
+		if rec := apiSend(a, "POST", "/api/v1/panels/"+id+"/instances/rename", key, `{`+rename()+`,"name":"Stage"}`); rec.Code != 200 {
+			t.Fatalf("rename: %d %s", rec.Code, rec.Body)
+		} else {
+			no("the answer of a rename", rec.Body.String())
+		}
+		lines, err := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if err != nil || !strings.Contains(string(lines), `"t":"rename"`) {
+			t.Fatalf("%s: %q %v", path, lines, err)
+		}
+		no("GET "+path, string(lines))
+		no("the headers of "+path, resp.Header)
+	}
+
+	// Each other GET route, so a new one is checked too.
 	saw := map[string]bool{}
 	for _, r := range apiRoutes {
 		if r.Method != "GET" || strings.HasSuffix(r.Path, "/stream") || strings.HasSuffix(r.Path, "/keyless") {
