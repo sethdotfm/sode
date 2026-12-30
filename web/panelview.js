@@ -25,7 +25,8 @@ import {
 } from './panelmodel.js';
 import { NO_INSTANCE } from './gridpanelundo.js';
 import { NAV_KINDS, navTarget, navText } from './panelnav.js';
-import { isPip, pipTarget, backTarget } from './multiviewrules.js';
+import { multiviewOn, isPip, pipTarget, backTarget } from './multiviewrules.js';
+import { takeWord } from './gridpanelphone.js';
 
 const RESULT_ICON = { connected: 'check', already: 'equal', failed: 'x' };
 
@@ -301,6 +302,19 @@ function takeLabel(st, cell, now) {
   return st.guard === 'hold' ? 'Hold to take' : 'Take';
 }
 
+// With Multiview on, Take counts its routes when it sends more than one: some are on pips that this Page does not show.
+// Beside other words the count is apart, in brackets: "Press again 3" would read as an order. Hide text
+// hides the words only. An empty count keeps its room in the phone's bar, which is as high as its text (panels.css).
+function takeKids(b, cell, { st, now, panel }) {
+  const label = takeLabel(st, cell, now);
+  const counts = multiviewOn(panel) && st.mode === 'take';
+  const n = counts ? st.staged.length : 0;
+  b.toggleAttribute('data-two-lines', counts && st.guard !== 'none');
+  if (label === 'Take' && !b.dataset.hideText) return [el('span', 'sode-panel__text', takeWord(n))];
+  const words = el('span', 'sode-panel__text', label);
+  return counts ? [words, el('small', 'bl-num sode-panel__count', n > 1 ? `(${n})` : '')] : [words];
+}
+
 // Why a Take cell is off (core.js whyTip). In Instant mode the cell has nothing to say, since a press of a source takes.
 function takeWhy(st, env, on) {
   if (on || st.busy || st.mode !== 'take') return '';
@@ -340,7 +354,7 @@ export function paintGrid(grid, ctx) {
     else if (NAV_KINDS.includes(cell.kind)) paintNav(b, cell, ctx);
     else if (cell.kind === 'backToMultiview') paintBack(b, cell, ctx);
     else {
-      fill(b, el('span', 'sode-panel__text', takeLabel(ctx.st, cell, ctx.now)));
+      fill(b, ...takeKids(b, cell, ctx));
       // Sode's own hold and double-press guard, with its own name: the kit's guard script (ADR 0014) is not loaded.
       b.dataset.sodeGuard = ctx.st.holdAt ? 'holding' : guardWaiting(ctx.st, ctx.now) ? 'waiting' : '';
       b.style.setProperty('--wait-ms', `${ctx.st.holdAt ? GUARD_HOLD_MS : GUARD_DOUBLE_MS}ms`);

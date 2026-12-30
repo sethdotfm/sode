@@ -3,7 +3,7 @@
 // presets, rights }. The plan is panel-wide, so a Page change leaves the view and staged alone.
 import { presetKey, presetName, rightsAllow, fixedDestsOf, envAt } from './panelrules.js';
 import { navTarget } from './panelnav.js';
-import { pipTarget, backTarget } from './multiviewrules.js';
+import { pipTarget, backTarget, pageRole } from './multiviewrules.js';
 import { levelsOn } from './routerlevels.js';
 import { acrossRouters, placeOf } from './routerids.js';
 
@@ -63,6 +63,10 @@ export function pressBack(st, panel) {
   const to = backTarget(panel, st.page, st.multiviewFrom);
   return to === null ? st : openPage(st, to);
 }
+
+// On a Source Page only a pip press changes the pip, so the next source press never goes to another one. With no pip
+// viewed there, none is chosen.
+const keepPip = (st, next, panel) => (pageRole(panel, st.page).source ? { ...next, view: st.view } : next);
 
 const inSet = (levels, set) => (set ? levels.filter((l) => set.includes(l)) : levels);
 
@@ -207,8 +211,12 @@ const presetItems = (st, items) =>
   st.fixed ? items.map((it) => ({ ...it, dsts: it.dsts.filter((d) => st.fixed.includes(d)) })).filter((it) => it.dsts.length) : items;
 
 // A Preset stages every route it holds or none: one refused route refuses the whole preset.
-export const pressPreset = (st, cell, env, now) =>
-  queues(st) ? pressQueued(st, env, now, (s, e) => pressPresetOne(s, cell, e, now)) : overUndo(st, (s) => pressPresetOne(s, cell, env, now));
+export const pressPreset = (st, cell, env, now, panel) =>
+  keepPip(
+    st,
+    queues(st) ? pressQueued(st, env, now, (s, e) => pressPresetOne(s, cell, e, now)) : overUndo(st, (s) => pressPresetOne(s, cell, env, now)),
+    panel,
+  );
 
 function pressPresetOne(st, cell, env, now) {
   const name = presetName(env, cell);
@@ -247,17 +255,22 @@ function pressPresetOne(st, cell, env, now) {
 
 export const unstage = (st, dst) => ({ ...st, staged: st.staged.filter((x) => x.dst !== dst) });
 
-export const clear = (st) => ({
-  ...dropFailed(st),
-  view: fixedView(st.fixed || []),
-  staged: [],
-  queue: [],
-  undoId: null,
-  error: null,
-  undone: null,
-  guardAt: 0,
-  holdAt: 0,
-});
+export const clear = (st, panel) =>
+  keepPip(
+    st,
+    {
+      ...dropFailed(st),
+      view: fixedView(st.fixed || []),
+      staged: [],
+      queue: [],
+      undoId: null,
+      error: null,
+      undone: null,
+      guardAt: 0,
+      holdAt: 0,
+    },
+    panel,
+  );
 
 export const valid = (st, env, x) => !env.protectedDsts.has(x.dst) && x.levels.length > 0;
 
@@ -350,7 +363,7 @@ export const undoReady = (st, next) => !st.busy && !!next?.allowed;
 // An Undo press stages the reverse of the take GET answered, whole and as the server will send it, in place of the
 // plan. The Take cell or, in instant mode, the press itself sends it. Pressed again before a Take, it stages the same
 // take, since the server marks a take undone only after its undo is sent.
-export function pressUndo(st, next, env, now) {
+export function pressUndo(st, next, env, now, panel) {
   if (st.busy) return st;
   if (!next) return fail(st, { code: 'nothing-to-undo' }, now);
   if (!next.allowed) return fail(st, { code: 'refused', message: next.reason }, now);
@@ -358,7 +371,7 @@ export function pressUndo(st, next, env, now) {
   if (dst !== undefined) return fail(st, { code: 'protected', dst }, now);
   const staged = next.routes.map((r) => ({ dst: r.dst, src: r.src, levels: r.levels }));
   const view = st.fixed ? st.view : { dst: staged[0].dst, levels: null };
-  return { ...st, staged, view, undoId: next.id, error: null };
+  return keepPip(st, { ...st, staged, view, undoId: next.id, error: null }, panel);
 }
 
 export const undoState = (st) => (st.undoId === null ? 'idle' : 'pending');
