@@ -1,0 +1,2 @@
+- With two or more routers, a Buttons panel saves after you drag the corner grip, change the Type of a cell with levels, set levels on a cell with no item yet, or add a fixed destination. Sode refused the save before.
+- In the panel editor, the Cell tab shows the levels of the cell's own router. When you give a cell an item of another router, the cell keeps only the levels which that router has.
