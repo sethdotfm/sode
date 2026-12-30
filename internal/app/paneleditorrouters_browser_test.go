@@ -74,6 +74,19 @@ func TestChromeEditorTwoRoutersSave(t *testing.T) {
 	b.waitFor("only the levels that router B has", `levels().length === 2 && on() === '2'`)
 	b.shot("levels")
 
+	// Router B has levels 1 and 2 only. The editor says so when the chosen levels leave none of them.
+	b.eval(`pick(4, 6); type('Source'); true`)
+	b.waitFor("one more Source cell", `sq(4, 6).classList.contains('has-cell') && on().startsWith('1,2')`)
+	b.eval(`levels()[0].click(); true`)
+	b.waitFor("level 1 off there", `on().startsWith('2,3')`)
+	b.eval(`levels().find((x) => x.dataset.ui === '2').click(); document.getElementById('ed-grid').dispatchEvent(new KeyboardEvent('keydown', { key: 'S', bubbles: true, cancelable: true })); true`)
+	b.waitFor("Find open again", `document.querySelector('.sode-find input') === document.activeElement`)
+	b.eval(`(() => { const i = document.activeElement; i.value = 'B.13'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`)
+	b.waitFor("the preview there", `sq(4, 6).textContent.includes('Stage 12')`)
+	b.eval(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); true`)
+	b.waitFor("the status line says that the cell uses all levels", `document.getElementById('ed-status').textContent === '1 cell now uses all levels: the router has none of the levels that you chose.'`)
+	b.shot("levels-lost")
+
 	b.eval(`document.getElementById('tab-ed-panel').click();
 		(() => { const i = document.getElementById('ed-fixed-find'); i.focus(); i.value = 'DSM1'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`)
 	b.waitFor("DSM1 to add", `!!document.querySelector('#ed-fixed-results .sode-fixed__row')?.textContent.includes('DSM1')`)
@@ -114,13 +127,15 @@ func TestChromeEditorTwoRoutersSave(t *testing.T) {
 			ok = c.Router == uids[0] && n == -1 && len(c.Levels) == 16
 		case "4,1":
 			ok = c.Router == uids[1] && n == 12 && slices.Equal(c.Levels, []int{2})
+		case "4,6":
+			ok = c.Router == uids[1] && n == 12 && c.Levels == nil
 		}
 		if !ok {
 			t.Errorf("cell %s stored as %+v", at, c)
 		}
 	}
-	if len(seen) != 7 {
-		t.Errorf("stored cells %v, want 7", seen)
+	if len(seen) != 8 {
+		t.Errorf("stored cells %v, want 8", seen)
 	}
 	if f := stored.Settings.FixedDests; len(f) != 1 || f[0].Router != uids[0] {
 		t.Errorf("fixed destinations stored as %v", f)

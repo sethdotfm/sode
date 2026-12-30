@@ -46,6 +46,9 @@ export function groupPanels(list) {
   return { mine: all.filter((p) => p.canEdit), shared: all.filter((p) => !p.canEdit) };
 }
 
+// The server reads a missing askInstanceName as on, for the panels stored before, so a new panel stores it as off.
+const NEW_SETTINGS = { askInstanceName: false };
+
 // The server gives the Page its id on the first save. A Grid panel has no size and no Pages, and starts with no
 // sources and no destinations, as a Buttons panel starts with no buttons.
 export const newPanel = (type) =>
@@ -56,7 +59,7 @@ export const newPanel = (type) =>
         acts: 'session',
         share: { mode: 'me' },
         pages: [],
-        settings: {},
+        settings: { ...NEW_SETTINGS },
         sources: { members: [] },
         destinations: { members: [] },
       }
@@ -67,7 +70,7 @@ export const newPanel = (type) =>
         rows: DEFAULT_ROWS,
         cols: DEFAULT_COLS,
         pages: [{ id: '', enabled: true, cells: [] }],
-        settings: {},
+        settings: { ...NEW_SETTINGS },
       };
 
 // The editor's own fields of a panel, beside the grid. type is sent only for a new panel; the server keeps a stored one.

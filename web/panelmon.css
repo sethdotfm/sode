@@ -3,7 +3,7 @@
 .sode-panel__device {
   align-items: center;
   display: flex;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   gap: var(--bl-space-3);
   min-width: 0;
 }
@@ -16,6 +16,32 @@
 .sode-panel__device > input {
   flex: 0 1 14rem;
   min-width: 4rem;
+}
+/* The hint shows whole or not at all: with no room for it after the empty first item, it wraps under the box's one line. */
+.sode-panel__device-more {
+  display: flex;
+  flex: 0 9999 auto;
+  flex-wrap: wrap;
+  height: 1lh;
+  min-width: 0;
+  overflow: hidden;
+}
+.sode-panel__device-more::before {
+  content: "";
+  height: 100%;
+  width: 1px;
+}
+.sode-panel__device-more > #panel-device-hint {
+  white-space: nowrap;
+}
+/* A phone's row has room for the hint under the field. */
+:root[data-layout="phone"] .sode-panel__device {
+  align-content: center;
+  flex-wrap: wrap;
+  row-gap: var(--bl-space-1);
+}
+:root[data-layout="phone"] .sode-panel__device > .sode-panel__device-more {
+  flex-basis: 100%;
 }
 .sode-ov__online:empty {
   display: none;

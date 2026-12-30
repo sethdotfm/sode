@@ -265,6 +265,7 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
       root.style.visibility = box ? '' : 'hidden';
       if (box) settle(box);
     },
+    remove: () => pop.remove(),
     focus(label) {
       buttons()
         .find((b) => !b.disabled && (!label || b.querySelector('span')?.textContent === label))

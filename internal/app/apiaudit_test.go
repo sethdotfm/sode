@@ -72,7 +72,7 @@ func TestEntryActorNeverRendersAsAddress(t *testing.T) {
 // persisted field added to one type only fails here.
 func TestHistoryActorMatchesActorJSON(t *testing.T) {
 	act := Actor{Kind: actorClient, Name: "Wall", User: "u1", Key: "Panel 21", Owner: "Seth", Via: "desk", Assistant: true,
-		panel: "p1", instance: "Front", panelSaid: true}
+		panel: "p1", instance: "Front", instanceID: instIDA, panelSaid: true}
 	v := reflect.ValueOf(act)
 	for i := range v.NumField() {
 		if v.Field(i).IsZero() {

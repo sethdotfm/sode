@@ -249,7 +249,7 @@ export function createLiveMenu(ed, lists, { kind, openArt, drawer }) {
       document.removeEventListener('pointerup', up, true);
       document.removeEventListener('pointercancel', up, true);
       window.removeEventListener('resize', later);
-      menu.root.remove();
+      menu.remove();
       run = null;
       grid = null;
     },

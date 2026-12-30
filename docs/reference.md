@@ -62,7 +62,7 @@ When one destination gets several changes on the same levels, each within 30 sec
 
 ### Home key
 
-Alt+Shift+h (⌥⇧h on a Mac) works on every page and from inside a box or a dialog. On another page it opens Home in the same tab. On Home it closes the Palette, the Grid popup, the open dialog and Settings, then puts the focus in the Source box. It does not clear the patch boxes or the staged routes: Esc does that. Unsaved changes in Settings, the panel editor, or the preset editor get the usual warning on the first press. The second press discards them. Under the Lock, on a Kiosk panel and during setup it does nothing.
+Alt+Shift+h (⌥⇧h on a Mac) works on every page and from inside a box or a dialog. On another page it opens Home in the same tab. On Home it closes the Palette, the Grid popup, the open dialog and Settings, then puts the focus in the Source box. It does not clear the patch boxes or the staged routes: Esc does that. Unsaved changes in Settings or the preset editor get the usual warning on the first press. The second press discards them. The panel editor asks if you want to save them, and only your answer discards them. Under the Lock, on a Kiosk panel and during setup it does nothing.
 
 ### Scale and Density
 

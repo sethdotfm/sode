@@ -26,6 +26,7 @@ const DEFAULTS = {
   resultText: false,
   kiosk: false,
   wrapPages: true,
+  updateNow: false,
 };
 
 export function setSetting(settings, key, value) {

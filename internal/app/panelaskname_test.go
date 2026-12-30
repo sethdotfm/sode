@@ -35,6 +35,7 @@ func TestAskInstanceNameRoundTripsAndDefaultsOn(t *testing.T) {
 		t.Fatalf("a panel saved without it reads %v", got)
 	}
 	wantErr(t, apiSend(a, "POST", "/api/v1/panels", ana, `{"name":"Bad","settings":{"askInstanceName":"no"}}`), 400, "bad_request")
+	wantErr(t, apiSend(a, "POST", "/api/v1/panels", ana, `{"name":"Bad","settings":{"updateNow":"yes"}}`), 400, "bad_request")
 }
 
 // A panel file written before the setting loads as on, and the file is not rewritten for it.

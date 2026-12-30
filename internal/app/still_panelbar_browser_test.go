@@ -121,6 +121,23 @@ func TestChromePanelNameFormKeepsCells(t *testing.T) {
 				}
 			}
 			b.shot("form")
+			if got := evalText(b, `(() => { const i = document.getElementById('panel-device-name'); return i.placeholder + '|' + document.getElementById(i.getAttribute('aria-describedby') || '')?.textContent; })()`); got != "|A name for this instance, for example Lobby tablet." {
+				sub.Errorf("the name's field has the placeholder and hint %q", got)
+			}
+			hinted := b.eval(`(() => { const n = document.getElementById('panel-device-hint'); return n.getClientRects().length > 0 && n.getBoundingClientRect().top < n.parentElement.getBoundingClientRect().bottom - 1; })()`)
+			if c.name == "Buttons" || c.name == "Buttons, phone" {
+				if hinted != true {
+					sub.Error("the hint does not show where there is room")
+				}
+			}
+			// The hint shows whole or not at all.
+			if cut := evalText(b, `(() => {
+				const n = document.getElementById('panel-device-hint'), box = n.parentElement.getBoundingClientRect(), r = n.getBoundingClientRect();
+				const shown = r.width && r.top < box.bottom - 1;
+				return shown && (n.scrollWidth > n.clientWidth + 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1 || r.right > innerWidth) ? [r.x, r.y, r.right, r.bottom, 'in', box.right, box.bottom].join(' ') : '';
+			})()`); cut != "" {
+				sub.Errorf("the hint is cut: %s", cut)
+			}
 			if bad := evalText(b, `(() => {
 				const bad = [], form = document.getElementById('panel-device').getBoundingClientRect();
 				for (const n of document.querySelectorAll('#panel-device label, #panel-device input, #panel-device button')) {

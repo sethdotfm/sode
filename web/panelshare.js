@@ -113,7 +113,7 @@ export function openShare(panel, ctx) {
       ctx.onSaved(saved);
     } catch (e) {
       busy = false;
-      note.textContent = e.message;
+      note.textContent = e.status === 404 ? 'This panel was deleted, or it is no longer shared with you.' : e.message;
       sync();
     }
   });

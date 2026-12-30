@@ -32,14 +32,12 @@ import { edgesIn, UNKNOWN_ROUTER } from './gridedgerefs.js';
 import { makePlaces } from './routerids.js';
 import { readRouterNames } from './routernames.js';
 import { panelsBar } from './panelsbar.js';
+import { say } from './editorstatus.js';
+import { unroutedCells, unroutedText, saveRefusal, notSaved, needsTake } from './editorsaverules.js';
+import { askNoTake } from './editornotake.js';
+import { createLeave } from './editorleave.js';
 
 const GRID_EDGE = Object.freeze({ members: 'all' });
-
-const say = (id, text) => {
-  const n = $(id);
-  n.textContent = text;
-  n.hidden = !text;
-};
 
 const LEFT = 'Signed out. Not saved.';
 const ROUTERS_UNKNOWN = 'Sode did not give its router list. The panel is not open. Sode tries again in 5 seconds.';
@@ -61,7 +59,6 @@ export async function runEditor() {
   let names = namesFrom(NO_NAMES);
   let routerNames = {}; // GET /names as read, for the Grid panel's list tabs
   let places = makePlaces(); // the routers of item numbers (routerids.js), from GET /routers.
-  let discardAsked = ''; // the panel the user tried to leave unsaved; a second try discards.
   let leaving = false; // the access the editor opened with is gone (leaveEditing): nothing more is saved.
   const menuSections = []; // (grid) => items: Find adds its items here.
   const keyHooks = []; // (event) => true when a grid key was handled (Find handles typed text and Enter).
@@ -75,7 +72,7 @@ export async function runEditor() {
   const paintWatchers = []; // (grid, selection box) after every repaint, for things that sit over the squares
   const readOnly = () => !!loaded && !loaded.canEdit;
   const fields = () => ({
-    settings: edits.settings ?? loaded?.settings ?? {},
+    settings: edits.settings ?? (loaded || newPanel()).settings ?? {},
     acts: edits.acts ?? loaded?.acts ?? newPanelActs(S.cfg),
     slug: edits.slug ?? loaded?.slug ?? '',
     clientRights: edits.clientRights,
@@ -164,9 +161,9 @@ export async function runEditor() {
     if (!sameEdges(before, edgeSnap(fields(), keys))) steps = record(steps, { what, before });
   }
   // The Live Editor's bar shows the status line too, since the editor's own is hidden while it runs.
-  const tell = (text) => {
-    say('ed-status', text);
-    live.note(text);
+  const tell = (text, failed = false) => {
+    say('ed-status', text, failed);
+    live.note(text, failed);
   };
 
   // Not through edit, which would record the step back. Cells go back by Page id, so Page names, order and
@@ -294,7 +291,7 @@ export async function runEditor() {
     lists: () => [$('ed-sources-col'), $('ed-destinations-col')],
     cellTab: () => cellTab,
     edgeLists: () => edgeLists,
-    leave: (href) => mayLeave(href),
+    leave: (href) => leaver.link(href),
     editor: () => seams,
   });
   fieldWatchers.push(() => live.changed());
@@ -317,9 +314,11 @@ export async function runEditor() {
   const leave = (e) => {
     if (!g.sel) return;
     const path = e.composedPath();
-    // The paste past the edge dialog and the Icon library dialog act on the selection. So focus in them does not
-    // leave the grid. A press on another open Page moves the selection there itself.
-    if ([$('ed-open-pages'), menu.root].some((n) => path.includes(n)) || path.some((n) => n.id === 'ed-edge' || n.id === 'ed-lib-dialog')) return;
+    // A dialog goes back to the grid or acts on the selection, and a toast or the Lost link banner is about something
+    // else. So a press or focus in one does not leave the grid. A press on another open Page moves the selection there
+    // itself.
+    if ([$('ed-open-pages'), $('conn-down'), menu.root].some((n) => path.includes(n)) || path.some((n) => n.matches?.('.bl-modal-backdrop, .sode-toasts')))
+      return;
     if (path.includes($('ed-side'))) {
       if (menuAway) return;
       menuAway = true;
@@ -356,7 +355,7 @@ export async function runEditor() {
     if (text === null) return say('ed-status', 'Nothing pasted: the browser did not let Sode read the clipboard.');
     const block = readBlock(text);
     if (!block) return say('ed-status', 'Nothing pasted: no Sode cells on the clipboard.');
-    const plan = pastePlan(g, block, { panel: loaded?.id, fixed: fixedOn() });
+    const plan = pastePlan(g, block, { panel: loaded?.id, fixed: fixedOn(), many: places.many });
     if (!plan) return say('ed-status', 'Nothing pasted: select a square first.');
     if (!plan.fits) return void pasteOverflow(plan);
     const dropped = setGrid(applyPaste(g, plan.placed), { what: 'paste' });
@@ -512,7 +511,6 @@ export async function runEditor() {
     ({ pages, focus, open } = settle({ pages: first, focus: first[0].id, open: [] }));
     g = holdOrPutBack(createGrid(pageView(panel || newPanel()))).shown;
     nameBox.value = (panel || newPanel()).name;
-    discardAsked = '';
     toldRev = 0;
     // The new copy is on screen, so an earlier refusal is over.
     saveState.failed = '';
@@ -538,7 +536,7 @@ export async function runEditor() {
     if (mine !== opening) return;
     if ($('ed-status').textContent === ROUTERS_UNKNOWN) say('ed-status', '');
     if (!id) {
-      if (push) history.pushState(null, '', 'panels/editor?new');
+      if (push) leaver.push('panels/editor?new');
       return show(null);
     }
     let panel;
@@ -552,56 +550,73 @@ export async function runEditor() {
       return;
     }
     if (mine !== opening) return;
-    if (push) history.pushState(null, '', `panels/editor?panel=${id}`);
+    if (push) leaver.push(`panels/editor?panel=${id}`);
     show(panel);
   }
 
-  $('ed-pick').addEventListener('change', (e) => {
+  // editorleave.js: the picker, the bar's links and Back and Forward ask before unsaved edits go.
+  const leaver = createLeave({
+    clean: () => readOnly() || !dirty(),
+    name: () => (loaded ? nameBox.value.trim() || loaded.name : ''),
+    saving: () => saving,
+    save: () => save(),
+    gone: () => leaving,
+    url: () => (loaded ? `panels/editor?panel=${loaded.id}` : 'panels/editor'),
+    open: openPanel,
+  });
+  $('ed-pick').addEventListener('change', async (e) => {
     const id = e.target.value;
-    if (!readOnly() && dirty() && discardAsked !== id) {
-      discardAsked = id;
+    if (!readOnly() && dirty()) {
       e.target.value = loaded?.id || '';
-      say('ed-status', 'Unsaved changes. Choose again to discard.');
-      return;
+      if (!(await leaver.may())) return;
     }
     openPanel(id, true);
   });
-  // Back and Forward leave unsaved edits only on a second try, as the picker does.
-  window.addEventListener('popstate', () => {
-    const id = editorTarget(location.search).id;
-    if (!readOnly() && dirty() && id !== (loaded?.id || '') && discardAsked !== id) {
-      discardAsked = id;
-      history.pushState(null, '', loaded ? `panels/editor?panel=${loaded.id}` : 'panels/editor');
-      say('ed-status', 'Unsaved changes. Go back again to discard.');
-      return;
-    }
-    openPanel(id, false);
-  });
-  // The bar's links (Settings, Panels, Home) leave unsaved edits only on a second try, as the picker does. Then the
-  // browser's own prompt does not ask a third time.
-  let letGo = false;
-  function mayLeave(href) {
-    if (readOnly() || !dirty() || discardAsked === href) return (letGo = true);
-    discardAsked = href;
-    const text = 'Unsaved changes. Choose again to discard.';
-    say('ed-status', text);
-    live.note(text);
-    return false;
-  }
-  panelsBar(document.querySelector('.sode-ed > .sode-panels__head'), { panels: true, leave: mayLeave });
-  window.addEventListener('beforeunload', (e) => {
-    if (!leaving && !letGo && !readOnly() && dirty()) e.preventDefault();
-  });
+  panelsBar(document.querySelector('.sode-ed > .sode-panels__head'), { panels: true, leave: leaver.link });
 
   // One save at a time. A second Save, Ctrl+S or Live Editor press during a save gets the same answer. So a new panel is
   // never made twice.
   let saving = null;
-  function save() {
+  // asked: the user already answered the question about the Take button for this save.
+  function save(asked = false) {
     if (leaving) return Promise.resolve(LEFT);
-    saving ??= saveNow().finally(() => {
+    saving ??= checkedSave(asked).finally(() => {
       saving = null;
     });
     return saving;
+  }
+
+  // Says why nothing is saved. The edits stay. Returns the text, which the callers of save read as a refusal.
+  function refused(why) {
+    const text = notSaved(why);
+    saveState.busy = false;
+    saveState.failed = text;
+    tell(text, true);
+    refresh();
+    return text;
+  }
+
+  // What the editor can see for itself is said before it sends: the server's refusal names no cell.
+  async function checkedSave(asked) {
+    const lost = isGridPanel(fields()) ? [] : unroutedCells(livePages(), places.many);
+    if (lost.length) {
+      const { id, cell } = lost[0];
+      if (id !== focus) pageActs.open(id, false);
+      menuAway = false;
+      setGrid(select(g, cell.r, cell.c));
+      $('ed-grid').focus({ preventScroll: true });
+      return refused(unroutedText(lost, names.of));
+    }
+    const { type, settings } = fields();
+    if (!asked && needsTake({ type, settings, rows: g.rows, cols: g.cols, pages: livePages() })) {
+      const yes = await askNoTake(document.activeElement);
+      if (leaving) return LEFT;
+      if (!yes) {
+        tell(notSaved(''));
+        return notSaved('');
+      }
+    }
+    return saveNow();
   }
 
   // A PUT that got no answer or a server error tries once more by itself. A PUT sends the whole panel, so a second
@@ -641,11 +656,7 @@ export async function runEditor() {
           joined = true;
           continue;
         }
-        const text = news ? CHANGED : e.message;
-        saveState.busy = false;
-        saveState.failed = text;
-        say('ed-status', `${text} Changes kept.`);
-        refresh();
+        const text = refused(news ? CHANGED : saveRefusal(e));
         if (news?.both.length) settleChanged(news);
         return text;
       }
@@ -671,7 +682,7 @@ export async function runEditor() {
     }
     // A field changed while the save was in flight is a newer edit: it stays, and the editor says Unsaved changes.
     edits = Object.fromEntries(Object.entries(edits).filter(([k, v]) => v !== sentEdits[k]));
-    if (made) history.replaceState(null, '', `panels/editor?panel=${loaded.id}`);
+    if (made) leaver.replace(`panels/editor?panel=${loaded.id}`);
     if (nameBox.value === sentName) nameBox.value = loaded.name;
     if (saveState.failed) say('ed-status', '');
     if (joined) tell(BOTH_KEPT);
@@ -684,7 +695,7 @@ export async function runEditor() {
     fieldsChanged();
     return '';
   }
-  $('ed-save').addEventListener('click', save);
+  $('ed-save').addEventListener('click', () => save());
 
   // The stored copy after a save was refused, with what each side changed (compareCopies). null when it is still the
   // copy the editor read, or when it cannot be read: then the refusal stands as it is.
@@ -722,7 +733,7 @@ export async function runEditor() {
     if (!v || leaving || loaded !== was) return;
     if (v === 'new') return openPanel(was.id, false);
     rebase(compare(fresh));
-    save();
+    save(true);
   }
   // Capture, so it also works with focus in a field; the browser's own Save page never opens here.
   document.addEventListener(
@@ -760,7 +771,7 @@ export async function runEditor() {
     } catch (e) {
       return say('ed-status', e.message);
     }
-    history.pushState(null, '', `panels/editor?panel=${copy.id}`);
+    leaver.push(`panels/editor?panel=${copy.id}`);
     await loadList().catch(() => {});
     show(copy);
     say('ed-status', `Saved a copy. You own it. ${artLeftOut(copy.artSkipped)}`.trim());

@@ -1674,13 +1674,15 @@ body {
     height: 100dvh;
     padding-bottom: var(--bl-space-5);
   }
+  /* The room of one line of the error note, which is higher than the hint. */
   :root:not([data-layout="phone"]) .sode-ed > #ed-status {
-    min-height: 1lh;
+    margin-top: 0;
+    min-height: calc(var(--bl-text-sm) * var(--bl-leading-normal));
   }
-  /* The kit's [hidden] rule takes the hidden line out of the flow, so the body keeps its room: one hint line and the
+  /* The kit's [hidden] rule takes the hidden line out of the flow, so the body keeps its room: the same line and the
      page's gap. */
   :root:not([data-layout="phone"]) .sode-ed:has(> #ed-status[hidden]) > .sode-ed__body {
-    margin-top: calc(var(--bl-text-xs) * var(--bl-leading-normal) + var(--bl-space-5));
+    margin-top: calc(var(--bl-text-sm) * var(--bl-leading-normal) + var(--bl-space-5));
   }
   :root:not([data-layout="phone"]) .sode-ed__body {
     align-items: stretch;

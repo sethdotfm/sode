@@ -1,6 +1,6 @@
 // Polled because a browser cannot send Bearer on an event stream. Calls apply(panel) when panelupdate.js says so.
 import { el, showSlot } from './core.js';
-import { guardNext } from './pressguard.js';
+import { guardNext, guardAll } from './pressguard.js';
 import { createUpdate, noticeRev, snooze, canSnooze, applyNow, updateStep, applied, bannerLine, revOf, sameDrawn } from './panelupdate.js';
 
 const CHECK_MS = 5000;
@@ -42,15 +42,19 @@ export function watchPanel({ id, panel, get, state, apply, ui }) {
   let latest = null; // the changed copy fetched, applied when the rules allow
   let floor = -Infinity; // the rev of a copy marked seen; an older one is ignored
 
+  const now = () => updateStep(u, { ...state(), atOnce: latest?.settings?.updateNow === true }, Date.now());
+
   function tick() {
     if (!latest) return;
-    const s = updateStep(u, state(), Date.now());
+    const s = now();
     if (s.step === 'apply') {
       const fresh = latest;
       latest = null;
       u = applied(u, revOf(fresh));
       shown = fresh;
       show(s);
+      // With no countdown before it, a cell can come under a finger on its way down.
+      if (fresh.settings?.updateNow === true) guardAll();
       apply(fresh);
     } else show(s);
   }
@@ -94,7 +98,7 @@ export function watchPanel({ id, panel, get, state, apply, ui }) {
     shown = p;
     floor = p.rev;
     latest = null;
-    show(updateStep(u, state(), Date.now()));
+    show(now());
   };
   return stop;
 }

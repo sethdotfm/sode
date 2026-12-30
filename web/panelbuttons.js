@@ -97,7 +97,6 @@ export function buttonsBody(ctx, first) {
       down,
       panelName: panel.name,
       instance: ctx.instance(),
-      noName: !embedded && !ctx.instance(),
       pages: pagesOf(panel),
       wrap: wrapOf(panel),
       undo: undoNext,

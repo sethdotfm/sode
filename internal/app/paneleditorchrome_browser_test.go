@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -66,6 +67,37 @@ func TestChromeEditorMenuLeavesSidebar(t *testing.T) {
 	b.waitFor("the menu goes away again", `document.querySelector('.sode-ed__menu').hidden`)
 	b.eval(`document.getElementById('ed-grid').focus(); document.getElementById('ed-grid').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); true`)
 	b.waitFor("an arrow key brings it back too", `!document.querySelector('.sode-ed__menu').hidden && !!document.querySelector('.sode-ed__sq.is-sel[data-c="2"]')`)
+	b.check()
+}
+
+// A toast or the Lost link banner comes while the user edits a cell. A press or focus in it keeps the selection and the
+// menu.
+func TestChromeEditorToastKeepsSelection(t *testing.T) {
+	b, a, _, id := editorTab(t, `{"name":"Wall","rows":2,"cols":2,"cells":[{"r":1,"c":1,"kind":"take"}]}`)
+	b.waitFor("sidebar built", `!!document.querySelector('#ed-side .bl-tab')`)
+	b.eval(`window.down = (el) => { const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); };
+		window.menu = () => document.querySelector('.sode-ed__menu');
+		window.held = () => !menu().hidden && !!document.querySelector('.sode-ed__sq.is-sel') && document.querySelector('#ed-side .bl-tab[aria-selected="true"]')?.textContent === 'Cell';
+		down(document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"]')); true`)
+	b.waitFor("a cell is selected, with its menu", `held()`)
+	notice, _ := json.Marshal(panelNoticeMsg{T: "panelNotice", State: "lost", Panel: id, Name: "Wall", Device: "Lobby tablet", Secs: 30})
+	a.mu.Lock()
+	for c := range a.clients {
+		a.deliver(c, notice)
+	}
+	a.mu.Unlock()
+	close := `.sode-toasts .bl-toast__close`
+	b.waitFor("the toast", `!!document.querySelector('`+close+`')?.offsetParent`)
+	b.shot("toast")
+	b.eval(`document.querySelector('.sode-toasts a').focus(); true`)
+	b.waitFor("focus in the toast keeps them", `held()`)
+	at := b.stillBoxes(close)[0]
+	b.mouseAt((at.Left+at.Right)/2, (at.Top+at.Bottom)/2)
+	b.waitFor("Dismiss takes the toast away and keeps them", `!document.querySelector('`+close+`') && held()`)
+	b.eval(`(() => { const n = document.getElementById('conn-down'); n.hidden = false; n.append(Object.assign(document.createElement('button'), { textContent: 'Help' })); down(n.lastChild); n.lastChild.focus(); n.replaceChildren(); n.hidden = true; return true; })()`)
+	b.waitFor("the Lost link banner keeps them too", `held()`)
+	b.eval(`down(document.querySelector('.sode-ed__bar')); true`)
+	b.waitFor("a press on the toolbar still drops the selection", `!document.querySelector('.sode-ed__sq.is-sel')`)
 	b.check()
 }
 
