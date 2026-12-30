@@ -145,7 +145,7 @@ const dropItem = (c, kind) => {
 };
 
 // kind '' is Empty: the cells in the selection go. Other kinds fill empty squares with a 1x1 cell and
-// change the cells already there, which keep their caption and span, and their levels when the kind has levels.
+// change the cells already there, which keep their caption and span. Levels stay only on a kind that has them.
 export function setKind(g, kind) {
   const q = rectOf(g);
   if (!q) return g;

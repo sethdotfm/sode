@@ -9,8 +9,8 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// With two or more routers, the server refuses a number or a level list with no router. Each way that the editor makes
-// a cell must give it one: the corner grip, a change of Type, levels before the item, Find and Fixed destination.
+// With two or more routers, the server refuses a number or a level list with no router. The editor must give one
+// after the corner grip, a change of Type, levels before the item, Find and Fixed destination.
 func TestChromeEditorTwoRoutersSave(t *testing.T) {
 	b := startBrowser(t)
 	simA := startSim(t)
