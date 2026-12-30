@@ -1,4 +1,5 @@
 // Monitoring text and timing (docs/panels-design.md, Monitoring). Pure.
+import { plural } from './gridmodel.js';
 
 export const KEEPALIVE_MS = 15000;
 const RETRY_MIN_MS = 1000;
@@ -11,7 +12,6 @@ const DEVICE_MAX = 40;
 
 export function durationText(secs) {
   const s = Math.max(0, Math.round(secs));
-  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   if (s < 60) return plural(s, 'second');
   if (s < 3600) {
     const m = Math.floor(s / 60);
@@ -67,8 +67,8 @@ export function noticeText(n) {
 // The badge, and the head over two or more alerts.
 export function alertsText(rows) {
   const one = rows.filter((r) => r.instance).length;
-  const count = (n, noun) => (n ? [`${n} ${noun}${n === 1 ? '' : 's'}`] : []);
-  return `${[...count(rows.length - one, 'panel'), ...count(one, 'instance')].join(' and ')} offline`;
+  const parts = [rows.length > one && plural(rows.length - one, 'panel'), one && plural(one, 'instance')];
+  return `${parts.filter(Boolean).join(' and ')} offline`;
 }
 export const alertsKind = (rows) => (rows.every((r) => r.instance) ? 'warn' : 'error');
 

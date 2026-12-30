@@ -30,7 +30,7 @@ import { sendCopy } from './sendcopy.js';
 import { layout, onLayout } from './layout.js';
 import { desktopOnly } from './desktoponly.js';
 import { statusBadge, panelStatus } from './brokenbadge.js';
-import { guardNext } from './pressguard.js';
+import { guardNext, pressing } from './pressguard.js';
 import { thumb } from './panelthumb.js';
 import { withChips, noMatchText } from './panelchips.js';
 import { chipRow, panelTags, holdHeight, letGo } from './panelchiprow.js';
@@ -45,7 +45,6 @@ let polling = false;
 // An action on an alert (panelwatch.js) changes the watches in Sode, so then the next read brings them.
 let watchesOld = false;
 let watchCalls = 0;
-let pressing = false;
 // Only the newest full read counts, and none counts for a user who left.
 let loads = 0;
 let failed = false;
@@ -226,7 +225,7 @@ function keepPlace(redraw) {
 
 const dialogOpen = () => [...document.querySelectorAll('[role="dialog"]')].some((d) => d.getClientRects().length);
 // A redraw now would lose a click, or the button that a dialog gives the focus back to.
-const busy = () => pressing || dialogOpen();
+const busy = () => pressing() || dialogOpen();
 
 // Changes that other people saved, from the poll. The open panel stays open, also when Find no longer lists it: a
 // change from elsewhere never puts another panel's buttons under the pointer. A held press, a dialog or a name field waits
@@ -524,8 +523,5 @@ export function runPanelsList() {
   setInterval(refreshOnline, MON_POLL_MS);
   // A hidden page does not poll, so it reads as soon as it shows again.
   document.addEventListener('visibilitychange', refreshOnline);
-  // A redraw between the down and the up of a press loses the click.
-  document.addEventListener('pointerdown', () => (pressing = true), true);
-  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => setTimeout(() => (pressing = false)), true);
   startSession();
 }

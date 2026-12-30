@@ -2180,6 +2180,10 @@ html:has(.sode__scrim:not([hidden])) > body {
   padding: var(--bl-space-3) var(--bl-space-5) 0;
 }
 
+/* The bars of the alerts. The kit's stack takes no pointer. */
+.sode-toasts > .sode-bigscroll {
+  pointer-events: auto;
+}
 .sode-toasts [data-panel-badge] {
   padding: calc(var(--bl-space-2) * 2) calc(var(--bl-space-4) * 2);
   pointer-events: auto;

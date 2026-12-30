@@ -1,6 +1,7 @@
 // Imported by the Sode page and the panels pages, so a watcher is told on either. An offline alert is a row in the banner
 // on Home, and a toast on a page with no banner. Both have the words and the actions of panelwatchrules.js.
 import { el, emit, icon, on, onMsg, wsSend, setTip } from './core.js';
+import { bigScroll } from './bigscroll.js';
 import { btn } from './formbits.js';
 import {
   ALERT_ACTIONS,
@@ -16,14 +17,10 @@ import {
   noticeText,
   shouldNotify,
 } from './panelwatchrules.js';
-import { guardAll, guardNext } from './pressguard.js';
+import { afterPress, guardAll, guardNext } from './pressguard.js';
 import { tone } from './tones.js';
 
 const TOAST_MS = 20000;
-// The click of a press comes after its pointerup.
-const CLICK_MS = 80;
-// A pointerup outside the window does not come, so the alerts wait no longer than this.
-const PRESS_MS = 5000;
 
 let stack = null;
 let badge = null;
@@ -46,24 +43,6 @@ function host() {
   document.body.append(stack);
   return stack;
 }
-
-// An alert that comes or goes moves what is under it, so it waits while a pointer is down.
-let pressed = 0;
-let waiting = [];
-function lift() {
-  clearTimeout(pressed);
-  pressed = 0;
-  const todo = waiting;
-  waiting = [];
-  for (const f of todo) f();
-}
-function hold(ms) {
-  clearTimeout(pressed);
-  pressed = setTimeout(lift, ms);
-}
-document.addEventListener('pointerdown', () => hold(PRESS_MS), true);
-for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => pressed && hold(CLICK_MS), true);
-const whenUp = (f) => (pressed ? waiting.push(f) : f());
 
 // The seconds count up on each alert that shows.
 const lines = new Map(); // text node -> its row
@@ -100,7 +79,10 @@ function actions(r, cls) {
 // Takes a card out. Focus in it goes to the same action of the next one.
 function takeAway(node) {
   const f = document.activeElement;
-  const next = node.contains(f) && (node.nextElementSibling || node.previousElementSibling);
+  // A toast's big scroll bar is beside it.
+  const kin = [...node.parentElement.children].filter((n) => n === node || !n.classList.contains('sode-bigscroll'));
+  const i = kin.indexOf(node);
+  const next = node.contains(f) && (kin[i + 1] || kin[i - 1]);
   const same = next && f.dataset.panelAlarm && next.querySelector(`[data-panel-alarm="${f.dataset.panelAlarm}"]`);
   node.remove();
   if (same) same.focus({ preventScroll: true });
@@ -110,6 +92,7 @@ function dropToast(key) {
   const node = toasts.get(key);
   if (!node) return false;
   toasts.delete(key);
+  bigScroll(node).stop();
   takeAway(node);
   return true;
 }
@@ -140,10 +123,12 @@ function showToast(key, t, { row, timed } = {}) {
   }
   toasts.set(key, node);
   host().append(node);
+  // Not in SCROLLERS, since a panel page runs no bigScrollAll.
+  bigScroll(node);
   if (timed) {
     close.classList.add('sode__toast-timed');
     close.style.setProperty('--toast-ms', `${TOAST_MS}ms`);
-    setTimeout(() => whenUp(() => toasts.get(key) === node && dropToast(key)), TOAST_MS);
+    setTimeout(() => afterPress(() => toasts.get(key) === node && dropToast(key)), TOAST_MS);
   }
   fit();
   guardAll();
@@ -275,10 +260,10 @@ export async function askNotifyPermission() {
 const LIST_MS = 1000;
 let listed = true;
 on('wsclose', () => (listed = false));
-on('access', () => listed || setTimeout(() => listed || whenUp(() => setAlerts([])), LIST_MS));
+on('access', () => listed || setTimeout(() => listed || afterPress(() => setAlerts([])), LIST_MS));
 
-onMsg('panelNotice', (n) => whenUp(() => notice(n)));
+onMsg('panelNotice', (n) => afterPress(() => notice(n)));
 onMsg('panelsOffline', (m) => {
   listed = true;
-  whenUp(() => setAlerts(m.offline || []));
+  afterPress(() => setAlerts(m.offline || []));
 });
