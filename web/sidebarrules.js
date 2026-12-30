@@ -47,18 +47,19 @@ function levelSubset(value) {
 }
 
 // Fixed destination (settings.fixedDests). The order is kept: the first one is what the Current Source cell reads.
-// Entries are references: a kept one as stored, a new one {n}, which the server fills in. Never a bare number.
-const withFixed = (settings, list) => {
+// Entries are references: a kept one as stored, a new one on router. With none given it is {n}, which the server fills in while
+// Sode has one router. Never a bare number.
+const withFixed = (settings, list, router) => {
   const out = { ...settings };
   const kept = Array.isArray(settings?.fixedDests) ? settings.fixedDests : [];
-  const ref = (n) => kept.find((x) => x && typeof x === 'object' && x.n === n) || { n };
+  const ref = (n) => kept.find((x) => x && typeof x === 'object' && x.n === n) || { ...(router && { router }), n };
   if (list.length) out.fixedDests = list.map(ref);
   else delete out.fixedDests;
   return out;
 };
-export function addFixed(settings, n) {
+export function addFixed(settings, n, router = '') {
   const list = fixedDestsOf({ settings });
-  return list.includes(n) || list.length >= FIXED_MAX ? settings : withFixed(settings, [...list, n]);
+  return list.includes(n) || list.length >= FIXED_MAX ? settings : withFixed(settings, [...list, n], router);
 }
 export const dropFixed = (settings, n) =>
   withFixed(

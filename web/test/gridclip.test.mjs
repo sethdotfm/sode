@@ -55,6 +55,8 @@ test('a copied cell keeps its router, and a Preset cell keeps its preset id', ()
   ];
   const b = copyBlock(pick(grid(cells), 1, 1, 1, 2), 'p-1');
   assert.deepEqual(readBlock(blockText(b)).cells, cells);
+  const pasted = applyPaste(pick(grid(), 2, 3), pastePlan(pick(grid(), 2, 3), readBlock(blockText(b)), { panel: 'p-2' }).placed);
+  assert.deepEqual([pasted.cells[0].router, pasted.cells[1].id], ['b1c2d3e4f5a60718', 'c1c2d3e4f5a60718']);
   const bad = (over) => readBlock(JSON.stringify({ ...b, cells: [{ ...b.cells[0], ...over }] }));
   assert.equal(bad({ router: 7 }), null);
   assert.equal(bad({ router: 'x'.repeat(65) }), null);

@@ -2,10 +2,10 @@
 // one time and updated in place, so typing a caption keeps the caret.
 import { el, routerData } from './core.js';
 import { field } from './formbits.js';
-import { single, setCells, selCells } from './gridmodel.js';
+import { single, setCells, selCells, cellLevelsPatch, LEVEL_KINDS } from './gridmodel.js';
 import { kindLabel } from './editorrules.js';
 import { fontPercent } from './sidebarrules.js';
-import { createLevelBoxes } from './editorlevels.js';
+import { createLevelBoxes, fitLevels } from './editorlevels.js';
 import { createArtControl } from './editorart.js';
 import { createDefaultRow } from './editordefault.js';
 import { createPageTarget } from './editorpagetarget.js';
@@ -17,7 +17,6 @@ import { artToolPlan, applyArtTool, leftNote } from './arttoolrules.js';
 import { plural } from './gridclip.js';
 
 const CAPTION_MAX = 40;
-const LEVEL_KINDS = ['source', 'destination'];
 
 // Keep what the user is typing: a focused field is only overwritten when another cell is shown.
 const put = (input, value, force) => {
@@ -42,7 +41,12 @@ export function createCellTab(ed, { picked }) {
   const captionField = field('ed-cell-caption', 'Text on the cell', caption);
   const captionHint = el('span', 'bl-hint sode__hint');
   captionField.append(captionHint);
-  const levelBoxes = createLevelBoxes({ ed, onPatch: (v) => patch({ levels: v }, null, LEVEL_KINDS) });
+  // The boxes show the levels of the first cell's router, and a cell on another router gets those that its router has.
+  const levelsRouter = () => cells().find((x) => LEVEL_KINDS.includes(x.kind))?.router || routerData('').uid;
+  const levelBoxes = createLevelBoxes({
+    ed,
+    onPatch: (v) => patch((x) => cellLevelsPatch(x, fitLevels(x.router || levelsRouter(), v), levelsRouter()), null, LEVEL_KINDS),
+  });
   const levelNote = el('span', 'bl-hint sode__hint');
   const levelField = el('div', 'sode__field', el('span', 'sode__field-label', 'Levels'), levelBoxes.node, levelNote);
   const size = el('input', 'bl-input');
@@ -195,10 +199,10 @@ export function createCellTab(ed, { picked }) {
     put(caption, same(cs, 'caption'), fresh);
     put(size, String(same(cs, 'fontSize') || 100), fresh); // shown, so the arrows step from the default
     const levelCells = cs.filter((x) => LEVEL_KINDS.includes(x.kind));
-    levelField.hidden = !levelCells.length || !routerData('').levels.length;
+    levelField.hidden = !levelCells.length || !routerData(levelsRouter()).levels.length;
     const mixed = new Set(levelCells.map((x) => JSON.stringify(x.levels ?? null))).size > 1;
     levelNote.textContent = mixed ? 'The cells have different levels. A change sets these on all of them.' : '';
-    levelBoxes.draw(levelCells[0]?.levels);
+    levelBoxes.draw(levelCells[0]?.levels, levelsRouter());
     // Page and Show belong to one kind of cell, so they show when every cell is that kind.
     target.node.hidden = show.node.hidden = !oneKind;
     if (oneKind) {
