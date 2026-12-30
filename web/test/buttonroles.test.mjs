@@ -96,7 +96,7 @@ const ICON_ALLOW = {
   'brokenbanner.js': { n: 1, why: "the Broken presets banner's close, kept until the status tone work lands" },
   'inbox.js': { n: 1, why: "the kit's toast close (llms.txt Toast) is small" },
   'panelwatch.js': { n: 1, why: "the kit's toast close (llms.txt Toast) is small" },
-  'gridpanelfindbox.js': { n: 1, why: 'the find steps inside the Grid field find input' },
+  'findmode.js': { n: 1, why: 'the find steps inside the Grid field find input, and the same buttons beside the History search boxes' },
   'index.html': {
     n: 3,
     why: 'the raised Grid button and + of the patch boxes (+ on the phone too), in line with Take and Clear',
