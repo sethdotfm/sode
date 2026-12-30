@@ -7,8 +7,8 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// holdLists lets a check hold the page's reads of the list after Sode answered them: hold() starts it, free() ends it, and
-// waiting counts the reads that are held. refuse makes each read of the list fail. A press on Notify me or Hide waits for
+// holdLists lets a check hold the page's reads of the list after Sode answered them. hold() starts it, and free() ends
+// it. waiting counts the held reads. refuse makes each read of the list fail. A press on Notify me or Hide waits for
 // sendMark() while holdMark is set.
 const holdLists = `{ const f = window.fetch, json = Response.prototype.json; let gate = null, go = null;
 	window.lists = { waiting: 0, refuse: false,
