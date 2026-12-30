@@ -20,7 +20,7 @@ const write = (ids) => writeJSON(INSTANCE_ID_KEY, Object.fromEntries(ids));
 let unkept = '';
 
 // link is the ?instance= name, or ''. With blocked storage a reload would lose the ID. So a page with a name in its link
-// sends none and goes by the name, and a page with no name has one until it closes.
+// sends none, and Sode goes by the name. A page with no name has one until it closes.
 export function instanceId(link) {
   const ids = read();
   const key = keyOf(link);
