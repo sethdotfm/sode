@@ -402,3 +402,18 @@ test('a kind word lists every item of that kind, also while it is typed, and a n
   );
   assert.deepEqual(of('pr', 'preset'), [], 'two letters are too few to match a kind');
 });
+
+test('Back to Multiview is in Find only while Multiview is on, also under the Pages chip, and places one cell', () => {
+  const has = (list, chip = '') => rankFind(list, 'back', chipKinds(chip)).some((e) => e.category === 'backToMultiview');
+  assert.equal(has(findEntries(names, presets, null)), false);
+  const on = findEntries(names, presets, null, { multiview: true });
+  assert.equal(has(on), true);
+  assert.equal(has(on, 'page'), true);
+  assert.equal(has(on, 'source'), false);
+  assert.equal(rankFind(on, '')[0].category, 'source', 'it does not sort before the Sources');
+  const entry = on.find((e) => e.category === 'backToMultiview');
+  assert.equal(entry.label, 'Back to Multiview');
+  const g = select(createGrid({ rows: 2, cols: 2 }), 1, 1);
+  const out = applyFind(g, findPlan(g, fillRun(on, entry, null)));
+  assert.deepEqual(cellAt(out, 1, 1), { r: 1, c: 1, rs: 1, cs: 1, kind: 'backToMultiview' });
+});

@@ -2109,6 +2109,38 @@ body {
 .sode-pages__add {
   gap: var(--bl-space-2);
 }
+/* The Multiview warnings (editormultiview.js), under the Pages list or, in one column, under the sidebar. Many of them
+   scroll, so the Pages list keeps its room. */
+.sode-pages__warnroom {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  max-height: 40%;
+}
+.sode-ed > .sode-pages__warnroom {
+  height: 12rem;
+  max-height: none;
+}
+/* The Confirm of Delete Page takes the room while it is open, and the Live Editor takes the page. */
+.sode-pages > .sode-pages__warnroom:has(> [data-slot-off]),
+.sode-ed__body[hidden] ~ .sode-pages__warnroom,
+.sode-pages > .sode-ov__keyconfirm:not([hidden]) ~ .sode-pages__warnroom {
+  display: none;
+}
+.sode-pages__warn {
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.sode-pages__warnlist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bl-space-2);
+  list-style: none;
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: 0;
+}
 .sode-ed__open {
   display: grid;
   gap: var(--bl-space-5);

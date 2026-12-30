@@ -6,6 +6,7 @@ import { kindLabel } from './editorrules.js';
 import { artNode } from './panelview.js';
 import { cellScale, textHidden, withDefault } from './panellook.js';
 import { goToState, navText } from './panelnav.js';
+import { isPip } from './multiviewrules.js';
 import { PAGE_KINDS, pageCellText } from './pagecells.js';
 import { CATEGORY_ICON } from './findrules.js';
 import { paintCellColor } from './cellcolor.js';
@@ -74,9 +75,11 @@ export function createEditorGrid(host, on) {
 
   return {
     // art is createArt's answer for the panel, for cells with uploaded artwork; defaults is Default artwork by item.
-    // pages is the Page list: a Go to Page cell whose Page was deleted is dashed like an unassigned one. page is
-    // the id of the Page drawn, for Page Name and Info cells.
-    paint(g, names, { readOnly = false, art: artSource = null, defaults = null, pages = [], page = '' } = {}) {
+    // panel has the fields and pages that multiviewrules.js reads. A Go to Page cell or a pip whose Page was deleted is
+    // dashed like an unassigned one. page is the id of the Page drawn, for Page Name and Info cells.
+    paint(g, names, { readOnly = false, art: artSource = null, defaults = null, panel = null, page = '' } = {}) {
+      const pages = panel?.pages || [];
+      const lost = (cell) => (cell.kind === 'goToPage' || isPip(panel, cell)) && goToState(pages, cell) === 'missing';
       host.replaceChildren();
       host.style.gridTemplate = `repeat(${g.rows}, 1fr) / repeat(${g.cols}, 1fr)`;
       host.style.aspectRatio = `${g.cols} / ${g.rows}`;
@@ -103,7 +106,7 @@ export function createEditorGrid(host, on) {
           if (sel) b.classList.add('is-sel');
           if (cell) {
             b.classList.add('has-cell', `sode-ed__sq--${cell.kind}`);
-            if (isUnassigned(cell) || (cell.kind === 'goToPage' && goToState(pages, cell) === 'missing')) b.classList.add('is-unassigned', 'bl-state-standby');
+            if (isUnassigned(cell) || lost(cell)) b.classList.add('is-unassigned', 'bl-state-standby');
             if (rs * cs > 1) b.classList.add('is-merged');
             const drawn = withDefault(cell, defaults);
             const art = artNode(drawn, artSource);

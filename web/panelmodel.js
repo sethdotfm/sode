@@ -2,8 +2,9 @@
 // function returns a new state. env is the router's answer: { levels, tally: Map(dst -> Map(level -> src)), protectedDsts,
 // presets, rights }. The plan is panel-wide, so a Page change leaves the view and staged alone.
 import { presetKey, presetName, rightsAllow, fixedDestsOf, envAt } from './panelrules.js';
-import { navTarget } from './panelnav.js';
-import { pipTarget, backTarget, pageRole } from './multiviewrules.js';
+import { navTarget, landingPage } from './panelnav.js';
+import { pagesOf } from './panelpages.js';
+import { pipTarget, backTarget, pageRole, openingPage } from './multiviewrules.js';
 import { levelsOn } from './routerlevels.js';
 import { acrossRouters, placeOf } from './routerids.js';
 
@@ -452,4 +453,12 @@ export function carryView(next, prev, cells) {
   if (!prev.view || next.fixed) return next;
   const cell = cells.find((c) => c.kind === 'destination' && c.n === prev.view.dst);
   return cell ? { ...next, view: { dst: cell.n, levels: cell.levels || null } } : next;
+}
+
+// next is what carryView gave. The Page stays, unless the update took it away or took the viewed pip away. A person who
+// came to a Source Page with no pip stays there. So does the Live Editor, which opens on the Page that you edit.
+export function carryPage(next, prev, panel) {
+  const kept = landingPage(pagesOf(panel), prev.page) === prev.page;
+  const lostPip = !!prev.view && !next.view && !pageRole(panel, prev.page).multiview;
+  return showPage(next, kept && !lostPip ? prev.page : openingPage(panel, prev.page, next.multiviewFrom));
 }

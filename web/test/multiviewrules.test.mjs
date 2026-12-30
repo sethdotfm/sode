@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { multiviewOn, isPip, pipTarget, pageRole, backTarget } from '../multiviewrules.js';
+import { multiviewOn, isPip, pipTarget, pageRole, backTarget, openingPage } from '../multiviewrules.js';
 
 const pip = (page, n = 4) => ({ r: 1, c: 1, rs: 1, cs: 1, kind: 'destination', n, page });
 const plain = { r: 1, c: 2, rs: 1, cs: 1, kind: 'destination', n: 9 };
@@ -69,4 +69,36 @@ test('Back to Multiview never goes to the Page it is on, and goes nowhere while 
   assert.equal(backTarget(panel([P('m', [pip('s')]), P('s', [source])]), 'm', ''), null);
   assert.equal(backTarget(panel([P('m', [pip('s')]), P('s', [source])]), 'm', 'm'), null);
   assert.equal(backTarget({ ...chain, settings: {} }, 'c', 'b'), null);
+});
+
+test('a load on a Source Page opens the recorded Multiview Page, else the first enabled one', () => {
+  const p = panel([P('index', [source]), P('off', [pip('s')], false), P('m1', [pip('s')]), P('m2', [pip('s')]), P('s', [source])]);
+  assert.equal(openingPage(p, 's', 'm2'), 'm2');
+  for (const from of ['', 'off', 'gone', 'index', 's']) assert.equal(openingPage(p, 's', from), 'm1', from);
+});
+
+test('a load on any other Page opens that Page', () => {
+  const p = panel([P('index', [source]), P('m1', [pip('s')]), P('m2', [pip('s')]), P('s', [source])]);
+  for (const id of ['index', 'm1', 'm2']) assert.equal(openingPage(p, id, 'm2'), id);
+  assert.equal(openingPage(p, 'gone', 'm2'), 'index');
+  assert.equal(openingPage({ ...p, settings: {} }, 's', 'm2'), 's');
+  assert.equal(openingPage({ ...p, settings: { multiview: true, fixedDests: [{ n: 2 }] } }, 's', 'm2'), 's');
+});
+
+test('a first load never opens a Source Page that is Page 1', () => {
+  assert.equal(openingPage(panel([P('s', [source]), P('m', [pip('s')])]), '', ''), 'm');
+});
+
+test('a load with no enabled Multiview Page opens a Page that is not a Source Page, else it stays', () => {
+  const off = P('m', [pip('s1'), pip('s2')], false);
+  assert.equal(openingPage(panel([off, P('s1'), P('s2'), P('index')]), 's2', 'm'), 'index');
+  assert.equal(openingPage(panel([off, P('s1'), P('s2')]), 's2', 'm'), 's2');
+});
+
+test('a second load stays on the Page that the first one opened', () => {
+  const chain = panel([P('a', [pip('b')]), P('b', [pip('c')]), P('c', [source])]);
+  assert.equal(openingPage(chain, 'c', 'b'), 'b');
+  assert.equal(openingPage(chain, 'b', 'b'), 'b');
+  const own = panel([P('m', [pip('s')]), P('own', [pip('own')]), P('s')]);
+  assert.equal(openingPage(own, 'own', 'own'), 'own');
 });

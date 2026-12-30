@@ -15,6 +15,7 @@ import {
   finishTake,
   guardDown,
   carryView,
+  carryPage,
 } from '../panelmodel.js';
 
 const env = { levels: [1], tally: new Map([[4, new Map([[1, 1]])]]), protectedDsts: new Set() };
@@ -138,4 +139,57 @@ test('one Take sends the pips staged from different Source Pages', () => {
     { src: 2, dst: 4, levels: [1] },
     { src: 3, dst: 5, levels: [1] },
   ]);
+});
+
+// The panel page's live update: a fresh state, the carried view, then the Page.
+const update = (prev, p) => {
+  const next = carryView(
+    createState(p.settings),
+    prev,
+    p.pages.flatMap((x) => x.cells),
+  );
+  return carryPage(next, prev, p);
+};
+const withPages = (fn) => ({ ...panel, pages: fn(panel.pages.map((p) => ({ ...p }))) });
+const onCams = () => pressPip(on('m2'), pip(6, 'cams'), panel);
+
+test('a live update that reorders or renames Pages keeps the Source Page, the pip and the way back', () => {
+  const p = withPages(([m1, m2, cams]) => [{ ...cams, name: 'New' }, m1, { ...m2, name: 'Desk' }]);
+  const st = update(onCams(), p);
+  assert.deepEqual([st.page, st.view.dst, pressBack(st, p).page], ['cams', 6, 'm2']);
+});
+
+test('a live update that disables or deletes the recorded Multiview Page leaves a way back', () => {
+  const disabled = withPages(([m1, m2, cams]) => [m1, { ...m2, enabled: false }, cams]);
+  const st = update(onCams(), disabled);
+  assert.deepEqual([st.page, st.view.dst, pressBack(st, disabled).page], ['cams', 6, 'm1']);
+  // The pip went with its Page, so a source press on the Source Page would do nothing.
+  const gone = update(
+    onCams(),
+    withPages(([m1, , cams]) => [cams, m1]),
+  );
+  assert.deepEqual([gone.page, gone.view], ['m1', null]);
+});
+
+test('a live update that takes only the pip away returns to its Multiview Page', () => {
+  const p = withPages(([m1, m2, cams]) => [m1, { ...m2, cells: [pip(7, 'cams')] }, cams]);
+  assert.equal(update(onCams(), p).page, 'm2');
+});
+
+test('a live update that takes the current Page away never lands on a Source Page', () => {
+  const p = withPages(([m1, , cams]) => [cams, m1]);
+  assert.equal(update(on('m2'), p).page, 'm1');
+  const gfx = { id: 'gfx', enabled: true, cells: [] };
+  const two = { ...panel, pages: [panel.pages[2], panel.pages[0], { ...panel.pages[1], cells: [pip(6, 'gfx')] }, { ...gfx, enabled: false }] };
+  const st = update({ ...on('gfx'), view: { dst: 6, levels: null }, multiviewFrom: 'm2' }, two);
+  assert.equal(st.page, 'm2');
+});
+
+test('a live update leaves a person who came to a Source Page with no pip there', () => {
+  assert.equal(update(on('cams'), panel).page, 'cams');
+});
+
+test('a live update that takes the viewed destination away keeps a Page that has pips', () => {
+  const both = withPages(([m1, m2, cams]) => [m1, m2, { ...cams, cells: [pip(8, 'm2')] }]);
+  assert.equal(update({ ...onCams(), view: { dst: 99, levels: null } }, both).page, 'cams');
 });

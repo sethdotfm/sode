@@ -18,6 +18,7 @@ import {
   finishUndo,
   applyTally,
   carryView,
+  carryPage,
   showPage,
   pressPage,
   pressPip,
@@ -36,8 +37,8 @@ import { bigScroll } from './bigscroll.js';
 import { withDefault, defaultsBy } from './panellook.js';
 import { pagesOf } from './panelpages.js';
 import { NAV_KINDS, landingPage, pageIndex, wrapOf } from './panelnav.js';
-import { isPip } from './multiviewrules.js';
-import { savedPage, keepPage } from './pagekeep.js';
+import { isPip, openingPage } from './multiviewrules.js';
+import { savedPage, savedMultiview, keepPage } from './pagekeep.js';
 import { placeOf } from './routerids.js';
 import { tiesOn, crossing, affectedLines } from './paneltierules.js';
 import { setTone } from './tones.js';
@@ -71,10 +72,15 @@ export function buttonsBody(ctx, first) {
   let holdTimer = 0;
   let stopped = false;
   // The Live Editor's run is no instance, so it neither reads nor writes the browser's saved Page.
-  let st = showPage(stateOf(panel), landingPage(pagesOf(panel), embedded ? ctx.page : savedPage(id)));
+  const opened = () => {
+    if (embedded) return showPage(stateOf(panel), landingPage(pagesOf(panel), ctx.page));
+    const multiviewFrom = savedMultiview(id);
+    return { ...showPage(stateOf(panel), openingPage(panel, savedPage(id), multiviewFrom)), multiviewFrom };
+  };
+  let st = opened();
   let cells = cellsOf(panel, st.page);
   const notePage = () => {
-    if (!embedded) keepPage(id, st.page);
+    if (!embedded) keepPage(id, st.page, st.multiviewFrom);
   };
   notePage();
   let env = { levels: [], tally: new Map(), protectedDsts: new Set() };
@@ -307,8 +313,7 @@ export function buttonsBody(ctx, first) {
       clearTimeout(holdTimer);
       panel = p;
       defaults = pipDefaults();
-      // The current Page stays unless the edit disabled or deleted it, then the first enabled Page shows.
-      st = showPage(carryView(stateOf(p), st, everyCell(p)), landingPage(pagesOf(p), st.page));
+      st = carryPage(carryView(stateOf(p), st, everyCell(p)), st, p);
       notePage();
       cells = cellsOf(p, st.page);
       undoCells = hasUndo(p);

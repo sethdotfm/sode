@@ -199,12 +199,10 @@ export function createCellTab(ed, { picked }) {
     const mixed = new Set(levelCells.map((x) => JSON.stringify(x.levels ?? null))).size > 1;
     levelNote.textContent = mixed ? 'The cells have different levels. A change sets these on all of them.' : '';
     levelBoxes.draw(levelCells[0]?.levels);
-    // Page and Show belong to one kind of cell, so they show when every cell is that kind.
-    target.node.hidden = show.node.hidden = !oneKind;
-    if (oneKind) {
-      target.update(first, several);
-      show.update(first);
-    }
+    target.update(cs);
+    // Show belongs to one kind of cell, so it shows when every cell is that kind.
+    show.node.hidden = !oneKind;
+    if (oneKind) show.update(first);
     color.update(cs, fresh);
     at = key;
     for (const i of [caption, size]) i.disabled = ed.readOnly();

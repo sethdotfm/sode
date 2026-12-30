@@ -13,6 +13,7 @@ import { initTemplates } from './editortemplates.js';
 import { initSidebar } from './editorside.js';
 import { initNameEdit } from './editorname.js';
 import { initGrip } from './editorgrip.js';
+import { initMultiviewWarnings } from './editormultiview.js';
 import { bigScroll, bigScrollAll } from './bigscroll.js';
 import { linkInstall, OTHER_INSTALL } from './itemlink.js';
 import { layout, onLayout } from './layout.js';
@@ -60,6 +61,7 @@ else if (document.getElementById('ed-grid'))
     initArtTool(editor, initFind(editor));
     initTemplates(editor);
     initGrip(editor);
+    initMultiviewWarnings(editor);
     initNameEdit(initSidebar(editor).renameField);
   });
 else if (document.getElementById('public-list')) {
