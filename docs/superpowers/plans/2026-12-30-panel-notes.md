@@ -134,6 +134,14 @@ Addition to 3.3, 2026-12-30, relayed by the owner's planning session. The owner'
 - Tests: the find rule in Node (both boxes, Groups, a match on a page that is not loaded), and TestChrome checks for the switch, the steps and that no control moves.
 - Update the manual (History), F1 and shortcut lists if they name these boxes, docs/agents/history.md and the changelog fragment.
 
+**5.2 Round corners on the main page's level block.** Added 2026-12-30, relayed by the owner's planning session. The owner's words: "The home page main level chips should have the 4 rounded corners like the mini version."
+- Measured on the running page: in a History row the small level grid is a kit button (`sode__bar-pick`, web/desktophistory.js), so it has the kit's control radius (8 px) and `overflow: hidden`. The block has four round corners and the squares inside stay square. The main page's picks (`#lvl-pick`, `sode__levels`) have four sharp corners.
+- Round the four outer corners of the block, not each square, with the same radius token (`--bl-radius-control`). The squares, their size, their gaps and their place do not change.
+- Do the same for the level strips under the boxes (Sending to, Currently on), which are the same block at the same size, and for the phone's level picks where they form one block.
+- With 17 levels the first square is two rows high, so it has both left corners. When the last row is not full, or the block wraps in a narrow window, round the corners of the squares that are really at the outside, so no corner looks cut or missing. Check 1, 5, 8, 16 and 17 levels.
+- Prefer a kit part or a kit utility for the radius. If the kit has none that fits, add one narrow `ALLOW` entry in `web/test/kitlook.test.mjs` with the owner's words and the date, and an addendum to ADR 0015, since it says that the swatch has no corners. Both say that the words came through the planning session, and the PR lists the entry for the owner to confirm. Update the comment in `web/sodeparts.css` and docs/color-roles.md if they say the same as the ADR.
+- Look at it in dark and light, with levels on and off, at each Density and at Scale 150. The round corners must not cut a keyboard focus mark.
+
 ## Finish
 
 1. Merge the streams. Run the fast group, the linters and the browser checks that the run added or changed.
