@@ -40,7 +40,7 @@ func TestSlowDiskStopsNoTake(t *testing.T) {
 		page := a.readHello()
 		a.mu.Lock()
 		a.hello(page)
-		a.mon.watchersOf(p.ID, "")
+		a.mon.watchersOf(p.ID, "", false)
 		a.panels.Get(p.ID)
 		a.panels.list()
 		a.inbox.cards(nil)

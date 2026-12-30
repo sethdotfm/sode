@@ -114,6 +114,29 @@
 .sode-ov__open li > .sode-ov__uptime {
   grid-column: 2 / -1;
 }
+/* A phone at a large Scale has no room for the columns, so each row wraps. */
+.sode-ov__opennow {
+  container: sode-opennow / inline-size;
+}
+@container sode-opennow (width < 27rem) {
+  .sode-ov__open:has(.sode-ov__inst),
+  .sode-ov__open li {
+    display: flex;
+    flex-direction: column;
+  }
+  .sode-ov__inst {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--bl-space-3);
+  }
+  .sode-ov__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .sode-ov__uptime .sode-up__axis > * {
+    white-space: normal;
+  }
+}
 .sode-ov__openhead {
   align-items: center;
   display: flex;

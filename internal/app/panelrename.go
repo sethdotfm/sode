@@ -40,11 +40,13 @@ func (m *panelMon) followRename(id, old, name string) {
 		return
 	}
 	m.logWatches(func() (changed bool) {
-		for _, set := range m.watch {
-			if set[from] {
-				delete(set, from)
-				set[to] = true
-				changed = true
+		for _, sets := range []map[string]map[string]bool{m.watch, m.leftOut} {
+			for _, set := range sets {
+				if set[from] {
+					delete(set, from)
+					set[to] = true
+					changed = true
+				}
 			}
 		}
 		m.unclearLocked(id, old)

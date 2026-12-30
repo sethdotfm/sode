@@ -1,17 +1,44 @@
-// Imported by the Sode page and the panels pages, so a watcher is told on either.
-import { el, icon, onMsg, wsSend, setTip } from './core.js';
-import { noticeText, badgeText, bannerText, clearNote, shouldNotify, lostText } from './panelwatchrules.js';
+// Imported by the Sode page and the panels pages, so a watcher is told on either. An offline alert is a row in the banner
+// on Home, and a toast on a page with no banner. Both have the words and the actions of panelwatchrules.js.
+import { el, emit, icon, on, onMsg, wsSend, setTip } from './core.js';
+import { btn } from './formbits.js';
+import {
+  ALERT_ACTIONS,
+  CLEAR_ALL,
+  OPEN_ALERT,
+  alarmMsg,
+  alertKey,
+  alertText,
+  alertsKind,
+  alertsText,
+  goneAlerts,
+  noticeKey,
+  noticeText,
+  shouldNotify,
+} from './panelwatchrules.js';
+import { guardAll, guardNext } from './pressguard.js';
 import { tone } from './tones.js';
 
 const TOAST_MS = 20000;
+// The click of a press comes after its pointerup.
+const CLICK_MS = 80;
+// A pointerup outside the window does not come, so the alerts wait no longer than this.
+const PRESS_MS = 5000;
+
 let stack = null;
 let badge = null;
+// By alertKey, or `back` and the device of a return.
+const toasts = new Map();
+// One { box, list, head, title, rows } for each layout of Home.
+const banners = [];
+// The rows of panelsOffline, each with `at`, the time it came.
+let offline = [];
 
 function host() {
   if (stack) return stack;
   stack = el('div', 'bl-toast-stack sode-toasts');
   stack.setAttribute('aria-live', 'polite');
-  badge = el('a', tone('error', 'badge'));
+  badge = el('a', 'bl-badge');
   badge.href = 'panels';
   badge.hidden = true;
   badge.dataset.panelBadge = '';
@@ -20,57 +47,131 @@ function host() {
   return stack;
 }
 
-// The device's return stops its open lost toast's count.
-const counters = new Map();
-const counterKey = (n) => `${n.panel}\n${String(n.device).toLowerCase()}`;
+// An alert that comes or goes moves what is under it, so it waits while a pointer is down.
+let pressed = 0;
+let waiting = [];
+function lift() {
+  clearTimeout(pressed);
+  pressed = 0;
+  const todo = waiting;
+  waiting = [];
+  for (const f of todo) f();
+}
+function hold(ms) {
+  clearTimeout(pressed);
+  pressed = setTimeout(lift, ms);
+}
+document.addEventListener('pointerdown', () => hold(PRESS_MS), true);
+for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => pressed && hold(CLICK_MS), true);
+const whenUp = (f) => (pressed ? waiting.push(f) : f());
 
-function toast(n) {
-  const t = noticeText(n);
-  if (n.state === 'back') counters.get(counterKey(n))?.();
-  const title = el('a', 'sode__toast-link', t.title);
-  title.href = `panels/${n.panel}`;
+// The seconds count up on each alert that shows.
+const lines = new Map(); // text node -> its row
+let tick = 0;
+const secsNow = (r) => ({ ...r, secs: r.secs + (Date.now() - r.at) / 1000 });
+function count() {
+  for (const [node, r] of lines) {
+    if (node.isConnected) node.textContent = alertText(secsNow(r)).text;
+    else lines.delete(node);
+  }
+  if (!lines.size) tick = void clearInterval(tick);
+}
+function countLine(node, r) {
+  lines.set(node, r);
+  tick ||= setInterval(count, 1000);
+}
+
+function actions(r, cls) {
+  const link = el('a', 'bl-btn bl-btn--sm', OPEN_ALERT);
+  link.href = `panels/${r.panel}`;
+  const send = (id) => (e) => {
+    guardNext(e);
+    wsSend(alarmMsg(r, id));
+  };
+  const acts = ALERT_ACTIONS.map((a) => {
+    const b = btn('bl-btn--sm sode-alert__act', a.text, send(a.id));
+    b.dataset.panelAlarm = a.id;
+    if (a.id === 'instance' && !r.instance) setTip(b, 'You still get a notice when the whole panel is offline');
+    return b;
+  });
+  return el('div', `sode-alert__acts ${cls}`, link, ...acts);
+}
+
+// Takes a card out. Focus in it goes to the same action of the next one.
+function takeAway(node) {
+  const f = document.activeElement;
+  const next = node.contains(f) && (node.nextElementSibling || node.previousElementSibling);
+  const same = next && f.dataset.panelAlarm && next.querySelector(`[data-panel-alarm="${f.dataset.panelAlarm}"]`);
+  node.remove();
+  if (same) same.focus({ preventScroll: true });
+}
+
+function dropToast(key) {
+  const node = toasts.get(key);
+  if (!node) return false;
+  toasts.delete(key);
+  takeAway(node);
+  return true;
+}
+
+function showToast(key, t, { row, timed } = {}) {
+  dropToast(key);
   const msg = el('div', 'bl-toast__msg', t.text);
-  const close = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm bl-toast__close', icon('x'));
-  close.type = 'button';
+  const close = btn('bl-btn--ghost bl-btn--icon bl-btn--sm bl-toast__close', icon('x'), (e) => {
+    guardNext(e);
+    dropToast(key);
+  });
   close.setAttribute('aria-label', 'Dismiss');
   const node = el(
     'div',
     // A panel that came back is healthy, so its toast has no color (tones.js).
-    tone(t.kind, 'toast'),
-    el('span', 'bl-toast__icon', icon(t.kind === 'ok' ? 'wifi' : 'wifi-off')),
-    el('div', 'bl-toast__body', el('div', 'bl-toast__title', title), msg),
+    `${tone(t.kind, 'toast')} sode-alert__toast`,
+    el('span', 'bl-toast__icon', icon(t.icon)),
+    el('div', 'bl-toast__body sode-alert__body', el('div', 'bl-toast__title sode-alert__title', t.title), msg),
     close,
+    row ? actions(row, 'sode-alert__acts--toast') : null,
   );
-  node.dataset.panelToast = n.state;
+  node.dataset.panelToast = row ? 'lost' : 'back';
   if (t.kind === 'error') node.setAttribute('role', 'alert');
-  const stop = n.state === 'lost' ? count(n, msg) : () => {};
-  const drop = () => {
-    stop();
-    node.remove();
-  };
-  close.addEventListener('click', drop);
+  if (row) {
+    // The count is no news to a screen reader.
+    msg.setAttribute('aria-live', 'off');
+    countLine(msg, row);
+  }
+  toasts.set(key, node);
   host().append(node);
-  // A loss stays until dismissed, since it is possible that the person is away from the screen; a return fades.
-  if (n.state === 'back') {
+  if (timed) {
     close.classList.add('sode__toast-timed');
     close.style.setProperty('--toast-ms', `${TOAST_MS}ms`);
-    setTimeout(drop, TOAST_MS);
+    setTimeout(() => whenUp(() => toasts.get(key) === node && dropToast(key)), TOAST_MS);
   }
-  return t;
+  fit();
+  guardAll();
 }
 
-function count(n, msg) {
-  const from = Date.now();
-  const timer = setInterval(() => {
-    msg.textContent = lostText(n.device, n.secs + (Date.now() - from) / 1000);
-  }, 1000);
-  const key = counterKey(n);
-  const stop = () => {
-    clearInterval(timer);
-    if (counters.get(key) === stop) counters.delete(key);
-  };
-  counters.set(key, stop);
-  return stop;
+const toastKeys = (kind) => [...toasts].filter(([, node]) => node.dataset.panelToast === kind).map(([k]) => k);
+
+// The toasts that have no room go: first the returns, then the oldest alerts. The badge still counts an alert.
+function fit() {
+  const keys = [...toastKeys('back'), ...toastKeys('lost')].slice(0, -1);
+  while (keys.length && stack.getBoundingClientRect().top < 0) dropToast(keys.shift());
+}
+addEventListener('resize', fit);
+
+function notice(n) {
+  const t = noticeText(n);
+  const key = noticeKey(n);
+  const back = `back\n${n.panel}\n${n.device.toLowerCase()}`;
+  mountBanners();
+  if (n.state === 'back') {
+    // The person can be away from the screen. So a return that ends an alert still on the page stays until Dismiss.
+    const seen = dropToast(key) || (banners.length > 0 && offline.some((r) => alertKey(r) === key));
+    showToast(back, t, { timed: !seen });
+  } else {
+    dropToast(back);
+    if (!banners.length) showToast(key, t, { row: { ...n, instance: n.offline ? '' : n.device, at: Date.now() } });
+  }
+  browserNotice(t, n);
 }
 
 function browserNotice(t, n) {
@@ -81,11 +182,6 @@ function browserNotice(t, n) {
   } catch {}
 }
 
-// The Sode page has a banner at the top of each layout. The badge is for pages without one.
-const banners = [];
-let offline = [];
-let menuOpen = false;
-
 function mountBanners() {
   if (banners.length) return;
   for (const next of [document.getElementById('home-bar'), document.getElementById('m-result')]) {
@@ -93,63 +189,74 @@ function mountBanners() {
     const box = el('div', 'sode__outage');
     box.dataset.panelOutage = '';
     next.before(box);
-    banners.push(box);
+    const all = btn('bl-btn--sm', CLEAR_ALL, (e) => {
+      guardNext(e);
+      for (const r of offline) wsSend(alarmMsg(r, 'clear'));
+    });
+    all.dataset.panelAlarm = 'all';
+    const title = el('strong');
+    const list = el('div', 'sode__outage-list');
+    list.setAttribute('aria-live', 'polite');
+    list.dataset.stillList = '';
+    banners.push({ box, title, head: el('div', 'sode__outage-head', title, all), list, rows: new Map() });
   }
 }
 
-function alarm(action) {
-  for (const r of offline) wsSend({ t: 'panelAlarm', panel: r.panel, instance: r.instance || '', action });
-  menuOpen = false;
-}
-
-function bannerNode() {
-  const t = bannerText(offline);
-  const act = (label, action) => {
-    const b = el('button', 'bl-btn bl-btn--sm', label);
-    b.type = 'button';
-    b.dataset.panelAlarm = action;
-    b.addEventListener('click', () => alarm(action));
-    return b;
-  };
-  const toggle = el('button', 'bl-btn bl-btn--sm', 'Clear', icon(menuOpen ? 'chevron-left' : 'chevron-right'));
-  toggle.type = 'button';
-  toggle.dataset.panelAlarm = 'menu';
-  toggle.setAttribute('aria-expanded', String(menuOpen));
-  toggle.addEventListener('click', () => {
-    const box = toggle.closest('[data-panel-outage]');
-    menuOpen = !menuOpen;
-    drawBanners();
-    box?.querySelector('[data-panel-alarm="menu"]')?.focus();
-  });
-  const link = el('a', 'bl-btn bl-btn--sm', 'Open panels');
-  link.href = 'panels';
-  const acts = el('div', 'sode__outage-acts', link, toggle);
-  if (menuOpen) acts.append(act('Clear alarm for now', 'clear'), act(clearNote(offline).stop, 'stop'));
-  return el(
+function bannerRow(r) {
+  const t = alertText(secsNow(r));
+  const text = el('div', null, t.text);
+  text.setAttribute('aria-live', 'off');
+  countLine(text, r);
+  const node = el(
     'div',
-    'sode__banner-in',
-    el('div', tone('error', 'alert'), icon('wifi-off'), el('div', 'sode__banner-body', el('div', 'bl-alert__title', t.title), t.text), acts),
+    `${tone(t.kind, 'alert')} sode__outage-row`,
+    icon(t.icon),
+    el('div', 'sode__banner-body sode-alert__title', el('div', 'bl-alert__title', t.title), text),
+    actions(r, 'sode-alert__acts--row'),
   );
+  node.setAttribute('role', 'group');
+  node.setAttribute('aria-label', t.title);
+  return node;
 }
 
-// The sliding wrapper stays across redraws so only the first appearance animates.
-function drawBanners() {
-  for (const box of banners) {
-    if (!offline.length) box.replaceChildren();
-    else if (box.firstChild) box.firstChild.replaceChildren(bannerNode());
-    else box.append(el('div', 'sode__banner', bannerNode()));
+function drawBanner(b) {
+  if (!offline.length) {
+    b.rows.clear();
+    b.list.replaceChildren();
+    return b.box.replaceChildren();
   }
+  b.head.hidden = offline.length < 2;
+  b.title.textContent = alertsText(offline);
+  for (const k of goneAlerts([...b.rows.keys()], offline)) {
+    takeAway(b.rows.get(k));
+    b.rows.delete(k);
+  }
+  offline.forEach((r, i) => {
+    const key = alertKey(r);
+    const node = b.rows.get(key) || bannerRow(r);
+    b.rows.set(key, node);
+    if (b.list.children[i] !== node) b.list.insertBefore(node, b.list.children[i] || null);
+  });
+  // The sliding wrapper stays across redraws so only the first appearance animates.
+  if (!b.box.firstChild) b.box.append(el('div', 'sode__banner', el('div', 'sode__banner-in', b.head, b.list)));
 }
 
-function setBadge(rows) {
+function setAlerts(rows) {
+  emit('panelAlerts');
   host();
   mountBanners();
-  offline = rows;
-  if (!rows.length) menuOpen = false;
-  drawBanners();
+  offline = rows.map((r) => ({ ...r, at: Date.now() }));
+  const high = () => banners.map((b) => b.box.offsetHeight).join();
+  const was = high();
+  banners.forEach(drawBanner);
+  if (high() !== was) guardAll();
+  const gone = goneAlerts(toastKeys('lost'), offline);
+  gone.forEach(dropToast);
+  if (gone.length) guardAll();
   badge.hidden = rows.length === 0 || banners.length > 0;
-  badge.textContent = rows.length ? badgeText(rows) : '';
-  setTip(badge, rows.map((r) => `${r.name}: ${r.device}`).join('\n'), 'end');
+  badge.className = tone(alertsKind(rows), 'badge');
+  badge.replaceChildren(...(rows.length ? [icon('wifi-off'), alertsText(rows)] : []));
+  setTip(badge, rows.map((r) => alertText(r).title).join('\n'), 'end');
 }
 
 export const notifyPermission = () => (typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
@@ -164,5 +271,14 @@ export async function askNotifyPermission() {
   return notifyPermission();
 }
 
-onMsg('panelNotice', (n) => browserNotice(toast(n), n));
-onMsg('panelsOffline', (m) => setBadge(m.offline || []));
+// Sode sends no empty list at a sign-in. So alerts from before the socket closed go when none comes with the access.
+const LIST_MS = 1000;
+let listed = true;
+on('wsclose', () => (listed = false));
+on('access', () => listed || setTimeout(() => listed || whenUp(() => setAlerts([])), LIST_MS));
+
+onMsg('panelNotice', (n) => whenUp(() => notice(n)));
+onMsg('panelsOffline', (m) => {
+  listed = true;
+  whenUp(() => setAlerts(m.offline || []));
+});

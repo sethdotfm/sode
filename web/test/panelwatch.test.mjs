@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   durationText,
   noticeText,
-  badgeText,
   deviceFrom,
   shouldNotify,
   keepaliveBody,
@@ -11,9 +10,14 @@ import {
   permissionText,
   streamPath,
   retryMs,
-  bannerText,
-  clearNote,
-  lostText,
+  alertText,
+  alertsText,
+  alertsKind,
+  alertKey,
+  noticeKey,
+  alarmMsg,
+  ALERT_ACTIONS,
+  goneAlerts,
   renameTo,
   fromPanel,
 } from '../panelwatchrules.js';
@@ -36,23 +40,74 @@ test('durations read in the largest sensible unit', () => {
   assert.equal(durationText(2 * 86400), '2 days');
 });
 
-test('a notice names the panel, the device and how long', () => {
-  const lost = noticeText({ state: 'lost', name: 'Studio wall', device: 'Lobby', secs: 50, offline: true });
-  assert.equal(lost.kind, 'error');
-  assert.match(lost.title, /Studio wall is offline/);
-  assert.match(lost.text, /Lobby/);
-  assert.match(lost.text, /50 seconds/);
-  const one = noticeText({ state: 'lost', name: 'Studio wall', device: 'Lobby', secs: 50, offline: false });
-  assert.equal(one.kind, 'warn');
-  assert.match(one.title, /lost an instance/);
-  const back = noticeText({ state: 'back', name: 'Studio wall', device: 'Lobby', secs: 130, offline: false });
-  assert.equal(back.kind, 'ok');
-  assert.match(back.text, /Lobby is back after 2 minutes 10 seconds/);
+const wall = { panel: 'p-1', name: 'Wall', device: 'Lobby', secs: 50 };
+const lobby = { ...wall, instance: 'lobby' };
+const door = { panel: 'p-2', name: 'Door', device: 'Hall', secs: 9 };
+
+test('an alert of a panel is an error, and one instance of it is a warning', () => {
+  assert.deepEqual(alertText(wall), {
+    kind: 'error',
+    icon: 'wifi-off',
+    title: 'Wall is offline',
+    text: 'No instance is online. Lobby: no contact for 50 seconds.',
+  });
+  assert.deepEqual(alertText(lobby), { kind: 'warn', icon: 'wifi-off', title: 'Wall lost Lobby', text: 'No contact for 50 seconds.' });
 });
 
-test('the badge counts panels', () => {
-  assert.equal(badgeText([{}]), '1 panel offline');
-  assert.equal(badgeText([{}, {}]), '2 panels offline');
+test('a notice has the same words as the alert in the list', () => {
+  const lost = { state: 'lost', panel: 'p-1', name: 'Wall', device: 'Lobby', secs: 50 };
+  assert.deepEqual(noticeText({ ...lost, offline: true }), alertText(wall));
+  assert.deepEqual(noticeText({ ...lost, offline: false }), alertText(lobby));
+  assert.equal(noticeKey({ ...lost, offline: true }), alertKey(wall));
+  assert.equal(noticeKey({ ...lost, offline: false }), alertKey(lobby));
+});
+
+test('a return has no color and names what came back', () => {
+  const back = { state: 'back', panel: 'p-1', name: 'Wall', device: 'Lobby', secs: 130 };
+  assert.deepEqual(noticeText({ ...back, offline: false }), {
+    kind: 'ok',
+    icon: 'wifi',
+    title: 'Wall: Lobby is back',
+    text: 'Lobby is back after 2 minutes 10 seconds.',
+  });
+  assert.equal(noticeText({ ...back, offline: true }).title, 'Wall is back');
+});
+
+test('the words over many alerts and on the badge count what they hold', () => {
+  assert.equal(alertsText([wall]), '1 panel offline');
+  assert.equal(alertsText([wall, door]), '2 panels offline');
+  assert.equal(alertsText([lobby]), '1 instance offline');
+  assert.equal(alertsText([lobby, { ...lobby, instance: 'hall' }]), '2 instances offline');
+  assert.equal(alertsText([door, lobby]), '1 panel and 1 instance offline');
+  assert.equal(alertsText([door, wall, lobby]), '2 panels and 1 instance offline');
+  assert.equal(alertsKind([lobby]), 'warn');
+  assert.equal(alertsKind([lobby, door]), 'error');
+});
+
+test('each alert has the same actions, and each one says what it is for', () => {
+  assert.deepEqual(
+    ALERT_ACTIONS.map((a) => a.text),
+    ['Clear for now', 'Stop notifying for this instance', 'Stop notifying for this panel'],
+  );
+  const sent = (r) => ALERT_ACTIONS.map((a) => [alarmMsg(r, a.id).instance, alarmMsg(r, a.id).action]);
+  assert.deepEqual(sent(lobby), [
+    ['lobby', 'clear'],
+    ['lobby', 'stop'],
+    ['', 'stop'],
+  ]);
+  // The alert of a panel names its last instance.
+  assert.deepEqual(sent(wall), [
+    ['', 'clear'],
+    ['Lobby', 'stop'],
+    ['', 'stop'],
+  ]);
+  assert.deepEqual(alarmMsg(lobby, 'clear'), { t: 'panelAlarm', panel: 'p-1', instance: 'lobby', action: 'clear' });
+});
+
+test('an open toast goes when its alert is not in the list', () => {
+  const open = [alertKey(wall), alertKey(lobby), alertKey(door)];
+  assert.deepEqual(goneAlerts(open, [lobby, door]), [alertKey(wall)]);
+  assert.deepEqual(goneAlerts(open, []), open);
 });
 
 test('a device name is trimmed and capped as the server caps it', () => {
@@ -81,31 +136,6 @@ test('the notification state tells the person what the browser allows', () => {
 test('the stream path carries the device and a retry backs off to 10 seconds', () => {
   assert.equal(streamPath('p-1', ' Lobby tablet '), 'api/v1/panels/p-1/instances/stream?device=Lobby%20tablet');
   assert.deepEqual([0, 1, 2, 3, 4, 9].map(retryMs), [1000, 2000, 4000, 8000, 10000, 10000]);
-});
-
-test('the banner names one panel, or counts several, and the Clear menu words follow', () => {
-  const one = [{ panel: 'p-1', name: 'Wall', device: 'Lobby' }];
-  assert.equal(bannerText(one).title, 'Wall is offline');
-  assert.match(bannerText(one).text, /Lobby/);
-  const two = [...one, { panel: 'p-2', name: 'Door', device: 'Hall' }];
-  assert.equal(bannerText(two).title, '2 panels are offline');
-  assert.equal(clearNote(one).stop, 'Stop notifying for this panel');
-  assert.equal(clearNote(two).stop, 'Stop notifying for these panels');
-});
-
-test('a watched instance reads as an instance, and a mix is counted plainly', () => {
-  const scr = { panel: 'p-1', name: 'Wall', device: 'Studio A', instance: 'studio a' };
-  assert.equal(bannerText([scr]).title, 'Wall lost Studio A');
-  assert.equal(badgeText([scr]), '1 instance offline');
-  const mix = [scr, { panel: 'p-2', name: 'Door', device: 'Hall' }];
-  assert.equal(badgeText(mix), '2 offline');
-  assert.equal(bannerText(mix).title, '2 watched panels and instances are offline');
-  assert.equal(bannerText(mix).text, 'Wall: Studio A, Door');
-});
-
-test('the lost line counts the silence up from the notice', () => {
-  assert.equal(lostText('Lobby', 8), 'Lobby: no contact for 8 seconds.');
-  assert.equal(lostText('Lobby', 8 + 55.4), 'Lobby: no contact for 1 minute 3 seconds.');
 });
 
 test('a rename is the trimmed name when it is new and not empty, else nothing', () => {

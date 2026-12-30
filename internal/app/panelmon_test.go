@@ -191,7 +191,7 @@ func TestWatchersAreToldOfAMissAndTheReturn(t *testing.T) {
 	clk.advance(70 * time.Second)
 	keepalive(a, id, ana, "Lobby")
 	back := notices(anaNext(), "panelNotice")
-	if len(back) != 1 || back[0]["state"] != "back" || back[0]["device"] != "Lobby" || back[0]["offline"] != false || back[0]["secs"].(float64) < 100 {
+	if len(back) != 1 || back[0]["state"] != "back" || back[0]["device"] != "Lobby" || back[0]["offline"] != true || back[0]["secs"].(float64) < 100 {
 		t.Fatalf("return notice %v", back)
 	}
 	if n := notices(cyNext(), "panelNotice"); len(n) != 0 {

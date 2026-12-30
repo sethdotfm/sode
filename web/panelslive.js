@@ -1,15 +1,16 @@
 // Live changes on the panels page: what a fresh read of GET /api/v1/panels changes in the list on the page. Pure.
 
-// The fields that move while a panel's saved layout stays: refreshOnline paints them without a redraw. The two watch
+// The fields that move while a panel's saved layout stays: refreshOnline paints them without a redraw. The watch
 // fields keep the page's own value, since a read that left before a press on Notify me still has the old one.
 const MONITOR = ['online', 'instances', 'keyless', 'instancesOnline', 'instancesKnown', 'hiddenInstances'];
-const WATCH = ['watching', 'watchingInstances'];
+const WATCH = ['watching', 'watchingInstances', 'leftOutInstances'];
 const MOVING = new Set([...MONITOR, ...WATCH]);
 
 const still = (p) => JSON.stringify(p, (k, v) => (MOVING.has(k) ? undefined : v));
 const pickFields = (p, keys) => Object.fromEntries(keys.map((k) => [k, p[k]]));
 
 export const monitorOf = (p) => pickFields(p, MONITOR);
+export const watchesOf = (p) => pickFields(p, WATCH);
 
 // list is true when a row, its place or its picture is not the same. open says the same of the open panel (cur): 'same',
 // 'changed' or 'gone' (deleted, or no longer shared with this user).
