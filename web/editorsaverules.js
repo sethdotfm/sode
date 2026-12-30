@@ -32,7 +32,7 @@ const COLOR = 'A cell has a color that Sode cannot read. Choose its color again.
 const PAGE = 'A Page of this panel is not valid. Undo the last change of the Pages, then save again.';
 
 // Part of a server message, and the words for a person. bad_request and conflict each have many causes, so the message
-// tells them apart.
+// tells them apart. The test fails when a message here is no longer in the Go files.
 export const REFUSALS = [
   ['a panel needs a name', 'The panel has no name. Type a name.'],
   ['a short name has 1 to 32', SHORT_NAME],
@@ -67,8 +67,9 @@ export const REFUSALS = [
   ['tieLines.mode must be', 'The tie line setting is not valid. Choose Off or Reserved again in the Panel tab.'],
 ];
 
-const CODES = {
-  router_needed: 'An item on this panel has no router. Choose the item again.',
+export const CODES = {
+  // The editor finds a cell with no router before it sends (unroutedCells), so this is most often about another part.
+  router_needed: 'A part of this panel has no router: a cell, a fixed destination, the default levels or the Rights. Choose it again.',
   too_large: 'The panel is too large. Remove some cells or Pages.',
   not_owner: 'You can use this panel, but you cannot change it. Only its owner or a Trusted user can.',
   not_found: 'This panel is deleted, or it is not shared with you now. Ask its owner.',
@@ -85,7 +86,7 @@ const CODES = {
 // Keep in step with unsharedPanel in internal/app/panelties.go.
 const UNSHARED = '(not shared with you)';
 // The server names the tie lines and the panel, and they stay in the words.
-const TIES = [
+export const TIES = [
   [/^tieLines\.reserved: (.+ and .+ join the same two routers in the same direction); /, (m) => `${m[1]}. Choose one tie line for each link in the Panel tab.`],
   [
     /^(.+) is Reserved by panel (.+); one tie line/,

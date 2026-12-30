@@ -5,3 +5,5 @@
 - The panel editor asks before it saves a panel with no Take button, if users can stage a route on it. You can save it anyway.
 - When you leave the panel editor with unsaved changes, it asks if you want to save them: Stay, Leave without saving, or Save and leave. A second try no longer discards your changes.
 - In the panel editor, a press on a toast or on the Lost link banner no longer drops the selected cells.
+- In the panel editor, a slow save no longer puts the cells of one panel on another panel. Another panel opens only after the save.
+- The panel editor keeps changes that you make while the page still loads its lists.
