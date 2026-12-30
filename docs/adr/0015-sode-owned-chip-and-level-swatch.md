@@ -39,3 +39,12 @@ The Grid panel's name bars have the kit's control corners (`--bl-radius-control`
 
 - **Level picks.** A pick that is off has a pale wash of its color over the stripe. It is the same on the main page, in the Grid popup and on every other page with level picks. A level slot, for example in History, keeps the plain fill, so a table stays calm.
 - **Failed History rows.** `sode-role--failed` draws the role strip in the error color on the left of the row, with a faint wash. It goes when a Retry goes through or when a person clicks the Failed badge.
+
+## Addendum (owner, 2026-12-30): round corners on the main page's level block
+
+The owner's words, through the planning session: "The home page main level chips should have the 4 rounded corners like the mini version." The mini version is the level grid in a History row, which is in a kit button.
+
+- The four outer corners of the block have the kit's control radius (`--bl-radius-control`). A square has no corners of its own. Its size, its gaps and its place stay the same.
+- This is for the main page: the level picks, the level strips under the boxes, and the same two parts on the phone. Other pages keep square corners.
+- `web/levelcorners.js` finds the squares at the outside of the block, since a block wraps in a narrow window. With an odd number of levels, the tall first square has both left corners. When the last row is not full, the row over it also ends in a round corner.
+- The kit has no part for this. It rounds a full control, or the two ends of a button group with one row. The kitlook ALLOW entry is "Level block corners".

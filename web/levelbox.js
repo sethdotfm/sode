@@ -2,6 +2,7 @@
 // so a page with no History, plans or routes can use it. Imports only core.js and levels.js.
 
 import { el } from './core.js';
+import { roundLevels } from './levelcorners.js';
 import { levelStyle, levelInputOf, parseLevelsIn, relabelLevelsFor } from './levels.js';
 
 // ui: levels from the hello have {ui}, levels from /api/v1 have {level}.
@@ -120,6 +121,7 @@ export function levelBox(input, picker, allBtn, source, { hold = 'mousedown', on
     const odd = picks.length % 2;
     picker.classList.toggle('sode__levels--odd', !!odd);
     picker.style.setProperty('--sode-bar-cols', Math.floor(picks.length / 2) + odd);
+    if (main) roundLevels(picker);
     render();
   }
 
