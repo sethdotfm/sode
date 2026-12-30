@@ -119,10 +119,11 @@ test('fixed destinations keep the order they were added in, at most 16, and an e
   assert.equal(full.fixedDests.length, 16);
 });
 
-test('a stored reference keeps its router and name, and a new one is {n}', async () => {
+test('a stored reference keeps its router and name, and a new one takes the router given, else {n}', async () => {
   const { addFixed, dropFixed } = await import('../sidebarrules.js');
   const stored = { fixedDests: [{ router: 'u1', n: 4, name: 'MON 5' }] };
   assert.deepEqual(addFixed(stored, 2), { fixedDests: [{ router: 'u1', n: 4, name: 'MON 5' }, { n: 2 }] });
+  assert.deepEqual(addFixed({}, 2, 'u1'), { fixedDests: [{ router: 'u1', n: 2 }] });
   assert.deepEqual(dropFixed(addFixed(stored, 2), 2), stored);
 });
 

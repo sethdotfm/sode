@@ -134,14 +134,18 @@ const selectRect = (g, q) => ({ ...g, sel: { anchor: { r: q.r1, c: q.c1 }, head:
 const ITEM_FIELDS = ['n', 'router', 'scope', 'id', 'name', 'page', 'show'];
 // A cell's own color is only for display kinds (cellcolor.js), so it goes on a change to any other kind.
 const COLOR_FIELDS = ['color', 'tone'];
+export const LEVEL_KINDS = ['source', 'destination'];
+// Levels are levels of the cell's router, so the router stays with them.
 const dropItem = (c, kind) => {
   const out = { ...c };
   for (const f of [...ITEM_FIELDS, ...(SHOW_KINDS.includes(kind) ? [] : COLOR_FIELDS)]) delete out[f];
+  if (!LEVEL_KINDS.includes(kind)) delete out.levels;
+  else if (c.levels && c.router) out.router = c.router;
   return out;
 };
 
 // kind '' is Empty: the cells in the selection go. Other kinds fill empty squares with a 1x1 cell and
-// change the cells already there, which keep their caption, levels and span.
+// change the cells already there, which keep their caption and span. Levels stay only on a kind that has them.
 export function setKind(g, kind) {
   const q = rectOf(g);
   if (!q) return g;
@@ -178,6 +182,12 @@ export function setCells(g, ats, patchOf) {
     return out;
   });
   return changed ? withCells(g, cells) : g;
+}
+
+// A change of a cell's levels. With no item yet the cell takes the router whose levels were shown (own), since the
+// server refuses levels with no router. The router goes again when the cell has neither.
+export function cellLevelsPatch(cell, levels, own) {
+  return { levels, router: Number.isInteger(cell.n) || levels ? cell.router || own || undefined : undefined };
 }
 
 export const canMerge = (g) => selSquares(g) >= 2;
@@ -252,19 +262,22 @@ export function fillPlan(g, { kind, items, order = 'across', keep = false }) {
   return { kind, slots, dropped: queue.length };
 }
 
+// A slot's router goes with its number: with two or more routers, the server refuses a number with no router.
 function place(g, kind, slots) {
+  const item = (s) => ({ n: s.n, ...(s.router && { router: s.router }) });
   const cells = g.cells.map((x) => {
     const s = slots.find((y) => y.r === x.r && y.c === x.c);
-    return s ? { ...dropItem(x, kind), kind, n: s.n } : x;
+    return s ? { ...dropItem(x, kind), kind, ...item(s) } : x;
   });
-  for (const s of slots) if (!cellAt(g, s.r, s.c)) cells.push({ r: s.r, c: s.c, rs: 1, cs: 1, kind, n: s.n });
+  for (const s of slots) if (!cellAt(g, s.r, s.c)) cells.push({ r: s.r, c: s.c, rs: 1, cs: 1, kind, ...item(s) });
   return withCells(g, cells);
 }
 
 export const applyFill = (g, plan) => (plan && plan.slots.length ? place(g, plan.kind, plan.slots) : g);
 
 // A drag of a selection's corner grip. toRect grows the selection on one side. Each line of cells that runs that
-// way continues in its last cell's kind, by its own step. The step is the gap between its last two numbers, else 1.
+// way continues in its last cell's kind and router, by its own step. The step is the gap between its last two numbers
+// when both are on one router, else 1.
 export function extendPlan(g, toRect) {
   const q = rectOf(g);
   if (!q) return null;
@@ -290,14 +303,15 @@ export function extendPlan(g, toRect) {
     const e = cellAt(g, ...sq(edge));
     if (!e || !Number.isInteger(e.n)) continue;
     const i = edge === inner ? null : cellAt(g, ...sq(inner));
-    const step = i && i !== e && i.kind === e.kind && Number.isInteger(i.n) && i.n !== e.n ? e.n - i.n : 1;
+    const alike = i && i !== e && i.kind === e.kind && (i.router || '') === (e.router || '');
+    const step = alike && Number.isInteger(i.n) && i.n !== e.n ? e.n - i.n : 1;
     const count = horizontal ? Math.abs((dc > 0 ? to.c2 : to.c1) - edge) : Math.abs((dr > 0 ? to.r2 : to.r1) - edge);
     for (let k = 1; k <= count; k++) {
       const n = e.n + step * k;
       if (n < 0) break;
       const [r, c] = horizontal ? sq(edge + dc * k) : sq(edge + dr * k);
       if (cellAt(g, r, c)) continue;
-      slots.push({ r, c, n, kind: e.kind });
+      slots.push({ r, c, n, kind: e.kind, router: e.router });
     }
   }
   return { slots, to, first: slots[0]?.n ?? -1, last: slots.at(-1)?.n ?? -1, count: slots.length };

@@ -54,7 +54,7 @@ export function initGrip(editor) {
       if (!node) continue;
       preview.push({ node, cls: node.className, kids: [...node.childNodes] });
       node.classList.add('is-preview', 'bl-state-busy');
-      node.replaceChildren(icon(KIND_ICON[s.kind] || 'square-dashed'), el('span', 'bl-clamp-3 sode-ed__text', names.of({ kind: s.kind, n: s.n })));
+      node.replaceChildren(icon(KIND_ICON[s.kind] || 'square-dashed'), el('span', 'bl-clamp-3 sode-ed__text', names.of(s)));
     }
     tip.textContent = gripTip(plan, names.of);
     tip.hidden = false;
