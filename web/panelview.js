@@ -254,9 +254,9 @@ const stateIcon = (id, label) => {
 };
 
 const pipLine = (cls, ...kids) => el('small', `sode-pip__line bl-truncate ${cls}`.trim(), ...kids);
-const stagedLine = (f) => pipLine('', '→ ', f.staged);
+const stagedLine = (f, cls = '') => pipLine(cls, '→ ', f.staged);
 
-// The source is first and large, and the pip's own name is last and small. Hide text hides the source's words only
+// The pip's own name is one small line at the top (owner), and the source is the large one in the middle of the rest. Hide text hides the source's words only
 // (sode-panel__text): the artwork names the source, and nothing else on the cell names the pip or its state.
 function paintPip(b, cell, ctx) {
   const f = pipFace(cell, ctx);
@@ -279,12 +279,9 @@ function paintPip(b, cell, ctx) {
     lock.classList.add('sode-pip__low');
     marks.push(lock, ' ');
   }
-  fill(
-    b,
-    el('span', 'sode-pip__source sode-panel__text', el('span', 'bl-clamp-2 sode-pip__cut', f.source)),
-    ...states,
-    pipLine('sode-pip__name', ...marks, f.name),
-  );
+  const main = [el('span', 'sode-pip__source sode-panel__text', el('span', 'bl-clamp-2 sode-pip__cut', f.source)), ...states];
+  main.at(-1).classList.add('sode-pip__last');
+  fill(b, pipLine('sode-pip__name', ...marks, f.name), ...main);
   const label = pipLabel(f, { down: !!b._down, status: b._status?.getAttribute('aria-label') || '' });
   sayLabel(b, label);
 }
@@ -352,9 +349,10 @@ function paintBack(b, cell, ctx) {
   // In a low cell the arrow takes the place of the words, so the pip and its sources keep their room (panels.css).
   const arrow = icon('arrow-left');
   arrow.classList.add('sode-pip__low');
-  const name = el('span', 'sode-panel__text bl-truncate', arrow, ' ', f.name);
-  const lines = [pipLine('', ...(f.held ? [stateIcon('lock', 'Protected'), ' '] : []), f.source)];
-  if (f.staged) lines.push(stagedLine(f));
+  // Two lines, since the pips of one multiviewer often differ only at the end of their names.
+  const name = el('small', 'sode-panel__text sode-pip__pip', el('span', 'bl-clamp-2', arrow, f.name));
+  const lines = [pipLine('sode-panel__text', ...(f.held ? [stateIcon('lock', 'Protected'), ' '] : []), f.source)];
+  if (f.staged) lines.push(stagedLine(f, 'sode-panel__text'));
   fill(b, el('small', 'sode-panel__text sode-pip__words', words), name, ...lines);
 }
 

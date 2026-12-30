@@ -1,4 +1,4 @@
-// What a pip shows (ADR 0017): its current source first, then what is staged and its own name. Pure. ctx is paintGrid's.
+// What a pip shows (ADR 0017): its own name, its current source, what is staged and its states. Pure. ctx is paintGrid's.
 import { sourcesOfDestination, pendingRoutes, resultShown } from './panelmodel.js';
 import { pipTarget } from './multiviewrules.js';
 import { pagesOf, pageLabel } from './panelpages.js';

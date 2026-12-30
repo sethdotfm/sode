@@ -48,8 +48,22 @@ const mvLowPanel = `{"name":"Low","rows":8,"cols":4,"settings":{"mode":"take","m
 		{"r":8,"c":4,"kind":"take"}]},
 	{"id":"cams","cells":[
 		{"r":1,"c":1,"kind":"source","router":%[1]q,"n":20},{"r":1,"c":2,"kind":"backToMultiview"},
-		{"r":2,"c":1,"cs":3,"kind":"backToMultiview"},{"r":3,"c":1,"rs":3,"cs":2,"kind":"backToMultiview"},
+		{"r":2,"c":1,"cs":3,"kind":"backToMultiview"},{"r":3,"c":3,"kind":"backToMultiview","art":"icon:tv","hideText":true},{"r":3,"c":1,"rs":3,"cs":2,"kind":"backToMultiview"},
 		{"r":8,"c":4,"kind":"take"}]}]}`
+
+// mvBigPanel is a 1 + 5 multiviewer of merged cells.
+const mvBigPanel = `{"name":"One and five","rows":6,"cols":7,"settings":{"mode":"take","multiview":true,"askInstanceName":false},"pages":[
+	{"id":"wall","cells":[
+		{"r":1,"c":1,"rs":4,"cs":4,"kind":"destination","router":%[1]q,"n":7,"page":"cams"},
+		{"r":1,"c":5,"rs":2,"cs":2,"kind":"destination","router":%[1]q,"n":2,"page":"cams"},
+		{"r":3,"c":5,"rs":2,"cs":2,"kind":"destination","router":%[1]q,"n":3,"page":"cams"},
+		{"r":5,"c":1,"rs":2,"cs":2,"kind":"destination","router":%[1]q,"n":4,"page":"cams"},
+		{"r":5,"c":3,"rs":2,"cs":2,"kind":"destination","router":%[1]q,"n":5,"page":"cams"},
+		{"r":5,"c":5,"rs":2,"cs":2,"kind":"destination","router":%[1]q,"n":9,"page":"cams"},
+		{"r":6,"c":7,"kind":"take"}]},
+	{"id":"cams","cells":[
+		{"r":1,"c":1,"kind":"source","router":%[1]q,"n":20},{"r":2,"c":1,"kind":"source","router":%[1]q,"n":7,"art":"icon:camera"},
+		{"r":1,"c":7,"kind":"backToMultiview"},{"r":6,"c":7,"kind":"take"}]}]}`
 
 // mvCutLines names each shown line of the pips and the Back to Multiview cells that is not whole inside its cell from
 // top to bottom. A name that is cut with an ellipsis is correct.
@@ -139,7 +153,7 @@ func TestChromeMultiviewPipLook(t *testing.T) {
 	label(1, 4, "DSM4, mixed sources CG2 Key and Zoom 2, opens Page Cameras")
 	label(2, 1, "DSM5, no source, opens Page Cameras")
 	label(3, 1, "Rec A, current source Zoom 2")
-	b.waitFor("the source is the large line", `(() => { const px = (n) => parseFloat(getComputedStyle(n).fontSize); const [s, n] = cell(1, 1).querySelectorAll('.sode-pip__source, .sode-pip__name'); return s.textContent === 'CG1 Fill' && n.textContent === 'DSM1' && px(s) > 1.5 * px(n) && s.getBoundingClientRect().bottom <= n.getBoundingClientRect().top + 1; })()`)
+	b.waitFor("the source is the large line", `(() => { const px = (n) => parseFloat(getComputedStyle(n).fontSize); const [s, n] = ['source', 'name'].map((x) => cell(1, 1).querySelector('.sode-pip__' + x)); return s.textContent === 'CG1 Fill' && n.textContent === 'DSM1' && px(s) > 1.5 * px(n) && n.getBoundingClientRect().bottom <= s.getBoundingClientRect().top + 1 && n.getBoundingClientRect().top - cell(1, 1).getBoundingClientRect().top < 20; })()`)
 	b.waitFor("the plain Destination cell keeps its look", `cell(3, 2).firstChild !== null && !cell(3, 2).getAttribute('aria-label') && !cell(3, 2).classList.contains('sode-pip') && /^TX 2Zoom 1$/.test(cell(3, 2).textContent)`)
 	b.waitFor("words for Protected, no source and mixed", `cell(1, 3).textContent.includes('Protected') && cell(2, 1).textContent.includes('No source') && cell(1, 4).textContent.includes('Mixed sources')`)
 	art := func(r, c int) string {
@@ -151,7 +165,7 @@ func TestChromeMultiviewPipLook(t *testing.T) {
 	if got := art(2, 4); got != "mic" {
 		t.Errorf("TX 1 shows the artwork %q, want the Default artwork mic of a source with no cell", got)
 	}
-	b.waitFor("Hide text keeps the pip's name", `(() => { const [s, n] = cell(2, 4).querySelectorAll('.sode-pip__source, .sode-pip__name'); return s.getBoundingClientRect().width <= 1 && n.getBoundingClientRect().width > 20; })()`)
+	b.waitFor("Hide text keeps the pip's name", `(() => { const [s, n] = ['source', 'name'].map((x) => cell(2, 4).querySelector('.sode-pip__' + x)); return s.getBoundingClientRect().width <= 1 && n.getBoundingClientRect().width > 20; })()`)
 	whole("1-idle-light")
 	was := places()
 
@@ -231,20 +245,35 @@ func TestChromeMultiviewPipLook(t *testing.T) {
 	press([2]int{1, 2}, [2]int{1, 1})
 	label(1, 2, "Back to Multiview, "+mvLongDest+", current source CG3 Key, staged source "+mvLongSource)
 	for _, v := range []struct {
-		w, h  int
-		scale string
-	}{{320, 568, "150"}, {390, 844, "100"}} {
+		w, h           int
+		scale, density string
+	}{{320, 568, "150", "1"}, {320, 568, "150", "2"}, {320, 568, "150", "3"}, {390, 844, "100", ""}} {
 		b.phoneSize(v.w, v.h)
+		pref("density", v.density)
 		pref("scale", v.scale)
-		whole(fmt.Sprintf("8-low-back-%d-scale-%s", v.w, v.scale))
-		b.waitFor("a low Back cell shows the pip and both sources", `(() => { const t = [...cell(1, 2).children].filter((n) => n.getBoundingClientRect().height > 4).map((n) => n.textContent).join('|'); return t.includes('MV1') && t.includes('CG3 Key') && t.includes('→ STADIUM'); })()`)
+		at := fmt.Sprintf("%d-scale-%s-density-%s", v.w, v.scale, v.density)
+		whole("8-low-back-" + at)
+		b.waitFor("a low Back cell shows both sources", `(() => { const t = [...cell(1, 2).children].filter((n) => n.getBoundingClientRect().height > 4).map((n) => n.textContent).join('|'); return t.includes('CG3 Key') && t.includes('→ STADIUM'); })()`)
+		if got := evalText(b, `(() => { const n = cell(1, 2).querySelector('.sode-pip__pip > span'); return n.textContent.trim() + (n.scrollWidth > n.clientWidth || n.scrollHeight > n.clientHeight * 1.25 ? ' is cut: ' + [n.scrollWidth, n.clientWidth, n.scrollHeight, n.clientHeight] : ''); })()`); got != mvLongDest {
+			t.Errorf("%s: a low Back cell names its pip %q, want all of %q", at, got, mvLongDest)
+		}
+		b.waitFor("Hide text hides each line of a Back cell", `[...cell(3, 3).querySelectorAll('.sode-panel__text, .sode-pip__line')].every((n) => n.getBoundingClientRect().width <= 1)`)
 		press([2]int{1, 2})
 		b.waitFor("the wall", `!!document.querySelector('.sode-pip')`)
-		whole(fmt.Sprintf("8-low-pips-%d-scale-%s", v.w, v.scale))
+		whole("8-low-pips-" + at)
 		press([2]int{1, 2})
 		b.waitFor("the sources", `!!document.querySelector('.sode-panel__cell--backToMultiview')`)
 	}
+	pref("density", "")
 	sizeTo(b, 1440, 900)
 	whole("9-low-back-desktop")
+
+	big := makePanel(t, a, ana, fmt.Sprintf(mvBigPanel, uids[0]))
+	b.open(srv.URL + "/panels/" + big)
+	b.waitFor("names", `document.querySelectorAll('.sode-pip').length === 6 && document.querySelector('.sode-pip').textContent.includes('LOWER')`)
+	b.eval(mvCellJS)
+	press([2]int{1, 1}, [2]int{1, 1}, [2]int{1, 7})
+	b.waitFor("the large pip is staged", `cell(1, 1).dataset.s === 'staged'`)
+	whole("9-one-plus-five")
 	b.check()
 }
