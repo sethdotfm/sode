@@ -43,6 +43,17 @@ Cause B: `noRouterProblem` also refuses a cell that has `levels` and no `router`
 
 **1.4 Dismissing a lost-instance toast keeps the selection.** `leave()` in `paneleditor.js` drops the selection on any press outside the grid. A press or focus in the toast stack (`.sode-toasts`, `panelwatch.js`) or in the Lost link banner must keep it, and the menu stays as it was.
 
+**1.5 Leaving with unsaved changes.** Added 2026-12-30, relayed by the owner's planning session. The owner's words: "Leaving with unsaved and the press again needs a more clear warning". Now the first try puts "Unsaved changes. Choose again to discard." in the small status line, and a second try throws the edits away (`discardAsked`, `mayLeave`, the `ed-pick` change and `popstate`).
+- Decided: one kit dialog replaces that for each way to leave inside Sode: another panel in the picker, New panel, the bar's links (Home, Panels, Settings), Back and Forward, and the Live Editor's own way out. A second try never discards by itself.
+- Title: "Save your changes?" Text, fitted to docs/ste.md: "<panel name> has changes that are not saved. If you leave without saving, they are lost." An unsaved new panel says "This new panel is not saved."
+- Buttons: Save and leave, Leave without saving (`bl-btn--danger`), Stay. Esc is Stay. Focus starts on Stay, or on Save and leave if that is the rule of the other dialogs in Sode. No danger button comes under the pointer that opened the dialog, and the second press rule (`guardNext`) holds.
+- Save and leave runs the normal save, with the No Take warning (1.3) and the errors (1.2). If the save fails or the user cancels, the page and the edits stay, and the error shows.
+- Stay puts the picker and the address back as they were. A read-only panel, or one with no edits, never asks.
+- Closing the tab or a reload keeps the browser's own prompt. A choice in the dialog must not make that prompt appear a second time.
+- The dialog is its own small module, since `paneleditor.js` is near the cap. Settings has its own warn-once rule: leave Settings as it is.
+- Update the docs and the manual where they describe the old behaviour, and the changelog fragment.
+- Tests: a TestChrome check for the picker, a bar link and Back, each with Stay, Leave without saving and Save and leave, and one save that is refused and keeps the page.
+
 ## Stream 2: the editor's popup and selection
 
 **2.1 Never cover the selection.** The menu and its flyouts (Type, Find, Artwork) must not overlap the selected cell or cells. They can go over the rest of the app, the sidebar and the header too, when no other place is free. Order of preference: right, left, below, above, in the grid area; then the same over the rest of the window. Flyouts count: `fitSub`, `fit()` in `editorfind.js` and `flyoutShift` now move a flyout back over the selection. When the selection is so large that no place is free, use the place that covers least, and keep it off the anchor cell. Put the choice in one pure function and test it with rectangles: corner cells, a full row, a full column, all cells, Scale 150, a narrow window. The menu must not jump while a user types in Find.
