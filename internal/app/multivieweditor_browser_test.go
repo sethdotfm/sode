@@ -107,6 +107,8 @@ func TestChromeButtonsStayInPlaceMultiviewEditor(t *testing.T) {
 		b.pressHoldsStill(what+"Instant", "main", `label[for="ed-set-mode-instant"]`, `lines().join() === 'Page 1, Wall: 1 pip opens Page 3 (disabled).'`)
 		b.pressHoldsStill(what+"Stage + Take", "main", `label[for="ed-set-mode-take"]`, `lines().join().includes('no Take cell')`)
 
+		// The editor reads the square under the pointer, so the grid must be in the window and clear of the header.
+		b.eval(`$id('ed-grid').scrollIntoView({ block: 'center', behavior: 'instant' }); true`)
 		pressSquare(b, 1, 1, false)
 		pressSquare(b, 2, 3, true)
 		b.waitFor("Opens Page", `!!$id('ed-cell-page').getClientRects().length`)
