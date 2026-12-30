@@ -145,7 +145,8 @@ func TestChromeHistoryFindFits(t *testing.T) {
 		b.waitFor("nothing past the edge at "+at, `document.documentElement.scrollWidth <= innerWidth && ![...document.querySelectorAll('`+find+` *')].some((n) => n.getClientRects().length && n.getBoundingClientRect().right > innerWidth + 0.5)`)
 		b.waitFor("the tools stay in the History column at "+at, `(() => {
 			const edge = document.querySelector('`+find+`').parentElement.getBoundingClientRect().right;
-			return [...document.querySelectorAll('`+find+` *')].every((n) => !n.getClientRects().length || n.getBoundingClientRect().right <= edge + 0.5);
+			const parts = [...document.querySelectorAll('`+find+` *')];
+			return parts.length > 5 && parts.every((n) => !n.getClientRects().length || n.getBoundingClientRect().right <= edge + 0.5);
 		})()`)
 		b.noClip("the count and the boxes at "+at, find+" .sode__find-count")
 		b.settleScroll()
