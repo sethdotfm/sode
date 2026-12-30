@@ -739,6 +739,10 @@ body {
 [data-layout="phone"] .sode-panel__cell {
   padding: var(--bl-space-1);
 }
+/* When its lines do not fit, the top ones stay: what the press does, and the pip. */
+.sode-panel__cell--backToMultiview {
+  justify-content: safe center;
+}
 .sode-panel__take {
   --sode-grow: 10; /* the Take word is text-xl, about 1.6 times text-md */
   font-size: calc(var(--bl-text-xl) * var(--panel-fs, 1) * var(--cell-fs, 1));

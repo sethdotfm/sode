@@ -65,5 +65,8 @@ test('Back to Multiview never goes to the Page it is on, and goes nowhere while 
   assert.equal(backTarget(chain, 'c', 'b'), 'b');
   assert.equal(backTarget(chain, 'b', 'b'), 'a');
   assert.equal(backTarget(panel([P('s', [source])]), 's', ''), null);
+  // On the only Multiview Page, the other Page is not a place to return to.
+  assert.equal(backTarget(panel([P('m', [pip('s')]), P('s', [source])]), 'm', ''), null);
+  assert.equal(backTarget(panel([P('m', [pip('s')]), P('s', [source])]), 'm', 'm'), null);
   assert.equal(backTarget({ ...chain, settings: {} }, 'c', 'b'), null);
 });

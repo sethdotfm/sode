@@ -53,3 +53,20 @@ func TestDirectoryTileHasBackToMultiview(t *testing.T) {
 		t.Errorf("picture %v, want the Back to Multiview cell", pic)
 	}
 }
+
+// For an assistant, page on a cell is a Page number. It must not reach the Page id that a pip stores there.
+func TestMCPPageNumberLeavesAPipAlone(t *testing.T) {
+	a := panelsApp(t)
+	owner := userKey(t, a, "Cy")
+	key := assistantKey(t, a, "Cy", nil)
+	id := makePanel(t, a, owner, `{"name":"Producer","settings":{"multiview":true},"pages":[{"id":"cams","cells":[]},
+		{"id":"wall","cells":[{"r":1,"c":1,"rs":1,"cs":1,"kind":"destination","n":1,"page":"cams"}]}]}`)
+	mcpDo(t, a, key, "sode_update_panel", map[string]any{"panel": id, "cells": []any{map[string]any{"page": 2, "r": 1, "c": 1, "kind": "destination", "caption": "PGM"}}})
+	if c := dig(fullPanel(t, a, owner, id), "pages", 1, "cells", 0).(map[string]any); c["page"] != "cams" || c["caption"] != "PGM" {
+		t.Errorf("after an update the pip is %v", c)
+	}
+	got := mcpDo(t, a, key, "sode_create_panel", map[string]any{"panel": map[string]any{"name": "New", "cells": []any{map[string]any{"page": 1, "r": 1, "c": 1, "kind": "destination"}}}})
+	if c := dig(fullPanel(t, a, owner, textOf(got["panel"])), "pages", 0, "cells", 0).(map[string]any); c["page"] != nil {
+		t.Errorf("a new Destination cell stored the Page number: %v", c)
+	}
+}

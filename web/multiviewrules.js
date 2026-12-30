@@ -29,9 +29,10 @@ export function pageRole(panel, id) {
 }
 
 // current is the Page shown, and from is the Multiview Page of the last pip press ('' for none). Never current: on a
-// chain of Multiview Pages, a second Back would otherwise go nowhere. null when there is no other Page.
+// chain of Multiview Pages, a second Back would otherwise go nowhere. null when there is no other Page to return to.
 export function backTarget(panel, current, from) {
   if (!multiviewOn(panel)) return null;
   const open = pagesOf(panel).filter((p) => p.enabled !== false && p.id !== current);
-  return (open.find((p) => p.id === from) || open.find(holdsPip) || open[0])?.id ?? null;
+  const first = pageRole(panel, current).multiview ? null : open[0];
+  return (open.find((p) => p.id === from) || open.find(holdsPip) || first)?.id ?? null;
 }

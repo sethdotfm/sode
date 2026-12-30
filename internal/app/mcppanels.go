@@ -262,6 +262,9 @@ func (x *mcpRun) cellPatch(in map[string]any, router, where string, pageIDs []st
 	}
 	switch kind {
 	case mcpSource, mcpDestination:
+		if _, isID := in["page"].(string); !isID {
+			delete(out, "page") // a Page number, where a pip stores a Page id
+		}
 		if in["n"] == nil && in["name"] == nil {
 			if in["router"] != nil {
 				return nil, badArg("%s: send name or n with router.", where)
