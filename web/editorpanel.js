@@ -12,6 +12,7 @@ import { levelsOn, putLevels } from './routerlevels.js';
 import { createSizeFields } from './editorsize.js';
 import { createFixedField } from './editorfixed.js';
 import { createTieField } from './editorties.js';
+import { createLayoutButton } from './editorlayout.js';
 import { fixedDestsOf } from './panelrules.js';
 import { CELL_SHAPES, cellShapeOf } from './cellshape.js';
 import { isGridPanel } from './gridpaneledges.js';
@@ -152,6 +153,8 @@ export function createPanelTab(ed) {
   const multiviewNote = multiview.lastChild;
   multiviewNote.id = 'ed-multiview-note';
   multiviewNote.classList.add('sode-side__room');
+  const layouts = createLayoutButton(ed);
+  multiview.append(layouts.node);
   const fixed = createFixedField(ed);
   const multi = toggle('multi', 'Stage more than one destination');
   const multiNote = el('span', 'bl-hint sode__hint');
@@ -257,6 +260,7 @@ export function createPanelTab(ed) {
         : s.multiview === true
           ? 'No effect while Fixed destination is on.'
           : 'Remove the fixed destinations to use Multiview.';
+      layouts.update();
       fixed.update();
       if ((p?.id || '') !== tiesFor) {
         tiesFor = p?.id || '';

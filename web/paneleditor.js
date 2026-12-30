@@ -858,6 +858,8 @@ export async function runEditor() {
     setGrid,
     // The Page list with every Page's cells as they stand.
     pages: livePages,
+    // The id of the focused Page, '' for an unsaved Page 1.
+    focus: () => focus,
     // A template apply: the whole Page list and Page 1's grid at once, one undo step that brings the old list back.
     replacePages(list, first) {
       edit(

@@ -89,6 +89,8 @@ func (a *App) artDefaultsFor(cl *apiCtx, keep func(ArtDefault) bool) []ArtDefaul
 func (a *App) panelArtDefaults(cl *apiCtx, p Panel) []ArtDefault {
 	cfg := a.r().cfg
 	shown := map[string]bool{}
+	pipRouters := map[string]bool{}
+	multiview := p.Settings[panelMultiviewKey] == true
 	uid := cfg.DefaultRouter().UID
 	// A cell or default with no router names the first router.
 	onRouter := func(d ArtDefault) ArtDefault {
@@ -105,13 +107,17 @@ func (a *App) panelArtDefaults(cl *apiCtx, p Panel) []ArtDefault {
 				d.ID = q.ID
 			}
 			shown[d.key()] = true
+			if to, _ := c["page"].(string); multiview && d.Kind == artKindDst && to != "" {
+				pipRouters[d.Router] = true
+			}
 		}
 	}
 	// An "all" edge follows the router, so it shows every default of its kind except the hidden ones.
 	edges := map[string]*GridEdge{artKindSource: p.Sources, artKindDst: p.Destinations}
 	return a.artDefaultsFor(cl, func(d ArtDefault) bool {
 		d = onRouter(d)
-		if shown[d.key()] {
+		// A pip shows the artwork of its current source, which is any source of its router.
+		if shown[d.key()] || d.Kind == artKindSource && pipRouters[d.Router] {
 			return true
 		}
 		e := edges[d.Kind]

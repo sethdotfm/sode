@@ -3217,7 +3217,8 @@ components:
               items: { $ref: "#/components/schemas/ArtDefault" }
               description: |
                 Output only, on `GET /panels/{id}`. The Default artwork of the items the panel's cells show,
-                as the caller can see it. Never stored in a cell; an open page compares it as it does `rev`.
+                as the caller can see it. With Multiview on, also of each source on the routers of the pips.
+                Never stored in a cell; an open page compares it as it does `rev`.
             confirm:
               type: object
               description: |
