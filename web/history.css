@@ -572,11 +572,13 @@
   padding-top: var(--bl-space-3);
 }
 /* The tools of a search (searchbox.js): the count, the step buttons and the Find or Filter switch, or the two choices on
-   the phone. They have their room from the start, so a search moves no control. */
+   the phone. They have their room from the start, so a search moves no control. In a narrow window the switch goes to a
+   line of its own. */
 .sode__findbar {
   align-items: center;
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   gap: var(--bl-space-2);
   min-height: var(--sode-search-h, var(--bl-control-h-sm));
 }

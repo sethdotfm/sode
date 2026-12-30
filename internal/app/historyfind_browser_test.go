@@ -114,9 +114,9 @@ func TestChromeHistoryFindFits(t *testing.T) {
 		scale string
 		phone bool
 	}{
-		{1920, 1080, "100", false}, {1440, 900, "100", false}, {1024, 768, "100", false}, {1024, 768, "150", false}, {390, 844, "100", true}, {320, 640, "100", true}, {320, 640, "150", true},
+		{1920, 1080, "100", false}, {1440, 900, "100", false}, {1024, 768, "100", false}, {1024, 768, "150", false}, {390, 844, "100", false}, {390, 844, "100", true}, {320, 640, "100", true}, {320, 640, "150", true},
 	} {
-		at := fmt.Sprintf("%dx%d-%s", c.w, c.h, c.scale)
+		at := fmt.Sprintf("%dx%d-%s-phone-%v", c.w, c.h, c.scale, c.phone)
 		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": c.w, "height": c.h, "deviceScaleFactor": 1, "mobile": c.phone})
 		b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": c.phone, "maxTouchPoints": 5})
 		b.open(url + "/")
@@ -143,6 +143,10 @@ func TestChromeHistoryFindFits(t *testing.T) {
 		b.waitFor("a match at "+at, `document.querySelector('`+find+` .sode__find-count').textContent.startsWith('1 of ')`)
 		b.waitFor("each control keeps its place at "+at+": "+rest, where+` === '`+rest+`'`)
 		b.waitFor("nothing past the edge at "+at, `document.documentElement.scrollWidth <= innerWidth && ![...document.querySelectorAll('`+find+` *')].some((n) => n.getClientRects().length && n.getBoundingClientRect().right > innerWidth + 0.5)`)
+		b.waitFor("the tools stay in the History column at "+at, `(() => {
+			const edge = document.querySelector('`+find+`').parentElement.getBoundingClientRect().right;
+			return [...document.querySelectorAll('`+find+` *')].every((n) => !n.getClientRects().length || n.getBoundingClientRect().right <= edge + 0.5);
+		})()`)
 		b.noClip("the count and the boxes at "+at, find+" .sode__find-count")
 		b.settleScroll()
 		b.waitFor("the box in use stays in view and uncovered at "+at, `(() => {
