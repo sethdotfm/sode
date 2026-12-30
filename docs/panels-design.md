@@ -24,7 +24,7 @@ The browser keeps the current Page in `localStorage` as `sode-panel-page-<panel 
 
 The server refuses only a malformed target (not a string, or not shaped like a Page id). It stores a missing target as it is.
 
-In the editor, a Go to Page cell gets its Page from a list in the Cell tab (`editorpagetarget.js`), by number and name. A cell with no Page is unassigned, and a cell whose Page was deleted is dashed. The Cell tab warns when the target has no cells or is disabled. Find lists the three kinds as single entries, as it does Clear. A template keeps a Go to Page target with either option or none, since the target is layout. A paste into another panel drops the target and says how many cells came in unassigned. `TestChromePanelPages` covers the panel page.
+In the editor, a Go to Page cell gets its Page from a list in the Cell tab (`editorpagetarget.js`), by number and name. A cell with no Page is unassigned, and a cell whose Page was deleted is dashed. The Cell tab warns when the target has no cells or is disabled. Find lists the three kinds as single entries, as it does Clear. A template keeps a Go to Page target with either option or none, since the target is layout. A paste into another panel drops the target and says how many cells came in unassigned. It drops the target of a pip too, and counts those cells apart, since each one keeps its destination. `TestChromePanelPages` covers the panel page.
 
 Storage: one YAML file per panel under `panels/`, with an `id` and a display name inside the file. A user makes their own panels with their existing Rights. A user can also make a panel that acts as its own API client, with Rights no wider than theirs. Panels can be shared use-only with named users or Everyone, and a user can save a copy to edit.
 

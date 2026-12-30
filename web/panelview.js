@@ -303,8 +303,8 @@ function takeLabel(st, cell, now) {
 }
 
 // With Multiview on, Take counts its routes when it sends more than one: some are on pips that this Page does not show.
-// Beside other words the count is apart, in brackets: "Press again 3" would read as an order. Hide text
-// hides the words only. An empty count keeps its room in the phone's bar, which is as high as its text (panels.css).
+// Beside other words the count is apart, in brackets: "Press again 3" would read as an order. Hide text hides the words
+// only. An empty count keeps its room in the phone's bar, which is as high as its text (panels.css).
 function takeKids(b, cell, { st, now, panel }) {
   const label = takeLabel(st, cell, now);
   const counts = multiviewOn(panel) && st.mode === 'take';

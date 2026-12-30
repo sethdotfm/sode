@@ -219,6 +219,37 @@ test('a Go to Page cell pasted into another panel arrives unassigned, with a not
   assert.equal(unsaved.lostTargets, 0);
 });
 
+test('a pip pasted into another panel loses its Opens Page and keeps its destination, with its own count in the note', () => {
+  const b = block(
+    [
+      { r: 1, c: 1, rs: 1, cs: 1, kind: 'destination', n: 4, page: 'cams' },
+      { r: 1, c: 2, rs: 1, cs: 1, kind: 'destination', n: 5, page: 'cams' },
+      { r: 1, c: 3, rs: 1, cs: 1, kind: 'destination', n: 6 },
+      { r: 1, c: 4, rs: 1, cs: 1, kind: 'goToPage', page: 'cams' },
+      { r: 2, c: 1, rs: 1, cs: 1, kind: 'backToMultiview' },
+    ],
+    2,
+    4,
+    'p-1',
+  );
+  const g = pick(grid([]), 1, 1);
+  const other = pastePlan(g, b, { panel: 'p-2' });
+  assert.ok(other.placed.every((c) => !('page' in c)));
+  assert.deepEqual(
+    other.placed.map((c) => c.n),
+    [4, 5, 6, undefined, undefined],
+  );
+  assert.equal(
+    pasteNote(other),
+    'Pasted 5 cells. 1 Go to Page cell unassigned (the Page is on another panel). 2 Destination cells lost Opens Page (the Page is on another panel).',
+  );
+  const same = pastePlan(g, b, { panel: 'p-1' });
+  assert.equal(same.placed[0].page, 'cams');
+  assert.equal(pasteNote(same), 'Pasted 5 cells.');
+  // Fixed destination skips the pips, so none of them came in without a target.
+  assert.doesNotMatch(pasteNote(pastePlan(g, b, { panel: 'p-2', fixed: true })), /Opens Page/);
+});
+
 test('while Fixed destination is on, Destination cells in the block are skipped and counted', () => {
   const b = block(
     [
