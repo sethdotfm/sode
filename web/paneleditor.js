@@ -316,7 +316,7 @@ export async function runEditor() {
     // A dialog goes back to the grid or acts on the selection, and a toast or the Lost link banner is about something
     // else. So a press or focus in one does not leave the grid. A press on another open Page moves the selection there
     // itself.
-    if ([$('ed-open-pages'), menu.root].some((n) => path.includes(n)) || path.some((n) => n.matches?.('.bl-modal-backdrop')))
+    if ([$('ed-open-pages'), $('conn-down'), menu.root].some((n) => path.includes(n)) || path.some((n) => n.matches?.('.bl-modal-backdrop, .sode-toasts')))
       return;
     if (path.includes($('ed-side'))) {
       if (menuAway) return;
