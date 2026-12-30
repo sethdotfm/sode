@@ -53,19 +53,20 @@ Storage: one YAML file per panel under `panels/`, with an `id` and a display nam
 
 Decided on 2026-12-30 and not built yet. ADR 0017 tells why it is a mode of a Buttons panel. The goal is a simple tool that lets producers manage their own multiviewers.
 
-- The Panel tab has a Multiview switch on every Buttons panel. When it is off, the pip settings stay stored and do nothing. Multiview and Fixed destination cannot both be on, since Fixed destination leaves no pip to choose.
+- The Panel tab has a Multiview switch on every Buttons panel. When it is off, the pip settings stay stored and do nothing. The editor lets a person turn on only one of Multiview and Fixed destination, since Fixed destination leaves no pip to choose. A Push can still leave both stored. Then Fixed destination wins and Multiview does nothing.
 - Multiview sends routes only. It never changes the layout of the multiviewer.
 - A Destination cell has an Opens Page setting, which names a Page by its id. The cell is then a pip. Many pips can open the same Source Page. The editor sets Opens Page on all selected cells at one time. A Destination cell with no Opens Page works as on any Buttons panel.
 - A Page that holds pips is a Multiview Page, and a Page that a pip opens is a Source Page. Sode finds both from the pips and stores no Page type. A panel can have more than one Multiview Page. Page 1 can be an index of Go to Page cells that lead to them.
 - A pip shows its current source large and its own name small. It shows names and artwork, not video. A staged source shows under the current one, with its arrow.
 - A press on a pip views it and always opens its Source Page, also when the pip has a staged source. To unstage one pip, press its staged source again on the Source Page. Clear drops the whole plan.
+- On a Source Page, only a pip press changes the pip. Clear, a Preset and an Undo keep it.
 - After a Page opens, a short guard ignores a second press in the same place (`guardNext`). A double tap on a pip then never presses a source.
 - A Source press stages or takes for the pip, as the panel's mode says. The panel stays on the Source Page.
 - Back to Multiview is a new cell kind. It shows the name of the pip, its current source and its staged source. A press returns to the Multiview Page that the person came from. With no such Page, it goes to the first Multiview Page.
 - Take sends every staged route, from any Page. The Take cell shows the count when more than one route is staged ("Take 3").
 - A reload on a Source Page opens the Multiview Page that the person came from, since the page does not keep the viewed pip.
 - The editor warns and never blocks a save. In Take mode, a Multiview Page and a Source Page each warn when they have no Take cell. A Source Page also warns when it has no Back to Multiview cell. An index Page has no warning.
-- The editor has ready layouts: 2 x 2, 3 x 3, 4 x 4, 1 + 5 and 2 + 8. They are merged cells, so a person can change any of them. The person chooses the first destination, and Sode fills the others in router order. The list shows before it applies. The person can change each destination there, and later in the Cell tab.
+- The editor has ready layouts: 2 x 2, 3 x 3, 4 x 4, 1 + 5 and 2 + 8. They are merged cells, so a person can change any of them. The person chooses the first destination, and Sode fills the others in router order. When the layout does not fit the grid, the editor offers to make the panel larger. The list shows before it applies. The person can change each destination there, and later in the Cell tab.
 - A ready layout never makes a Source Page. The person builds each Source Page.
 - One press acts on one pip. A Preset cell on a Multiview Page can set many pips.
 - The phone layout is the same as for any Buttons panel.
