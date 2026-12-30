@@ -24,9 +24,8 @@ export function topicHere() {
   const section = at?.closest?.('fieldset[data-section]')?.querySelector(':scope > legend a[data-manual]');
   if (section) return section.getAttribute('href');
   if (document.documentElement.dataset.view === 'settings') return manualHref('preferences');
-  // In Keyboard mode, the row at the cursor. A Failed row has the red words of tones.js. The current match of a search has
-  // the same look with the focus in a search box.
-  const row = at?.id === 'history' && document.querySelector('.sode__hist-row--cur.sode-cursor');
+  // In Keyboard mode, the row at the cursor. A Failed row has the red words of tones.js.
+  const row = document.querySelector('.sode__hist-row--cur.sode-cursor');
   if (row) return manualHref(row.querySelector(`.${tone('failed', 'text')}`) ? 'fixFailed' : 'keyboardMode');
   const part = PARTS.find(([sel]) => at?.closest?.(sel));
   return manualHref(part ? part[1] : PAGE_TOPICS[PAGE] || 'front');

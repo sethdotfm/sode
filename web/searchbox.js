@@ -192,6 +192,7 @@ const findBars = [...document.querySelectorAll('[data-search-find]')].map((host)
   const next = findStep(1, 'chevron-down', STEP_TIP[1], step(1));
   const mode = findModeSwitch(`${host.id}-mode`, switchSearchMode, toBox);
   host.append(mode.choice, count, prev, next, mode.node);
+  next.classList.add('bl-btn--async'); // it shows the loading look (renderFind)
   return { count, prev, next, mode };
 });
 

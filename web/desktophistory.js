@@ -352,14 +352,11 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     return t;
   }
 
-  // The keyboard cursor's row: the one cursor look (sodeparts.css) while the list has the keys (paintCur). Else the look
-  // is on the current match of a search, where a step puts the cursor.
+  // The keyboard cursor's row: the one cursor look (sodeparts.css) while the list has the keys (paintCur).
   const curClass = (key) => (key === cursor ? ' sode__hist-row--cur' + (keyMode() ? ' sode-cursor' : '') : '');
   function paintCur() {
     for (const n of histList.querySelectorAll('.sode__hist-row.sode-cursor')) n.classList.remove('sode-cursor');
-    const { key } = findNow();
-    const row = keyMode() ? '.sode__hist-row--cur' : key && `[data-key="${CSS.escape(key)}"]`;
-    if (row) histList.querySelector(row)?.classList.add('sode-cursor');
+    if (keyMode()) histList.querySelector('.sode__hist-row--cur')?.classList.add('sode-cursor');
   }
 
   const pager = historyPager(10, () => layout() === 'desktop');
