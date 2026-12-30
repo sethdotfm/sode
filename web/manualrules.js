@@ -23,6 +23,7 @@ export const TOPICS = Object.freeze({
   panels: 'buttons-panels.html#make',
   editor: 'buttons-panels.html#cells',
   panelAccess: 'buttons-panels.html#access',
+  multiview: 'buttons-panels.html#multiview',
   panelInstances: 'buttons-panels.html#wall',
   // People
   myUser: 'users.html#sign-in',

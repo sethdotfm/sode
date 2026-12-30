@@ -106,7 +106,7 @@
 <li>Press a square. In the menu that opens, press <strong>Type</strong> and choose what the cell does.</li>
 <li>For a source, a destination or a preset, press <strong>Find</strong> and choose its name.</li>
 <li>In the <strong>Cell</strong> tab, change the text, the levels or the artwork.</li>
-<li>In the <strong>Panel</strong> tab, set the name, the size and the mode.</li>
+<li>In the <strong>Panel</strong> tab, set the name, the size, the <strong>Cell shape</strong> and the mode.</li>
 <li>In the <strong>Access</strong> tab, choose <a href="#access">who can use it</a>.</li>
 <li>Press <strong>Save</strong>, then <strong>Open panel</strong>.</li>
 </ol>
@@ -116,6 +116,7 @@
 </figure>
 <ul>
 <li>To fill more cells with the next numbers, drag the corner of the selected cell.</li>
+<li><strong>Cell shape</strong> makes each cell 16:9, 4:3 or square. A new panel is 16:9. A phone does not use the shape.</li>
 <li>The <strong>Live Editor</strong> runs the panel in the editor. A take there changes the router.</li>
 <li><strong>Templates</strong> keeps a layout for other panels.</li>
 <li>After a save, each open copy of the panel counts down and then shows the new version. It waits while a route is staged.</li>
@@ -131,6 +132,7 @@
 <tr><td>Current Source</td><td>Shows the source of a destination</td></tr>
 <tr><td>Panel Name, Instance Name, Page Name, Info</td><td>Shows text</td></tr>
 <tr><td>Go to Page, Next Page, Previous Page</td><td>Goes to a different Page</td></tr>
+<tr><td>Back to Multiview</td><td>Goes back to the <a href="#multiview">Multiview Page</a></td></tr>
 </tbody>
 </table>
 </div>
@@ -138,6 +140,69 @@
 <p>A panel can use <a href="routers.html#tie-lines">tie lines</a> only if <strong>Tie lines</strong> in the Panel tab is <strong>Reserved</strong>.</p>
 <h2 id="pages">Pages</h2>
 <p>A panel can have 16 Pages. Press <strong>Add Page</strong> in the editor. Add a Page cell to each Page, so that a person can go to the others. A Page that is off does not show on the panel.</p>
+<h2 id="multiview">Multiview</h2>
+<p>Multiview lets a producer choose what is on a multiviewer. The panel shows a drawing of the multiviewer, with one cell for each pip. A press on a pip opens a Page of sources, and a press on a source there changes that pip.</p>
+<p>Multiview sends routes only. It never changes the layout of the multiviewer itself. If the layout of the multiviewer changes, change the drawing in the editor.</p>
+<figure>
+<a href="img/multiview.webp"><img src="img/multiview.webp" width="1280" height="660" alt="A Multiview Page with one large pip, five small pips and a Take cell that shows Take 2" loading="lazy"></a>
+<figcaption class="bl-hint">A Multiview Page. Two pips have a staged source.</figcaption>
+</figure>
+<h3>Change a pip</h3>
+<ol>
+<li>Press the pip. Its Page of sources opens.</li>
+<li>Press a source. This stages it for the pip. To unstage it, press it again.</li>
+<li>Press <strong>Back to Multiview</strong>. This cell also shows the name of the pip and its source.</li>
+<li>Change more pips in the same way, if you want.</li>
+<li>Press <strong>Take</strong>. It sends all the staged routes together. <strong>Take 3</strong> means that three routes are staged.</li>
+</ol>
+<p>In Instant mode, you do not press Take. A press on a source sends the route at once.</p>
+<figure>
+<a href="img/multiview-sources.webp"><img src="img/multiview-sources.webp" width="1280" height="660" alt="A Source Page with cameras, the Back to Multiview cell and Take" loading="lazy"></a>
+<figcaption class="bl-hint">A Source Page. Back to Multiview shows the pip that you change.</figcaption>
+</figure>
+<p>On a pip, the large words are its source now. The small words at the top are the name of the pip.</p>
+<ul>
+<li>A line with an arrow is the staged source.</li>
+<li>An eye shows the pip that you opened last.</li>
+<li><strong>Protected</strong> means that the panel does not take to this pip.</li>
+<li><strong>Mixed sources</strong> means that the levels of the pip have different sources.</li>
+<li><strong>No source</strong> means that nothing is routed to the pip.</li>
+<li><strong>Clear</strong> drops all the staged routes, also those of pips that you do not see.</li>
+</ul>
+<h3>Make a Multiview panel</h3>
+<ol>
+<li>Make a Buttons panel. In the <strong>Panel</strong> tab, turn on <strong>Multiview</strong>.</li>
+<li>Press <strong>Add Page</strong>. Put the sources on the new Page. This is the Source Page. Sode does not fill it.</li>
+<li>On the Source Page, add a <strong>Back to Multiview</strong> cell. If the mode is Stage + Take, add a <strong>Take</strong> cell too.</li>
+<li>Open the first Page. In the <strong>Panel</strong> tab, press <strong>Use a ready layout</strong>.</li>
+<li>Choose the layout: 2 x 2, 3 x 3, 4 x 4, 1 + 5 or 2 + 8.</li>
+<li>Choose the <strong>First destination</strong>. Sode fills the other pips with the next destinations of the router.</li>
+<li>Look at the list. If a pip has a different destination, change it there.</li>
+<li>In <strong>All pips open</strong>, choose the Source Page. All the pips then share it.</li>
+<li>Press <strong>Apply</strong>. The layout replaces the cells of the Page. One undo brings them back.</li>
+<li>Press <strong>Save</strong>.</li>
+</ol>
+<figure>
+<a href="img/multiview-layout.webp"><img src="img/multiview-layout.webp" width="1280" height="800" alt="The Ready layout dialog with the 1 + 5 layout and the destination of each pip" loading="lazy"></a>
+<figcaption class="bl-hint">The ready layouts.</figcaption>
+</figure>
+<ul>
+<li>To change one pip later, select its cell. The <strong>Cell</strong> tab has its <strong>Destination</strong> and <strong>Opens Page</strong>.</li>
+<li>To give a pip its own sources, make a different Source Page. Choose it in <strong>Opens Page</strong> for that pip.</li>
+<li>To set <strong>Opens Page</strong> on many pips, select them together.</li>
+<li>If your multiviewer has a different layout, apply the nearest one. Then move, merge or delete its cells.</li>
+<li>If the pips are small on the panel, set fewer <strong>Columns</strong> and <strong>Rows</strong> in the Panel tab. The pips then fill the page. All Pages have the same size.</li>
+<li>For artwork on the pips, give artwork to the Source cells. A pip shows the artwork of its source.</li>
+<li>A list under the Pages names each Page that has no Take or no Back to Multiview. You can save while it shows.</li>
+<li>Multiview and <strong>Fixed destinations</strong> do not work together. The editor lets you turn on only one of them.</li>
+</ul>
+<h3>More than one multiviewer</h3>
+<ol>
+<li>Make one Page for each multiviewer. The pips of all of them can open the same Source Page.</li>
+<li>Make Page 1 an index: add one <strong>Go to Page</strong> cell for each multiviewer.</li>
+<li>On each multiviewer Page, add a <strong>Go to Page</strong> cell that opens the index.</li>
+</ol>
+<p><strong>Back to Multiview</strong> goes to the multiviewer that the person came from. A reload on a Source Page opens that multiviewer too.</p>
 <h2 id="access">Who can use it</h2>
 <div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Authentication mode table">
 <table class="bl-table">
@@ -175,6 +240,7 @@
 <li><a href="#make">Make a panel</a></li>
 <li><a href="#cells">What a cell can do</a></li>
 <li><a href="#pages">Pages</a></li>
+<li><a href="#multiview">Multiview</a></li>
 <li><a href="#access">Who can use it</a></li>
 <li><a href="#wall">A wall tablet</a></li>
 </ul>

@@ -13,6 +13,7 @@ import { createSizeFields } from './editorsize.js';
 import { createFixedField } from './editorfixed.js';
 import { createTieField } from './editorties.js';
 import { createLayoutButton } from './editorlayout.js';
+import { manualLink } from './manuallink.js';
 import { fixedDestsOf } from './panelrules.js';
 import { CELL_SHAPES, cellShapeOf } from './cellshape.js';
 import { isGridPanel } from './gridpaneledges.js';
@@ -155,6 +156,11 @@ export function createPanelTab(ed) {
   multiviewNote.classList.add('sode-side__room');
   const layouts = createLayoutButton(ed);
   multiview.append(layouts.node);
+  // Beside the label and not in it: a click there turns the switch.
+  const switchLabel = multiview.firstChild;
+  const switchHead = el('div', 'sode-side__head');
+  switchLabel.replaceWith(switchHead);
+  switchHead.append(switchLabel, manualLink('multiview', 'Multiview'));
   const fixed = createFixedField(ed);
   const multi = toggle('multi', 'Stage more than one destination');
   const multiNote = el('span', 'bl-hint sode__hint');
