@@ -2,7 +2,7 @@
 // Pure. Every module asks here, and none of this is stored. panelnav.js and panelrules.js must not import it (a cycle).
 import { fixedDestsOf } from './panelrules.js';
 import { pagesOf } from './panelpages.js';
-import { goToState } from './panelnav.js';
+import { goToState, landingPage } from './panelnav.js';
 import { isGridPanel } from './gridpaneledges.js';
 
 // Fixed destination wins when a panel has both, since a Push can store both.
@@ -35,4 +35,17 @@ export function backTarget(panel, current, from) {
   const open = pagesOf(panel).filter((p) => p.enabled !== false && p.id !== current);
   const first = pageRole(panel, current).multiview ? null : open[0];
   return (open.find((p) => p.id === from) || open.find(holdsPip) || first)?.id ?? null;
+}
+
+// The Page to open with no pip viewed (a load, or a live update that took the Page or the pip away). want is the kept
+// Page and from is as in backTarget. A Source Page has no pip to act on then, so a Multiview Page opens in its place.
+// Unlike Back, it can answer the kept Page, so a second reload does not move on.
+export function openingPage(panel, want, from) {
+  const pages = pagesOf(panel);
+  const page = landingPage(pages, want);
+  if (!pageRole(panel, page).source) return page;
+  const open = pages.filter((p) => p.enabled !== false);
+  const multiviews = open.filter(holdsPip);
+  const to = multiviews.find((p) => p.id === from) || multiviews[0] || open.find((p) => !pageRole(panel, p.id).source);
+  return to?.id ?? page;
 }
