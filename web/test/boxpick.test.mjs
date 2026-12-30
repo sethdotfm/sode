@@ -103,10 +103,15 @@ test('typed and pasted text finds what it found: number, prefix, name, both, a f
     h.edit(t);
     return found(h)[0];
   };
-  assert.deepEqual(
-    ['123', 'B.123', 'B123', 'Camera B', 'B.cam', '123 cam', 'B.123 Camera A'].map(typed),
-    ['A.123 Camera A', 'B.123 Camera A', 'B.123 Camera A', 'A.1 Camera B', 'B.123 Camera A', 'A.123 Camera A', 'B.123 Camera A'],
-  );
+  assert.deepEqual(['123', 'B.123', 'B123', 'Camera B', 'B.cam', '123 cam', 'B.123 Camera A'].map(typed), [
+    'A.123 Camera A',
+    'B.123 Camera A',
+    'B.123 Camera A',
+    'A.1 Camera B',
+    'B.123 Camera A',
+    'A.123 Camera A',
+    'B.123 Camera A',
+  ]);
 });
 
 test('a router typed in front of an edited name is searched', () => {

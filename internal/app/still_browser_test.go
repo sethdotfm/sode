@@ -22,6 +22,7 @@ var stillLists = []string{
 	"#result", ".sode__below", // the result and the routes under the patch boxes
 	".sode__filters-ed", // the rules in the Filters dialog
 	".sode-presets__routes",
+	".sode__box-id", // the ID chip comes and goes with the pick, inside a box that holds still
 }
 
 // stillJS starts window.__still, a record of each button and field shown in root. It measures them again in every
@@ -474,6 +475,7 @@ func TestChromeButtonsStayInPlaceMain(t *testing.T) {
 		{"main level pick", stillMain, ".sode__boxes", "#lvl-pick > button:nth-child(3)", `document.getElementById('lvl').value !== ''`},
 		{"main select all", stillMain, ".sode__boxes", "#lvl-all", `true`},
 		{"main Take", stillMain, ".sode__boxes", "#patch", `!document.getElementById('confirm').hidden`},
+		{"Source ID chip", stillMain, ".sode__boxes", "#src-id", `document.getElementById('src-id').hidden && document.getElementById('src').value === '14'`},
 		{"main Clear", stillMain, ".sode__boxes", "#clear-all", `document.getElementById('src').value === ''`},
 		{"Confirm Cancel", stillConfirm, "#confirm", "#confirm-cancel", `document.getElementById('confirm').hidden`},
 		{"Confirm Take", stillConfirm, "#confirm", "#confirm-ok", `document.getElementById('confirm').hidden`},

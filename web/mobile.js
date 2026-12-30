@@ -54,8 +54,8 @@ const STEPS = ['src', 'dst', 'lvl'];
 const PROMPT = { src: 'Source', dst: 'Destination', lvl: 'Levels' };
 const order = () => (flipped() ? ['dst', 'src', 'lvl'] : STEPS);
 const inputs = { src: $('m-src'), dst: $('m-dst'), lvl: $('m-lvl') };
-// What the Source and Destination fields hold (boxpick.js). A step that is done keeps its pick in M and its field is empty;
-// a field holds a pick only while the person changes that step.
+// What the Source and Destination fields hold (boxpick.js). A step that is done keeps its pick in M and its field is empty.
+// A field holds a pick only while the person changes that step.
 const holds = { src: pickBox(inputs.src, $('m-src-id')), dst: pickBox(inputs.dst, $('m-dst-id')) };
 const view = $('mobile-view');
 const M = {

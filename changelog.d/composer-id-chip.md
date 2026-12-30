@@ -1,0 +1,1 @@
+- After you pick a source or a destination, its box shows the ID as a small chip and only the name as text. So you can change one letter of the name, such as **Camera A** to **Camera B**, and Sode finds the other name. The router of the pick comes first. To change the ID, press the chip, or press Backspace at the start of the name. This is so on the computer and on the phone.

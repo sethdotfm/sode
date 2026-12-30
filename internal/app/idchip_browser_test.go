@@ -130,5 +130,69 @@ func TestChromeBoxIDChip(t *testing.T) {
 	b.check()
 }
 
-// IDCHIP PHONE
-var _ = fmt.Sprint
+// The phone field shows the chip while a person changes a step. It holds that pick until the text changes. So
+// Next with no change gives the same source back, also when a lower number has the same name.
+func TestChromePhoneIDChip(t *testing.T) {
+	b, url := idChipPage(t)
+	next := func() {
+		t.Helper()
+		b.eval(`new Promise((r) => setTimeout(() => r(true), 450))`) // Next takes no second press for 400 ms (pressguard.js)
+		b.phoneTap("#m-go")
+	}
+	for _, v := range phoneViews {
+		b.phoneOpen(v, url)
+		b.phoneType(v, "src", "A.41")
+		b.waitFor("A.41 is first", `document.querySelector('#m-matches [aria-selected="true"]')?.textContent.includes('Camera B')`)
+		place := `['m-src', 'm-dst'].map((id) => document.getElementById(id).getBoundingClientRect()).filter((r) => r.width).map((r) => [r.x, r.y, r.width, r.height].map(Math.round).join()).join()`
+		b.stillBoxes("#m-src", "#m-go")
+		was := b.eval(place)
+		next()
+		picked := func(want string) {
+			t.Helper()
+			b.waitFor("the step after Source, with "+want, `document.getElementById('m-bar').dataset.step === 'dst' && document.querySelector('#m-compose .sode-m__sum-row--src button')?.textContent === '`+want+`'`)
+		}
+		// Backspace on the empty Destination goes back to change the source.
+		back := func() { realKey(b, "Backspace", "Backspace", 8) }
+		picked("A.41 Camera B")
+		back()
+		b.waitFor("the field holds the pick", boxText("m-src")+` === 'A.41 Camera B'`)
+		b.stillBoxes("#m-src", "#m-go")
+		b.shot("pick-" + v.scale + fmt.Sprint(v.w))
+		if bad := b.eval(phoneInView("#m-src-id", "#m-go", "#m-cancel")).(string); bad != "" {
+			t.Errorf("%s: %s", v, bad)
+		}
+		if now := b.eval(place); now != was {
+			t.Errorf("%s: the chip moved the field from %v to %v", v, was, now)
+		}
+		next()
+		picked("A.41 Camera B") // not A.13, which has the same name
+
+		back()
+		b.waitFor("the field holds the pick again", boxText("m-src")+` === 'A.41 Camera B'`)
+		realKey(b, "End", "End", 35)
+		realKey(b, "Backspace", "Backspace", 8)
+		b.call("Input.insertText", map[string]any{"text": "A"})
+		b.waitFor("the one-letter edit finds Camera A", `document.getElementById('m-src-id').hidden && /A\.12\s*Camera A/.test(document.querySelector('#m-matches [aria-selected="true"]')?.textContent)`)
+		next()
+		picked("A.12 Camera A")
+		back()
+		b.waitFor("the chip", boxText("m-src")+` === 'A.12 Camera A'`)
+		b.phoneTap("#m-src-id")
+		b.waitFor("a tap on the chip gives the ID as text", boxText("m-src")+` === 'A.12' && document.activeElement.id === 'm-src' && document.getElementById('m-src').selectionStart === 4`)
+		b.eval(`document.getElementById('m-cancel').click(); true`)
+	}
+
+	// + in a destination that is changed adds it again.
+	v := phoneViews[3]
+	b.phoneType(v, "src", "A.12")
+	next()
+	b.phoneType(v, "dst", "DSM1")
+	b.waitFor("DSM1 is first", `document.querySelector('#m-matches [aria-selected="true"]')?.textContent.includes('DSM1')`)
+	b.phoneTap("#m-add")
+	b.phoneTap(`.sode-m__sum-row--dst button`)
+	b.waitFor("the field holds the destination", boxText("m-dst")+` === 'A.3 DSM1'`)
+	realKey(b, "End", "End", 35)
+	b.call("Input.insertText", map[string]any{"text": "+"})
+	b.waitFor("+ adds it", `document.querySelector('.sode-m__sum-row--dst button')?.textContent === 'A.3 DSM1' && document.getElementById('m-dst').value === ''`)
+	b.check()
+}

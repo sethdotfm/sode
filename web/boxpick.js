@@ -1,6 +1,6 @@
-// What a Source or Destination box of the main page holds, on the desktop and on the phone: a pick, a name that a person
-// edits, or typed text. A wrong pick is a wrong take, so this module is the one owner: only it writes the input's value,
-// and the layouts read the pick, the router and the matches from here.
+// What a Source or Destination box of the main page holds: a pick, a name that a person edits, or typed text. The two
+// layouts use it. A wrong pick is a wrong take, so this module is the one owner. Only it writes the input's value. The
+// layouts read the pick, the router and the matches from here.
 //
 // A pick shows its ID as a chip at the start of the box and only its name as text. The first change of the text drops
 // the pick. What is left is a name, also when it starts with digits.
