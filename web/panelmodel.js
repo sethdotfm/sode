@@ -98,14 +98,18 @@ export function outsideRights(env, src, dst) {
   return what ? { code: 'outside-rights', what, src, dst, quiet: quiet(env) } : null;
 }
 
-// The one source on every routed level the panel and the cell send, or -1 when there is none or the levels differ.
-export function currentOfDestination(st, all, cell) {
+// Each source on the routed levels that the panel and the cell send, one time, in level order.
+export function sourcesOfDestination(st, all, cell) {
   const env = envAt(all, placeOf(cell.n));
   const row = env.tally.get(cell.n);
-  const srcs = inSet(inSet(env.levels, panelLevels(st, env)), cell.levels)
-    .map((l) => row?.get(l) ?? -1)
-    .filter((s) => s >= 0);
-  return srcs.length && srcs.every((s) => s === srcs[0]) ? srcs[0] : -1;
+  const srcs = inSet(inSet(env.levels, panelLevels(st, env)), cell.levels).map((l) => row?.get(l) ?? -1);
+  return [...new Set(srcs.filter((s) => s >= 0))];
+}
+
+// The one source on every one of those levels, or -1 when there is none or the levels differ.
+export function currentOfDestination(st, all, cell) {
+  const srcs = sourcesOfDestination(st, all, cell);
+  return srcs.length === 1 ? srcs[0] : -1;
 }
 
 export const currentSource = (env, st) => (st.view ? currentOfDestination(st, env, { n: st.view.dst, levels: st.view.levels }) : -1);

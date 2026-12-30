@@ -739,9 +739,89 @@ body {
 [data-layout="phone"] .sode-panel__cell {
   padding: var(--bl-space-1);
 }
-/* When its lines do not fit, the top ones stay: what the press does, and the pip. */
+/* When the lines do not fit, the top ones stay: the source of a pip, and the pip of Back to Multiview. */
+.sode-pip,
 .sode-panel__cell--backToMultiview {
   justify-content: safe center;
+}
+/* A phone's row holds three lines of a pip or of Back to Multiview, so a panel of many rows scrolls sooner. */
+:root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed) > .sode-panel__grid:has(.sode-pip, .sode-panel__cell--backToMultiview) {
+  flex-basis: calc(var(--sode-rows, 1) * 4.25rem);
+}
+/* A pip (paintPip in panelview.js): its current source is the large line, and its own name is a small one. A name is cut,
+   never the cell's size. The pip and Back to Multiview are size containers, so their text follows a wide cell's height, and
+   a low cell drops lines: the lines that matter most stay whole. */
+.sode-pip,
+.sode-panel__cell--backToMultiview {
+  container-type: size;
+}
+.sode-pip > *,
+.sode-panel__cell--backToMultiview > * {
+  --sode-grow: calc(14 * var(--sode-flat, 1));
+  flex: none;
+}
+.sode-panel__cell > :is(.sode-pip__line, .sode-pip__words) {
+  --sode-grow: calc(8 * var(--sode-flat, 1));
+}
+@container (min-aspect-ratio: 3 / 2) {
+  .sode-pip > *,
+  .sode-panel__cell--backToMultiview > * {
+    --sode-flat: 0.6;
+  }
+}
+@container (min-aspect-ratio: 5 / 2) {
+  .sode-pip > *,
+  .sode-panel__cell--backToMultiview > * {
+    --sode-flat: 0.36;
+  }
+}
+@container (min-aspect-ratio: 4 / 1) {
+  .sode-pip > *,
+  .sode-panel__cell--backToMultiview > * {
+    --sode-flat: 0.22;
+  }
+}
+.sode-panel__cell .sode-pip__low {
+  display: none;
+}
+@container (max-height: 7rem) {
+  .sode-pip__extra,
+  .sode-pip__words {
+    display: none;
+  }
+  .sode-panel__cell .sode-pip__low {
+    display: inline-block;
+  }
+  .sode-pip__source:has(+ .sode-pip__state) > .sode-pip__cut {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@container (max-height: 5rem) {
+  /* The corner marks leave the source: they are beside the name, which keeps room for them. */
+  .sode-pip > :is(.sode-panel__mark, .sode-panel__status-mark) {
+    inset-block: auto var(--bl-space-1);
+  }
+  .sode-pip[data-landed] > .sode-pip__name {
+    padding-inline-end: 1.25em;
+  }
+  .sode-pip:has(> .sode-panel__status-mark) > .sode-pip__name {
+    padding-inline-start: 1.25em;
+  }
+  .sode-pip__source > .sode-pip__cut {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+/* With Hide text the artwork is the source, so it is above the words and not behind them. */
+.sode-pip[data-hide-text] > .sode-panel__art {
+  flex: 1 1 0;
+  inset: auto;
+  min-block-size: 0;
+  position: relative;
+  width: 100%;
 }
 .sode-panel__take {
   --sode-grow: 10; /* the Take word is text-xl, about 1.6 times text-md */

@@ -1,0 +1,2 @@
+- **Pips show the source first.** On a panel with Multiview on, a pip shows its current source in large words and its own name in small words. The artwork of that source shows with it, also when another person changes the route. A staged source is under the current one. The pip says when it is viewed or protected, when its levels have different sources and when nothing is routed. Back to Multiview stays readable in a low cell on a phone.
+- API: `artDefaults` on `GET /panels/{id}` of a panel with pips has the Default artwork of every source on the routers of those pips.

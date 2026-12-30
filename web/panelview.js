@@ -26,6 +26,7 @@ import {
 import { NO_INSTANCE } from './gridpanelundo.js';
 import { NAV_KINDS, navTarget, navText } from './panelnav.js';
 import { multiviewOn, isPip, pipTarget, backTarget } from './multiviewrules.js';
+import { pipFace, pipLabel, backLabel, pipArt } from './pipface.js';
 import { takeWord } from './gridpanelphone.js';
 
 const RESULT_ICON = { connected: 'check', already: 'equal', failed: 'x' };
@@ -140,16 +141,20 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
   const nodes = cells.map((cell) => {
     // A label cell shows text and a press does nothing, so it is a kit panel, not a button.
     const label = SHOW_KINDS.includes(cell.kind);
-    const b = el(label ? 'div' : 'button', `sode-panel__cell sode-panel__cell--${cell.kind} ${CELL_CLASS[cell.kind] || 'bl-btn'}`);
+    const b = el(
+      label ? 'div' : 'button',
+      `sode-panel__cell sode-panel__cell--${cell.kind} ${isPip(panel, cell) ? 'sode-pip ' : ''}${CELL_CLASS[cell.kind] || 'bl-btn'}`,
+    );
     if (!label) b.type = 'button';
     if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));
     paintCellColor(b, cell);
-    b._art = artNode(cell, art);
+    const pip = isPip(panel, cell);
+    b._art = pip ? null : artNode(cell, art); // paintPipArt
     if (b._art) b.append(b._art);
     b._status = statusIcon(cellStatus(panel, cell));
     if (b._status) b.append(b._status);
     if (cell.kind === 'source' || cell.kind === 'destination') b.append((b._mark = markIcon()));
-    if (textHidden(cell)) b.dataset.hideText = '1';
+    if (!pip && textHidden(cell)) b.dataset.hideText = '1';
     b.style.gridArea = `${cell.r} / ${cell.c} / span ${cell.rs} / span ${cell.cs}`;
     if (!label) b.addEventListener('click', () => onPress(cell));
     // Off from the start: the grid is measured before its first paint, and the kit would fade the look from on to off.
@@ -227,12 +232,73 @@ function routeLines({ st, env, names }, cell) {
   return lines;
 }
 
+// A pip's artwork follows its source, so it is built again on a change of source, and on no other paint (it would blink).
+function paintPipArt(b, cell, src, { panel, defaults, uidOf, art }) {
+  const drawn = pipArt(panel, cell, src, defaults, uidOf);
+  const key = drawn ? `${drawn.art || ''} ${drawn.artB || ''}` : '';
+  if (b._artKey !== key) {
+    b._art?.remove();
+    b._art = drawn && artNode(drawn, art);
+    if (b._art) b.prepend(b._art);
+    b._artKey = key;
+  }
+  b.toggleAttribute('data-hide-text', !!drawn && textHidden(drawn));
+}
+
+const stateIcon = (id, label) => {
+  const i = icon(id);
+  i.removeAttribute('aria-hidden');
+  i.setAttribute('role', 'img');
+  i.setAttribute('aria-label', label);
+  return i;
+};
+
+const pipLine = (cls, ...kids) => el('small', `sode-pip__line bl-truncate ${cls}`.trim(), ...kids);
+const stagedLine = (f) => pipLine('', '→ ', f.staged);
+
+// The source is first and large, and the pip's own name is last and small. Hide text hides the source's words only
+// (sode-panel__text): the artwork names the source, and nothing else on the cell names the pip or its state.
+function paintPip(b, cell, ctx) {
+  const f = pipFace(cell, ctx);
+  const failed = f.result?.result === 'failed';
+  paintResult(b, failed ? null : f.result);
+  b.dataset.result = f.result?.result || '';
+  paintPipArt(b, cell, f.src, ctx);
+  const states = [];
+  if (f.staged) states.push(stagedLine(f));
+  if (failed) states.push(pipLine('', icon(RESULT_ICON.failed), ' ', f.result.text));
+  if (f.held) states.push(pipLine('', stateIcon('lock', 'Protected'), ' Protected'));
+  if (f.result?.text && !failed) states.push(pipLine('', f.result.text));
+  // A low cell has room for one of them (panels.css): the failure, else the first. The lock is then beside the name.
+  const kept = failed && f.staged ? 1 : 0;
+  states.forEach((n, i) => n.classList.add(i === kept ? 'sode-pip__state' : 'sode-pip__extra'));
+  const marks = [];
+  if (f.viewed) marks.push(stateIcon('eye', 'Viewed'), ' ');
+  if (f.held && states.length > 1) {
+    const lock = stateIcon('lock', 'Protected');
+    lock.classList.add('sode-pip__low');
+    marks.push(lock, ' ');
+  }
+  fill(
+    b,
+    el('span', 'sode-pip__source sode-panel__text', el('span', 'bl-clamp-2 sode-pip__cut', f.source)),
+    ...states,
+    pipLine('sode-pip__name', ...marks, f.name),
+  );
+  const label = pipLabel(f, { down: !!b._down, status: b._status?.getAttribute('aria-label') || '' });
+  sayLabel(b, label);
+}
+
+const sayLabel = (b, label) => b.getAttribute('aria-label') !== label && b.setAttribute('aria-label', label);
+
 function paintDestination(b, cell, ctx) {
   const { st, env, names, now, panel } = ctx;
-  b.disabled = isPip(panel, cell) && pipTarget(panel, cell) === null;
+  const pip = isPip(panel, cell);
+  b.disabled = pip && pipTarget(panel, cell) === null;
   b.dataset.s = destinationState(st, cell.n);
   b.dataset.v = st.view?.dst === cell.n ? '1' : '';
   b.classList.toggle('bl-xpt--protected', env.protectedDsts.has(cell.n));
+  if (pip) return paintPip(b, cell, ctx);
   const name = el('span', '', el('span', 'sode-panel__text', names.of(cell)));
   const shown = resultShown(st, cell.n, now);
   // A failure is a line of its own with its words. Other Results are the mark in the corner, so the name does not move.
@@ -280,9 +346,16 @@ function paintBack(b, cell, ctx) {
   const { st, names, panel } = ctx;
   b.disabled = backTarget(panel, st.page, st.multiviewFrom) === null;
   const words = names.of(cell);
-  if (!st.view || b.disabled) return fill(b, el('span', 'sode-panel__text', words));
-  const pip = { n: st.view.dst, levels: st.view.levels };
-  fill(b, el('small', 'sode-panel__text', words), el('span', 'sode-panel__text', names.destination(pip.n)), ...routeLines(ctx, pip));
+  const f = st.view && !b.disabled ? pipFace({ kind: 'destination', n: st.view.dst, levels: st.view.levels }, ctx) : null;
+  sayLabel(b, f ? backLabel(words, f) : words);
+  if (!f) return fill(b, el('span', 'sode-panel__text', words));
+  // In a low cell the arrow takes the place of the words, so the pip and its sources keep their room (panels.css).
+  const arrow = icon('arrow-left');
+  arrow.classList.add('sode-pip__low');
+  const name = el('span', 'sode-panel__text bl-truncate', arrow, ' ', f.name);
+  const lines = [pipLine('', ...(f.held ? [stateIcon('lock', 'Protected'), ' '] : []), f.source)];
+  if (f.staged) lines.push(stagedLine(f));
+  fill(b, el('small', 'sode-panel__text sode-pip__words', words), name, ...lines);
 }
 
 // noName: the page has no Instance name, so Sode cannot know its takes. The cell says so, since a touch screen shows no tip.
