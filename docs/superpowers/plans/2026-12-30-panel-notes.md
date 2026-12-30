@@ -43,6 +43,17 @@ Cause B: `noRouterProblem` also refuses a cell that has `levels` and no `router`
 
 **1.4 Dismissing a lost-instance toast keeps the selection.** `leave()` in `paneleditor.js` drops the selection on any press outside the grid. A press or focus in the toast stack (`.sode-toasts`, `panelwatch.js`) or in the Lost link banner must keep it, and the menu stays as it was.
 
+**1.5 Leaving with unsaved changes.** Added 2026-12-30, relayed by the owner's planning session. The owner's words: "Leaving with unsaved and the press again needs a more clear warning". Now the first try puts "Unsaved changes. Choose again to discard." in the small status line, and a second try throws the edits away (`discardAsked`, `mayLeave`, the `ed-pick` change and `popstate`).
+- Decided: one kit dialog replaces that for each way to leave inside Sode: another panel in the picker, New panel, the bar's links (Home, Panels, Settings), Back and Forward, and the Live Editor's own way out. A second try never discards by itself.
+- Title: "Save your changes?" Text, fitted to docs/ste.md: "<panel name> has changes that are not saved. If you leave without saving, they are lost." An unsaved new panel says "This new panel is not saved."
+- Buttons: Save and leave, Leave without saving (`bl-btn--danger`), Stay. Esc is Stay. Focus starts on Stay, or on Save and leave if that is the rule of the other dialogs in Sode. No danger button comes under the pointer that opened the dialog, and the second press rule (`guardNext`) holds.
+- Save and leave runs the normal save, with the No Take warning (1.3) and the errors (1.2). If the save fails or the user cancels, the page and the edits stay, and the error shows.
+- Stay puts the picker and the address back as they were. A read-only panel, or one with no edits, never asks.
+- Closing the tab or a reload keeps the browser's own prompt. A choice in the dialog must not make that prompt appear a second time.
+- The dialog is its own small module, since `paneleditor.js` is near the cap. Settings has its own warn-once rule: leave Settings as it is.
+- Update the docs and the manual where they describe the old behaviour, and the changelog fragment.
+- Tests: a TestChrome check for the picker, a bar link and Back, each with Stay, Leave without saving and Save and leave, and one save that is refused and keeps the page.
+
 ## Stream 2: the editor's popup and selection
 
 **2.1 Never cover the selection.** The menu and its flyouts (Type, Find, Artwork) must not overlap the selected cell or cells. They can go over the rest of the app, the sidebar and the header too, when no other place is free. Order of preference: right, left, below, above, in the grid area; then the same over the rest of the window. Flyouts count: `fitSub`, `fit()` in `editorfind.js` and `flyoutShift` now move a flyout back over the selection. When the selection is so large that no place is free, use the place that covers least, and keep it off the anchor cell. Put the choice in one pure function and test it with rectangles: corner cells, a full row, a full column, all cells, Scale 150, a narrow window. The menu must not jump while a user types in Find.
@@ -84,6 +95,14 @@ Cause B: `noRouterProblem` also refuses a cell that has `levels` and no `router`
 - Long names, Scale 150 and a small cell: the name never gets cut to nothing and the art never overlaps it.
 - `kitlook.test.mjs`: full strength is the absence of the dim, so no new look is needed.
 
+Addition to 3.3, 2026-12-30, relayed by the owner's planning session. The owner's words: "Add the hide/top mid bottom label selector to the art popup too". Where it differs from the text above, this wins.
+- One selector labelled "Label" with four choices: Hide, Top, Middle, Bottom. It replaces the Hide text button and the separate Name position control. Hide is the present `hideText`. Top is Above, Middle is Over art (the present dimmed look), Bottom is Below. The defaults stay: a stored cell with no value shows Middle, and new artwork on a cell that had none starts as Bottom.
+- It is in two places: the Cell tab's artwork control (`web/editorart.js`) and the smart menu's Artwork flyout (`web/editorarttool.js`). Build it one time and use it in both. A Grid panel's rows keep their Hide text control, since their names are not cells.
+- In the flyout it acts on every selected cell that has artwork, its own or its Default artwork, as one undo step. It previews on hover and focus as the icons there do, and the note says how many cells it changes and skips. The rule goes in `web/arttoolrules.js`. The shared value shows as pressed, and none is pressed when the cells differ. With no artwork in the selection it is disabled and keeps its room.
+- Clear artwork also clears the stored position. A choice of Top, Middle or Bottom shows a hidden label again. Keep the `hideText: false` rule against a default that hides the text (`withDefault`).
+- Tests: the rule in Node (mixed selection, default artwork, Hide then Top), and one TestChrome check that sets it from the flyout on two cells, undoes it once, and reads it back after a save.
+- The manual and the changelog fragment match.
+
 **3.4 The Offline message.** Now: "Sode is not answering… Presses do nothing." It must say what happened, that nothing was sent, and what to do. Decided words, to be fitted to docs/ste.md: for the server, "Sode does not answer. The routes on the router stay as they are. This page connects again by itself. If it does not, tell your engineer." For the router: "Sode cannot reach the router. ..." in the same form. For one of several routers, `routersDownText`: name the router, and say that its cells are off until it is back. Check it at 320 px and Scale 150: all of it can be read.
 
 **3.5 Update messages on a phone.** `.sode__banner-body` in the panel foot is one line with an ellipsis. On the phone layout the full text must show in each state of `bannerLine`, with Snooze and Apply now at their full size. The foot has one height so that no cell moves (panels.css). Keep that rule: use two lines in a fixed room, or shorter words, and never let the banner push the cells. Check 320 px, Scale 150, with a status shown at the same time.
@@ -100,6 +119,28 @@ Cause B: `noRouterProblem` also refuses a cell that has `levels` and no `router`
 - "Open it in a new tab": the icon has `target="_blank"` and the menu uses `window.open`. Both should already do it. Add a browser check that a real press on each opens a new tab and leaves the page. If one does not, fix it. Report which it was.
 
 **4.4 Search words for icons.** The icon search (`artFilter`, `pickerSections`, `editorarttool.js`) matches names only. Add a map from an icon name to more words, in its own small module, used by both pickers. Owner: `video` also finds with camera and film, and `rotate-ccw` (and the other turn icons) with tape. Give each icon in `ART_ICONS` the words that broadcast people use, for example: tv and monitor: screen, display, multiviewer, program, preview; film and clapperboard: movie, clip, slate, VT; video: camera, film, cam, PTZ; refresh and rotate: tape, replay, VTR, EVS, reel; mic: microphone, audio, talent, lav; headphones: comms, intercom, IFB, PL; radio: RF, wireless, tally; cast: stream, encoder; globe: remote, web, feed; cable: SDI, fiber, tie line; layers: graphics, CG, key, overlay; image: still, slate, logo; users: guests, audience, talent; projector: LED wall, stage; layout-grid: multiviewer, quad. A match on a name comes before a match on a word. The tip shows the icon's name as now. Test that each key of the map is a real icon. If the vocabulary scan flags a search word, add a `vocabAllow` entry with its reason, as `settingsindex.js` has.
+
+## Stream 5: History on the main page
+
+**5.1 Find or Filter in the History search boxes.** Added 2026-12-30, relayed by the owner's planning session. The owner's words: "Main page history filters should get the find/filter buttons like grid". Now the two boxes over History (`data-search-src` and `data-search-dst` in `web/index.html`) only filter. On a Grid panel (`web/gridpanelfindbox.js`, rules in `web/gridpanelfind.js`) one switch says Find or Filter for both boxes. Find marks the matches in place, and Previous and Next step through them with "3 of 12". Filter shows only the matches.
+- Give History the same: the same switch with the same words, the same step buttons and count, and the same keys where they are free (Enter and Shift+Enter, Ctrl+/ for the mode). Read docs/agents/web-layout.md and docs/agents/history.md for the keys in use. The boxes are comboboxes with a list, so Enter still picks from an open list. Where a key clashes, the present History key wins, and the PR lists it.
+- Decided: the mode starts as Filter, as the boxes do today. The mode lasts for the visit, as on the Grid.
+- In Find, all rows that the filter sets allow stay in the list. The matches get the mark that the Grid uses (an existing kit state or an approved kept look, no new look), and the current one scrolls into view. With text in both boxes a match is a row that fits both. A match inside a closed Group opens it or marks the Group: choose what fits `buildRows`, and say which.
+- History loads in pages. Next at the last loaded match loads older pages until it finds one or reaches the end, with a limit and a busy state. The count must not claim more than it knows: for example "3 of 12 loaded". A new take at the top must not move the current match under the pointer (rowguard.js).
+- The placeholder and the accessible name change with the mode: "Find a Source" or "Filter by Source".
+- The Filters button, the filter sets and the Filters dialog do not change. The preference "Search in History uses filters" holds in both modes.
+- Share the code with the Grid where it is the same part, such as the switch. Do not copy it.
+- Buttons stay in place: the switch, the steps and the count have their room from the start, so a typed letter moves nothing and the row of boxes keeps its height. On the phone use the two named choices, as the Grid does there. Look at 1024 px, 320 px and Scale 150.
+- Tests: the find rule in Node (both boxes, Groups, a match on a page that is not loaded), and TestChrome checks for the switch, the steps and that no control moves.
+- Update the manual (History), F1 and shortcut lists if they name these boxes, docs/agents/history.md and the changelog fragment.
+
+**5.2 Round corners on the main page's level block.** Added 2026-12-30, relayed by the owner's planning session. The owner's words: "The home page main level chips should have the 4 rounded corners like the mini version."
+- Measured on the running page: in a History row the small level grid is a kit button (`sode__bar-pick`, web/desktophistory.js), so it has the kit's control radius (8 px) and `overflow: hidden`. The block has four round corners and the squares inside stay square. The main page's picks (`#lvl-pick`, `sode__levels`) have four sharp corners.
+- Round the four outer corners of the block, not each square, with the same radius token (`--bl-radius-control`). The squares, their size, their gaps and their place do not change.
+- Do the same for the level strips under the boxes (Sending to, Currently on), which are the same block at the same size, and for the phone's level picks where they form one block.
+- With 17 levels the first square is two rows high, so it has both left corners. When the last row is not full, or the block wraps in a narrow window, round the corners of the squares that are really at the outside, so no corner looks cut or missing. Check 1, 5, 8, 16 and 17 levels.
+- Prefer a kit part or a kit utility for the radius. If the kit has none that fits, add one narrow `ALLOW` entry in `web/test/kitlook.test.mjs` with the owner's words and the date, and an addendum to ADR 0015, since it says that the swatch has no corners. Both say that the words came through the planning session, and the PR lists the entry for the owner to confirm. Update the comment in `web/sodeparts.css` and docs/color-roles.md if they say the same as the ADR.
+- Look at it in dark and light, with levels on and off, at each Density and at Scale 150. The round corners must not cut a keyboard focus mark.
 
 ## Finish
 
