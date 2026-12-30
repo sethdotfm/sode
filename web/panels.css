@@ -1130,6 +1130,22 @@ body {
   background: var(--bl-commit-fill);
 }
 
+/* The room of a refused save, there from the start (editorstatus.js noteRoom). */
+.sode-noteroom {
+  min-width: 0;
+  position: relative;
+}
+.sode-noteroom__hold {
+  margin: 0;
+  visibility: hidden;
+}
+.sode-noteroom > [role="status"] {
+  align-content: safe center;
+  inset: 0;
+  margin: 0;
+  overflow-y: auto;
+  position: absolute;
+}
 /* The panel editor (/panels/editor): toolbar, grid and the smart menu. Selection is a ring, state is never color alone. */
 /* The toolbar sits in a kit panel for round corners. Its own bottom rule goes one rule width past the panel's inner
    edge, so the panel's overflow hides it and the rim is the one edge. */
@@ -1140,14 +1156,18 @@ body {
 .sode-ed__bar {
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--bl-space-3) var(--bl-space-5);
+  /* Rename in sidebar and the other words fit in one row at 1280 px. */
+  gap: var(--bl-space-3) var(--bl-space-4);
   padding: var(--bl-space-4) var(--bl-space-5);
+}
+.sode-ed__bar > .sode-panels__spacer {
+  margin-inline-start: calc(-1 * var(--bl-space-4));
 }
 .sode-ed__grp {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--bl-space-3) var(--bl-space-5);
+  gap: var(--bl-space-3) var(--bl-space-4);
 }
 /* The save state and Save stay at the right when they wrap to a row of their own. */
 .sode-ed__bar > .sode-ed__grp:last-child {
@@ -1295,6 +1315,9 @@ body {
 
 /* The box that editormenu.js places beside the selection. */
 .sode-ed__pop {
+  /* The window less the gap at each side (EDGE_GAP in editorplace.js). */
+  max-width: calc(100vw - 16px);
+  pointer-events: none;
   position: fixed;
   width: max-content;
   z-index: var(--bl-z-dropdown);
@@ -1304,16 +1327,34 @@ body {
   /* The facts and every item are taller than the kit's limit at a large Scale. */
   max-height: calc(100dvh - var(--bl-overlay-margin) * 2);
   position: static;
+  width: fit-content;
+}
+/* Left of the selection the list is at the right end of the box, beside the selection (editorplace.js listIn). */
+.sode-ed__menu[data-side="left"] {
+  margin-left: auto;
+}
+/* The empty room beside the narrow list is for the squares under it. */
+.sode-ed__pop:not([data-shift]) > * {
+  pointer-events: auto;
+}
+.sode-ed__clip {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2);
+  margin-top: var(--bl-space-2);
+  padding: var(--bl-space-2);
+  width: fit-content;
 }
 /* The facts block keeps one width, so a long name never widens the menu. */
 .sode-ed__head {
   padding: var(--bl-space-2) var(--bl-space-3);
   width: 17rem;
 }
-/* Shift is held (editormenu.js giveWay). */
-.sode-ed__pop[data-shift] {
-  pointer-events: none;
+.sode-ed__head:has(> [hidden]) {
+  display: none;
 }
+/* Shift is held (editormenu.js giveWay). */
 .sode-ed__pop[data-shift] :is(.sode-ed__sub, .sode-find) {
   pointer-events: auto;
 }
@@ -1332,7 +1373,7 @@ body {
   display: block;
 }
 /* The menu lets a drag pass through it. It stays in view, since a hidden menu would lose its focus. */
-[data-ed-drag] .sode-ed__pop {
+[data-ed-drag] :is(.sode-ed__pop, .sode-ed__pop > *) {
   pointer-events: none;
 }
 
@@ -1627,6 +1668,17 @@ body {
 .sode-live__title {
   margin: 0;
 }
+.sode-live__save {
+  display: flex;
+  min-width: 5rem;
+}
+.sode-live__save > #ed-live-save {
+  flex: 1 1 0;
+}
+/* One width for each text, so no text wraps the bar. */
+.sode-live__note {
+  flex: 1 1 20rem;
+}
 .sode-live__drawer .bl-drawer__body {
   display: flex;
   flex-direction: column;
@@ -1729,16 +1781,6 @@ body {
     box-sizing: border-box;
     height: 100dvh;
     padding-bottom: var(--bl-space-5);
-  }
-  /* The room of one line of the error note, which is higher than the hint. */
-  :root:not([data-layout="phone"]) .sode-ed > #ed-status {
-    margin-top: 0;
-    min-height: calc(var(--bl-text-sm) * var(--bl-leading-normal));
-  }
-  /* The kit's [hidden] rule takes the hidden line out of the flow, so the body keeps its room: the same line and the
-     page's gap. */
-  :root:not([data-layout="phone"]) .sode-ed:has(> #ed-status[hidden]) > .sode-ed__body {
-    margin-top: calc(var(--bl-text-sm) * var(--bl-leading-normal) + var(--bl-space-5));
   }
   :root:not([data-layout="phone"]) .sode-ed__body {
     align-items: stretch;

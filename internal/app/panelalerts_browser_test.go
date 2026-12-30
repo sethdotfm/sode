@@ -206,6 +206,45 @@ func TestChromePanelAlertsFitASmallPhone(t *testing.T) {
 	}
 }
 
+// In a short window at a large Scale a toast scrolls with a big bar, which goes with it. A button whose words fit has
+// the kit's height.
+func TestChromePanelAlertToastScrolls(t *testing.T) {
+	_, url, _, ids, lose := alertsApp(t, "North control room wall panel with a long name", "Wall 2")
+	b := openAlerts(t, url, "/panels")
+	sizeTo(b, 1280, 800)
+	lose(ids[0], "Reception desk tablet by the north door|Stage")
+	b.waitFor("the toast", `!!document.querySelector('[data-panel-toast="lost"]')`)
+	if bad := b.eval(`(() => {
+		const h = [...document.querySelectorAll('[data-panel-toast="lost"] .sode-alert__acts > *')].map((n) => n.offsetHeight);
+		return new Set(h).size === 1 && h.length === 4 ? '' : h.join();
+	})()`); bad != "" {
+		t.Errorf("the buttons do not have the height of the kit's small button: %v", bad)
+	}
+	b.shot("tall")
+	sizeTo(b, 1000, 240)
+	b.eval(`import('/device.js').then((m) => { m.setPref('layout', 'desktop'); m.setPref('scale', '150'); return true; })`)
+	const bars = `[...document.querySelectorAll('.sode-toasts > .sode-bigscroll')].filter((n) => n.getClientRects().length)`
+	b.waitFor("one big bar at the toast's end", `(() => {
+		const all = `+bars+`, r = all[0]?.getBoundingClientRect(), n = document.querySelector('[data-panel-toast="lost"]').getBoundingClientRect();
+		return all.length === 1 && r.width > 20 && r.right <= n.right && r.top >= n.top && r.bottom <= n.bottom && getComputedStyle(all[0]).pointerEvents !== 'none';
+	})()`)
+	b.shot("short")
+	b.waitFor("a press on the track scrolls", `(() => {
+		const n = document.querySelector('[data-panel-toast="lost"]'), all = `+bars+`, r = all[0].getBoundingClientRect();
+		window.trackAt = [r.left + r.width / 2, r.bottom - 4];
+		return n.scrollTop === 0;
+	})()`)
+	at := b.eval(`window.trackAt`).([]any)
+	for _, k := range []string{"mousePressed", "mouseReleased"} {
+		b.call("Input.dispatchMouseEvent", map[string]any{"type": k, "x": at[0], "y": at[1], "button": "left", "clickCount": 1})
+	}
+	b.waitFor("the toast scrolled", `document.querySelector('[data-panel-toast="lost"]').scrollTop > 0`)
+	b.guardOver()
+	b.eval(`document.querySelector('[data-panel-toast="lost"] .bl-toast__close').click()`)
+	b.waitFor("the bar goes with the toast", `!document.querySelector('.sode-toasts > .sode-bigscroll')`)
+	b.check()
+}
+
 // An outage can end while a page has no socket, as after a restart of Sode.
 func TestChromePanelAlertEndsWhileTheSocketIsDown(t *testing.T) {
 	a, url, _, ids, lose := alertsApp(t, "Wall 1", "Wall 2")

@@ -27,7 +27,29 @@ export function guardAll() {
   last = { until: performance.now() + PRESS_GUARD_MS, all: true };
 }
 
+// A redraw between the down and the up of a press loses the click, or puts another control under the pointer. So a change
+// that no press made waits while pressing() is true. afterPress(f) runs f at once, or when the press ends.
+const CLICK_MS = 80; // the click comes after its pointerup
+const PRESS_MS = 5000; // a pointerup outside the window does not come
+let pressed = 0;
+let waiting = [];
+function lift() {
+  clearTimeout(pressed);
+  pressed = 0;
+  const todo = waiting;
+  waiting = [];
+  for (const f of todo) f();
+}
+function hold(ms) {
+  clearTimeout(pressed);
+  pressed = setTimeout(lift, ms);
+}
+export const pressing = () => !!pressed;
+export const afterPress = (f) => (pressed ? waiting.push(f) : f());
+
 if (globalThis.document) {
+  document.addEventListener('pointerdown', () => hold(PRESS_MS), true);
+  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => pressed && hold(CLICK_MS), true);
   document.addEventListener(
     'click',
     (e) => {
