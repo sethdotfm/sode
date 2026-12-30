@@ -109,6 +109,7 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | Boxes | Ctrl*+z, Ctrl*+Shift+z | Undo or redo the last take from this browser. Each press goes one take further |
 | Boxes | Ctrl+e | Open or close the Grid popup |
 | Boxes | Backspace | In the empty Destination box: take the last added destination back into the box |
+| Boxes | Backspace | At the start of a picked name: change the ID. The name goes, and the ID is text |
 | Boxes | Esc | Close the match list. Then clear the boxes and the staged routes. Then Keyboard mode |
 | Match lists | ↑, ↓, Ctrl*+j, Ctrl*+k | Move through the list |
 | Match lists | PgUp, PgDn | Move one page |

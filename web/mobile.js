@@ -11,13 +11,11 @@ import {
   linked,
   whyTip,
   renderDown,
-  boxSearch,
   sameEnd,
   dstItem,
   labelNode,
   routerOfItem,
   routerData,
-  routerNamed,
   queryRest,
   linkList,
   commitLook,
@@ -45,6 +43,7 @@ import { presetHost } from './presets.js';
 import { lastFill } from './historyrows.js';
 import { presetAdd } from './presetadd.js';
 import { boxRouter, setBoxRouter, wireBoxRouter } from './boxrouter.js';
+import { pickBox } from './boxpick.js';
 import { combobox, feeding } from './widgets.js';
 import { mobileHistory, closeSwipes } from './mobilehistory.js';
 import { mobileConfirm } from './mobileconfirm.js';
@@ -55,6 +54,9 @@ const STEPS = ['src', 'dst', 'lvl'];
 const PROMPT = { src: 'Source', dst: 'Destination', lvl: 'Levels' };
 const order = () => (flipped() ? ['dst', 'src', 'lvl'] : STEPS);
 const inputs = { src: $('m-src'), dst: $('m-dst'), lvl: $('m-lvl') };
+// What the Source and Destination fields hold (boxpick.js). A step that is done keeps its pick in M and its field is empty.
+// A field holds a pick only while the person changes that step.
+const holds = { src: pickBox(inputs.src, $('m-src-id')), dst: pickBox(inputs.dst, $('m-dst-id')) };
 const view = $('mobile-view');
 const M = {
   step: order()[0],
@@ -66,10 +68,10 @@ const M = {
 };
 // The best match sits nearest the input (column-reverse list), so ↑ moves to the next-best.
 const matches = combobox(() => inputs[M.step], $('m-matches'), {
-  source: (text) =>
+  source: () =>
     M.step === 'lvl' || M.sel[M.step]
       ? []
-      : boxSearch(M.step, text, { def: boxRouter(M.step), n: 50, keep: M.step === 'dst' ? (d) => !M.dsts.some((x) => sameEnd(x, d)) : undefined }),
+      : holds[M.step].find(M.step, { def: boxRouter(M.step), n: 50, keep: M.step === 'dst' ? (d) => !M.dsts.some((x) => sameEnd(x, d)) : undefined }),
   onPick: () => advance(),
   add: (it) => {
     addDst(it, true);
@@ -85,12 +87,12 @@ const matches = combobox(() => inputs[M.step], $('m-matches'), {
 // The default router of each box, as on the desktop (desktop.js). The two layouts share it.
 const routers = ['src', 'dst'].map((k) =>
   wireBoxRouter(k, $(`m-${k}-router`), {
-    shown: () => routerNamed(inputs[k].value) ?? boxRouter(k),
-    typed: () => routerNamed(inputs[k].value) != null,
+    shown: () => holds[k].router ?? boxRouter(k),
+    typed: () => holds[k].router != null,
     picked: (uid) => {
       setBoxRouter(k, uid);
-      const t = inputs[k].value.trim();
-      if (t) inputs[k].value = `${routerData(uid).prefix}.${routerNamed(t) == null ? t : queryRest(t)}`;
+      const t = holds[k].label.trim();
+      if (t) holds[k].type(`${routerData(uid).prefix}.${holds[k].isName ? t : queryRest(t)}`);
       unshake();
       matches.refresh();
       renderThread();
@@ -283,7 +285,7 @@ function choose(it) {
   M.sel.src = it;
   M.feedOpen = false;
   M.nowOpen = false;
-  inputs.src.value = '';
+  holds.src.put(null);
   matches.close();
   renderThread();
 }
@@ -303,7 +305,7 @@ function paintArmed() {
 function addDst(it, plus = false) {
   if (!M.dsts.some((d) => sameEnd(d, it))) M.dsts.push(it);
   M.nowOpen = false;
-  inputs.dst.value = '';
+  holds.dst.put(null);
   lastAdd = plus ? it : null;
   renderThread();
   if (!plus || !matches.drop((d) => M.dsts.some((x) => sameEnd(x, d)))) matches.close();
@@ -315,13 +317,20 @@ function readPicks() {
   M.sel.src = src;
   M.dsts = dsts;
   if (lastAdd) lastAdd = endNow('dst', lastAdd);
+  for (const [k, hold] of Object.entries(holds)) {
+    const { pick } = hold;
+    const now = pick && endNow(k, pick);
+    if (now === pick) continue;
+    if (!now) gone.push(pick.label);
+    hold.put(now);
+  }
   sayGone(gone);
 }
 
 function editDst(i) {
   lastAdd = null;
   const [it] = M.dsts.splice(i, 1);
-  inputs.dst.value = editText(it);
+  holds.dst.put(it);
   setStep('dst');
   inputs.dst.select();
   matches.refresh();
@@ -331,7 +340,7 @@ function reset() {
   M.sel = { src: null };
   M.dsts = [];
   M.dstFirst = false;
-  for (const k of ['src', 'dst']) inputs[k].value = '';
+  for (const k of ['src', 'dst']) holds[k].put(null);
   lastAdd = null;
   lvl.clear();
   setStep(order()[0], false);
@@ -375,7 +384,7 @@ function useLast(k, next = false) {
     setStep(M.dsts.length ? 'lvl' : 'dst');
   } else if (k === 'dst') {
     for (const d of t.dsts) if (!M.dsts.some((x) => sameEnd(x, d))) M.dsts.push(d);
-    inputs.dst.value = '';
+    holds.dst.put(null);
     matches.close();
     setStep(M.sel.src ? 'lvl' : 'src');
   } else {
@@ -383,12 +392,10 @@ function useLast(k, next = false) {
   }
 }
 
-const editText = (it) => (it.label.startsWith(it.num + ' ') ? it.name : it.label);
-
 function editSrc() {
   const it = M.sel.src;
   M.sel.src = null;
-  inputs.src.value = editText(it);
+  holds.src.put(it);
   setStep('src');
   inputs.src.select();
   matches.refresh();
@@ -553,9 +560,7 @@ inputs.src.addEventListener('input', () => {
 });
 // Read from the value: phone keyboards often send no usable key code.
 inputs.dst.addEventListener('input', () => {
-  const v = inputs.dst.value;
-  if (v.includes('+')) {
-    inputs.dst.value = v.replace(/\+/g, '');
+  if (holds.dst.takePlus()) {
     matches.refresh();
     plus();
     return;
@@ -578,12 +583,10 @@ for (const k of STEPS) {
       if (!to) return;
       e.preventDefault();
       if (to === 'dst') {
-        const it = M.dsts.pop();
-        inputs.dst.value = editText(it);
+        holds.dst.put(M.dsts.pop());
       } else {
-        const it = M.sel.src;
+        holds.src.put(M.sel.src);
         M.sel.src = null;
-        inputs.src.value = editText(it);
       }
       setStep(to);
       matches.refresh();

@@ -727,13 +727,19 @@
 .sode-m__key {
   flex: 1 1 auto;
 }
-.bl-input.sode-m__input[hidden] {
+.bl-input.sode-m__input[hidden],
+.sode-m__field:has(> .sode-m__input[hidden]) {
   display: none;
 }
+.sode-m__field,
 .bl-input.sode-m__input {
   flex: 1 1 5rem;
   min-width: 5rem;
   width: auto;
+}
+.sode-m__field {
+  display: flex;
+  position: relative;
 }
 .sode-m__actions {
   display: flex;

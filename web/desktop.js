@@ -5,14 +5,12 @@ import {
   on,
   needsLink,
   renderDown,
-  boxSearch,
   dstLabel,
   dstItem,
   srcItem,
   labelNode,
   routerData,
   routerOfItem,
-  routerNamed,
   queryRest,
   routerHints,
   sameEnd,
@@ -23,6 +21,7 @@ import {
 } from './core.js';
 import { keyLabel } from './keys.js';
 import { boxRouter, setBoxRouter, wireBoxRouter } from './boxrouter.js';
+import { pickBox } from './boxpick.js';
 import { parseList, namedAs, listMatches, missingNote, LIST_MAX } from './boxlist.js';
 import { paintConn } from './connview.js';
 import { setOffline } from './windowstate.js';
@@ -75,23 +74,34 @@ import { guardTieUndo } from './tieundo.js';
 import { guardNext } from './pressguard.js';
 import { picksNow, endNow, sayGone } from './picknow.js';
 
-const sel = { src: null, dst: null };
 let dsts = [];
 const chosen = (d) => dsts.some((x) => sameEnd(x, d));
 const MAX_MATCHES = 100;
-// list(rt) is the box's list on router rt (routerData); with none, the router of the box's text (routerOfBox).
+// hold is what the box holds (boxpick.js). list(rt) is the box's list on router rt (routerData); with none, on the box's
+// router (routerOfBox).
 const boxes = {
-  src: { input: $('src'), list: (rt = textRouter('src')) => rt.srcs },
-  dst: { input: $('dst'), list: (rt = textRouter('dst')) => (dsts.length ? rt.dsts.filter((d) => !chosen(d)) : rt.dsts) },
+  src: { input: $('src'), hold: pickBox($('src'), $('src-id')), list: (rt = routerData(routerOfBox('src'))) => rt.srcs },
+  dst: {
+    input: $('dst'),
+    hold: pickBox($('dst'), $('dst-id')),
+    list: (rt = routerData(routerOfBox('dst'))) => (dsts.length ? rt.dsts.filter((d) => !chosen(d)) : rt.dsts),
+  },
 };
-// A box's router is the one whose prefix its text starts with (B.12, B12), else its default router (boxrouter.js).
-const routerOfBox = (k, text) => routerNamed(text) ?? boxRouter(k);
-// A pick's list is that of its own router: its label (B.23 Cam 1) names no router the way typed text does.
-const textRouter = (k) => routerData(sel[k] ? routerOfItem(sel[k]) : routerOfBox(k, boxes[k].input.value));
+// The picks. Only a hold's put changes one.
+const sel = {
+  get src() {
+    return boxes.src.hold.pick;
+  },
+  get dst() {
+    return boxes.dst.hold.pick;
+  },
+};
+// A box's router is the one that it names (a pick, B.12, B12), else its default router (boxrouter.js).
+const routerOfBox = (k) => boxes[k].hold.router ?? boxRouter(k);
 for (const k of ['src', 'dst']) {
   const b = boxes[k];
   b.cb = combobox(b.input, $(`${k}-menu`), {
-    source: (text) => matchesOf(k, text),
+    source: () => matchesOf(k),
     onPick: (it) => (it.hint ? typeRouter(k, it.prefix) : select(k, it)),
     add: k === 'dst' ? (it) => addDst(it) : undefined,
     addTip: 'Add as a destination',
@@ -101,12 +111,12 @@ for (const k of ['src', 'dst']) {
     outside: (it) => !it.hint && rightsOff(k === 'src' ? 'sources' : 'dsts', it),
   });
   b.router = wireBoxRouter(k, $(`${k}-router`), {
-    shown: () => (sel[k] ? routerOfItem(sel[k]) : routerOfBox(k, b.input.value)),
-    typed: () => !!sel[k] || routerNamed(b.input.value) != null,
+    shown: () => routerOfBox(k),
+    typed: () => b.hold.router != null,
     picked: (uid) => {
       setBoxRouter(k, uid);
-      const t = b.input.value.trim();
-      if (t) typeRouter(k, routerData(uid).prefix, routerNamed(t) == null ? t : queryRest(t));
+      const t = b.hold.label.trim();
+      if (t) typeRouter(k, routerData(uid).prefix, b.hold.isName ? t : queryRest(t));
       else followLevels();
     },
   });
@@ -114,8 +124,7 @@ for (const k of ['src', 'dst']) {
 // typeRouter puts router prefix p and text in box k ("C.cam"), so the box searches that router (routerQuery).
 function typeRouter(k, p, text = '') {
   const b = boxes[k];
-  sel[k] = null;
-  b.input.value = `${p}.${text}`;
+  b.hold.type(`${p}.${text}`);
   b.input.classList.remove('bl-input--invalid');
   if (document.activeElement === b.input) b.cb.refresh();
   else b.cb.close();
@@ -127,19 +136,21 @@ function typeRouter(k, p, text = '') {
 // A typed list ("11-13", "Rec 1-4", boxlist.js) in the Destination box shows its destinations all selected, so Enter,
 // Tab, + and Ctrl+Enter add exactly what shows. A text that starts a name is a search. The Source box takes one source:
 // a list there gets a note that points to the Grid.
-function matchesOf(k, text) {
-  const rt = routerData(routerOfBox(k, text));
+function matchesOf(k) {
+  const { hold } = boxes[k];
+  const rt = routerData(routerOfBox(k));
   const all = k === 'src' ? rt.srcs : rt.dsts;
-  const q = queryRest(text);
+  const q = hold.listText;
   const list = q && parseList(q);
   if (!list || namedAs(q, all)) {
     // Routers that the text could start to name come first; Enter still picks the first source or destination.
-    const hints = routerHints(text);
-    const found = boxSearch(k, text, { def: boxRouter(k), n: MAX_MATCHES, keep: k === 'dst' && dsts.length ? (d) => !chosen(d) : undefined });
+    const named = hold.isName ? null : hold.router;
+    const hints = hold.isName ? [] : routerHints(hold.text);
+    const found = hold.find(k, { def: boxRouter(k), n: MAX_MATCHES, keep: k === 'dst' && dsts.length ? (d) => !chosen(d) : undefined });
     // The open list covers the router button, so the list names the router that the text names.
-    const rt = routerNamed(text) != null ? routerData(routerNamed(text)) : null;
+    const rt = named != null ? routerData(named) : null;
     const on = rt && `router ${rt.prefix}${rt.title ? ` (${rt.title})` : ''}`;
-    const note = !rt ? '' : queryRest(text).trim() ? `Searches ${on} first.` : `Type a name or number on ${on}.`;
+    const note = !rt ? '' : queryRest(hold.text).trim() ? `Searches ${on} first.` : `Type a name or number on ${on}.`;
     return hints.length || note ? Object.assign([...hints, ...found], { total: found.total, start: found.length ? hints.length : 0, note }) : found;
   }
   if (k === 'src') return Object.assign([], { note: `One source only. For many routes, use the Grid (${keyLabel('ctrl+e')}).` });
@@ -152,7 +163,7 @@ function matchesOf(k, text) {
 
 // Typed levels are levels of the router of the route's destination. That is the router of a chosen destination, else
 // the router that the Destination box's text names, else the router of the source. The picker follows it (followLevels).
-const typedRouter = (t) => (t.trim() ? routerOfBox('dst', t) : '');
+const typedRouter = (t) => (t.trim() ? routerOfBox('dst') : '');
 // Always a UID, so typed text and a pick on the same router compare equal.
 const lvlRouter = () =>
   levelRouterOf({ dsts: sel.dst ? [sel.dst, ...dsts] : dsts, dstText: boxes.dst.input.value, src: sel.src }, routerOfItem, typedRouter) || routerData('').uid;
@@ -190,10 +201,9 @@ needsLink($('patch'));
 
 function select(k, it) {
   sent(false);
-  sel[k] = it;
   if (k === 'dst') lastAdd = null;
   const b = boxes[k];
-  b.input.value = it ? it.label : '';
+  b.hold.put(it);
   b.input.classList.remove('bl-input--invalid');
   b.cb.close();
   b.router.paint();
@@ -209,11 +219,10 @@ function readPicks() {
   dsts = ds.filter((d) => d !== dst);
   if (lastAdd) lastAdd = endNow('dst', lastAdd);
   for (const [k, now] of Object.entries({ src, dst })) {
-    const { input, router } = boxes[k];
+    const { input, router, hold } = boxes[k];
     if (sel[k] === now) continue;
-    sel[k] = now;
     const whole = document.activeElement === input && input.selectionStart === 0 && input.selectionEnd === input.value.length;
-    input.value = now ? now.label : '';
+    hold.put(now);
     if (whole) input.select();
     router.paint();
   }
@@ -257,8 +266,7 @@ function addDst(pick) {
 function addAll(items, more = false) {
   const b = boxes.dst;
   for (const d of items) if (!chosen(d)) dsts.push(d);
-  sel.dst = null;
-  b.input.value = '';
+  b.hold.put(null);
   b.input.classList.remove('bl-input--invalid');
   lastAdd = items.reduce((a, d) => (!a || d.n > a.n ? d : a), null);
   if (!more) b.cb.close();
@@ -287,10 +295,7 @@ function addEnd(it) {
   lastAdd = null;
   const have = allDsts();
   dsts = have.some((x) => sameEnd(x, it)) ? have : [...have, it];
-  if (sel.dst) {
-    sel.dst = null;
-    boxes.dst.input.value = '';
-  }
+  if (sel.dst) boxes.dst.hold.put(null);
   boxes.dst.cb.close();
   renderChips();
   renderTally();
@@ -699,7 +704,6 @@ function clearAll(focus = true) {
 for (const k of ['src', 'dst']) {
   const b = boxes[k];
   b.input.addEventListener('input', () => {
-    sel[k] = null;
     if (k === 'dst') lastAdd = null;
     b.input.classList.remove('bl-input--invalid');
     b.cb.refresh();
