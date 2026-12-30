@@ -8,7 +8,8 @@ import { stepScroll, homeScroll } from './historystickrules.js';
 const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 // The kit panel's fill, only while something that comes after the tools is under them.
 const FILL = ['bl-panel', 'bl-panel--flush'];
-const SCROLL_MAX_MS = 1000; // a browser without the scrollend event; keep in step with historyfound.js
+// For a browser without the scrollend event. Keep in step with historyfound.js.
+const SCROLL_MAX_MS = 1000;
 const SLACK = 1; // px: a scroll position is a whole pixel, and a place in the page is not
 
 export function stickTools(tools) {
