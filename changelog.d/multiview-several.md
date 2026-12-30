@@ -1,0 +1,1 @@
+- **Several multiviews in one panel.** A reload on a Page of sources opens the multiview that you came from, so you never see sources with no pip chosen. Back to Multiview also returns there after a reload. If an edit deletes or disables that Page, the panel opens another multiview. A first Page of Go to Page cells can lead to each multiview.
