@@ -1,0 +1,100 @@
+# Panel notes, 2026-12-30: spec for the cloud run
+
+Source: the owner's notes after a user could not save a panel in the studio. "Owner" marks an answer they gave. "Decided" marks a choice made from the code and the standing rules, listed in the PR for their review.
+
+## Rules of the run
+
+- One orchestrator. It makes `integration/panel-notes` from `origin/main` and brings this file onto it. Each stream works on its own branch from there and merges back as soon as its local checks pass.
+- Each implementer drives the `tdd` skill: one failing test, the least code that passes it, then the next. If the skill is not installed in the cloud, follow that loop by hand.
+- Test seams (Owner approved): the pure rule modules in `web/test/*.test.mjs`, the REST API in Go, named `TestChrome*` checks for clicks, focus and layout, and the manual page tests. No test at another seam.
+- AGENTS.md is the law, above all: Buttons stay in place, kit wins everywhere, Sode CSS is layout only, the 1000-line cap (`paneleditor.js` has 918 lines and `gridpanelrun.js` 952), docs/ste.md, GLOSSARY.md. A new kept look needs an owner decision, so find a kit part instead.
+- Run `go test -short ./...`, vet, staticcheck, the Node tests, Prettier and ESLint, and only the browser checks added or changed. CI runs the rest.
+- Simulator only. Never contact a real router or a live Sode server. The names in tests and pictures are invented.
+- At most 4 implementers at once, never two on the same files. Streams 1 and 2 share `paneleditor.js`, `gridmodel.js` and `editorcell.js`, so land the save fix (1.1) first, and sequence the items that share a file.
+- Each user-visible change has a bullet in `changelog.d/`. Update the docs, the GLOSSARY and the manual in the same change. Never bump the version.
+- Finish with one PR from `integration/panel-notes` to `main`, disclosure badge first (see Finish). Do not merge it and do not turn on auto-merge.
+
+## Stream 1: saves, errors and warnings
+
+**1.1 The save that failed.** Cause: `place()` in `web/gridmodel.js` writes `n` but no `router`. `applyExtend` uses it for a drag of the corner grip. With two or more routers, each dragged cell has no router, so `blankLayoutRouter` (internal/app/storedrefs.go) refuses the save with `router_needed`. Reproduced in Node: extending two source cells with router `abc` gives cells with `n` and no `router`. With one router the server fills it in, and Find always sets the router, so a panel built with Find saves.
+- An extended cell takes the router of the cell it continues. The step between the last two numbers counts only when both are on the same router, else the step is 1.
+- The drag tip (`gripTip`) must name the cells on their own router.
+- A cell pasted, merged or made from a template keeps its router too: check each path and add a test where one is missing.
+- A user can have an unsaved panel open that holds such cells, but a page reload loses it, so no repair of old cells is needed.
+- Test: the rule in Node, and a browser check with two routers that fills by the grip, saves, and reads the stored routers back.
+
+**1.2 Errors that help.** The note read "Sode has two or more routers. Give each item its router, with a uid from GET /api/v1/routers Changes kept."
+- The REST message stays useful to an API caller. The editor shows its own words, by error code, for a person: what is wrong, which cell (Page, row, column and its name), and what to do. No API path, field name or uid shows in the editor.
+- Before it sends, the editor finds cells with a number and no router while Sode has two or more, and names them. It selects the first one, so the user sees it.
+- Go through every refusal that a panel save can get (`checkPanel`, `validatePanel`, `failWith`, rights, scope, artwork, size, name, link name) and give each a sentence a person can act on. An unknown code still shows the server's message.
+- Join sentences with correct punctuation. "Changes kept." must say that the panel is not saved: for example "Not saved. Your changes are still here."
+- A failed save shows as a kit error note or alert, not as plain grey text, in room that is already there.
+
+**1.3 No Take button.** Decided: a Buttons panel with mode `take` whose enabled Pages hold no Take cell asks before Save: "This panel has no Take button. Users can stage a route but cannot take it." Buttons: Save anyway, Cancel. It asks on each save by a person while that is true, for all ways to save (button, Ctrl+S, Live Editor, Authentication mode). A panel with only display, Page or Preset cells needs a look at the code: warn only when something on it can be staged. A Grid panel and mode Instant never ask. If some enabled Pages have a Take cell and others do not, do not ask.
+
+**1.4 Dismissing a lost-instance toast keeps the selection.** `leave()` in `paneleditor.js` drops the selection on any press outside the grid. A press or focus in the toast stack (`.sode-toasts`, `panelwatch.js`) or in the Lost link banner must keep it, and the menu stays as it was.
+
+## Stream 2: the editor's popup and selection
+
+**2.1 Never cover the selection.** The menu and its flyouts (Type, Find, Artwork) must not overlap the selected cell or cells. They can go over the rest of the app, the sidebar and the header too, when no other place is free. Order of preference: right, left, below, above, in the grid area; then the same over the rest of the window. Flyouts count: `fitSub`, `fit()` in `editorfind.js` and `flyoutShift` now move a flyout back over the selection. When the selection is so large that no place is free, use the place that covers least, and keep it off the anchor cell. Put the choice in one pure function and test it with rectangles: corner cells, a full row, a full column, all cells, Scale 150, a narrow window. The menu must not jump while a user types in Find.
+
+**2.2 Fill order.** Users took the snake buttons for "move one over". The order buttons leave Find's foot. A "Multi-select" menu item holds them, with words beside each icon (the names in `FILL_ORDERS`) and a line that says what they do: "The order in which Sode fills the selected squares." It shows only when the selection has more than one square, or the last action was a drag of the corner grip. A single merged cell counts as one. Any other action ends the "after a drag" state. Its flyout follows 2.1. The Artwork tool uses the same order, so it uses the same menu.
+
+**2.3 Cut, Copy, Paste, Delete.** A row of four kit buttons floats directly below the popup, as part of it, for mouse users. Each has its icon, word and key. They run the same commands as the keys (`gridCommands`, `clearSelection`), one undo step each, and the same status lines. Cut, Copy and Delete are disabled with no cell selected.
+- Paste needs a clipboard read. On plain HTTP the browser has no `navigator.clipboard`, and Sode is often served that way. Keep the last block that this page copied or cut, and paste that when the browser gives no clipboard. Say so in the status line only when both fail.
+- Paste stays enabled, since the page cannot know what the clipboard holds.
+- The row is part of the box that 2.1 places.
+
+**2.4 Show what a cell holds.**
+- Owner: in the editor grid, each Source and Destination cell always shows its ID beside its kind icon. The ID is the number that people see, with the router prefix (`numText`, for example A.12). It never replaces the name, and it stays readable on a small cell.
+- Owner: a per-cell switch "Show ID", beside Hide text in the Cell tab, shows the ID on the live panel too. Off by default. Stored on the cell as a new optional field, checked by the server, kept by copy, paste, templates and Push, and in openapi.yaml and docs/api.md. It works for a selection of several cells.
+- At the top of the popup and at the top of the Cell tab: a read-only block with ID, Name and Type (the kit's `bl-kv`). Name is the router's name now, and the caption shows as its own row when there is one. A Preset shows its name and scope, a Go to Page cell its Page. A cell that needs no ID shows no ID row. For several cells: the count, the shared Type or Mixed, and the range of IDs.
+- The block has a fixed height in the popup, so its text never moves the items under it.
+
+**2.5 Rename.** The toolbar's Rename moves focus to the Name field of the Panel tab, and people do not see it. Decided: the button says "Rename in sidebar" with an icon from the kit's sprite that points to the side. After the press, the field is scrolled into view, focused and selected, and it gets a short highlight from a kit class or kit state. With reduced motion the highlight does not move. Do not add a new look: if the kit has none that fits, use its focus ring and say so in the PR. The Page Rename button keeps its place.
+
+## Stream 3: the live panel page
+
+**3.1 Instances get an ID of their own, and Instance name is off by default.** Owner: the setting is off for new panels, and Undo must not depend on the name.
+- "Ask users to set an instance name" is off on a new panel: the editor writes `askInstanceName: false` in a new panel. A stored panel with no value keeps asking, as now (`panelAskNameKey`), and so does a POST from another API caller that leaves it out. An existing panel does not change.
+- Each browser makes a random instance ID once (`crypto.getRandomValues`, since `randomUUID` needs HTTPS), keeps it in `localStorage` and sends it with each panel call beside `X-Sode-Instance`. History stores it with the take. Undo, undone and the Undo cell's `next` match the ID first. An entry or a page with no ID uses the name, as now.
+- With the ID, Undo works on a page with no name. Remove the "Undo needs an Instance name" state where it can no longer happen, with its texts and its test, and change the GLOSSARY and docs/agents/panels.md to match.
+- The ID proves nothing: it is what the caller says. It never leaves the server, not in History, the Communication Log view, exports, the monitor or the hello, because someone who reads it could undo that page's takes. Check the length and the characters. Add a test that no answer holds it.
+- Scope it to the panel: one ID in two panels does not undo across them, as now. Look at the Public panel case: there each page has the address as its name.
+- An instance that is renamed, or sent to another panel with Assign, keeps its ID.
+- New persisted and sent names need the owner's approval by AGENTS.md. Use `X-Sode-Instance-Id`, the localStorage key `sode-panel-instance-id` and the History field `instanceId`. List them in the PR under "Names to approve", and put them in docs/persisted-names.md if that file lists such names.
+
+**3.2 The placeholder.** The Instance name field shows "Lobby tablet", which reads like a value. Remove the placeholder. The label says what it is: "Name this device", with the hint "For example Lobby tablet" as text outside the field where there is room. The accessible name keeps the words Instance name.
+
+**3.3 Name position on cells with artwork.** Owner: a cell setting "Name position" with Below, Above and Over art. Below and Above draw the art at full strength, in the room that the name leaves. Over art is the present look, dimmed behind the name.
+- A stored cell with no value keeps Over art, so no panel changes on update. New artwork put on a cell that had none starts as Below: the editor writes the value.
+- Default artwork: look at how `withDefault` joins. A cell that only gets artwork from the default and has no value keeps Over art.
+- Hide text still wins and gives the art the full cell. Name position is disabled while text is hidden.
+- It works on image, icon, Icon B and a merged cell, in the editor grid, the preview in the Cell tab, thumbnails and the live page. A Grid panel's names are not cells: leave them.
+- Long names, Scale 150 and a small cell: the name never gets cut to nothing and the art never overlaps it.
+- `kitlook.test.mjs`: full strength is the absence of the dim, so no new look is needed.
+
+**3.4 The Offline message.** Now: "Sode is not answering… Presses do nothing." It must say what happened, that nothing was sent, and what to do. Decided words, to be fitted to docs/ste.md: for the server, "Sode does not answer. The routes on the router stay as they are. This page connects again by itself. If it does not, tell your engineer." For the router: "Sode cannot reach the router. ..." in the same form. For one of several routers, `routersDownText`: name the router, and say that its cells are off until it is back. Check it at 320 px and Scale 150: all of it can be read.
+
+**3.5 Update messages on a phone.** `.sode__banner-body` in the panel foot is one line with an ellipsis. On the phone layout the full text must show in each state of `bannerLine`, with Snooze and Apply now at their full size. The foot has one height so that no cell moves (panels.css). Keep that rule: use two lines in a fixed room, or shorter words, and never let the banner push the cells. Check 320 px, Scale 150, with a status shown at the same time.
+
+**3.6 Updates with no delay.** A panel setting "Apply updates immediately" in the Panel tab, off by default. Setting key `updateNow`, checked by the server, in openapi.yaml and docs/api.md. When on, an open page applies a new copy at once, with no countdown. Decided: a take in flight still ends first, and staged routes still hold the update until they are taken or cleared, since a cleared stage could surprise a user in the middle of work. The value of the new copy decides, so turning it on takes effect with the save that does it. Push and templates treat it as they treat the other panel settings. `updateStep` holds the rule, tested in Node. List `updateNow` and the cell fields under "Names to approve".
+
+## Stream 4: Assign, manual and icons
+
+**4.1 Assign needs no PIN recheck.** Owner. `lastingKeyFail` (internal/app/panelclient.go) asks a recheck for an Assign to a panel with its own client. Leave that one check out for Assign only. All its other checks stay: a user with a PIN, the scopes, and Rights within the caller's own. Making a panel key or a setup link by hand still asks. Keep the test for those, and add one that proves Assign refuses a caller without the Rights. The new key goes only to the instance and never to the caller: assert that. Update docs/agents/users-locks.md and the API docs.
+
+**4.2 Manual version.** Decided: each manual page shows the Sode version that it is for at the top of `<main>`, for example "For Sode Beta 2.0.0", as a kit hint. `web/test/manualframe.mjs` writes it from `internal/app/version.go`, and `manual.test.mjs` fails when it is out of date. The pages also work from GitHub Pages and `file://`, so it is in the HTML and not fetched. RELEASING.md tells the release to run the generator.
+
+**4.3 The Manual button.** Home has Manual only in the Lock menu, by a rule in `panelsbar.js` (`PAGE !== 'main'`) with no reason recorded. Show the book icon on Home as on the other pages, and take the Manual row out of the Lock menu on every page that has the icon. On the phone layout, where the header has no room for it, keep it in the menu. Look at the header at 1024 px and Scale 150.
+- "Open it in a new tab": the icon has `target="_blank"` and the menu uses `window.open`. Both should already do it. Add a browser check that a real press on each opens a new tab and leaves the page. If one does not, fix it. Report which it was.
+
+**4.4 Search words for icons.** The icon search (`artFilter`, `pickerSections`, `editorarttool.js`) matches names only. Add a map from an icon name to more words, in its own small module, used by both pickers. Owner: `video` also finds with camera and film, and `rotate-ccw` (and the other turn icons) with tape. Give each icon in `ART_ICONS` the words that broadcast people use, for example: tv and monitor: screen, display, multiviewer, program, preview; film and clapperboard: movie, clip, slate, VT; video: camera, film, cam, PTZ; refresh and rotate: tape, replay, VTR, EVS, reel; mic: microphone, audio, talent, lav; headphones: comms, intercom, IFB, PL; radio: RF, wireless, tally; cast: stream, encoder; globe: remote, web, feed; cable: SDI, fiber, tie line; layers: graphics, CG, key, overlay; image: still, slate, logo; users: guests, audience, talent; projector: LED wall, stage; layout-grid: multiviewer, quad. A match on a name comes before a match on a word. The tip shows the icon's name as now. Test that each key of the map is a real icon.
+
+## Finish
+
+1. Merge the streams. Run the fast group, the linters and the browser checks that the run added or changed.
+2. Look, do not only test. Take pictures over HTTP of every screen that changed: dark and light, Scale 130 and 150, each Density, a phone at 320 and 390 px, a long name, an empty cell, one router and two. Check each picture against this file and fix what is wrong. Attach or list the pictures in the PR.
+3. Run `code-review` against `origin/main`, for standards and for this spec, and fix what it finds.
+4. Open the PR to `main`. Its body lists, by item number, what was done, what was left out and why, the "Decided" choices for the owner, the names to approve, and the exact text of any failing check.
+5. Fix CI until it is green. Leave the PR open.
