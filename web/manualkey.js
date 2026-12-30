@@ -11,6 +11,7 @@ const shown = (n) => n.getClientRects().length > 0;
 const PARTS = [
   ['#lvl', 'levels'],
   ['[data-presets]', 'presetStrip'],
+  ['[data-search], [data-search-find]', 'historyFind'],
   ['.sode__history', 'history'],
 ];
 

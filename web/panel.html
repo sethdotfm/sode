@@ -54,15 +54,16 @@
     <!-- Save is plain until a name is typed, then commit (panelkeepalive.js). -->
     <div class="sode-panel__device" id="panel-device" hidden>
       <label for="panel-device-name">Instance name</label>
-      <input class="bl-input" id="panel-device-name" type="text" maxlength="40" autocomplete="off" placeholder="Lobby tablet">
+      <input class="bl-input" id="panel-device-name" type="text" maxlength="40" autocomplete="off" aria-describedby="panel-device-hint">
       <button class="bl-btn" type="button">Save</button>
+      <span class="sode-panel__device-more"><span class="bl-hint" id="panel-device-hint">A name for this instance, for example Lobby tablet.</span></span>
     </div>
     <p class="bl-hint sode__hint sode-panel__note" id="panels-note" hidden></p>
     <button class="bl-btn sode-panel__signin" id="panels-signin" type="button" hidden>Sign in</button>
     <p class="bl-note bl-note--error sode-panel__status" id="panel-status" role="status" hidden></p>
     <div class="sode-panel__update" id="panel-update" role="status" hidden>
-      <div class="bl-alert bl-alert--warn">
-        <div class="sode__banner-body"><div class="bl-alert__title sode__banner-title">This panel was changed</div><span id="panel-update-text"></span></div>
+      <div class="bl-alert bl-alert--warn sode-panel__update-alert">
+        <div class="sode__banner-body"><div class="bl-alert__title sode__banner-title">Panel changed</div><span id="panel-update-text"></span></div>
         <button class="bl-btn bl-btn--sm" id="panel-snooze" type="button">Snooze 60 s</button>
         <button class="bl-btn bl-btn--sm" id="panel-apply" type="button">Apply now</button>
       </div>
@@ -84,7 +85,7 @@
   <!-- On a phone the grid can scroll sideways, so its Clear and Take cells move here and stay on screen (pinEnds in panelview.js). -->
   <div class="bl-savebar sode-panel__ends" id="panel-ends" hidden><div class="bl-savebar__row"></div></div>
   <div class="bl-modal-backdrop bl-state-offline sode-panel__offline" id="panel-offline" role="alert" hidden>
-    <div class="bl-panel bl-empty">
+    <div class="bl-panel bl-empty sode-panel__offline-box">
       <p class="bl-empty__title sode-panel__offline-title"><span class="bl-badge bl-badge--error">Offline</span></p>
       <p class="bl-empty__msg sode-panel__offline-detail" id="panel-offline-detail"></p>
       <div class="bl-empty__actions" id="panel-offline-help" hidden></div>

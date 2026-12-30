@@ -23,7 +23,7 @@ func TestChromeEditorCellMany(t *testing.T) {
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
-	id := makePanel(t, a, ana, `{"name":"Many","rows":2,"cols":4,"cells":[
+	id := makePanel(t, a, ana, `{"name":"Many","rows":2,"cols":4,"settings":{"mode":"instant"},"cells":[
 		{"r":1,"c":1,"rs":1,"cs":1,"kind":"source","n":1},{"r":1,"c":2,"rs":1,"cs":1,"kind":"source","n":2},
 		{"r":1,"c":3,"rs":1,"cs":1,"kind":"source","n":3},{"r":1,"c":4,"rs":1,"cs":1,"kind":"destination","n":1}]}`)
 	b.open(srv.URL + "/panels/editor?panel=" + id)
@@ -42,8 +42,8 @@ func TestChromeEditorCellMany(t *testing.T) {
 		const q = document.querySelector('.sode-ed__sq[data-r="1"][data-c="' + c + '"]');
 		return q.querySelector('use')?.getAttribute('href') === '#bl-i-tv' && q.querySelector('.sode-panel__art-b')?.textContent === String(c);
 	})`)
-	b.eval(`[...` + cell + `.querySelectorAll('.bl-btn')].find((x) => x.textContent === 'Hide text').click(); true`)
-	b.waitFor("Hide text on every cell", `[1, 2, 3, 4].every((c) => document.querySelector('.sode-ed__sq[data-r="1"][data-c="' + c + '"]').dataset.hideText === '1')`)
+	b.eval(`document.querySelector('#ed-cell-label [data-choice="label:hide"]').click(); true`)
+	b.waitFor("Hide on every cell", `[1, 2, 3, 4].every((c) => document.querySelector('.sode-ed__sq[data-r="1"][data-c="' + c + '"]').dataset.hideText === '1')`)
 	b.eval(`const s = document.getElementById('ed-cell-size'); s.value = '150'; s.dispatchEvent(new Event('input', { bubbles: true })); true`)
 	b.eval(`document.querySelector('#panel-ed-cell .sode__levels button[data-ui="2"]').click(); true`)
 	b.eval(`document.getElementById('ed-save').click(); true`)

@@ -174,7 +174,8 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
   - `takeOnly` is Take mode with no confirm box, on a Grid panel. A Buttons panel reads it as `take`.
   - The server refuses a save with any other `mode` (400). A missing or empty `mode` reads as `take`. A file on disk loads as written.
   - `wrapPages`: wrap between Pages, stored only as `false`.
-  - `askInstanceName`: Ask for an instance name, a boolean. A file without it reads as on, and the API sends it as `true`. So the editor stores it as chosen, `true` included.
+  - `updateNow`: Apply updates immediately, a boolean, stored only as `true`.
+  - `askInstanceName`: Ask for an instance name, a boolean. A file without it reads as on, and the API sends it as `true`. So the editor stores it as chosen, `true` included. A new panel from the editor has `false`.
   - `fixedDests` (Fixed destination): a list of router references `{router, n, name}` in the order chosen. `n` is a whole number from 0 to 65535, unique, at most 16. A save can leave `router` out (`{n}`); Sode stores references. A bare number is refused. It is removed when empty, never stored as `[]`. A file without it loads unchanged. Push leaves each target's own list, and a template carries it only with `dests`.
 
   The editor's sidebar writes only these and the look names below. It drops a setting that equals its default (`multi`, `titleBar` and `wrapPages` are on, `guard` is none, `fontSize` is 100). Cell `levels` is removed, never stored as `[]`, for every level. The editor sends `clientRights` only when the Access tab edited it. The page sends `Idempotency-Key` values that start with `panel-`.
@@ -188,17 +189,20 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
 - `keys-ended.marks` and `tokens-ended.marks` beside the config: 2048 slots of 64 characters, each a sha256 in hex or zeros (docs/agents/users-locks.md, Ends on a full disk).
 - A setup link is a `keys.json` record with `"setup": true`, owned by the panel's client and named for its instance. It shows in no Settings key list, only in the panel's own instance list. Older records named `Setup link` expire within the hour. Its token starts `sode_setup_`. The panel page stores the key it gets in `localStorage` as `sode-panel-key-<panel id>` and forgets it on a 401. A plain `#key=` link's key goes under the same name when the panel opens with it, and leaves the address. It persists in that browser until the instance is rotated or revoked. Opened by short name, the page keys it by what the address holds, so `sode-panel-key-<slug>`, and also forgets it on a 404.
 - Public panel: route `POST /panels/{id}/public` (also by short name, no body, no key). It answers `200` with `public` `false`, or `201` with `public` `true`, `key`, `expires` and `panel` (the panel id). The key starts `sode_pub.` and lives in memory only, never in `keys.json`; the page holds it in memory and stores nothing.
-- Monitoring: `panelwatch.yaml` beside the config. It is a map of lowercased user name to watch keys, never part of a panel file. A key is a panel id for the whole panel, or `<panel id>/<device name lowercased>` for one instance. So a file from before instance watches loads unchanged.
-  - Panel read fields `online`, `watching`, `watchingInstances`, `hiddenInstances`, `instancesOnline`, `instancesKnown` and `instances` are output only. `instances` has `device`, `seen`, `online` and `uptime`. `uptime` has `from`, `to`, `start` and `trans` of `t` and `s`.
+- Monitoring: `panelwatch.yaml` beside the config. It is a map of lowercased user name to watch keys, never part of a panel file. A key is a panel id for the whole panel, or `<panel id>/<device name lowercased>` for one instance. `except <panel id>/<device name lowercased>` is an instance that the user's watch of the whole panel leaves out. So a file from before instance watches or left-out instances loads unchanged. An older Sode skips an `except` line.
+  - Panel read fields `online`, `watching`, `watchingInstances`, `leftOutInstances`, `hiddenInstances`, `instancesOnline`, `instancesKnown` and `instances` are output only. `instances` has `device`, `seen`, `online` and `uptime`. `uptime` has `from`, `to`, `start` and `trans` of `t` and `s`.
   - Route `POST` and `DELETE /panels/{id}/instances/hide` (query `instance`, memory only).
   - Route `POST /panels/{id}/instances` (body `device`). A blank `device` is a 400 while `askInstanceName` is on. Otherwise a blank one names the instance by the caller's address.
   - Route `GET /panels/{id}/instances/stream` (query `device`, the same). It answers `online` and `graceSeconds` lines.
   - Route `POST` and `DELETE /panels/{id}/watch` (optional query `instance`).
   - Socket message `panelNotice` (`state` `lost` or `back`, `panel`, `name`, `device`, `secs`, `offline`).
-  - Socket message `panelsOffline` (`offline`: `panel`, `name`, `device`, `since`, `instance` only for a watched device).
-  - Socket message `panelAlarm` from the browser (`panel`, `instance`, `action` `clear` or `stop`). `clear` is kept in memory only and lasts until the panel's next notice. `stop` removes that watch.
+  - Socket message `panelsOffline` (`offline`: `panel`, `name`, `device`, `since`, `secs`, `instance` only when the alert is for one device).
+  - Socket message `panelAlarm` from the browser (`panel`, `instance`, `action` `clear` or `stop`). `clear` is kept in memory only and lasts until the panel's next notice. `stop` with an instance ends its watch, or leaves it out of the watch of the whole panel. With no instance it ends each watch of the panel.
   - The server messages go only to a connection signed in as a watcher and not under the Lock, and never in the hello.
   - `localStorage` key `sode-panel-device` (the instance's name).
+  - `localStorage` key `sode-panel-instance-id`: a JSON object of instance IDs by the `?instance=` name of the link, in lower case. The key `""` is the page that uses the stored name. An ID is 32 hex digits.
+  - Request header `X-Sode-Instance-Id`: that ID, 16 to 64 letters, digits, `-` or `_`. An ID of another form counts as none.
+  - History file field `instanceId`: the ID of the page that made the take. It is in the file only. No answer, message or export has it.
   - `api` row kinds `panelLost` and `panelBack`, and a `command` row `panelAlarm`.
   - The `Actor` field `owner`, set only for a panel's own API client.
 - `localStorage` key `sode-tieline-dismissed` (a JSON list of the two ends of each dismissed tie line suggestion, `router/n/router/n`).
@@ -223,10 +227,10 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
   - `settings.wake`.
   - `settings.haptics`: read-only legacy. It is ignored, so an old file still loads.
   - `settings.fullscreen`, `settings.landscape`.
-  - Cell `art`, `artB`, `fontSize` and `hideText`.
+  - Cell `art`, `artB`, `fontSize`, `hideText`, `labelPos` and `showId`.
   - Cell `color` and `tone` on a display cell (`current`, `panelName`, `instanceName`, `pageName` or `info`): `color` is `#rrggbb` in lower case. `tone` is `solid` (Saturated in the Cell tab) or absent for Muted, and it needs a color. Push, Copy, a copied block, export and import keep both.
 
-  `hideText` is true to hide the text under artwork, false only to show it against the item's Default artwork, and removed to follow the default. Level subsets show as lit level buttons in the editor (the main page's picker), and the stored `levels` stay as before (removed for every level). `art` holds `icon:<name>`, `lib:<id>` (an Icon library icon; an id the library does not hold saves and draws nothing) or an artwork id. `artB` is Icon B, one of `0` to `16` or `A` to `Z`, drawn beside Icon A. It is removed when cleared, and a cell without it loads as before.
+  `hideText` is true to hide the text under artwork, false only to show it against the item's Default artwork, and removed to follow the default. `labelPos` is `top`, `middle` or `bottom`, the place of the text above, over or below the artwork. A cell without it loads as before and draws as `middle`. Push, Copy, templates, a copied block, export and import keep it. `showId` is true to show the ID of a Source or Destination cell on the panel page, and removed when off. The same actions keep it, and a change to another Type removes it. Level subsets show as lit level buttons in the editor (the main page's picker), and the stored `levels` stay as before (removed for every level). `art` holds `icon:<name>`, `lib:<id>` (an Icon library icon; an id the library does not hold saves and draws nothing) or an artwork id. `artB` is Icon B, one of `0` to `16` or `A` to `Z`, drawn beside Icon A. It is removed when cleared, and a cell without it loads as before.
 
 ## Presets strip order (new, no retired word)
 

@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LINK_WORDS } from '../routerlinkrules.js';
 import {
   panelIdFrom,
   keyFromHash,
@@ -149,13 +148,17 @@ test('opening a panel fails with a reason that says what to do with the key', ()
 
 test('the page is offline when Sode does not answer or the router link is down, and says which', () => {
   assert.equal(offlineOf({ failed: false, routerUp: true }), null);
-  // The Lost link banner's words (routerlinkrules.js), as the editor's line has them.
-  assert.equal(offlineOf({ failed: true, routerUp: true }).detail, `${LINK_WORDS.server} Presses do nothing.`);
+  const server =
+    'Sode does not answer. Presses send nothing, so the routes on the router stay as they are. This page connects again by itself. If it does not, tell your engineer.';
+  assert.equal(offlineOf({ failed: true, routerUp: true }).detail, server);
   const router = offlineOf({ failed: false, routerUp: false });
-  assert.equal(router.detail, `${LINK_WORDS.router} Presses do nothing.`);
+  assert.equal(
+    router.detail,
+    'Sode cannot reach the router. Presses send nothing, so the routes on the router stay as they are. Sode connects again by itself. If it does not, tell your engineer.',
+  );
   assert.equal(router.title, 'Offline');
-  // Both down: the page cannot see the router, so the text names the Server link.
-  assert.equal(offlineOf({ failed: true, routerUp: false }).detail, `${LINK_WORDS.server} Presses do nothing.`);
+  // Both down: the page cannot see the router, so the text names Sode.
+  assert.equal(offlineOf({ failed: true, routerUp: false }).detail, server);
 });
 
 test('the Current Source cell names the viewed destination, and a caption still wins', () => {
@@ -201,9 +204,12 @@ test('cells on a down router: their router, a status line that names it, and not
   assert.equal(cellDown(onB, down), true);
   assert.equal(cellDown(onA, down), false);
   assert.equal(cellDown({ kind: 'take' }, down), false);
-  assert.equal(routersDownText(places, down, [onA, onB]), 'Router B is down. Its cells do nothing.');
+  assert.equal(routersDownText(places, down, [onA, onB]), 'Router B is down. Its cells are off until it is back.');
   assert.equal(routersDownText(places, down, [onA]), '');
-  assert.equal(routersDownText(places, down, [onB, { kind: 'source', n: itemId(2, 1) }]), 'Router B and Router C Stage are down. Their cells do nothing.');
+  assert.equal(
+    routersDownText(places, down, [onB, { kind: 'source', n: itemId(2, 1) }]),
+    'Router B and Router C Stage are down. Their cells are off until they are back.',
+  );
 });
 
 test('a Preset cell whose name the rights hide stays on the grid with a label', () => {

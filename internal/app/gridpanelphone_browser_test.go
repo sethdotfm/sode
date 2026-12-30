@@ -63,7 +63,8 @@ func TestChromeGridPanelPhone(t *testing.T) {
 	})()`).(string)
 	var top, cols, rows int
 	fmt.Sscanf(shown, "%d,%d,%d", &top, &cols, &rows)
-	if top > 120 || cols < 5 || rows < 10 {
+	// The status row has room for a status and the update banner with all of their text.
+	if top > 165 || cols < 5 || rows < 10 {
 		t.Errorf("grid at top %dpx shows %d by %d crosspoints, want the title, one band and the status row over it and at least 5 by 10", top, cols, rows)
 	}
 	b.waitFor("the title shows with More closed", `(() => { const t = document.getElementById('panel-title'); const r = t.getBoundingClientRect(); return t.textContent === 'Phone grid' && r.height > 0 && r.bottom <= document.querySelector('.sode-gridpanel__scroll').getBoundingClientRect().top; })()`)

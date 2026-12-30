@@ -337,8 +337,8 @@ A straight line that a person drags across a Grid panel's crosspoints to stage r
 **Levels box**:
 The Levels box (see Patch boxes) as a Grid panel shows it, in the band over the grid. A crosspoint press stages its routes on the levels in it.
 
-**Find** / **Filter** (Grid panel):
-The two modes of a Grid panel's search boxes. Find marks the names that match and moves to them; Filter shows only the names that match. A switch beside the boxes changes the mode. Not the same as a History Filter.
+**Find** / **Filter** (search boxes):
+The two modes of the search boxes of a Grid panel and of History. Find marks the names or rows that match and moves to them; Filter shows only those that match. A switch beside the boxes changes the mode. Not the same as a History Filter in a filter set.
 
 **Cell color**:
 A display cell's own color on a Buttons panel, set in the editor's Cell tab. The display cells are Current Source, Panel Name, Instance Name, Page Name and Info. Muted mixes it into the control fill and Saturated fills the cell with it. A Role color never replaces it.
@@ -379,11 +379,11 @@ Which of those a panel uses: User (Session mode), API, Both or Public. The edito
 A physical router panel. Sode does not make these. Changes from one arrive as an External.
 
 **Instance**:
-One open page of a panel, named one time in its browser (its device name) or by the link's `?instance=`. An instance with no name, on a panel with Ask for an instance name off, goes by its address. A panel is online while at least one instance is. A key, a watch and a Lost notice can each be for one instance.
+One open page of a panel, named one time in its browser (its device name) or by the link's `?instance=`. An instance with no name, on a panel with Ask for an instance name off, goes by its address. A panel is online while at least one instance is. A key, a watch and a Lost notice can each be for one instance. Each instance also has a random ID that no page shows. Undo finds the takes of the instance by it, with no name too.
 _Avoid_: screen (for an open panel page)
 
 **Ask for an instance name**:
-A panel setting, on by default, shown as "Ask users to set an instance name". When it is off, the panel's page never asks for a device name and shows none in its header. A link's `?instance=` and a name the browser already stored still apply, and an instance with neither goes by its address.
+A panel setting, shown as "Ask users to set an instance name". It is off on a new panel. A stored panel with no value has it on. When it is off, the panel's page never asks for a device name and shows none in its header. A link's `?instance=` and a name the browser already stored still apply, and an instance with neither goes by its address.
 
 **Cell**:
 One square of a Buttons panel. It has a cell kind and can be a merged cell.
@@ -440,7 +440,7 @@ A cell that combines the panel's name, its Page's number, its Page's name and th
 Describes a Take cell after a Source and a Destination are selected. It lights or blinks until a person presses it, and pressing it is the Confirm.
 
 **Take mode** / **Instant mode**:
-The panel setting that decides when a panel's plan is confirmed. In Take mode the armed Take cell must be pressed. In Instant mode pressing the Source is the Confirm. A panel can add a hold or a double press to guard the confirm. A Grid panel names its modes Instant, Stage + Take and Stage + Take + Confirm. Stage + Take + Confirm is Take mode with the take confirm box; Stage + Take sends on Take with no box. In Instant mode every press sends at once with no take confirm box, a Diagonal and a Drawn line too. Only Undo still asks.
+The panel setting that decides when a panel's plan is confirmed. In Take mode the armed Take cell must be pressed. In Instant mode pressing the Source is the Confirm. A panel can add a hold or a double press to guard the confirm. The panel editor sets the mode and the guard with one control, Mode. For a Buttons panel its choices are Instant, Take, Hold to Take and Press Take twice. For a Grid panel they are Instant, Take and Take + Confirm. Take + Confirm is Take mode with the take confirm box; Take sends with no box. In Instant mode every press sends at once with no take confirm box, a Diagonal and a Drawn line too. Only Undo still asks.
 
 **Clear** (cell kind):
 Cancels the plan the panel has pending. It never changes the router.
@@ -459,6 +459,9 @@ A saved layout of a panel: its cell kinds, and optionally its settings and cell 
 
 **Artwork**:
 The icon or image on a panel cell. A cell has Icon A (an icon or uploaded image) and Icon B (a number 0 to 16 or a letter A to Z). Artwork a cell sets itself wins over Default artwork.
+
+**Text place**:
+The setting of a cell with artwork that says where its text is: Hide, Top, Middle or Bottom. Top and Bottom put the text above or below the artwork, and Middle puts it over the dimmed artwork. New artwork starts with Bottom.
 
 **Icon library**:
 The install-wide set of SVG and PNG icons that trusted users add, which any cell's Icon A can use. An SVG draws in the cell's text colour and a PNG keeps its colours. It is separate from the vendored icons and from a panel's own pictures.
@@ -488,6 +491,9 @@ The Source box, the Destination box and the Levels box, where a plan is typed. W
 
 **Grid popup**:
 A grid that opens over the main page to stage several routes and send them in one take. It shows every source and destination in the person's Rights. It is part of the main page, not a panel. Keep it apart from a Grid panel, which is a saved panel.
+
+**Capture status**:
+A mode of the Grid popup on the desktop. The picked names decide what Save as preset saves: the routes that they have now. A picked destination gives its routes, and a picked source gives each destination that it feeds. Nothing goes to the router. In Capture status a press on a name picks it. While a preset adds routes, a press on a name adds its routes immediately.
 
 **Last**:
 The chip in a patch box that fills it with that box's value from this browser's most recent take. It is per browser and kept across reloads, and the chip is hidden until this browser has made a take.

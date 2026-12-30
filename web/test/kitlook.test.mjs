@@ -416,6 +416,15 @@ export const ALLOW = [
     ref: 'ADR 0015, Sode owns two visual parts (O2); KIT-FEEDBACK.md: No level button, and no ink token for text on a signal color; owner 2026-12-22: the small level chips are off center, drop the bold',
   },
   {
+    name: 'Level block corners',
+    file: /^sodeparts\.css$/,
+    sel: /^\.sode-level\[data-corner~="(tl|tr|bl|br)"\]$/,
+    prop: /^border-(top|bottom)-(left|right)-radius$/,
+    max: 4,
+    why: 'The outer corners of a level block on the main page have the control radius. The kit rounds a whole control, or the first and last button of a one-row bl-btn-group, and a level block has two or more rows. "The home page main level chips should have the 4 rounded corners like the mini version" (owner, 2026-12-30, through the planning session)',
+    ref: 'ADR 0015 addendum 2026-12-30; KIT-FEEDBACK.md: No round corners for a block of buttons in rows',
+  },
+  {
     name: 'Sode chip',
     file: /^sodeparts\.css$/,
     sel: /^\.sode-chip(--(sm|src|dst|tie|staged)|\[aria-selected="true"\])?$/,

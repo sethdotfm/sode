@@ -14,7 +14,6 @@ import { heldByRows } from './protectrules.js';
 import { numText, routerN, placeOf } from './routerids.js';
 import { routerName } from './routerlinkrules.js';
 import { acrossOffText } from './paneltierules.js';
-import { LINK_WORDS } from './routerlinkrules.js';
 
 export const KINDS = [
   'source',
@@ -164,7 +163,10 @@ export function namesFrom(reply) {
     return typeof p === 'function' ? p(cell) : p || '';
   };
   const routerName = (kind, n) => (kind === 'source' ? src : kind === 'destination' ? dst : new Map()).get(n) || '';
-  return { source, destination, of, off, num, routerName };
+  // A Source or Destination cell's ID, the number that people see (A.12). '' for a cell with no item, and before the first
+  // answer, since the prefix is not known yet.
+  const id = (cell) => (!none && NEEDS_NUMBER.includes(cell?.kind) && Number.isInteger(cell.n) ? num(cell.n) : '');
+  return { source, destination, of, off, num, id, routerName };
 }
 
 // namesFrom for the editor's cells, which hold router numbers and their router. reply is GET /names of every router
@@ -173,7 +175,7 @@ export function cellNamesFrom(reply, places) {
   const all = namesFrom(reply);
   if (!places?.many) return all;
   const on = (c) => (NEEDS_NUMBER.includes(c?.kind) && Number.isInteger(c.n) ? { ...c, n: places.id(c.router || '', c.n) } : c);
-  return { ...all, of: (c) => all.of(on(c)), routerName: (kind, n, router = '') => all.routerName(kind, places.id(router, n)) };
+  return { ...all, of: (c) => all.of(on(c)), id: (c) => all.id(on(c)), routerName: (kind, n, router = '') => all.routerName(kind, places.id(router, n)) };
 }
 
 // Keep in step with drawnCell in internal/app/paneldirectory.go.
@@ -270,11 +272,15 @@ export function undoneText(u, names) {
   return `Undone: ${dsts.map(names.destination).join(', ')}${back}`;
 }
 
+// For the person at the panel, who cannot see a Server link: what happened, that the routes are safe, and what to do.
+const offlineText = (what, who) =>
+  `${what} Presses send nothing, so the routes on the router stay as they are. ${who} connects again by itself. If it does not, tell your engineer.`;
+
 // No answer from Sode wins: with no answer the router link is unknown.
 // server: the Server link is down, so Sode does not serve the manual either.
 export function offlineOf({ failed, routerUp }) {
-  if (failed) return { title: 'Offline', server: true, detail: `${LINK_WORDS.server} Presses do nothing.` };
-  if (!routerUp) return { title: 'Offline', detail: `${LINK_WORDS.router} Presses do nothing.` };
+  if (failed) return { title: 'Offline', server: true, detail: offlineText('Sode does not answer.', 'This page') };
+  if (!routerUp) return { title: 'Offline', detail: offlineText('Sode cannot reach the router.', 'Sode') };
   return null;
 }
 
@@ -297,7 +303,9 @@ export function routersDownText(places, down, cells) {
   const hit = [...down].filter((p) => cells.some((c) => cellDown(c, new Set([p])))).sort((a, b) => a - b);
   if (!hit.length) return '';
   const names = hit.map((p) => routerName(places.routers[p]));
-  return names.length === 1 ? `${names[0]} is down. Its cells do nothing.` : `${names.join(' and ')} are down. Their cells do nothing.`;
+  return names.length === 1
+    ? `${names[0]} is down. Its cells are off until it is back.`
+    : `${names.join(' and ')} are down. Their cells are off until they are back.`;
 }
 
 // A page with no instance yet (still naming itself, or the Live Editor) shows the kind's own words.

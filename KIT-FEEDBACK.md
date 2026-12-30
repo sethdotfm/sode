@@ -501,7 +501,7 @@ Types:
 
 - **Kit version:** 0.2.2
 - **Where:** web/panels.css (`.sode-panel__cell`, `.sode-panel__take`, `.sode-ed__sq`)
-- **What happened:** A Buttons panel is read from across a room. Its text follows the panel's and the cell's Font size settings, and grows with the cell (`cqi` units), so a big cell has big text. The kit's type scale is a fixed set of sizes.
+- **What happened:** A Buttons panel is read from across a room. Its text follows the panel's Text size and the cell's Font size, and grows with the cell (`cqi` units), so a big cell has big text. The kit's type scale is a fixed set of sizes.
 - **What was expected:** A kit way to scale a control's text with its container, or a multiplier on the type scale for a region.
 - **Workaround:** Sode CSS sets `font-size` on the cells from `--panel-fs`, `--cell-fs` and `cqi` (kitlook.test.mjs ALLOW).
 - **Found by:** agent
@@ -560,7 +560,7 @@ Types:
 ### 2026-12-16 · gap · Number field inside an input group
 
 - **Kit version:** 0.2.2
-- **Where:** web/editorcell.js, web/editorpanel.js (Font size with its "%" unit)
+- **Where:** web/editorcell.js (Font size with its "%" unit)
 - **What happened:** llms.txt asks for `bl-number-wrap` around a number input and `bl-input-group > bl-input + bl-input-group__addon` for a unit. With both, the input is in the number wrap and not a child of the group, so `.bl-input-group > .bl-input:not(:last-child)` does not square its end corners. The field's rounded end meets the addon's square start.
 - **What was expected:** The input group squares the corners of a number field in a `bl-number-wrap`, or llms.txt names the markup for a number with a unit.
 - **Workaround:** None. The corners stay as the kit draws them.
@@ -724,5 +724,25 @@ Types:
 - **What happened:** The page list of the manual is `<a class="bl-tab">` in a `bl-tabs--vertical`, and its search matches are `<a class="bl-menu__item">`. The browser underlines the text of both, since the kit takes the underline off neither.
 - **What was expected:** A tab or a menu item that is a link looks the same as one that is a button. A list of pages (a `nav` part) would also do.
 - **Workaround:** The text is in an inline-block span, which the underline of the link does not reach.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-30 · gap · No round corners for a block of buttons in rows
+
+- **Kit version:** 0.2.2
+- **Where:** web/sodeparts.css (`.sode-level[data-corner]`), web/levelcorners.js
+- **What happened:** The owner wants the main page's block of level picks to have four round corners, with square corners between the picks. `bl-btn-group` does this for one row only, and it wants `bl-btn` children. A clip on the box of the block would cut the focus mark.
+- **What was expected:** A button group that can have more than one row and that rounds only its outer corners.
+- **Workaround:** A script marks the squares at the outside of the block, and four rules give them the control radius. The kitlook `ALLOW` entry is "Level block corners" (ADR 0015 addendum, 2026-12-30).
+- **Found by:** person
+- **Reported:** no
+
+### 2026-12-30 · gap · No button with words on two lines
+
+- **Kit version:** 0.2.2
+- **Where:** web/base.css (`.sode-alert__act`, `.sode__desktop-only-go`), web/panelwatch.js, web/desktoponly.js
+- **What happened:** On a 320 px screen at Scale 150, "Stop notifying for this instance" is wider than its card. `bl-btn` has a fixed height and one line, so the end of the words is cut. The kit's `bl-truncate` cuts them too, and a phone has no tooltip to show the rest. Sode must never cut an action (WCAG 1.4.10).
+- **What was expected:** A modifier for a button whose words go on to a second line, with the kit's height as its minimum.
+- **Workaround:** The Sode class sets `height: auto` and `white-space: normal`, with the small control height as the minimum. A button whose words fit keeps the kit's height.
 - **Found by:** agent
 - **Reported:** no

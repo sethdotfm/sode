@@ -839,10 +839,11 @@ export function setDot(dotEl, textEl, [state, text], { base, label = text, count
 }
 
 // [score, item, rank] for each item of list that matches q (trimmed, lower case).
-function scored(list, q, rank = 0, bonus = 0) {
+// names: the names only, never the numbers.
+function scored(list, q, rank = 0, bonus = 0, names = false) {
   const out = [];
   for (const it of list) {
-    const s = fuzzyScore(it, q);
+    const s = fuzzyScore(names ? { num: '', lname: it.lname } : it, q);
     if (s >= 0) out.push([s + bonus, it, rank]);
   }
   return out;
@@ -870,10 +871,19 @@ export function search(list, q, n = 8) {
 // An edited label of a pick ("A.23 cam", from "A.23 Cam 1") searches its router for the number and the rest ("23 cam").
 // A prefix or router title before a name (B.cam, B cam, Truck cam) searches that router first, then every router.
 // For the History search, more(uid) adds items to a router's list, and every makes a bare number search every router.
-export function boxSearch(kind, text, { def = '', n = 8, keep = () => true, more = () => [], every = false } = {}) {
+// name is a router (a routerData UID): the text is a name on it that a person edits (boxpick.js). Then digits and
+// prefixes in the text are part of the name. That router's matches come first, then those of the others.
+export function boxSearch(kind, text, { def = '', n = 8, keep = () => true, more = () => [], every = false, name = null } = {}) {
   const q = text.trim().toLowerCase();
   if (!q) return [];
   const listOf = (rt) => [...(kind === 'src' ? rt.srcs : rt.dsts), ...more(rt.uid)].filter(keep);
+  if (name != null) {
+    const home = routerData(name);
+    return best(
+      [...routerMap.values()].flatMap((rt) => (rt === home ? scored(listOf(rt), q, 0, 10000, true) : scored(listOf(rt), q, 1, 0, true))),
+      n,
+    );
+  }
   const lp = labelPrefix(text, prefixes());
   const p = lp ? { ...lp, text: lp.text.toLowerCase() } : prefixOf(text);
   if (lp || typedPrefix(text, prefixes())) {

@@ -1,6 +1,6 @@
 // The grip at the selection's bottom right corner: drag it to continue the selection's numbering. The rules are
 // gridmodel.js (dragRect, extendPlan, applyExtend) and editorrules.js (gripTip); this file is the pointer and the
-// preview. The preview marks real grid squares in place like Find's, and the next repaint wipes it.
+// preview. initGrip returns dragged(): the last action was a drag of the grip. The preview marks real grid squares in place like Find's, and the next repaint wipes it.
 import { el, icon, $ } from './core.js';
 import { dragRect, extendPlan, applyExtend } from './gridmodel.js';
 import { gripTip } from './editorrules.js';
@@ -15,6 +15,7 @@ export function initGrip(editor) {
   tip.setAttribute('role', 'status');
   let preview = [];
   let dragging = false;
+  let after = null; // the grid as the last drag left it: each other action makes a new one
 
   function clearPreview() {
     for (const p of preview) {
@@ -54,7 +55,7 @@ export function initGrip(editor) {
       if (!node) continue;
       preview.push({ node, cls: node.className, kids: [...node.childNodes] });
       node.classList.add('is-preview', 'bl-state-busy');
-      node.replaceChildren(icon(KIND_ICON[s.kind] || 'square-dashed'), el('span', 'bl-clamp-3 sode-ed__text', names.of({ kind: s.kind, n: s.n })));
+      node.replaceChildren(icon(KIND_ICON[s.kind] || 'square-dashed'), el('span', 'bl-clamp-3 sode-ed__text', names.of(s)));
     }
     tip.textContent = gripTip(plan, names.of);
     tip.hidden = false;
@@ -81,6 +82,9 @@ export function initGrip(editor) {
     const plan = apply ? planAt(e.clientX, e.clientY) : null;
     clearPreview();
     if (plan?.slots.length) editor.setGrid(applyExtend(editor.grid(), plan), { what: 'extend' });
+    if (!plan) return;
+    after = editor.grid();
+    editor.refresh(); // the menu shows Multi-select now, also when nothing was filled
   };
   document.addEventListener('pointerup', (e) => finish(e, true));
   document.addEventListener('pointercancel', (e) => finish(e, false));
@@ -96,4 +100,5 @@ export function initGrip(editor) {
     tip.hidden = true;
   });
   editor.refresh();
+  return { dragged: () => !!after && after === editor.grid() };
 }

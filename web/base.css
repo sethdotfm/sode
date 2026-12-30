@@ -330,6 +330,22 @@
 .sode__hold-what > .sode__hold-chip {
   white-space: normal;
 }
+/* The ID of the pick, a chip in the Source or Destination box of both layouts (boxpick.js). It lies over the input, whole
+   at each ID, and the name starts after it (--sode-box-id-w is its width). So the box never changes its size. --bl-space-4 is the box's role strip (sodeparts.css). */
+.sode-chip.sode__box-id {
+  bottom: 0;
+  left: calc(var(--bl-space-4) + var(--bl-space-2));
+  margin-block: auto;
+  max-width: none;
+  position: absolute;
+  top: 0;
+}
+.sode-chip.sode__box-id[hidden] {
+  display: none;
+}
+:has(> .sode__box-id:not([hidden])) > .bl-input.sode-role {
+  padding-inline-start: calc(var(--bl-space-4) + 2 * var(--bl-space-2) + var(--sode-box-id-w, 0px));
+}
 /* A chip's remove button (the kit's bl-chip__remove) takes its padding back from the line, so a chip with one is as
    high as a chip without (KIT-FEEDBACK.md: A chip's remove button makes it taller). */
 .sode__chip-x {
@@ -2088,7 +2104,8 @@ html:has(.sode__scrim:not([hidden])) > body {
   white-space: nowrap;
 }
 
-/* The offline banner at the top of the Sode page (panelwatch.js); the banner rules above do the sliding. */
+/* The offline alerts (panelwatch.js): the banner at the top of the Sode page, and the toasts on the other pages. The
+   banner rules above do the sliding. */
 .sode__outage:empty {
   display: none;
 }
@@ -2096,18 +2113,93 @@ html:has(.sode__scrim:not([hidden])) > body {
   padding-bottom: var(--bl-space-3);
   width: 100%;
 }
-.sode__outage-acts {
+.sode__outage-head {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-3);
+  justify-content: space-between;
+  padding-bottom: var(--bl-space-3);
+}
+.sode__outage-head[hidden] {
+  display: none;
+}
+/* Two or three rows, so the patch boxes stay in view. */
+.sode__outage-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bl-space-3);
+  max-height: min(13rem, 40vh);
+  overflow-y: auto;
+}
+.sode__outage-row {
   flex: none;
+  flex-wrap: wrap;
+}
+.sode__outage-row > .sode__banner-body {
+  flex: 1 1 14rem;
+}
+.sode-alert__title {
+  overflow-wrap: anywhere;
+}
+.sode-alert__acts {
+  display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-3);
   justify-content: flex-end;
+  margin-inline-start: auto;
+  max-width: 100%;
+}
+/* The buttons have the full width of the card, under the icon and the text. In a small window at a large Scale the card
+   uses all the room, and scrolls when that is not enough. */
+.sode-toasts > .sode-alert__toast {
+  flex-wrap: wrap;
+  max-height: calc(100dvh - 2 * var(--bl-space-5));
+  overflow-y: auto;
+}
+.sode-alert__body {
+  flex-basis: 0;
+}
+.sode-alert__acts--toast {
+  flex: 1 0 100%;
+}
+.sode-toasts {
+  container: sode-toasts / inline-size;
+}
+/* The text also goes under the icon and Dismiss, so the buttons fit on the smallest phone. */
+@container sode-toasts (width < 16rem) {
+  .sode-toasts > .sode-alert__toast {
+    justify-content: space-between;
+    row-gap: var(--bl-space-2);
+  }
+  .sode-alert__body {
+    flex: 1 0 100%;
+    order: 1;
+  }
+  .sode-alert__acts--toast {
+    order: 2;
+  }
+}
+/* At a large Scale its words are wider than a small phone's card. */
+.sode-alert__act {
+  height: auto;
+  min-height: var(--bl-control-h-sm);
+  padding-block: var(--bl-space-2);
+  white-space: normal;
+}
+/* The phone has its own banner. The desktop's one is under it. */
+:root[data-layout="phone"] .sode > .sode__outage {
+  display: none;
 }
 .sode-m__head ~ .sode__outage {
+  flex: none;
   padding: var(--bl-space-3) var(--bl-space-5) 0;
 }
 
+/* The bars of the alerts. The kit's stack takes no pointer. */
+.sode-toasts > .sode-bigscroll {
+  pointer-events: auto;
+}
 .sode-toasts [data-panel-badge] {
   padding: calc(var(--bl-space-2) * 2) calc(var(--bl-space-4) * 2);
   pointer-events: auto;

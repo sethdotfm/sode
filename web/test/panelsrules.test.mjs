@@ -21,6 +21,8 @@ import {
   panelStatus,
   shownInstances,
   hiddenShown,
+  notifies,
+  afterWatch,
   actsSwitch,
 } from '../panelsrules.js';
 
@@ -51,9 +53,36 @@ test('Open now lists known and watched instances, less the hidden ones', () => {
     shownInstances({ ...p, hiddenInstances: ['studio'] }).map((i) => i.device),
     ['Lobby', 'Desk'],
   );
+  // A left-out instance stays in the list after a restart, so its box is there to tick.
+  assert.deepEqual(
+    shownInstances({ watching: true, leftOutInstances: ['hall'], instances: [] }).map((i) => i.device),
+    ['hall'],
+  );
   // A use-only reader gets no instances at all.
   assert.deepEqual(shownInstances({}), []);
   assert.deepEqual(hiddenShown({}), []);
+});
+
+test('Notify me on an instance is on with a watch of the panel or of the instance, less the left-out ones', () => {
+  const p = { watching: true, watchingInstances: ['desk'], leftOutInstances: ['lobby'] };
+  assert.equal(notifies(p, 'Lobby'), false);
+  assert.equal(notifies(p, 'Hall'), true);
+  assert.equal(notifies({ ...p, watching: false }, 'Hall'), false);
+  assert.equal(notifies({ ...p, watching: false }, 'DESK'), true);
+  assert.equal(notifies({}, 'Lobby'), false);
+});
+
+test('a press on Notify me changes the lists as the server does', () => {
+  const p = { watching: true, watchingInstances: [], leftOutInstances: ['lobby'] };
+  assert.deepEqual(afterWatch(p, 'Lobby', true), { watching: true, watchingInstances: [], leftOutInstances: [] });
+  assert.deepEqual(afterWatch(p, 'Hall', false), { watching: true, watchingInstances: [], leftOutInstances: ['lobby', 'hall'] });
+  assert.deepEqual(afterWatch({}, 'Hall', true), { watching: false, watchingInstances: ['hall'], leftOutInstances: [] });
+  assert.deepEqual(afterWatch({ watchingInstances: ['hall'] }, 'Hall', false), { watching: false, watchingInstances: [], leftOutInstances: [] });
+  assert.deepEqual(afterWatch({ ...p, watchingInstances: ['desk'] }, '', false), {
+    watching: false,
+    watchingInstances: ['desk'],
+    leftOutInstances: [],
+  });
 });
 
 // Both: a client for keyed links, Session mode without one. Keep in step with actsHasClient in internal/app/panelstore.go.

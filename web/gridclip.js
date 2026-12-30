@@ -4,9 +4,9 @@
 // A block is { sode: CLIP_MARK, version, panel, rows, cols, cells }. It holds the copied rectangle's size and its
 // cells as stored (gridmodel.js), with r and c counted from the rectangle's top left. panel is the panel copied from ('' when
 // unsaved), since an uploaded image belongs to that panel's artwork store.
-import { rectOf, selCells, plural, ROWS_MAX, COLS_MAX } from './gridmodel.js';
+import { rectOf, selCells, plural, noRouter, ROWS_MAX, COLS_MAX } from './gridmodel.js';
 import { KINDS, PRESET_SCOPES } from './panelrules.js';
-import { artOf, ART_B_CHOICES } from './panellook.js';
+import { artOf, ART_B_CHOICES, LABEL_POS } from './panellook.js';
 import { SHOW_PARTS } from './pagecells.js';
 import { FONT_MIN, FONT_MAX } from './sidebarrules.js';
 import { CELL_TONES } from './cellcolor.js';
@@ -52,6 +52,8 @@ const CELL_FIELDS = {
   art: (v) => !!artOf({ art: v }),
   artB: (v) => ART_B_CHOICES.includes(v),
   hideText: (v) => typeof v === 'boolean',
+  labelPos: (v) => LABEL_POS.includes(v),
+  showId: (v) => typeof v === 'boolean',
   fontSize: (v) => Number.isInteger(v) && v >= FONT_MIN && v <= FONT_MAX,
   color: isHex,
   tone: (v) => CELL_TONES.includes(v),
@@ -110,8 +112,8 @@ export function readBlock(text) {
 
 // Where a paste lands and what it places, before anything changes. at is the selection's top left.
 // Across panels an uploaded image and a Go to Page target are dropped: each belongs to the panel copied from (ADR 0007). An unsaved panel has no images, and its Pages count as the same panel.
-// fixed: Destination cells are skipped. fits false: a placed cell runs past the edge (outside counts them), and the grid must not change.
-export function pastePlan(g, block, { panel = '', fixed = false } = {}) {
+// fixed: Destination cells are skipped. many: Sode has two or more routers, so the note counts the cells that need one before a save. fits false: a placed cell runs past the edge (outside counts them), and the grid must not change.
+export function pastePlan(g, block, { panel = '', fixed = false, many = false } = {}) {
   const q = rectOf(g);
   if (!q) return null;
   const at = { r: q.r1, c: q.c1 };
@@ -138,7 +140,7 @@ export function pastePlan(g, block, { panel = '', fixed = false } = {}) {
     placed.push(c);
   }
   const outside = placed.filter((c) => c.r + c.rs - 1 > g.rows || c.c + c.cs - 1 > g.cols).length;
-  return { at, rows: block.rows, cols: block.cols, placed, fits: outside === 0, outside, lostArt, lostTargets, skippedDests };
+  return { at, rows: block.rows, cols: block.cols, placed, fits: outside === 0, outside, lostArt, lostTargets, skippedDests, many };
 }
 
 // One paste as one new grid, so an undo step can wrap it. placed holds absolute cells inside the grid. A cell
@@ -164,5 +166,7 @@ export function pasteNote(plan) {
     );
   if (plan.lostTargets) parts.push(`${plural(plan.lostTargets, 'Go to Page cell')} unassigned (the Page is on another panel).`);
   if (plan.skippedDests) parts.push(`Skipped ${plural(plan.skippedDests, 'Destination cell')}: Fixed destination is on.`);
+  const bare = plan.many ? plan.placed.filter(noRouter).length : 0;
+  if (bare) parts.push(`${plural(bare, 'cell')} ${bare === 1 ? 'has' : 'have'} no router. Choose the item again before you save.`);
   return parts.join(' ');
 }

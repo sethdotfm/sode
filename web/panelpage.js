@@ -13,6 +13,7 @@ import { initTemplates } from './editortemplates.js';
 import { initSidebar } from './editorside.js';
 import { initNameEdit } from './editorname.js';
 import { initGrip } from './editorgrip.js';
+import { orderItems } from './editororder.js';
 import { bigScroll, bigScrollAll } from './bigscroll.js';
 import { linkInstall, OTHER_INSTALL } from './itemlink.js';
 import { layout, onLayout } from './layout.js';
@@ -29,7 +30,7 @@ const id = panelIdFrom(location.pathname);
 
 // The run page leaves the grid's scrolling to the grid's own code.
 if (!id) bigScrollAll();
-else for (const n of document.querySelectorAll('#confirm-body, #keys .bl-modal__body')) bigScroll(n);
+else for (const n of document.querySelectorAll('#confirm-body, #keys .bl-modal__body, .sode-panel__offline-box')) bigScroll(n);
 
 // An Item link names its install, so the panel waits for the hello to say which install this is.
 function runLinked() {
@@ -57,9 +58,16 @@ if (id) runLinked();
 else if (document.getElementById('ed-grid') && layout() === 'phone') editorOnPhone();
 else if (document.getElementById('ed-grid'))
   runEditor().then((editor) => {
-    initArtTool(editor, initFind(editor));
+    const find = initFind(editor);
+    initArtTool(editor, find);
     initTemplates(editor);
-    initGrip(editor);
+    const grip = initGrip(editor);
+    const pick = (id) => {
+      find.setOrder(id);
+      editor.refresh();
+    };
+    editor.addMenuSection((g) => orderItems(g, { order: find.order(), dragged: grip.dragged(), pick }));
+    editor.refresh();
     initNameEdit(initSidebar(editor).renameField);
   });
 else if (document.getElementById('public-list')) {

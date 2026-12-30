@@ -1,0 +1,2 @@
+- The two search boxes over History have the Find or Filter switch of a Grid panel. Filter shows only the rows that match, as before. Find keeps all rows, marks the matches and goes to them with the arrows, Enter and Shift+Enter. Ctrl+/ in a box changes the mode.
+- The count over History says which match is the current one, for example "3 of 12 loaded" while older rows are not loaded. The next arrow at the last match reads older rows.

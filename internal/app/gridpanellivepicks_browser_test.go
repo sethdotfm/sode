@@ -34,9 +34,9 @@ func TestChromeGridPanelLivePicks(t *testing.T) {
 		window.press = (n, mods = {}) => n.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...mods }));
 		document.getElementById('ed-live').click(); true`)
 	b.waitFor("the live grid shows the saved order", `first('src', 'left')[0] === '0' && first('dst', 'top')[0] === '0'`)
-	b.waitFor("Back to the editor is left of Edit lists, which is last and not pressed", `(() => {
+	b.waitFor("Back to the editor is left of Edit lists, which is not pressed, and both are before the words", `(() => {
 		const bar = document.getElementById('ed-live-bar'), back = document.getElementById('ed-live-back'), open = document.getElementById('ed-live-lists');
-		return bar.lastElementChild === open && open.previousElementSibling === back && open.getAttribute('aria-pressed') === 'false' && back.getBoundingClientRect().right <= open.getBoundingClientRect().left;
+		return open.previousElementSibling === back && bar.lastElementChild.contains(document.getElementById('ed-live-state')) && open.getAttribute('aria-pressed') === 'false' && back.getBoundingClientRect().right <= open.getBoundingClientRect().left;
 	})()`)
 	b.eval(`document.getElementById('ed-live-lists').click(); true`)
 	b.waitFor("Edit lists shows it is on while the drawer is open", `document.getElementById('ed-live-lists').getAttribute('aria-pressed') === 'true' && document.getElementById('ed-live-drawer').classList.contains('bl-drawer--open')`)

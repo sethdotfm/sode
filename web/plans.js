@@ -110,13 +110,14 @@ const againItem = (e) =>
 // The Grid popup's staged routes (routesOf, gridpanelstage.js) as one take: one item for each destination, one group
 // for each source on it. Route ends are router numbers. A route with box set is the patch boxes' route (One Take,
 // gridpopup.js). Then the plan is mixed and each group says if it is staged, so the Confirm keeps the two apart.
-// ends gives the items of the route numbers: the Grid popup's are item numbers (routerids.js).
+// ends gives the items of the route numbers: the Grid popup's are item numbers (routerids.js). A route of Capture status
+// (gridcapture.js) can have `ties` and `via`, the tie lines it goes through.
 export function gridPlan(routes, warnings, ends = { src: (n) => srcItem(n), dst: (n) => dstItem(n) }) {
   const mixed = routes.some((r) => r.box);
   const by = new Map();
   for (const r of routes) {
     if (!by.has(r.dst)) by.set(r.dst, []);
-    const g = { src: ends.src(r.src), levels: r.levels };
+    const g = { src: ends.src(r.src), levels: r.levels, ...(r.ties ? { ties: r.ties, via: r.via } : {}) };
     by.get(r.dst).push(mixed ? { ...g, staged: !r.box } : g);
   }
   const plan = { verb: 'grid', warnings, items: [...by].map(([dst, groups]) => routeItem(ends.dst(dst), groups)) };
@@ -606,11 +607,22 @@ export function takePreview(plan, prot = new Map()) {
         id: `${routerOfItem(g.src)} ${g.src.n}`,
         levels: g.levels,
         show: labelNode(g.src),
-        badge: g.staged ? el('span', `${tone('staged', 'badge')} sode__plan-staged`, 'Staged') : i.via ? el('span', 'bl-badge', `Via ${i.via}`) : null,
+        badge: g.staged
+          ? el('span', `${tone('staged', 'badge')} sode__plan-staged`, 'Staged')
+          : g.via || i.via
+            ? el('span', 'bl-badge', `Via ${g.via || i.via}`)
+            : null,
       }));
     if (!will.length) continue;
     const all = levelsOf(will);
-    routes.push({ dst: i.dst, key, dstShow: labelNode(i.dst), will, now: nowOf(i.dst.n, all, uid), uid });
+    routes.push({
+      dst: i.dst,
+      key,
+      dstShow: labelNode(i.dst),
+      will,
+      now: plan.asNow ? will.map((g, k) => ({ ...g, show: labelNode(i.groups[k].src), badge: null })) : nowOf(i.dst.n, all, uid),
+      uid,
+    });
   }
   return { routes, out };
 }
@@ -631,7 +643,8 @@ export const PREVIEW_DRAW = {
 
 // The preview table of a take plan, with no question: the Save as preset dialog shows it (presetsave.js). It reads the
 // same protected levels as the take Confirm (planBlocked), so the two tables are the same for the same plan.
-export const planPreview = (plan) => previewNodes(takePreview(plan, planBlocked(plan).prot), PREVIEW_DRAW);
+// A plan with asNow set holds what the destinations have now (Capture status), so a Protect leaves nothing out.
+export const planPreview = (plan) => previewNodes(takePreview(plan, plan.asNow ? new Map() : planBlocked(plan).prot), PREVIEW_DRAW);
 
 export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) {
   if (plan.protect) return protectSummary(plan);

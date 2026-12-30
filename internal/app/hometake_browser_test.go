@@ -101,9 +101,9 @@ func TestChromeMainOneTake(t *testing.T) {
 		return `document.querySelector('#grid-staged-list li:nth-child(` + strconv.Itoa(n) + `) .sode__end--` + end + `')`
 	}
 	b.eval(row(1, "src") + `.click(); true`)
-	b.waitFor("the source chip fills Source", `document.getElementById('src').value === `+row(1, "src")+`.textContent`)
+	b.waitFor("the source chip fills Source", boxText("src")+` === `+row(1, "src")+`.textContent`)
 	b.eval(row(2, "dst") + `.click(); true`)
-	b.waitFor("the destination chip fills Destination", `document.getElementById('dst').value === `+row(2, "dst")+`.textContent`)
+	b.waitFor("the destination chip fills Destination", boxText("dst")+` === `+row(2, "dst")+`.textContent`)
 	if b.eval(shown).(bool) {
 		t.Fatal("a chip opened the popup")
 	}
@@ -210,7 +210,7 @@ func TestChromeMainOneTake(t *testing.T) {
 	typed("src", "SRC 150")
 	realKeyMods(b, "e", "KeyE", 69, modCtrl)
 	b.waitFor("the popup", shown)
-	b.waitFor("Ctrl+e picks the source", `/^\d+ SRC 150$/.test(document.getElementById('src').value)`)
+	b.waitFor("Ctrl+e picks the source", `/^\d+ SRC 150$/.test(`+boxText("src")+`)`)
 	b.waitFor("the cursor is on the source", cursor+` === '-1,149'`)
 	realKey(b, "Escape", "Escape", 27)
 	b.waitFor("closed", hidden)
@@ -219,7 +219,7 @@ func TestChromeMainOneTake(t *testing.T) {
 	typed("dst", "MV 107")
 	realKeyMods(b, "e", "KeyE", 69, modCtrl)
 	b.waitFor("the popup", shown)
-	b.waitFor("Ctrl+e picks the destination", `/^\d+ MV 107$/.test(document.getElementById('dst').value)`)
+	b.waitFor("Ctrl+e picks the destination", `/^\d+ MV 107$/.test(`+boxText("dst")+`)`)
 	b.waitFor("the cursor is on the destination", cursor+` === '119,-1'`)
 	realKey(b, "Escape", "Escape", 27)
 	b.waitFor("closed", hidden)
@@ -229,7 +229,7 @@ func TestChromeMainOneTake(t *testing.T) {
 	typed("dst", "DSM3")
 	realKeyMods(b, "e", "KeyE", 69, modCtrl)
 	b.waitFor("the popup", shown)
-	b.waitFor("Ctrl+e picks both", `/^\d+ CAM 2$/.test(document.getElementById('src').value) && /^\d+ DSM3$/.test(document.getElementById('dst').value)`)
+	b.waitFor("Ctrl+e picks both", `/^\d+ CAM 2$/.test(`+boxText("src")+`) && /^\d+ DSM3$/.test(`+boxText("dst")+`)`)
 	b.waitFor("the cursor is on their crosspoint", cursor+` === '4,13'`)
 	realKey(b, "Escape", "Escape", 27)
 	b.waitFor("closed", hidden)
@@ -251,7 +251,7 @@ func TestChromeMainOneTake(t *testing.T) {
 	typed("dst", "MV 107")
 	b.eval(`document.getElementById('grid-open').click(); true`)
 	b.waitFor("the popup", shown)
-	b.waitFor("the Grid button picks the destination", `/^\d+ MV 107$/.test(document.getElementById('dst').value)`)
+	b.waitFor("the Grid button picks the destination", `/^\d+ MV 107$/.test(`+boxText("dst")+`)`)
 	b.waitFor("the cursor is on the destination", cursor+` === '119,-1'`)
 	realKey(b, "Escape", "Escape", 27)
 	b.waitFor("closed", hidden)

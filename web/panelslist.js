@@ -3,7 +3,7 @@
 import { $, el, icon, on, setTip } from './core.js';
 import { sizeText } from './gridmodel.js';
 import { sessionFetch, jsonCall, startSession, signInAgain, onSessionKey } from './sessionkey.js';
-import { paintOnline, paintOpenNow, openNow, watchBox, MON_POLL_MS } from './panelsmon.js';
+import { paintOnline, paintOpenNow, openNow, watchBox, sameControl, MON_POLL_MS } from './panelsmon.js';
 import {
   groupPanels,
   actionsFor,
@@ -16,6 +16,7 @@ import {
   editHref,
   listKey,
   stepPanel,
+  afterWatch,
   emptyText,
 } from './panelsrules.js';
 import { resultStep, mac, keyLabel, ariaKeys } from './keys.js';
@@ -29,14 +30,24 @@ import { sendCopy } from './sendcopy.js';
 import { layout, onLayout } from './layout.js';
 import { desktopOnly } from './desktoponly.js';
 import { statusBadge, panelStatus } from './brokenbadge.js';
-import { guardNext } from './pressguard.js';
+import { guardNext, pressing } from './pressguard.js';
 import { thumb } from './panelthumb.js';
 import { withChips, noMatchText } from './panelchips.js';
 import { chipRow, panelTags, holdHeight, letGo } from './panelchiprow.js';
+import { liveChange, monitorOf, watchesOf } from './panelslive.js';
 
 const DISARM_MS = 5000;
-const S = { panels: [], cur: '', stay: false, armed: '', filter: '', me: '', trusted: false, loaded: false };
+const S = { panels: [], cur: '', stay: false, armed: '', filter: '', me: '', trusted: false, loaded: false, gone: '' };
 let disarm = 0;
+// A read that began before a change of this page is older than the page, so it is dropped.
+let edits = 0;
+let polling = false;
+// An action on an alert (panelwatch.js) changes the watches in Sode, so then the next read brings them.
+let watchesOld = false;
+let watchCalls = 0;
+// Only the newest full read counts, and none counts for a user who left.
+let loads = 0;
+let failed = false;
 // The list belongs to the user who loaded it: a sign-out or another user clears it, and the next key loads again.
 let keyed = false;
 let shownFor = null;
@@ -129,6 +140,7 @@ function link(label, ico, cls, href, key) {
 function detail(p) {
   const box = $('panels-detail');
   box.replaceChildren();
+  if (!p && S.gone) box.append(el('p', 'bl-hint', `${S.gone} was deleted, or it is no longer shared with you.`));
   if (!p) return;
   // The phone keeps Launch and Open now (docs/panels-design.md, Phone and touch).
   const phone = layout() === 'phone';
@@ -180,27 +192,84 @@ function draw() {
   $('panels-new').hidden = layout() === 'phone';
   chips.show(S.panels);
   const ids = shownIds();
-  if (!(S.stay && S.panels.some((p) => p.id === S.cur)) && !ids.includes(S.cur)) S.cur = ids[0] || '';
+  if (!S.gone && !(S.stay && S.panels.some((p) => p.id === S.cur)) && !ids.includes(S.cur)) S.cur = ids[0] || '';
   list();
-  const act = document.activeElement?.closest('#panels-detail [data-act]')?.dataset.act;
-  detail(S.panels.find((p) => p.id === S.cur));
-  if (act) $('panels-detail').querySelector(`[data-act="${act}"]`)?.focus();
+  redetail();
   paintOnline(S.panels);
 }
 
+// A redraw of box replaces the focused control in it, so focus goes to the new one.
+function keepFocus(box, redraw) {
+  const f = document.activeElement;
+  const same = box.contains(f) && sameControl(f);
+  redraw();
+  if (same) box.querySelector(same)?.focus({ preventScroll: true });
+}
+const redetail = () => keepFocus($('panels-detail'), () => detail(S.panels.find((p) => p.id === S.cur)));
+
+// In a narrow window the list is above the open panel. A row that comes in there would push the panel's buttons away
+// from the pointer, so the page scrolls by as much. The list keeps its height when a row goes, since the page cannot
+// scroll up past its start. With the open panel out of view, the first row in view keeps its place.
+function keepPlace(redraw) {
+  const nav = $('panels-list');
+  const seen = (n) => n.getBoundingClientRect().bottom > 0 && n.getBoundingClientRect().top < innerHeight;
+  const box = $('panels-detail');
+  const row = seen(box) ? null : [...nav.querySelectorAll('.sode-ov__item')].find(seen)?.dataset.id;
+  const at = () => (row ? nav.querySelector(`[data-id="${CSS.escape(row)}"]`) : box)?.getBoundingClientRect().top;
+  const was = at();
+  holdHeight(nav);
+  redraw();
+  const now = at();
+  if (now !== undefined && now !== was) window.scrollBy({ top: now - was, behavior: 'instant' });
+}
+
+const dialogOpen = () => [...document.querySelectorAll('[role="dialog"]')].some((d) => d.getClientRects().length);
+// A redraw now would lose a click, or the button that a dialog gives the focus back to.
+const busy = () => pressing() || dialogOpen();
+
+// Changes that other people saved, from the poll. The open panel stays open, also when Find no longer lists it: a
+// change from elsewhere never puts another panel's buttons under the pointer. A held press, a dialog or a name field waits
+// for the next poll.
+function applyLive(next) {
+  const c = liveChange(S.panels, next, S.cur);
+  if (!c.list || busy() || document.activeElement?.matches('#panels-detail input[type="text"]')) return;
+  if (c.open === 'gone') {
+    S.gone = S.panels.find((p) => p.id === S.cur).name;
+    S.armed = '';
+  } else if (c.open === 'changed') S.gone = '';
+  S.panels = c.panels;
+  if (!S.cur) return draw();
+  // The next redraw must not choose again either: a press on Delete draws, and it is for this panel.
+  S.stay = true;
+  keepPlace(() => {
+    chips.show(S.panels);
+    keepFocus($('panels-list'), list);
+  });
+  if (c.open !== 'same') redetail();
+}
+
+function paintWatches() {
+  const p = S.panels.find((x) => x.id === S.cur);
+  const box = $('panels-watch');
+  if (p && box && !watchCalls) box.checked = !!p.watching;
+  if (!busy()) paintOpenNow(p, openHandlers());
+}
+
 async function setWatch(id, on, instance = '') {
+  watchCalls++;
   try {
     await api(`api/v1/panels/${id}/watch${instance ? `?instance=${encodeURIComponent(instance)}` : ''}`, { method: on ? 'POST' : 'DELETE' });
+    edits++;
     const p = S.panels.find((x) => x.id === id);
     if (!p) return;
-    if (!instance) p.watching = on;
-    else {
-      const name = instance.toLowerCase();
-      p.watchingInstances = (p.watchingInstances || []).filter((d) => d !== name).concat(on ? [name] : []);
-    }
+    Object.assign(p, afterWatch(p, instance, on));
   } catch (e) {
     say(e.message);
     draw();
+  } finally {
+    watchCalls--;
+    // The box of the panel counts for each instance. A redraw while the press was out drew the old value.
+    paintWatches();
   }
 }
 
@@ -208,6 +277,7 @@ async function setWatch(id, on, instance = '') {
 async function setHide(id, instance, on) {
   try {
     await api(`api/v1/panels/${id}/instances/hide?instance=${encodeURIComponent(instance)}`, { method: on ? 'POST' : 'DELETE' });
+    edits++;
     const p = S.panels.find((x) => x.id === id);
     if (p) {
       const name = instance.toLowerCase();
@@ -231,8 +301,9 @@ async function rename(id, instance, name, keyless = '') {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(keyless ? { keyless, name } : { instance, name }),
     });
+    edits++;
     // The server moved the watch with the name; the poll does not carry watches.
-    if (p) p.watchingInstances = (p.watchingInstances || []).map((d) => (d === instance.toLowerCase() ? name.toLowerCase() : d));
+    for (const k of ['watchingInstances', 'leftOutInstances']) if (p) p[k] = (p[k] || []).map((d) => (d === instance.toLowerCase() ? name.toLowerCase() : d));
     refreshOnline();
     return null;
   } catch (e) {
@@ -257,38 +328,56 @@ const openHandlers = () => ({ setWatch, setHide, rename, reload, trusted: S.trus
 
 // Online marks and the Open now list change without a redraw, so a button that a person presses is not rebuilt.
 async function refreshOnline() {
-  if (!S.loaded || !keyed || document.hidden) return;
+  if (!keyed || document.hidden || polling) return;
+  if (!S.loaded) return void (failed && load());
+  const began = edits;
+  polling = true;
   try {
     const next = (await api('api/v1/panels')).panels;
+    if (began !== edits) return;
+    if (failed) say('');
+    failed = false;
+    applyLive(next);
+    const watches = watchesOld && !watchCalls;
+    if (watches) watchesOld = false;
     for (const p of next) {
       const old = S.panels.find((x) => x.id === p.id);
-      if (old) {
-        const { online, instances, keyless, instancesOnline, instancesKnown, hiddenInstances } = p;
-        Object.assign(old, { online, instances, keyless, instancesOnline, instancesKnown, hiddenInstances });
-      }
+      if (old) Object.assign(old, monitorOf(p), watches ? watchesOf(p) : {});
     }
     paintOnline(S.panels);
-    paintOpenNow(
-      S.panels.find((x) => x.id === S.cur),
-      openHandlers(),
-    );
-  } catch {}
+    paintWatches();
+  } catch {
+    // The banner says when Sode is not there, and the next poll reads again.
+  } finally {
+    polling = false;
+  }
 }
 
 async function load(pick) {
   shownFor = S.me;
+  const turn = ++loads;
+  edits++;
+  failed = false;
   try {
-    S.panels = (await api('api/v1/panels')).panels;
-    S.loaded = true;
+    const next = (await api('api/v1/panels')).panels;
+    if (turn !== loads) return;
+    edits++;
     if (pick) S.cur = pick;
+    const was = S.panels.find((p) => p.id === S.cur);
+    S.gone = !S.cur || next.some((p) => p.id === S.cur) ? '' : was?.name || S.gone;
+    S.panels = next;
+    S.loaded = true;
     say('');
   } catch (e) {
+    if (turn !== loads) return;
+    failed = true;
     say(`Panels could not be loaded. ${e.message}`);
   }
   draw();
 }
 
 async function act(kind, id, e) {
+  edits++;
   try {
     if (kind === 'delete') {
       const step = deleteStep(S.armed, id);
@@ -325,7 +414,8 @@ async function act(kind, id, e) {
     if (kind === 'copy') {
       const made = await api(`api/v1/panels/${id}/copy`, { method: 'POST' });
       await load(made.id);
-      return say(artLeftOut(made.artSkipped));
+      if (!failed) say(artLeftOut(made.artSkipped));
+      return;
     }
   } catch (e) {
     S.armed = '';
@@ -338,6 +428,7 @@ async function act(kind, id, e) {
 // are, also when the list no longer has that panel.
 function choose(id) {
   S.cur = id;
+  S.gone = '';
   S.stay = false;
   S.armed = '';
   draw();
@@ -362,6 +453,7 @@ export function runPanelsList() {
   $('panels-find').addEventListener('input', (e) => {
     S.filter = e.target.value;
     S.stay = false;
+    S.gone = '';
     letGo($('panels-list'));
     draw();
   });
@@ -380,7 +472,7 @@ export function runPanelsList() {
   });
   document.addEventListener('keydown', (e) => {
     // The Lock's dialog stays in the page while hidden, so only a rendered one counts.
-    if ([...document.querySelectorAll('[role="dialog"]')].some((d) => d.getClientRects().length)) return;
+    if (dialogOpen()) return;
     const what = listKey(e, mac);
     if (!what) return;
     if (what === 'next' || what === 'prev') {
@@ -406,9 +498,17 @@ export function runPanelsList() {
     S.trusted = !!a.trusted && !!a.user;
     if (shownFor === null || shownFor === S.me) return;
     shownFor = null;
-    Object.assign(S, { panels: [], cur: '', armed: '', loaded: false });
+    loads++;
+    edits++;
+    failed = false;
+    Object.assign(S, { panels: [], cur: '', armed: '', loaded: false, gone: '' });
     draw();
     if (keyed && S.me) load();
+  });
+  on('panelAlerts', () => {
+    watchesOld = true;
+    edits++;
+    refreshOnline();
   });
   onSessionKey((k, step) => {
     keyed = !!k;
@@ -421,5 +521,7 @@ export function runPanelsList() {
   });
   onLayout(draw);
   setInterval(refreshOnline, MON_POLL_MS);
+  // A hidden page does not poll, so it reads as soon as it shows again.
+  document.addEventListener('visibilitychange', refreshOnline);
   startSession();
 }

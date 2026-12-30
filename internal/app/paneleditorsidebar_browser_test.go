@@ -46,11 +46,20 @@ func TestChromeEditorSidebar(t *testing.T) {
 	b.waitFor("an unset cell font size shows 100, so the arrows start there", `document.getElementById('ed-cell-size').value === '100'`)
 	b.eval(`const s = document.getElementById('ed-cell-size'); s.value = '150'; s.dispatchEvent(new Event('input', { bubbles: true })); true`)
 
-	b.waitFor("Hide text is offered only once the cell has artwork", `document.querySelectorAll('#panel-ed-cell .bl-btn').length > 0 && [...document.querySelectorAll('#panel-ed-cell .bl-btn')].every((x) => x.textContent !== 'Hide text' || x.hidden)`)
+	label := `[...document.querySelectorAll('#ed-cell-label button')]`
+	b.waitFor("the Label selector is off until the cell has artwork", label+`.map((x) => x.textContent).join() === 'Hide,Top,Middle,Bottom' && `+label+`.every((x) => x.disabled && x.offsetParent && x.getAttribute('aria-pressed') === 'false')`)
 	b.eval(`[...document.querySelectorAll('#panel-ed-cell .bl-btn')].find((x) => x.textContent === 'Choose icon').click(); true`)
 	b.waitFor("the picker offers the cell kind icons in Icon A", `!!document.querySelector('.sode-side__icons[aria-label="Icon A"] button[aria-label="arrow-right-from-line"]') && !!document.querySelector('.sode-side__icons[aria-label="Icon A"] button[aria-label="eraser"]')`)
+	b.eval(`window.findIcon = (text) => { const f = document.querySelector('#panel-ed-cell .sode-side__find'); f.value = text; f.dispatchEvent(new Event('input')); };
+		window.shownIcons = () => [...document.querySelectorAll('#panel-ed-cell .sode-side__icons[aria-label="Icon A"] button')].filter((x) => x.offsetParent).map((x) => x.getAttribute('aria-label'));
+		window.allIcons = shownIcons().join(); findIcon('video'); true`)
+	b.waitFor("the icon search shows the name match first, then the words", `shownIcons()[0] === 'video' && shownIcons().includes('film') && !shownIcons().includes('tv')`)
+	b.eval(`document.querySelector('#panel-ed-cell .sode-side__find').scrollIntoView({ block: 'start' }); true`)
+	b.shot("icon-search-cell")
+	b.eval(`findIcon(''); true`)
+	b.waitFor("an empty search shows every icon in its order", `shownIcons().join() === allIcons`)
 	b.eval(`document.querySelector('.sode-side__icons[aria-label="Icon A"] button[aria-label="tv"]').click(); true`)
-	b.waitFor("Hide text appears with an icon", `[...document.querySelectorAll('#panel-ed-cell .bl-btn')].some((x) => x.textContent === 'Hide text' && !x.hidden)`)
+	b.waitFor("the first artwork puts the label at the bottom, under it", `document.querySelector('#ed-cell-label [aria-pressed="true"]')?.textContent === 'Bottom' && !document.querySelector('#ed-cell-label button:disabled')`)
 	b.waitFor("the square shows Icon A", `!!document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"] .sode-panel__art-a')`)
 	b.waitFor("the Icon A and Icon B lists start at one height, under Default icons, with Uploaded icons below both", `(() => {
 		const a = document.querySelector('.sode-side__icons[aria-label="Icon A"]').getBoundingClientRect(), b = document.querySelector('.sode-side__icons[aria-label="Icon B"]').getBoundingClientRect();
@@ -62,22 +71,22 @@ func TestChromeEditorSidebar(t *testing.T) {
 	b.waitFor("the Icon B column lists digits and letters", `!!document.querySelector('.sode-side__icons[aria-label="Icon B"] button[aria-label="16"]') && !!document.querySelector('.sode-side__icons[aria-label="Icon B"] button[aria-label="Z"]')`)
 	b.eval(`document.querySelector('.sode-side__icons[aria-label="Icon B"] button[aria-label="2"]').click(); true`)
 	b.waitFor("the square shows Icon B beside Icon A", `(() => { const a = document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"] .sode-panel__art-a'); const b = document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"] .sode-panel__art-b'); return !!a && b?.textContent === '2' && b.getBoundingClientRect().left >= a.getBoundingClientRect().right; })()`)
-	b.eval(`[...document.querySelectorAll('#panel-ed-cell .bl-btn')].find((x) => x.textContent === 'Hide text').click(); true`)
-	b.waitFor("the button flips to Show text", `[...document.querySelectorAll('#panel-ed-cell .bl-btn')].some((x) => x.textContent === 'Show text' && !x.hidden)`)
+	b.eval(label + `[0].click(); true`)
+	b.waitFor("Hide shows as the choice", `document.querySelector('#ed-cell-label [aria-pressed="true"]')?.textContent === 'Hide'`)
 	b.waitFor("the editor square hides its text as the panel will", `document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"]').dataset.hideText === '1' && document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"] .sode-ed__text').getBoundingClientRect().width <= 1`)
 
 	b.eval(`document.getElementById('tab-ed-panel').click(); document.getElementById('ed-set-titleBar').click(); true`)
 	b.waitFor("Rows and Columns are in the Panel tab, not the toolbar", `!!document.querySelector('#panel-ed-panel #ed-rows') && !!document.querySelector('#panel-ed-panel #ed-cols') && !document.querySelector('.sode-ed__bar #ed-rows')`)
 	b.waitFor("Columns and Rows share one line, Columns first", `(() => { const q = (id) => document.getElementById(id).getBoundingClientRect(); return Math.abs(q('ed-rows').top - q('ed-cols').top) < 2 && q('ed-rows').left > q('ed-cols').right; })()`)
 	b.waitFor("Columns and Rows are the kit's number fields, and Tab goes from Columns to Rows", `document.querySelectorAll('#panel-ed-panel .sode-side__step input').length === 2 && [...document.querySelectorAll('#panel-ed-panel .sode-side__step input')].every((x) => x.parentNode.classList.contains('bl-number-wrap')) && !document.querySelector('#panel-ed-panel .sode-side__step button') && (() => { const f = [...document.querySelectorAll('#panel-ed-panel input, #panel-ed-panel button, #panel-ed-panel select')].filter((x) => x.tabIndex >= 0 && !x.disabled && x.offsetParent); return f[f.indexOf(document.getElementById('ed-cols')) + 1] === document.getElementById('ed-rows'); })()`)
-	b.waitFor("an unset panel font size shows 100, so the arrows start there", `(() => { const f = document.getElementById('ed-set-font'); f.stepUp(); const up = f.value; f.stepDown(); return up === '101' && f.value === '100'; })()`)
+	b.waitFor("an unset Text size shows Medium", `document.getElementById('ed-set-text-100').checked`)
 	b.eval(`const r = document.getElementById('ed-rows'); r.value = '3'; r.dispatchEvent(new Event('change', { bubbles: true }));
 		// A press on the up glyph of the kit's drawn pair (number.js) steps Columns.
 		const box = document.getElementById('ed-cols').getBoundingClientRect();
 		document.getElementById('ed-cols').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: box.right - 6, clientY: box.top + 6 }));
 		document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 })); true`)
 	b.waitFor("the grid took the new size", `document.getElementById('ed-rows').value === '3' && document.getElementById('ed-cols').value === '3'`)
-	b.waitFor("Take button behavior follows Mode, and Updates is gone", `document.getElementById('ed-set-guard').closest('.sode__field').previousElementSibling.contains(document.getElementById('ed-set-mode')) && ![...document.querySelectorAll('#panel-ed-panel .sode-side__h')].some((h) => h.textContent === 'Updates')`)
+	b.waitFor("Mode is one control, and Updates is gone", `document.getElementById('ed-set-mode').options.length === 4 && !document.getElementById('ed-set-guard') && ![...document.querySelectorAll('#panel-ed-panel .sode-side__h')].some((h) => h.textContent === 'Updates')`)
 	// Landscape asks for fullscreen on a press too, so the editor says so beside both switches.
 	fsNote := `document.getElementById('ed-fullscreen-note').textContent`
 	b.eval(`document.getElementById('ed-set-landscape').click(); true`)
@@ -89,7 +98,7 @@ func TestChromeEditorSidebar(t *testing.T) {
 	b.waitFor("with no subset stored every level box is ticked", `(() => { const l = [...document.querySelectorAll('#panel-ed-panel .sode__picker .sode__pick')]; return l.length > 0 && l.every((x) => x.getAttribute('aria-pressed') === 'true'); })()`)
 	b.eval(`document.querySelector('#panel-ed-panel .sode__picker .sode__pick').click(); true`)
 	b.waitFor("the first level goes off and All is offered again", `(() => { const p = document.querySelector('#panel-ed-panel .sode__picker .sode__pick'); return p.getAttribute('aria-pressed') === 'false' && !document.querySelector('#panel-ed-panel .sode__all').disabled; })()`)
-	b.eval(`document.getElementById('ed-set-guard-hold').click(); true`)
+	b.eval(`const m = document.getElementById('ed-set-mode'); m.value = 'hold'; m.dispatchEvent(new Event('change', { bubbles: true })); true`)
 	b.eval(`document.getElementById('tab-ed-access').click(); true`)
 	b.waitFor("Access says who it acts as", `document.getElementById('panel-ed-access').textContent.includes('Authentication mode') && !document.getElementById('ed-acts-api').disabled`)
 	box := `document.querySelector('#panel-ed-access .sode-ov__keyconfirm')`

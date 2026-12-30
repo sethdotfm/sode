@@ -1,0 +1,2 @@
+- The Panels page is live. A panel that another user makes, changes or deletes shows with no reload, and the open panel stays open.
+- The Panels page reads the list again after a failed read.

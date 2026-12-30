@@ -1,8 +1,8 @@
-// The fill order picker in Find's flyout: one small icon button per order in gridmodel's FILL_ORDERS. Each icon
-// is The kit's arrow for the direction the fill starts in; the two snakes use the arrow that turns back.
-import { el, icon, setTip } from './core.js';
-import { FILL_ORDERS } from './gridmodel.js';
+// The smart menu's Multi-select item (editormenu.js draws it): the order in which Find, the Artwork tool and Wrap fill the
+// selected squares.
+import { FILL_ORDERS, selSquares, single } from './gridmodel.js';
 
+// The kit's arrow for the direction the fill starts in; the two snakes use the arrow that turns back.
 const ORDER_ICON = {
   across: 'arrow-right',
   'across-rev': 'arrow-left',
@@ -12,23 +12,15 @@ const ORDER_ICON = {
   'snake-down': 'arrow-down-up',
 };
 
-// onPick(id) runs on a choice. The returned element has set(id) to show the current order.
-export function createOrderPicker(current, onPick) {
-  const box = el('div', 'sode-find__orders');
-  box.setAttribute('role', 'group');
-  box.setAttribute('aria-label', 'Fill order');
-  const buttons = FILL_ORDERS.map((o) => {
-    const b = el('button', 'bl-btn sode-chip', icon(ORDER_ICON[o.id]));
-    b.type = 'button';
-    b.dataset.order = o.id;
-    b.setAttribute('aria-label', o.name);
-    setTip(b, o.name);
-    b.addEventListener('click', () => onPick(o.id));
-    return b;
-  });
-  const set = (id) => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.order === id)));
-  set(current);
-  box.append(...buttons);
-  box.set = set;
-  return box;
+// dragged is true while a drag of the corner grip is the last action. pick(id) sets the order.
+export function orderItems(g, { order, dragged, pick }) {
+  if (!g.sel || !(dragged || (selSquares(g) > 1 && !single(g)))) return [];
+  return [
+    {
+      label: 'Multi-select',
+      icon: 'square-stack',
+      note: 'The order in which Sode fills the selected squares.',
+      sub: FILL_ORDERS.map((o) => ({ label: o.name, icon: ORDER_ICON[o.id], current: o.id === order, run: () => pick(o.id) })),
+    },
+  ];
 }

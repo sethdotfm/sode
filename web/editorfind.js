@@ -7,7 +7,7 @@ import { itemRights } from './routerplaces.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
 import { resultStep } from './keys.js';
 import { selSquares, single, selCells } from './gridmodel.js';
-import { createOrderPicker } from './editororder.js';
+import { fitLevels, noneFit, allLevelsNote } from './editorlevels.js';
 import {
   CHIP_CATEGORIES,
   CATEGORY_LABEL,
@@ -22,10 +22,11 @@ import {
   pairPlan,
   applyFind,
   afterFill,
+  levelsLost,
   findScope,
   offTag,
 } from './findrules.js';
-import { flyoutShift, EDGE_GAP } from './editorrules.js';
+import { fitFlyout } from './editormenu.js';
 
 const SHOWN = 200; // rows drawn; typing narrows the rest
 const STALE_MS = 5000;
@@ -39,7 +40,7 @@ export function initFind(editor) {
   let hi = 0; // index into results.
   let anchor = -1; // where Shift started a picked set.
   let picked = []; // result keys picked with Shift, in list order.
-  let order = 'across'; // one of gridmodel's FILL_ORDERS; the order picker sets it
+  let order = 'across'; // one of gridmodel's FILL_ORDERS; Multi-select in the menu sets it (editororder.js)
   let hovered = false;
   let moved = false; // the pointer really moved since the list was last drawn
   let at = null;
@@ -64,8 +65,7 @@ export function initFind(editor) {
   const fill = el('button', 'bl-btn bl-btn--sm', 'Fill');
   fill.type = 'button';
   const foot = el('div', 'sode-find__foot', note, fill);
-  const orders = createOrderPicker(order, (id) => api.setOrder(id));
-  const panel = el('div', 'bl-menu bl-menu__sub sode-find', input, chips, list, orders, foot);
+  const panel = el('div', 'bl-menu bl-menu__sub sode-find', input, chips, list, foot);
 
   onMyRights((r) => {
     rights = r;
@@ -80,16 +80,7 @@ export function initFind(editor) {
     rebuild();
   });
 
-  // The flyout sits beside its menu item (the kit's bl-menu__sub). The flyout can hang off the bottom or the right
-  // when the selection is low or far right. Measured where CSS put it, then pulled back inside the viewport.
-  function fit() {
-    if (!panel.isConnected) return;
-    panel.style.translate = '';
-    const rect = panel.getBoundingClientRect();
-    if (!rect.width) return; // display: none, nothing to fit
-    const { x, y } = flyoutShift(rect, { w: document.documentElement.clientWidth, h: document.documentElement.clientHeight }, EDGE_GAP);
-    if (x || y) panel.style.translate = `${x}px ${y}px`;
-  }
+  const fit = () => fitFlyout(panel);
 
   function rebuild() {
     const places = data.places;
@@ -265,7 +256,8 @@ export function initFind(editor) {
     if (!plan || !plan.slots.length) return;
     const one = selSquares(g) === 1 || !!single(g);
     clearPreview();
-    let next = applyFind(g, plan);
+    let next = applyFind(g, plan, fitLevels);
+    const lost = levelsLost(g, next, plan, noneFit);
     if (one && picked.length < 2) {
       next = afterFill(next);
       // The next result is the next one that can be placed, so a row of clicks walks the list.
@@ -275,6 +267,7 @@ export function initFind(editor) {
     clearPicks();
     quiet = !one;
     editor.setGrid(next, { what: 'fill' });
+    if (lost) editor.status(allLevelsNote(lost));
   }
 
   list.addEventListener('click', (e) => {
@@ -414,19 +407,7 @@ export function initFind(editor) {
   });
   editor.refresh();
 
-  // One fill order for Find and the Artwork tool (editorarttool.js); only Find's own picker moves focus to its box.
-  const orderWatchers = [];
-  const api = {
-    setOrder(id, { focus = true } = {}) {
-      order = id;
-      orders.set(id);
-      draw();
-      for (const fn of orderWatchers) fn(id);
-      if (focus) input.focus({ preventScroll: true });
-    },
-    order: () => order,
-    onOrder: (fn) => orderWatchers.push(fn),
-  };
-  editor.useFillOrder(api.order);
-  return api;
+  editor.useFillOrder(() => order);
+  // One fill order for Find and the Artwork tool (editorarttool.js).
+  return { setOrder: (id) => (order = id), order: () => order };
 }

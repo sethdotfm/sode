@@ -1,0 +1,4 @@
+- Assign to sends an instance to a different panel with no PIN recheck. Making a panel key or a setup link still asks for your PIN.
+- In the panel editor, the icon search also finds icons by the words that broadcast people use. For example, "tape" finds the turn arrows and "multiviewer" finds the screens.
+- The Manual icon is in the header of the main page too, as on the other pages. The Lock menu has no Manual row now.
+- Each page of the manual says at its top the Sode version that it is for.

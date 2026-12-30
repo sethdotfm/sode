@@ -1,0 +1,3 @@
+- On a Grid panel and in the Grid popup, the order number on a picked name is clear of the bar on the name's edge. On a source, the number is now at the bottom of the name, so it does not touch the router number.
+- The block of level squares on the main page has round outer corners, as the small one in a History row has. This is so for the level picks and for the levels under the boxes, on the desktop and on the phone.
+- The Grid popup has **Capture status** on a computer. Turn it on, pick destinations or sources, and Save as preset saves the routes that they have now. Nothing goes to the router. The dialog names each part that a preset cannot keep.

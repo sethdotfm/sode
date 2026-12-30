@@ -3,8 +3,8 @@
 import { el, icon } from './core.js';
 import { cellAt, rectOf, isUnassigned } from './gridmodel.js';
 import { kindLabel } from './editorrules.js';
-import { artNode } from './panelview.js';
-import { cellScale, textHidden, withDefault } from './panellook.js';
+import { artNode, paintLabel } from './panelview.js';
+import { cellScale, withDefault } from './panellook.js';
 import { goToState, navText } from './panelnav.js';
 import { PAGE_KINDS, pageCellText } from './pagecells.js';
 import { CATEGORY_ICON } from './findrules.js';
@@ -43,6 +43,7 @@ export function createEditorGrid(host, on) {
   host.setAttribute('aria-multiselectable', 'true');
   let dragging = false;
   let last = '';
+  let anchor = null; // the square that the selection started on
 
   const squareAt = (x, y) => {
     const n = document.elementFromPoint(x, y)?.closest('[data-r]');
@@ -84,6 +85,7 @@ export function createEditorGrid(host, on) {
       host.style.setProperty('--sode-rows', g.rows);
       host.dataset.readonly = readOnly ? '1' : '';
       const q = rectOf(g);
+      anchor = null;
       const inSel = (r, c, rs = 1, cs = 1) => !!q && !(r + rs - 1 < q.r1 || r > q.r2 || c + cs - 1 < q.c1 || c > q.c2);
       for (let r = 1; r <= g.rows; r++) {
         for (let c = 1; c <= g.cols; c++) {
@@ -101,6 +103,8 @@ export function createEditorGrid(host, on) {
           const sel = inSel(r, c, rs, cs);
           b.setAttribute('aria-selected', String(sel));
           if (sel) b.classList.add('is-sel');
+          const a = g.sel?.anchor;
+          if (a && a.r >= r && a.r < r + rs && a.c >= c && a.c < c + cs) anchor = b;
           if (cell) {
             b.classList.add('has-cell', `sode-ed__sq--${cell.kind}`);
             if (isUnassigned(cell) || (cell.kind === 'goToPage' && goToState(pages, cell) === 'missing')) b.classList.add('is-unassigned', 'bl-state-standby');
@@ -110,14 +114,17 @@ export function createEditorGrid(host, on) {
             if (art) b.append(art);
             if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));
             paintCellColor(b, cell);
-            if (textHidden(drawn)) b.dataset.hideText = '1'; // the square hides its words as the panel page will (panels.css)
-            b.append(icon(CATEGORY_ICON[cell.kind] || 'square-dashed'), el('span', 'bl-clamp-3 sode-ed__text', cellText(cell, names, pages, page)));
+            const id = names.id(cell);
+            paintLabel(b, drawn, !!id);
+            const kind = icon(CATEGORY_ICON[cell.kind] || 'square-dashed');
+            if (id) kind.classList.add('sode-ed__idicon');
+            b.append(id ? el('span', 'bl-num sode-ed__id', kind, id) : kind, el('span', 'bl-clamp-3 sode-ed__text', cellText(cell, names, pages, page)));
           }
           host.append(b);
         }
       }
     },
-    // The selection's box on screen, for the smart menu to sit beside.
+    // The selection's box on screen, for the smart menu to sit beside, with the box of the square it started on.
     selectionBox() {
       const sel = [...host.querySelectorAll('.is-sel')];
       if (!sel.length) return null;
@@ -127,6 +134,7 @@ export function createEditorGrid(host, on) {
         top: Math.min(...rects.map((x) => x.top)),
         right: Math.max(...rects.map((x) => x.right)),
         bottom: Math.max(...rects.map((x) => x.bottom)),
+        anchor: anchor?.getBoundingClientRect() ?? null,
       };
     },
   };

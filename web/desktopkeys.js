@@ -11,7 +11,7 @@ const typedUndo = (e, undo) => undo.own && e.target instanceof HTMLInputElement 
 const LAST = { 'ctrl+s': ['src', false], 'ctrl+d': ['dst', false], 'ctrl+f': ['lvl', false], 'ctrl+shift+s': ['src', true], 'ctrl+shift+d': ['dst', true] };
 
 // dsts is an accessor: desktop.js replaces the array. historyView is what desktopHistory returned. grid is the Grid
-// popup's { shown, toggle } (gridpopup.js). clearEverything is the one Clear: the boxes and the staged routes.
+// popup's { shown, toggle, refuses } (gridpopup.js). clearEverything is the one Clear: the boxes and the staged routes.
 export function desktopKeys({
   boxes,
   dsts,
@@ -67,11 +67,12 @@ export function desktopKeys({
       return;
     }
     // The open Grid popup has its own keys (gridpanelrun.js). Of the page's, only undo, redo and the key list reach it.
+    // Capture status sends nothing, so it refuses undo and redo.
     if (grid.shown()) {
       const step = stepOf(e);
       if (step && !typedUndo(e, step)) {
         e.preventDefault();
-        step.run();
+        if (!grid.refuses()) step.run();
       } else if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLInputElement)) {
         e.preventDefault();
         keys.open();

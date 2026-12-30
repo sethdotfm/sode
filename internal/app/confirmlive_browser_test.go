@@ -50,12 +50,12 @@ func TestChromePicksShowNewNames(t *testing.T) {
 	b.eval(`document.getElementById('dst-add').click(); true`)
 	popTyped(b, "dst", "DSM 2")
 	routerRenames(b, `src.set(`+srcCam2+`, 'VTR Z'); dst.set(`+dstDSM1+`, 'NEW 1'); dst.set(`+dstDSM2+`, 'NEW 2');`)
-	b.waitFor("the new names in the boxes", `document.getElementById('src').value === '14 VTR Z' && document.getElementById('dst').value === '4 NEW 2' && document.querySelector('#dst-chips .sode__lbl').textContent === '3 NEW 1'`)
+	b.waitFor("the new names in the boxes", ``+boxText("src")+` === '14 VTR Z' && `+boxText("dst")+` === '4 NEW 2' && document.querySelector('#dst-chips .sode__lbl').textContent === '3 NEW 1'`)
 	b.eval(`document.getElementById('patch').click(); true`)
 	b.waitFor("the Confirm with the new names", `/^Take Source 14 VTR Z to 2 destinations: 3 NEW 1 and 4 NEW 2\?/.test(document.getElementById('confirm-body').textContent)`)
 	b.eval(`document.getElementById('confirm-cancel').click(); true`)
 	routerRenames(b, `src.delete([...src].find(([, name]) => name === 'VTR Z')[0]);`)
-	b.waitFor("the Source box is empty, with a note", `document.getElementById('src').value === '' && document.getElementById('dst').value === '4 NEW 2' && document.getElementById('result').textContent.includes('Not on the router now: 14 VTR Z.')`)
+	b.waitFor("the Source box is empty, with a note", `document.getElementById('src').value === '' && `+boxText("dst")+` === '4 NEW 2' && document.getElementById('result').textContent.includes('Not on the router now: 14 VTR Z.')`)
 	b.check()
 }
 

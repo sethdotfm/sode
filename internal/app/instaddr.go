@@ -103,7 +103,7 @@ func (m *panelMon) instNames(id string) []string {
 	for _, in := range m.inst[id] {
 		held = append(held, in.device)
 	}
-	for _, sets := range []map[string]map[string]bool{m.watch, m.hide} {
+	for _, sets := range []map[string]map[string]bool{m.watch, m.leftOut, m.hide} {
 		for _, set := range sets {
 			for k := range set {
 				if wid, inst := splitWatchKey(k); wid == id && inst != "" {

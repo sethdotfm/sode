@@ -1,7 +1,7 @@
 // Find in the panel editor: entries, Rights, rank and fill. Pure; the page side is editorfind.js.
 import { allowed } from './rightsrules.js';
 import { numText, routerN, placeOf } from './routerids.js';
-import { fillPlan, applyFill, setCell, rectOf, select, isUnassigned, cellAt } from './gridmodel.js';
+import { fillPlan, applyFill, setCell, rectOf, select, isUnassigned, cellAt, LEVEL_KINDS } from './gridmodel.js';
 
 export const CATEGORIES = [
   'source',
@@ -69,7 +69,8 @@ const RIGHTS_KIND = { source: 'sources', destination: 'dsts', preset: 'presets' 
 // (the default) keeps it with off set. Names and presets are the /api/v1 replies. With fixed (the panel's
 // Fixed destination is on) every Destination is off too, whatever the Rights, since its cell would not be drawn.
 // places (routerids.js): with two or more routers, names hold the items of every router on item numbers. Then num is
-// the number with its router prefix (B.12), and an entry carries its router and router number (rn) for the cell.
+// the number with its router prefix (B.12), and an entry carries its router number (rn) for the cell. An entry carries its
+// router whenever places knows it, so a cell stays complete when a second router comes while the editor is open.
 export function findEntries(namesReply, presetsReply, rights, { fixed = false, places = null } = {}) {
   const off = namesReply?.numberOffset || 0;
   const many = !!places?.many && !!namesReply?.prefixes;
@@ -87,7 +88,9 @@ export function findEntries(namesReply, presetsReply, rights, { fixed = false, p
     for (const x of [...(list || [])].sort((a, b) => a.n - b.n)) {
       const num = many ? shown(x.n) : x.n + off;
       const e = { category, key: `${category}:${x.n}`, label: x.name || `${category === 'source' ? 'Source' : 'Destination'} ${num}`, n: x.n, num };
-      if (many) Object.assign(e, { rn: routerN(x.n), router: places.uid(placeOf(x.n)) });
+      if (many) e.rn = routerN(x.n);
+      const router = places?.uid(placeOf(x.n));
+      if (router) e.router = router;
       add(e, x.n);
     }
   };
@@ -175,7 +178,8 @@ export function pairPlan(g, start, all) {
 }
 
 // fillPlan stores a router number per slot; only Sources and Destinations have one, so n is removed afterwards, and a Preset gets scope and name.
-export function applyFind(g, plan) {
+// fit(router, levels) gives the levels of a cell whose item moves it to that router (fitLevels in editorlevels.js).
+export function applyFind(g, plan, fit = (_, levels) => levels) {
   if (!plan || !plan.slots.length) return g;
   if (plan.pair) {
     let out = g;
@@ -186,9 +190,16 @@ export function applyFind(g, plan) {
     return out;
   }
   const page = plan.kind === 'page';
-  let out = applyFill(g, { ...plan, kind: page ? 'goToPage' : plan.kind, slots: plan.slots.map((s) => ({ ...s, n: s.entry.rn ?? s.entry.n ?? 0 })) });
-  // An entry of another router (findEntries with places) puts its router on the cell.
-  for (const s of plan.slots) if (s.entry.router) out = setCell(out, s, { router: s.entry.router });
+  let out = applyFill(g, {
+    ...plan,
+    kind: page ? 'goToPage' : plan.kind,
+    slots: plan.slots.map((s) => ({ ...s, n: s.entry.rn ?? s.entry.n ?? 0, router: s.entry.router })),
+  });
+  for (const s of plan.slots) {
+    const was = cellAt(g, s.r, s.c);
+    const now = cellAt(out, s.r, s.c);
+    if (now.levels && was.router !== now.router) out = setCell(out, s, { levels: fit(now.router, now.levels) });
+  }
   if (page) {
     for (const s of plan.slots) out = setCell(out, s, { n: undefined, page: s.entry.id });
     return out;
@@ -205,6 +216,14 @@ export function applyFind(g, plan) {
   }
   return out;
 }
+
+// How many cells of the plan lost their levels to a router that has none of them. noneFit(router, levels) says so.
+export const levelsLost = (g, out, plan, noneFit) =>
+  plan.slots.filter((s) => {
+    const was = cellAt(g, s.r, s.c);
+    const now = cellAt(out, s.r, s.c);
+    return !!was?.levels && LEVEL_KINDS.includes(now?.kind) && now.router !== was.router && !now.levels && noneFit(now.router, was.levels);
+  }).length;
 
 // After a click on one selected square: the selection moves to the next square across, else stays.
 export function afterFill(g) {

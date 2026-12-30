@@ -459,6 +459,7 @@
 }
 .sode__recent-tools {
   align-items: flex-start;
+  container: sode-hist-tools / inline-size;
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-1) var(--bl-space-3);
@@ -566,9 +567,53 @@
 .sode__search {
   align-items: flex-start;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: var(--bl-space-1) var(--bl-space-3);
   padding-top: var(--bl-space-3);
+}
+/* The tools of a search (searchbox.js): the count, the step buttons and the Find or Filter switch, or the two choices on
+   the phone. They have their room from the start, so a search moves no control. In a narrow window the switch goes to a
+   line of its own. */
+.sode__findbar {
+  align-items: center;
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2);
+  min-height: var(--sode-search-h, var(--bl-control-h-sm));
+}
+.sode__findbar[hidden] {
+  display: none;
+}
+.sode__find-count {
+  flex: none;
+  min-height: 1lh;
+  text-align: end;
+  white-space: nowrap;
+  width: 9.5rem;
+}
+.sode__findbar > .sode-gridpanel__find-step {
+  height: var(--sode-search-h, var(--bl-control-h-sm));
+  width: var(--sode-search-h, var(--bl-control-h-sm));
+}
+.sode__findbar > .sode-gridpanel__find-mode {
+  flex: none;
+  padding-inline-start: var(--bl-space-3);
+}
+/* While a search runs, its tools stay where a step was pressed (historystick.js), else at the top. The section keeps the
+   height that this needs. */
+.sode__history,
+.sode-m__recent {
+  flex-shrink: 0; /* the phone's thread is a flex box, and sticky holds only inside the section */
+  min-height: var(--sode-stick-room, auto);
+}
+.sode__recent-tools[data-stick],
+.sode-m__findbar[data-stick] {
+  flex-direction: row;
+  overflow: visible;
+  position: sticky;
+  top: max(var(--sode-down-h, 0px), var(--sode-stick-top, 0px));
+  z-index: var(--bl-z-sticky);
 }
 .sode__search > [data-search-clear] {
   flex: none;
@@ -582,8 +627,20 @@
 .sode__search[hidden] {
   display: none;
 }
-.sode__search > .sode__hint:empty {
-  display: none;
+/* On a line of its own. It adds no width, so its words never wrap the tools before it. */
+.sode__search > .sode__hint {
+  flex: none;
+  min-height: 1lh;
+  min-width: 100%;
+  width: 0;
+}
+/* With the room for it, the note is beside the switch and not on a line of its own. */
+@container sode-hist-tools (width >= 85rem) {
+  .sode__search > .sode__hint {
+    align-self: center;
+    min-width: 0;
+    width: 11rem;
+  }
 }
 /* --sode-search-h is the height of the filter boxes and their clear button. It is set on .sode__search, so the clear
    button gets it too: an action on the desktop patch page (base.css), the kit's control height on a touch screen
@@ -593,6 +650,7 @@
   flex: 0 1 15em;
   min-width: 0;
   position: relative;
+  width: 15em; /* the row counts it when it works out its own width */
 }
 .sode__search-box > .bl-input {
   flex: 1;

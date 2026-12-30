@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGrid, select, extendPlan, dragRect } from '../gridmodel.js';
 import { gripTip } from '../editorrules.js';
-import { namesFrom } from '../panelrules.js';
+import { namesFrom, cellNamesFrom } from '../panelrules.js';
+import { makePlaces, mergeNames } from '../routerids.js';
 
 const S = (r, c, n, more = {}) => ({ r, c, kind: 'source', n, ...more });
 const grid = (cells = [], rows = 4, cols = 8) => createGrid({ rows, cols, cells });
@@ -40,4 +41,15 @@ test('the tip names the first and last and counts, and says so when nothing fits
   assert.equal(gripTip(one, names.of), '1 square, CAM 6');
   assert.equal(gripTip({ slots: [] }, names.of), 'Nothing to add here');
   assert.equal(gripTip(null, names.of), '');
+});
+
+test('the tip names the cells on their own router', () => {
+  const places = makePlaces([
+    { uid: 'aa', prefix: 'A' },
+    { uid: 'bb', prefix: 'B' },
+  ]);
+  const onB = { sources: [{ n: 6, name: 'STAGE 6' }], destinations: [] };
+  const names = cellNamesFrom(mergeNames({ sources: [{ n: 6, name: 'CAM 6' }], destinations: [] }, [{ place: 1, reply: onB }], places), places);
+  const g = pick(grid([S(1, 1, 5, { router: 'bb' })]), 1, 1);
+  assert.equal(gripTip(extendPlan(g, dragRect(g, 1, 2)), names.of), '1 square, STAGE 6');
 });
