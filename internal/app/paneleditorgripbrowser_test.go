@@ -50,6 +50,8 @@ func TestChromeEditorGripOrderLive(t *testing.T) {
 		window.sq = (r, c) => document.querySelector('.sode-ed__sq[data-r="' + r + '"][data-c="' + c + '"]');
 		window.mid = (n) => { const r = n.getBoundingClientRect(); return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; };
 		window.ptr = (el, type, at) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, ...at }));
+		window.order = (name) => [...document.querySelectorAll('.sode-ed__menu .sode-ed__sub .bl-menu__item')].find((n) => n.textContent === name);
+		window.menuNames = () => [...document.querySelectorAll('.sode-ed__menu > li > .bl-menu__item > span:first-of-type')].map((n) => n.textContent).join();
 		true`)
 
 	b.eval(`press(grid, { key: 'ArrowDown' }); press(grid, { key: 'ArrowRight', shiftKey: true })`)
@@ -64,10 +66,25 @@ func TestChromeEditorGripOrderLive(t *testing.T) {
 	b.eval(`press(grid, { key: 'Escape' }); for (const k of ['ArrowDown', 'ArrowDown', 'ArrowDown']) press(grid, { key: k }); press(grid, { key: 'ArrowRight', shiftKey: true }); press(grid, { key: 'ArrowDown', shiftKey: true }); press(grid, { key: 'z' })`)
 	b.waitFor("Find open", `document.querySelector('.sode-find input') === document.activeElement`)
 	b.eval(`const i = document.querySelector('.sode-find input'); i.value = 'zoom'; i.dispatchEvent(new Event('input'))`)
-	b.waitFor("across by default", `sq(3, 2)?.textContent.includes('Zoom 2') && !!document.querySelector('.sode-find__orders [data-order="across"][aria-pressed="true"]')`)
-	b.eval(`document.querySelector('.sode-find__orders [data-order="down"]').click()`)
-	b.waitFor("down order previewed", `sq(4, 1)?.textContent.includes('Zoom 2') && !sq(3, 2).textContent.includes('Zoom 2') && !!document.querySelector('.sode-find__orders [data-order="down"][aria-pressed="true"]')`)
+	b.waitFor("across by default", `sq(3, 2)?.textContent.includes('Zoom 2') && order('Across, then down')?.getAttribute('aria-current') === 'true'`)
+	b.eval(`order('Down, then across').click()`)
+	b.waitFor("down order previewed", `sq(4, 1)?.textContent.includes('Zoom 2') && !sq(3, 2).textContent.includes('Zoom 2') && order('Down, then across').getAttribute('aria-current') === 'true'`)
 	b.shot("order")
+
+	// Multi-select shows for two or more squares, or after a drag of the grip that filled nothing.
+	b.eval(`press(document.activeElement, { key: 'Escape' }); press(grid, { key: 'Escape' }); press(grid, { key: 'ArrowDown' }); true`)
+	b.waitFor("one square has no Multi-select", `menuNames() === 'Merge,Type: Source,Find,Artwork'`)
+	b.eval(`press(grid, { key: 'ArrowRight', shiftKey: true }); true`)
+	b.waitFor("two squares have it", `menuNames().endsWith('Artwork,Multi-select')`)
+	b.eval(`order('Snake down').closest('.sode-ed__sub').parentElement.querySelector('.bl-menu__item').focus(); true`)
+	b.waitFor("the flyout shows the words", `order('Snake down').getBoundingClientRect().width > 0`)
+	b.shot("multi-select")
+	b.eval(`press(grid, { key: 'Escape' }); for (let i = 0; i < 4; i++) press(grid, { key: 'ArrowDown' }); for (let i = 0; i < 5; i++) press(grid, { key: 'ArrowRight' }); true`)
+	b.waitFor("an empty square without it", `menuNames() === 'Merge,Type: Empty,Find,Artwork'`)
+	b.eval(`ptr(document.querySelector('.sode-ed__grip'), 'pointerdown', mid(document.querySelector('.sode-ed__grip'))); ptr(document, 'pointermove', mid(sq(4, 7))); ptr(document, 'pointerup', mid(sq(4, 7))); true`)
+	b.waitFor("Multi-select after the drag", `menuNames().endsWith('Artwork,Multi-select')`)
+	b.eval(`press(grid, { key: 'ArrowLeft' }); true`)
+	b.waitFor("another action ends it", `menuNames() === 'Merge,Type: Empty,Find,Artwork'`)
 
 	b.eval(`window.opened = ''; window.open = (u) => { window.opened = u; return null }; document.getElementById('ed-live').click()`)
 	b.waitSaved("saved before the live view")

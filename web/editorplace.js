@@ -55,7 +55,10 @@ const SIDES = ['right', 'left', 'below', 'above'];
 export function placeBox({ sel, anchor = null, box, sub = null, areas, gap }) {
   // Each place at one side of rect r. Over and under it, the box can move along to make room for a flyout.
   const beside = (r, side, area) => {
-    const along = [r.left, area.left, area.right - box.w].map((x) => clamp(x, area.left, area.right - box.w));
+    const room = sub?.w ?? 0;
+    const along = [r.left, area.left + room, area.right - room - box.w, area.left, area.right - box.w]
+      .map((x) => clamp(x, area.left, area.right - box.w))
+      .sort((a, b) => Math.abs(a - r.left) - Math.abs(b - r.left));
     const top = clamp(r.top, area.top, area.bottom - box.h);
     if (side === 'right') return [rectAt(r.right + gap, top, box)];
     if (side === 'left') return [rectAt(r.left - gap - box.w, top, box)];

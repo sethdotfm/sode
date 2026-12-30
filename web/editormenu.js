@@ -1,7 +1,7 @@
 // The smart menu: a small list beside the selection, which it never covers (editorplace.js). It knows nothing about cells: the page gives it items.
 // An item is { label, icon, run, chord?, keys?, disabled?, sub?: [{ label, run, current?, disabled?, hint? }] }; chord is the letter that,
 // with Ctrl (on a Mac too), runs it, and is shown beside it. keys is the text of another key that runs it, shown the same
-// way. { divider: true } is a rule between items. Esc and the arrows are the menu's own.
+// way. note is a line under the items of sub. { divider: true } is a rule between items. Esc and the arrows are the menu's own.
 // area() is the part of the window where the menu and its flyouts look for a place first (editorrules.js menuArea). The rest
 // of the window comes after it. place is placeBox's stand-in (the Live Editor's Smart menu sits above a Source bar name).
 // box() reads the selection's box again after a scroll or a resize. host is the grid whose squares the menu can lie over
@@ -188,6 +188,11 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
         if (s.current) sb.setAttribute('aria-current', 'true');
         sb.addEventListener('click', s.run);
         sub.append(el('li', '', sb));
+      }
+      if (it.note) {
+        const note = el('li', 'bl-hint sode-ed__subnote', it.note);
+        note.setAttribute('role', 'none');
+        sub.append(note);
       }
       li._sub = sub;
       li.append(b, sub);

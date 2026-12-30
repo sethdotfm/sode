@@ -7,7 +7,6 @@ import { itemRights } from './routerplaces.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
 import { resultStep } from './keys.js';
 import { selSquares, single, selCells } from './gridmodel.js';
-import { createOrderPicker } from './editororder.js';
 import { fitLevels } from './editorlevels.js';
 import {
   CHIP_CATEGORIES,
@@ -40,7 +39,7 @@ export function initFind(editor) {
   let hi = 0; // index into results.
   let anchor = -1; // where Shift started a picked set.
   let picked = []; // result keys picked with Shift, in list order.
-  let order = 'across'; // one of gridmodel's FILL_ORDERS; the order picker sets it
+  let order = 'across'; // one of gridmodel's FILL_ORDERS; Multi-select in the menu sets it (editororder.js)
   let hovered = false;
   let moved = false; // the pointer really moved since the list was last drawn
   let at = null;
@@ -65,8 +64,7 @@ export function initFind(editor) {
   const fill = el('button', 'bl-btn bl-btn--sm', 'Fill');
   fill.type = 'button';
   const foot = el('div', 'sode-find__foot', note, fill);
-  const orders = createOrderPicker(order, (id) => api.setOrder(id));
-  const panel = el('div', 'bl-menu bl-menu__sub sode-find', input, chips, list, orders, foot);
+  const panel = el('div', 'bl-menu bl-menu__sub sode-find', input, chips, list, foot);
 
   onMyRights((r) => {
     rights = r;
@@ -406,19 +404,7 @@ export function initFind(editor) {
   });
   editor.refresh();
 
-  // One fill order for Find and the Artwork tool (editorarttool.js); only Find's own picker moves focus to its box.
-  const orderWatchers = [];
-  const api = {
-    setOrder(id, { focus = true } = {}) {
-      order = id;
-      orders.set(id);
-      draw();
-      for (const fn of orderWatchers) fn(id);
-      if (focus) input.focus({ preventScroll: true });
-    },
-    order: () => order,
-    onOrder: (fn) => orderWatchers.push(fn),
-  };
-  editor.useFillOrder(api.order);
-  return api;
+  editor.useFillOrder(() => order);
+  // One fill order for Find and the Artwork tool (editorarttool.js).
+  return { setOrder: (id) => (order = id), order: () => order };
 }

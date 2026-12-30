@@ -2301,9 +2301,10 @@ body {
   object-fit: contain;
   width: 1.25rem;
 }
-.sode-find__orders {
-  display: flex;
-  gap: var(--bl-space-2);
+/* The line under a flyout's items wraps at the width of the items. */
+.sode-ed__subnote {
+  contain: inline-size;
+  padding: var(--bl-space-3) var(--bl-space-4);
 }
 /* The smart menu's Artwork flyout: the Cell tab's two picker columns at Find's width, kept short so it fits beside a low selection.
    The flyout is as tall as the window allows (the kit's menu stops at --bl-menu-max-h), so only the two columns scroll;

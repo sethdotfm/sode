@@ -69,6 +69,16 @@ func TestChromeEditorMenuOffSelection(t *testing.T) {
 	b.eval(`document.getElementById('ed-grid').focus(); pick(1, 1, 4, 8); true`)
 	b.shot("place-all")
 
+	b.eval(`window.blPrefs.set('scale', '150'); true`)
+	b.waitFor("Scale 150", `parseFloat(getComputedStyle(document.documentElement).fontSize) > 20`)
+	b.stillBoxes("#ed-grid")
+	look("Scale 150, 2,2", 2, 2, 2, 2)
+	look("Scale 150, 4,8", 4, 8, 4, 8)
+	b.eval(`pick(4, 7, 4, 8); document.querySelector('.sode-arttool').parentElement.querySelector('.bl-menu__item').click(); true`)
+	b.shot("place-150")
+	b.eval(`window.blPrefs.set('scale', '100'); true`)
+	b.waitFor("Scale 100", `parseFloat(getComputedStyle(document.documentElement).fontSize) < 20`)
+
 	// The narrow layout has the sidebar under the grid, so the page scrolls.
 	sizeTo(b, 760, 420)
 	b.eval(`pick(2, 5, 2, 5); window.scrollTo({ top: 150, behavior: 'instant' }); true`)

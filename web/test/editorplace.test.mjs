@@ -20,6 +20,9 @@ test('the menu goes right of the selection, else left, else below, else above, w
   // The middle columns have room for the menu at a side, but not for the menu and a flyout.
   assert.deepEqual(put(cell(2, 5)), { side: 'below', left: 568, top: 468 });
   assert.equal(put(cell(4, 5)).side, 'above');
+  // Under the selection it moves along only as far as a flyout needs.
+  assert.deepEqual(put(cell(1, 1, 1, 8), { areas: [{ ...beside, right: 700 }, win] }), { side: 'below', left: 40, top: 336 });
+  assert.deepEqual(put(cell(1, 2, 1, 5), { areas: [{ ...beside, right: 740 }, win] }), { side: 'below', left: 148, top: 336 });
 });
 
 // The menu and a flyout from its first item and its last one, as the page places them.

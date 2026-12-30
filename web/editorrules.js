@@ -156,8 +156,8 @@ export function isDirty(loaded, name, grid, fields = {}, pages = pagesOf(loaded 
   return was !== now;
 }
 
-// The part of the window where the menu and its flyouts look for a place first: under the header, and up to the sidebar when
-// the sidebar sits beside the grid. Under the grid, in the narrow layout, the sidebar does not bound them. side and grid
+// The part of the window where the menu and its flyouts look for a place first. It starts at the top of the grid. It ends at
+// the sidebar when the sidebar sits beside the grid. Under the grid, in the narrow layout, the sidebar does not bound them. side and grid
 // are screen rects, or null. editorplace.js uses the rest of the window only when this part has no free place.
 export function menuArea(vp, side, grid) {
   const area = { left: 0, top: Math.max(0, grid?.top ?? 0), right: vp.w, bottom: vp.h };

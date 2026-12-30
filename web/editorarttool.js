@@ -1,5 +1,5 @@
 // The Artwork item in the panel editor's smart menu, below Find. It sets one Icon A for every selected cell, or Icon
-// B as one glyph per cell in Find's fill order. Or it does Clear artwork. The plan is arttoolrules.js; this file is the DOM.
+// B as one glyph per cell in the fill order. Or it does Clear artwork. The plan is arttoolrules.js; this file is the DOM.
 // initArtTool(editor, find) accepts what runEditor and initFind return.
 import { el, icon, $ } from './core.js';
 import { btn } from './formbits.js';
@@ -10,7 +10,6 @@ import { ART_B_CHOICES, textHidden, withDefault } from './panellook.js';
 import { artNode } from './panelview.js';
 import { prepareArt } from './artcompress.js';
 import { cellAt } from './gridmodel.js';
-import { createOrderPicker } from './editororder.js';
 import { fitFlyout } from './editormenu.js';
 import { artToolPlan, applyArtTool, leftNote } from './arttoolrules.js';
 import { plural } from './gridclip.js';
@@ -82,13 +81,8 @@ export function initArtTool(editor, find) {
   const column = (head, p, ...extra) =>
     el('div', 'sode-side__col', el('div', 'sode-side__col-top', el('span', 'bl-label sode-side__col-h', head), ...extra), p.grid);
   const picker = el('div', 'sode-side__cols', column('Icon A', a), column('Icon B', b));
-  const orders = createOrderPicker(find.order(), (id) => find.setOrder(id, { focus: false }));
-  find.onOrder((id) => {
-    orders.set(id);
-    showPreview();
-  });
   const tools = el('div', 'sode-side__row', up, clear);
-  const panel = el('div', 'bl-menu bl-menu__sub sode-find sode-arttool', search, picker, tools, orders, note, file);
+  const panel = el('div', 'bl-menu bl-menu__sub sode-find sode-arttool', search, picker, tools, note, file);
 
   const choiceOf = (node) => {
     const key = node?.closest?.('[data-choice]')?.dataset.choice;

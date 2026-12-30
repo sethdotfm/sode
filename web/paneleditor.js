@@ -363,7 +363,7 @@ export async function runEditor() {
     say('ed-status', `${pasteNote(plan)} ${droppedNote(dropped)}`.trim());
   }
   // A paste that runs past the grid's edge asks Clip, Wrap or Cancel; a choice is one setGrid, so one undo step.
-  // Find's fill order is read at paste time (fillOrder, set by Find).
+  // The fill order is read at paste time (fillOrder, set by Find).
   let fillOrder = () => 'across';
   async function pasteOverflow(plan) {
     const snap = whole();
@@ -881,7 +881,7 @@ export async function runEditor() {
     places: () => places,
     addMenuSection: (fn) => menuSections.push(fn),
     addKeyHook: (fn) => keyHooks.push(fn),
-    // Find's fill order, which Wrap follows.
+    // The fill order (editorfind.js), which Wrap follows.
     useFillOrder: (fn) => (fillOrder = fn),
     fillOrder: () => fillOrder(),
     // The sidebar's Cell tab, which the Live Editor shows in its drawer; openArt is true when the drawer showed it.
