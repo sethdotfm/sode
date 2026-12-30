@@ -251,7 +251,13 @@ func TestChromeGridCaptureStatus(t *testing.T) {
 	// Router B's items are 0x10000 + n (routerids.js). TIE 1 feeds B.12 Far Mon from A.51, which has source 50 now.
 	b.eval(`(() => { const i = document.querySelector('#grid-pop .sode-gridpanel__find[data-kind="dsts"] input'); i.focus(); i.value = 'Far Mon'; i.dispatchEvent(new Event('input', { bubbles: true })); i.blur(); return true; })()`)
 	far := fmt.Sprintf(`document.querySelector('#grid-pop .sode-gridpanel__dst[data-dst="%d"]:not([hidden])')`, 0x10000+11)
-	b.waitFor("the search finds Far Mon", far+`?.dataset.hit !== undefined || !!`+far)
+	// The grid draws names ahead of a moving view, and fewer as the glide slows. So a name outside the view can go away.
+	b.waitFor("the search brings Far Mon into the view", `(() => {
+		const n = `+far+`;
+		if (!n) return false;
+		const r = n.getBoundingClientRect(), v = document.querySelector('#grid-pop .sode-gridpanel__scroll').getBoundingClientRect();
+		return r.height > 0 && r.top >= v.top && r.bottom <= v.bottom;
+	})()`)
 	name("dst", 0x10000+11, "")
 	b.waitFor("the tie line's destination in words", words+` === '1 destination, 1 route to save'`)
 	save()
