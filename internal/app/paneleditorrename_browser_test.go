@@ -37,7 +37,8 @@ func TestChromeEditorRenameButton(t *testing.T) {
 	b.waitFor("the sidebar scrolls back to the name", inSight)
 	// The narrow layout has the sidebar under the grid.
 	sizeTo(b, 760, 420)
-	b.eval(`document.activeElement.blur(); window.scrollTo(0, 0); true`)
+	// Instant, since the kit glides a page scroll and a click on a moving button misses it.
+	b.eval(`document.activeElement.blur(); window.scrollTo({ top: 0, behavior: 'instant' }); true`)
 	b.waitFor("the name is out of sight", `document.getElementById('ed-side-name').getBoundingClientRect().top > innerHeight`)
 	realClick(b, "#ed-name-btn")
 	b.waitFor("the page scrolls to the name", inSight)

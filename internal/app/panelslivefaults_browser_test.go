@@ -257,7 +257,7 @@ func TestChromePanelsListHoldsItsPlace(t *testing.T) {
 		what := fmt.Sprintf("%d px, %s", c.w, c.block)
 		sizeTo(b, c.w, 700)
 		pickPanel(b, ids[1])
-		b.eval(`window.scrollTo(0, 0); ` + fmt.Sprint(c.block == "center") + ` && document.querySelector('[data-act="delete"]').scrollIntoView({block: 'center', behavior: 'instant'}); true`)
+		b.eval(`window.scrollTo({ top: 0, behavior: 'instant' }); ` + fmt.Sprint(c.block == "center") + ` && document.querySelector('[data-act="delete"]').scrollIntoView({block: 'center', behavior: 'instant'}); true`)
 		b.eval(`new Promise((r) => setTimeout(() => r(true), 300))`)
 		was := b.eval(top)
 		in := makePanel(t, a, ana, `{"name":"A new one"}`)
