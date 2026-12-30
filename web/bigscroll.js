@@ -35,6 +35,7 @@ export const SCROLLERS = [
   ['.sode-log__scroll', 'x'],
   ['.sode__hist-scroll', 'x'],
   ['.sode-ed__side', 'y'],
+  ['.sode-noteroom > [role="status"]', 'y', 'little'],
   ['.sode-pages__list', 'y', 'little'],
   ['.sode-live__art', 'y'],
   ['.sode-edge__list', 'y'],

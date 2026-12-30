@@ -12,12 +12,12 @@ import {
   deselect,
   selectAll,
   rectOf,
+  selCells,
   clearSelection,
   setAside,
   putBack,
   heldThatFit,
   saved,
-  selCells,
 } from './gridmodel.js';
 import { editorTarget, newPanel, saveBody, isDirty, menuArea, saveChord, openFailNote, editorAccess } from './editorrules.js';
 import { copyText, itemLink } from './panellinkrow.js';
@@ -27,6 +27,7 @@ import { drawPicker, paintToolbar } from './editortoolbar.js';
 import { menuItems } from './editormenuitems.js';
 import { createArt } from './panelart.js';
 import { createSmartMenu } from './editormenu.js';
+import { createClipRow } from './editorcliprow.js';
 import { createFacts } from './editorfacts.js';
 import { gridCommand } from './gridchords.js';
 import { createLive } from './editorlive.js';
@@ -47,7 +48,7 @@ import { edgesIn, UNKNOWN_ROUTER } from './gridedgerefs.js';
 import { makePlaces } from './routerids.js';
 import { readRouterNames } from './routernames.js';
 import { panelsBar } from './panelsbar.js';
-import { say } from './editorstatus.js';
+import { say, noteRoom } from './editorstatus.js';
 import { unroutedCells, unroutedText, saveRefusal, notSaved, needsTake } from './editorsaverules.js';
 import { askNoTake } from './editornotake.js';
 import { createLeave } from './editorleave.js';
@@ -63,6 +64,7 @@ const RECHECK_MS = 15000;
 const edCall = (what, down) => jsonCall(sessionFetch, { failed: (s) => `${what} (${s})`, down });
 
 export async function runEditor() {
+  noteRoom($('ed-status'), 'bl-note sode__hint');
   let g = createGrid();
   let loaded = null; // the stored panel being edited; null for a new one
   // The panel's Pages. g is the focused Page (focus, its id), so that entry's cells here are stale: livePages() has
@@ -312,8 +314,13 @@ export async function runEditor() {
   fieldWatchers.push(() => live.changed());
   const facts = createFacts({ names: () => names, pages: () => livePages() }, { fixed: true });
   // The menu and its flyouts keep off the sidebar while there is a place beside the grid (menuArea).
+  const clipRow = createClipRow((name) => {
+    $('ed-grid').focus({ preventScroll: true }); // so the keys work after a press, and a button that turns off loses no focus
+    gridCommands[name === 'paste' ? 'pasteAsk' : name]();
+  });
   const menu = createSmartMenu($('ed-grid'), {
     head: facts.node,
+    foot: clipRow.node,
     box: () => grid.selectionBox(),
     onEscape: () => $('ed-grid').focus(),
     area: () =>
@@ -334,7 +341,7 @@ export async function runEditor() {
     // A dialog goes back to the grid or acts on the selection, and a toast or the Lost link banner is about something
     // else. So a press or focus in one does not leave the grid. A press on another open Page moves the selection there
     // itself.
-    if ([$('ed-open-pages'), $('conn-down'), menu.root].some((n) => path.includes(n)) || path.some((n) => n.matches?.('.bl-modal-backdrop, .sode-toasts')))
+    if ([$('ed-open-pages'), $('conn-down'), menu.pop].some((n) => path.includes(n)) || path.some((n) => n.matches?.('.bl-modal-backdrop, .sode-toasts')))
       return;
     if (path.includes($('ed-side'))) {
       if (menuAway) return;
@@ -403,12 +410,14 @@ export async function runEditor() {
   }
   const paste = createPasteReader($('ed-grid'), pasteText);
 
-  // One entry per command name in gridchords.js GRID_CHORDS. One that returns false leaves its key to the browser.
+  // The command names of gridchords.js GRID_CHORDS, and what the button row and the Delete key run. One that returns false leaves its key to the browser.
   const gridCommands = {
     selectAll: () => setGrid(selectAll(g)),
     copy: () => void copyCells(),
     cut: () => void cutCells(),
     paste: () => (paste.key(), false),
+    pasteAsk: () => void paste.ask(),
+    delete: () => setGrid(clearSelection(g), { what: 'Delete' }),
     undo: () => step(true),
     redo: () => step(false),
   };
@@ -440,7 +449,7 @@ export async function runEditor() {
       setGrid(select(g, Math.max(1, Math.min(g.rows, r + dr)), Math.max(1, Math.min(g.cols, c + dc)), e.shiftKey));
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
-      setGrid(clearSelection(g), { what: 'Delete' });
+      gridCommands.delete();
     } else if (e.key === 'Escape') {
       setGrid(deselect(g));
     } else if (e.key === 'Enter' && q) {
@@ -479,6 +488,7 @@ export async function runEditor() {
     openView.paint(live, open, focus, { rows: g.rows, cols: g.cols, names, fixed: fixedOn(), readOnly: ro, art, defaults });
     bar.paint({ pages: live, open, focus, readOnly: ro });
     const box = ro ? null : grid.selectionBox();
+    clipRow.paint(selCells(g).length > 0);
     if (g.sel) facts.update(selCells(g));
     menu.show(
       menuAway ? null : box,

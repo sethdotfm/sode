@@ -10,6 +10,7 @@ import { liveUi } from './panelmount.js';
 import { makeTabs } from './tabs.js';
 import { btn } from './formbits.js';
 import { setTone } from './tones.js';
+import { noteRoom } from './editorstatus.js';
 import { createLiveArt } from './editorliveart.js';
 import { createLiveMenu } from './editorlivemenu.js';
 
@@ -61,7 +62,7 @@ export function createLive(host, body, button, ed) {
   return api;
 }
 
-// The bar over a run: "Live Editor", then end, all from the left. The title says the run is live; it has no badge
+// The bar over a run: "Live Editor", then end, from the left. The title says the run is live; it has no badge
 // (owner decision).
 // liveUi (panelmount.js) adds Back to the editor.
 function liveBar(...end) {
@@ -99,7 +100,9 @@ function gridParts(ed) {
   open.append(openIcon, el('span', null, 'Edit lists'));
   open.setAttribute('aria-controls', 'ed-live-drawer');
   open.hidden = ro;
-  const bar = liveBar(state, save, open);
+  // The buttons are at the left and the text after them, so no text moves a button. Save has its room while it is hidden.
+  const bar = liveBar(open, el('span', 'sode-live__save', save), state);
+  noteRoom(state).classList.add('sode-live__note');
 
   const close = btn('bl-btn--ghost bl-btn--icon', '', () => {
     setOpen(false);

@@ -1619,6 +1619,22 @@ html:has(.sode-gridpanel) {
     grid-template-rows: none;
     row-gap: var(--bl-space-2);
   }
+  /* The Live Editor's bar stays at the top here too. */
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck.sode-gridpanel__deck--live,
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck.sode-gridpanel__deck--live:has(> .sode-gridpanel__msg) {
+    grid-template-areas:
+      "live  live"
+      "lab   lab"
+      "picks picks"
+      "input input"
+      "all   all"
+      "fsrc  fsrc"
+      "fdst  fdst"
+      "mode  mode"
+      "note  note"
+      "msg   msg"
+      "clear take";
+  }
   :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels .sode__levels {
     grid-template-columns: repeat(auto-fill, var(--sode-pick));
     max-width: 100%;

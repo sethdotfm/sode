@@ -118,6 +118,10 @@ export function saveRefusal(e) {
 
 export const notSaved = (why) => ['Not saved.', bare(why), 'Your changes are still here.'].filter(Boolean).join(' ');
 
+// A long refusal, with a name in it. A note keeps the room of these words from the start (editorstatus.js noteRoom).
+const LONG_NAME = { cell: { r: 24, c: 24, caption: 'A name of usual length' }, page: 16 };
+export const LONG_REFUSAL = notSaved(unroutedText([LONG_NAME, LONG_NAME], (c) => c.caption));
+
 // Whether users can stage a route on this Buttons panel and have no Take cell to send it. In Instant mode a press sends
 // the route. A Source press needs a destination: a Destination cell on any enabled Page, or a fixed destination. A
 // preset and Undo each hold their own.
