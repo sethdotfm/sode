@@ -202,7 +202,7 @@ function actions() {
       true,
     ),
   );
-  // Save as preset saves what Take would take (desktop.js saveAsPreset); the phone's popup has its own Take.
+  // Save as preset saves what Take would take (desktop.js saveAsPreset); the phone has no Save as preset.
   const save = act('sode-gridpop__save', SAVE_WORD, '', () => boxHost()?.save?.(save));
   return { rows, clear, save, take, done };
 }

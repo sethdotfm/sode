@@ -28,7 +28,7 @@ func savePresetHome(b *tab) {
 
 // Save as preset in the Grid popup: from full patch boxes, a click and Enter save the boxes' routes as a preset in Me. It has
 // the suggested name. The dialog shows the preview table, the boxes keep their plan and nothing goes to the router. A
-// name in use is refused with a hint and saves nothing. The dialog fits at 1000 px, Density 3 and Scale 150. On a 390 px and a 320 px phone the button sits beside Go and hides no other control. The dialog's table
+// name in use is refused with a hint and saves nothing. The dialog fits at 1000 px, Density 3 and Scale 150. The dialog's table
 // is the take Confirm's table, and Enter saves from anywhere in the dialog.
 func TestChromePresetSaveAs(t *testing.T) {
 	b := startBrowser(t)
@@ -266,64 +266,5 @@ func TestChromePresetSaveAs(t *testing.T) {
 	if p := a.r().cfg.Users[0].Profile.Presets; len(p) != 2 || p[1].Name != "CAM 2 to 3 destinations" || len(p[1].Items) != 1 || len(p[1].Items[0].Dsts) != 3 {
 		t.Errorf("Ana's presets after the Group's save are %+v", p)
 	}
-	b.check()
-
-	// The phone: Save as preset beside Go on the Levels step, and Go and Cancel stay on the screen.
-	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true})
-	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
-	b.open(srv.URL + "/")
-	b.waitFor("the phone layout", `document.documentElement.dataset.blLayout === 'phone'`)
-	b.waitFor("names", `document.getElementById('m-ws-dot').dataset.state === 'ok'`)
-	b.waitFor("Save is off on the Source step", `(() => { const s = document.getElementById('m-save'); return !s.hidden && s.disabled && (s.dataset.sodeTip || '').startsWith('Nothing to save'); })()`)
-	if cls := b.eval(`document.getElementById('m-save').className`).(string); strings.Contains(cls, "bl-btn--ghost") || !strings.Contains(cls, "bl-btn--icon") {
-		t.Errorf("the phone's Save as preset is not the kit's default icon button: %q", cls)
-	}
-	step := func(id, text string) {
-		b.eval(`document.getElementById('` + id + `').focus(); true`)
-		b.call("Input.insertText", map[string]any{"text": text})
-		b.eval(`document.getElementById('m-go').click(); true`)
-	}
-	step("m-src", "CAM 2")
-	step("m-dst", "DSM 1")
-	b.waitFor("the Levels step has Save on", `!document.getElementById('m-save').disabled`)
-	for _, c := range []struct {
-		w     int
-		scale string
-	}{{390, "100"}, {390, "150"}, {320, "150"}} {
-		scale := c.scale
-		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": c.w, "height": 844, "deviceScaleFactor": 1, "mobile": true})
-		b.eval(`import('./device.js').then((m) => { m.setPref('scale', '` + scale + `'); return true; })`)
-		b.waitFor("the page takes the Scale", `document.documentElement.dataset.scale === '`+scale+`'`)
-		phone := `(() => {
-			const w = document.documentElement.clientWidth;
-			const out = [];
-			for (const id of ['m-save', 'm-go', 'm-cancel', 'm-lvl']) {
-				const r = document.getElementById(id).getBoundingClientRect();
-				if (!r.width || r.left < -1 || r.right > w + 1) out.push(id + ' is not on the screen');
-			}
-			const s = document.getElementById('m-save').getBoundingClientRect(), g = document.getElementById('m-go').getBoundingClientRect();
-			if (s.right > g.left + 1 && g.right > s.left + 1 && s.bottom > g.top + 1 && g.bottom > s.top + 1) out.push('Save covers Go');
-			return out.join('; ');
-		})()`
-		if got := b.eval(phone).(string); got != "" {
-			t.Errorf("phone at %d px, Scale %s: %s", c.w, scale, got)
-		}
-	}
-	// The dialog stays in the window at 390 px and Scale 150: the table's rows wrap.
-	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true})
-	b.eval(`document.getElementById('m-save').click(); true`)
-	b.waitFor("the dialog opens on the phone", `!!document.getElementById('preset-save-name')?.offsetParent`)
-	if n := b.eval(`document.getElementById('preset-save-name').value`).(string); !strings.HasPrefix(n, "CAM 2 to DSM1") {
-		t.Errorf("the phone's suggested name is %q", n)
-	}
-	b.waitFor("the dialog fits the phone", `(() => {
-		const w = document.documentElement.clientWidth;
-		const d = document.querySelector('#preset-save .bl-modal').getBoundingClientRect();
-		const s = document.querySelector('#preset-save .sode-preview__scroll');
-		return d.left >= -1 && d.right <= w + 1 && document.getElementById('preset-save-go').getBoundingClientRect().right <= w + 1 && s.scrollWidth <= s.clientWidth + 1;
-	})()`)
-	b.shot("phone-dialog")
-	b.eval(`document.getElementById('preset-save-cancel').click(); true`)
-	b.eval(`import('./device.js').then((m) => { m.setPref('scale', ''); return true; })`)
 	b.check()
 }

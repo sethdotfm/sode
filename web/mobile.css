@@ -14,8 +14,7 @@
   right: 0;
   top: var(--vvt, 0);
 }
-/* Two rows: the name with the buttons, then the links. A lost link has room on its own row, so it moves no button. The
-   Density of a large Scale (mobiletyping.js) keeps both rows low. */
+/* One row: the name, the link icons, then the buttons. At a large Scale on a narrow phone the buttons go to a second row. */
 .sode-m__head {
   align-items: center;
   column-gap: var(--bl-space-2);
@@ -31,10 +30,12 @@
 .sode-m__links {
   align-items: center;
   display: flex;
-  flex: 1 0 100%;
-  flex-wrap: wrap;
-  min-width: 0;
-  order: 1;
+  flex: none;
+}
+/* Room for the link icon and its state glyph. */
+.sode-m__links .bl-btn.bl-btn--icon {
+  padding-inline: var(--bl-space-2);
+  width: auto;
 }
 /* The kit's actions row, kept whole: the buttons go to the second row as one group. */
 .sode-m__head-actions {
@@ -59,27 +60,8 @@
   max-width: 100%;
   min-width: 0;
 }
-/* The status keeps its size and its words (status always with text); the address gives way first. */
-.sode-m__head :is(.bl-status, .sode__conn-srv, .sode__conn-routers) {
-  flex: none;
-}
-/* While a field has the focus, only the links stay (owner's exception for the phone, AGENTS.md). */
-.sode-m--typing .sode-m__head :is(.sode-m__mark, .sode-m__addr, .sode-m__user, .sode-m__head-actions) {
-  display: none;
-}
-/* A link that is not healthy leaves the address no room; the Lost link banner and the Router list name it. */
-.sode-m__links:has(.sode__state:not([data-state="ok"])) > .sode-m__addr {
-  display: none;
-}
-/* A zero basis, so a long address is cut with an ellipsis and never makes the header wrap. */
-.sode-m__addr {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sode-m__addr:empty {
+/* While a field has the focus, the name and the links stay (owner's exception for the phone, AGENTS.md). */
+.sode-m--typing .sode-m__head :is(.sode-m__user, .sode-m__head-actions) {
   display: none;
 }
 .sode-m__down {
@@ -620,7 +602,7 @@
 [data-short="tight"] :is(.sode-m__pin, .sode-m__picker) {
   padding-bottom: 0;
 }
-[data-short="tight"] :is(.sode-m__bar, .sode-m__bar-head) {
+[data-short="tight"] .sode-m__bar {
   row-gap: var(--bl-space-1);
 }
 /* The Currently card needs the whole stage there, and the thread says no more than it does. */
@@ -668,10 +650,11 @@
   align-items: center;
   display: flex;
   flex: 1 0 100%;
-  flex-wrap: wrap;
-  gap: var(--bl-space-3);
+  gap: var(--bl-space-2);
+  position: relative;
 }
 .sode-m__stepbox {
+  flex: 1 1 auto;
   align-items: center;
   display: grid;
 }
@@ -685,20 +668,58 @@
 [data-short] .sode-m__bar {
   padding-block: var(--bl-space-2);
 }
-/* Last and Next have a row of their own under the step name and Cancel, so a source name can be read. Each has a fixed
-   half of it, and the row keeps its height when it is empty, so no control moves with what the chips hold. */
+/* Over the bar: the composer grows up, so the field, Cancel and Next stay. Each chip has a fixed half of the row, so
+   what one holds moves nothing. */
 .sode-m__last {
+  flex: none;
+  padding: var(--bl-space-2) var(--bl-space-5) 0;
+}
+.sode-m__last-chips {
   display: grid;
-  flex-basis: 100%;
   gap: var(--bl-space-3);
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  min-height: var(--bl-control-h-sm);
-  min-width: 0;
-  order: 1;
+}
+.sode-m__last[hidden] {
+  display: none;
 }
 .bl-btn.sode-m__cancel {
-  margin-left: auto;
-  min-width: calc(var(--bl-control-h-lg) * 2.2);
+  flex: none;
+}
+/* The router list opens out of the panel. */
+.sode-m__composer:has(.sode__router-menu:not([hidden])) {
+  overflow: visible;
+}
+/* The router buttons of Source and Destination share one place beside Cancel. */
+.sode-m__routers {
+  display: grid;
+  flex: none;
+}
+.sode-m__routers > * {
+  display: flex;
+  grid-area: 1 / 1;
+  justify-content: flex-end;
+}
+.sode-m__bar:not([data-step="src"]) .sode-m__router--src,
+.sode-m__bar:not([data-step="dst"]) .sode-m__router--dst {
+  visibility: hidden;
+}
+.sode-m__routers .bl-btn.sode__box-router {
+  height: var(--bl-control-h-sm);
+  margin: 0;
+}
+/* The list opens up from the bar's right edge, since the keyboard is under it. */
+.sode-m__routers .sode__box-router-at {
+  position: static;
+}
+.sode-m__routers .sode__router-menu {
+  bottom: calc(100% + var(--bl-space-1));
+  left: auto;
+  max-height: calc(var(--vvh, 100dvh) - 3 * var(--bl-control-h-lg));
+  max-width: 100%;
+  min-width: min(16rem, 100%);
+  overflow-y: auto;
+  right: 0;
+  top: auto;
 }
 .sode-m__key {
   flex: 1 1 auto;
@@ -718,7 +739,7 @@
   margin-left: auto;
   min-width: 0;
 }
-.sode-m__actions > :is(.sode-m__add, .sode-m__save) {
+.sode-m__actions > .sode-m__add {
   flex: none;
 }
 /* One width for Next, Go and Add, not the width of the word. */

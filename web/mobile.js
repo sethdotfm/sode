@@ -8,7 +8,6 @@ import {
   S,
   on,
   connState,
-  routerTitle,
   linked,
   whyTip,
   renderDown,
@@ -18,6 +17,8 @@ import {
   labelNode,
   routerOfItem,
   routerData,
+  routerNamed,
+  queryRest,
   linkList,
   commitLook,
 } from './core.js';
@@ -42,7 +43,7 @@ import { phoneNews, newsNow } from './phonenews.js';
 import { presetHost } from './presets.js';
 import { lastFill } from './historyrows.js';
 import { presetAdd } from './presetadd.js';
-import { savePreset, paintSaveButton } from './presetsave.js';
+import { boxRouter, setBoxRouter, wireBoxRouter } from './boxrouter.js';
 import { combobox, feeding } from './widgets.js';
 import { mobileHistory, closeSwipes } from './mobilehistory.js';
 import { mobileConfirm } from './mobileconfirm.js';
@@ -65,7 +66,9 @@ const M = {
 // The best match sits nearest the input (column-reverse list), so ↑ moves to the next-best.
 const matches = combobox(() => inputs[M.step], $('m-matches'), {
   source: (text) =>
-    M.step === 'lvl' || M.sel[M.step] ? [] : boxSearch(M.step, text, { n: 50, keep: M.step === 'dst' ? (d) => !M.dsts.some((x) => sameEnd(x, d)) : undefined }),
+    M.step === 'lvl' || M.sel[M.step]
+      ? []
+      : boxSearch(M.step, text, { def: boxRouter(M.step), n: 50, keep: M.step === 'dst' ? (d) => !M.dsts.some((x) => sameEnd(x, d)) : undefined }),
   onPick: () => advance(),
   add: (it) => {
     addDst(it, true);
@@ -78,6 +81,22 @@ const matches = combobox(() => inputs[M.step], $('m-matches'), {
   hiCls: 'active sode-m__match--hi',
   reverse: true,
 });
+// The default router of each box, as on the desktop (desktop.js). The two layouts share it.
+const routers = ['src', 'dst'].map((k) =>
+  wireBoxRouter(k, $(`m-${k}-router`), {
+    shown: () => routerNamed(inputs[k].value) ?? boxRouter(k),
+    typed: () => routerNamed(inputs[k].value) != null,
+    picked: (uid) => {
+      setBoxRouter(k, uid);
+      const t = inputs[k].value.trim();
+      if (t) inputs[k].value = `${routerData(uid).prefix}.${routerNamed(t) == null ? t : queryRest(t)}`;
+      unshake();
+      matches.refresh();
+      renderThread();
+    },
+  }),
+);
+const paintRouterButtons = () => routers.forEach((r) => r.paint());
 // Typed levels are levels of the router of the route's destination, as on the desktop. The picks follow it
 // (followLevels).
 // What source src feeds: on its own router on every level, and through tie lines.
@@ -110,10 +129,6 @@ function renderConn() {
   // One Routers icon at any router count, so the header always fits. A press on it or on the Server status opens the
   // router list.
   statusInfo($('m-routers').closest('header'), paintRouters($('m-routers'), barMark(list), true), srv);
-  const [label, isName] = list.length === 1 ? routerTitle() : ['', false];
-  $('m-rt-addr').textContent = label;
-  $('m-rt-addr').title = label;
-  $('m-rt-addr').classList.toggle('sode__conn-addr--name', isName);
   renderDown($('m-down'), c, downLink);
   renderDegraded($('m-degraded'), c, true);
   if (phone()) renderThread();
@@ -140,7 +155,6 @@ function syncGo(stop) {
 const takeState = () => ({ word: presetAdd.active() ? 'Add' : 'Go', ok: presetAdd.active(), disabled: false });
 function paintGo() {
   const last = M.step === 'lvl';
-  paintSave();
   const t = takeState();
   const stop = goStop();
   if ($('m-go').textContent !== (last ? t.word : 'Next')) $('m-go').textContent = last ? t.word : 'Next';
@@ -168,17 +182,15 @@ function paintWhy(stop) {
 }
 on('presetAdd', () => paintGo());
 
-// Save as preset is on every step, off with the reason in its tip until there is a route to save.
-function saveWhy() {
-  if (presetAdd.active()) return 'Go adds to the preset now.';
-  return !M.sel.src || !M.dsts.length ? 'Nothing to save: choose a source and a destination.' : '';
-}
-function paintSave() {
-  paintSaveButton($('m-save'), saveWhy());
+// While a field has the focus, Cancel also closes the keyboard, so it stays on.
+function paintCancel() {
+  $('m-cancel').disabled =
+    M.step === order()[0] && !M.sel.src && !M.dsts.length && STEPS.every((k) => !inputs[k].value) && !view.classList.contains('sode-m--typing');
 }
 
 function setStep(step, focus = true) {
   unshake();
+  routers.forEach((r) => r.close());
   // Another button can come under the finger: Go in the place of Next.
   if (step !== M.step && globalThis.event?.type === 'click') guardNext();
   M.step = step;
@@ -342,6 +354,7 @@ function renderLast() {
     b.addEventListener('click', () => useLast(k, next));
     return b;
   });
+  $('m-last-row').hidden = k !== 'lvl' && (!chips.length || !view.classList.contains('sode-m--typing'));
   // The Levels step has no Next, so Select All has its half of the row.
   $('m-last').replaceChildren(...(k === 'lvl' ? [chips[0] || el('span'), allBtn] : chips));
 }
@@ -452,6 +465,8 @@ function renderThread() {
   followLevels();
   paintArmed();
   paintGo();
+  paintCancel();
+  paintRouterButtons();
   if (!S.cfg) return;
   const typing = view.classList.contains('sode-m--typing');
   $('m-compose').replaceChildren(...(typing && M.step !== 'lvl' ? [summary()] : []));
@@ -562,11 +577,11 @@ for (const k of STEPS) {
       e.preventDefault();
       if (to === 'dst') {
         const it = M.dsts.pop();
-        inputs.dst.value = it.name || it.num;
+        inputs.dst.value = editText(it);
       } else {
         const it = M.sel.src;
         M.sel.src = null;
-        inputs.src.value = it.name || it.num;
+        inputs.src.value = editText(it);
       }
       setStep(to);
       matches.refresh();
@@ -597,16 +612,9 @@ inputs.lvl.addEventListener('beforeinput', (e) => {
   i.setRangeText('', m.index, i.selectionStart, 'end');
   i.dispatchEvent(new Event('input'));
 });
-for (const id of ['m-go', 'm-add', 'm-save', 'm-cancel']) $(id).addEventListener('pointerdown', (e) => e.preventDefault());
+for (const id of ['m-go', 'm-add', 'm-cancel']) $(id).addEventListener('pointerdown', (e) => e.preventDefault());
 $('m-go').addEventListener('click', advance);
 $('m-add').addEventListener('click', plus);
-// Save as preset beside Go: the take that Go would confirm, as the dialog's routes (presetsave.js). It sends nothing.
-$('m-save').addEventListener('click', () => {
-  if (saveWhy()) return;
-  const levels = lvl.levels();
-  if (!levels) return shake(inputs.lvl);
-  savePreset(patchPlan(M.sel.src, M.dsts, levels), $('m-save'));
-});
 $('m-cancel').addEventListener('click', () => {
   guardNext();
   reset();

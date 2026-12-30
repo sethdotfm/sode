@@ -91,14 +91,15 @@ test('every commit, ok and danger button is in ALLOW with its reason', () => {
 // An icon-only button is the kit's square ghost button, at one size (docs/color-roles.md). The rows below keep
 // another look, each with its reason.
 const ICON_ALLOW = {
+  'connview.js': { n: 1, why: 'the phone header puts bl-btn--icon on the ghost Routers button of listButton' },
   'banner.js': { n: 1, why: "the result banner's close, kept until the status tone work lands" },
   'brokenbanner.js': { n: 1, why: "the Broken presets banner's close, kept until the status tone work lands" },
   'inbox.js': { n: 1, why: "the kit's toast close (llms.txt Toast) is small" },
   'panelwatch.js': { n: 1, why: "the kit's toast close (llms.txt Toast) is small" },
   'gridpanelfindbox.js': { n: 1, why: 'the find steps inside the Grid field find input' },
   'index.html': {
-    n: 4,
-    why: "the raised Grid button and + of the patch boxes (+ on the phone too), in line with Take and Clear; the phone's Save as preset, the kit's default button beside Go",
+    n: 3,
+    why: 'the raised Grid button and + of the patch boxes (+ on the phone too), in line with Take and Clear',
   },
   'panel.html': { n: 3, why: "the panel page's Kiosk, Full screen and Full width: the bar stays as high as the Lock chip, so the title is on its centre line" },
   'pinshow.js': { n: 1, why: 'the Show PIN eye fits inside the input group of a PIN box' },

@@ -270,7 +270,7 @@ func TestChromeComposerFitsEverySize(t *testing.T) {
 		name string
 		set  func(b *tab)
 	}{{"strips", composerStrips}, {"heads", composerHeads}, {"two routers", func(b *tab) {
-		// A second router puts a router button under each box, on a line of its own under Show all.
+		// A second router puts a router button under each box, on the line of Show all where both fit.
 		simB := startSim(t)
 		if err := a.commit(func(c *config.Config) error {
 			rc := c.DefaultRouter()

@@ -1,0 +1,5 @@
+- On the phone, the Server and Router state are icons beside the name, in one header row. The banner and the router list have the words.
+- On the phone, a router button over the Source and Destination field selects the router for a number with no prefix, as on the desktop. It shows with two or more routers.
+- On the phone, Last and Next are smaller and show in the open Source and Destination picker. Cancel is directly over the field, and it is off when there is nothing to cancel.
+- The phone has no Save as preset button beside Go. Use More beside Presets, then New preset.
+- On the desktop, the router button is directly under its box, on the line of Show all. In a narrow window, Show all is one line lower.
