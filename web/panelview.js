@@ -131,10 +131,10 @@ const CELL_CLASS = {
 export function buildGrid(host, panel, cells, onPress, hold, art) {
   host.replaceChildren();
   // --sode-cell-min is 0 but on a phone (panels.css), where the cells keep a width that holds a word.
-  // A row is never higher than its share, or a long name would change the shape. --sode-row-min is auto on a phone.
-  host.style.gridTemplate = `repeat(${panel.rows}, minmax(var(--sode-row-min, 0px), 1fr)) / repeat(${panel.cols}, minmax(var(--sode-cell-min, 0px), 1fr))`;
+  host.style.gridTemplate = `repeat(${panel.rows}, minmax(var(--sode-row-min, auto), 1fr)) / repeat(${panel.cols}, minmax(var(--sode-cell-min, 0px), 1fr))`;
   // The Cell shape, except on a phone, where the grid fills the screen (panels.css).
   const shape = shapeFactor(panel);
+  host.toggleAttribute('data-even-rows', shape !== 1 || multiviewOn(panel));
   host.toggleAttribute('data-cell-shape', shape !== 1);
   host.style.setProperty('--sode-ratio', `${panel.cols * shape} / ${panel.rows}`);
   // On the page too, so the header can end where the grid ends (panels.css).

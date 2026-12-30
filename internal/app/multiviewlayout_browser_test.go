@@ -18,7 +18,7 @@ func mvLayoutTab(t *testing.T, rows, cols int, settings string) (*tab, *App, str
 	b.eval(`window.$id = (id) => document.getElementById(id);
 		window.key = (key, code, init = {}) => { $id('ed-grid').focus(); $id('ed-grid').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key, code, ...init })); };
 		window.kind = (id) => $id('ed-layout-kind-' + id).click();
-		window.pips = () => [...document.querySelectorAll('.sode-mvlay__row:not([hidden]) input')].map((x) => x.value);
+		window.pips = () => [...document.querySelectorAll('.sode-mvlay__row input:not(:disabled)')].map((x) => x.value);
 		window.find = (id, text) => { const i = $id(id); i.focus(); i.value = text; i.dispatchEvent(new Event('input', { bubbles: true })); };
 		window.enter = (id, key = 'Enter') => $id(id).dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key, code: key }));
 		window.boxes = () => [...document.querySelectorAll('#ed-grid .has-cell')].map((n) => n.style.gridArea.replace(/span /g, '') + (n.classList.contains('sode-ed__sq--take') ? ' take' : n.classList.contains('sode-ed__sq--destination') ? '' : ' other'));

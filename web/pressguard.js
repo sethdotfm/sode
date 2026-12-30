@@ -18,7 +18,7 @@ export function blocksPress(p, click, now) {
   return now < p.until && !byKey(click) && Math.hypot(click.x - p.x, click.y - p.y) <= NEAR_PX;
 }
 
-// Pure (node-tested). The guard that a press arms. Only a click by Enter comes while its key is down: Space clicks after
+// Pure (node-tested). The guard that a press arms. Only a click by Enter comes while its key is down. Space clicks after
 // its own keyup, so no release would end a hold of it.
 export const pressOf = (e, now, enterDown) => {
   const key = byKey(e);

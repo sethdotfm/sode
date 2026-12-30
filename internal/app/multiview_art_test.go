@@ -41,8 +41,8 @@ func TestMultiviewReadHasEverySourceDefault(t *testing.T) {
 	}
 }
 
-// A pip gives a Public panel's key no source that its names read does not give: not in the panel, the list of defaults,
-// their images or the Icon library.
+// A pip gives a Public panel's key no source that its names read does not give. That is for the panel, the list of
+// defaults, their images and the Icon library.
 func TestMultiviewDefaultsKeepToTheNamesOfAPublicKey(t *testing.T) {
 	a := panelsApp(t)
 	cy := userKey(t, a, "Cy")

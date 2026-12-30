@@ -84,6 +84,7 @@ function openLayouts(ed, back) {
     : null;
   const notes = el('div', { class: 'sode-mvlay__notes', role: 'status' }, grow, few, replaces);
 
+  // A box for each pip of the largest layout, so a press on a layout moves none. The ones it does not use are off.
   const rows = Array.from({ length: Math.max(...LAYOUTS.map((l) => l.pips.length)) }, (_, i) => {
     const id = `ed-layout-pip-${i + 1}`;
     const pick = createDestPick({
@@ -98,7 +99,7 @@ function openLayouts(ed, back) {
     const node = el('li', 'sode-mvlay__row', Object.assign(el('label', null, `Pip ${i + 1}`), { htmlFor: id }), pick.node);
     return { node, pick };
   });
-  const list = el('ol', { class: 'sode-mvlay__list', 'aria-label': 'Pips', 'data-still-list': '' }, ...rows.map((r) => r.node));
+  const list = el('ol', { class: 'sode-mvlay__list', 'aria-label': 'Pips' }, ...rows.map((r) => r.node));
   let marked = -1;
   const mark = (i) => {
     marked = i;
@@ -123,10 +124,9 @@ function openLayouts(ed, back) {
     dests = filled.map((e, i) => (own.has(i) ? own.get(i) : e));
     plan = layoutPlan(layout.id, { rows: grid.rows, cols: grid.cols, take });
     rows.forEach((r, i) => {
-      r.node.hidden = i >= n;
+      r.pick.input.disabled = i >= n;
       if (document.activeElement !== r.pick.input) r.pick.set(dests[i] || null);
     });
-    list.dataset.cols = n > 8 ? '2' : '1';
     // Only the squares that the layout uses, each in the panel's Cell shape. The room is 16:9.
     const used = plan.take ? [...plan.pips, plan.take] : plan.pips;
     const down = Math.max(...used.map((c) => c.r + c.rs - 1));
