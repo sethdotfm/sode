@@ -1,12 +1,15 @@
-// The smart menu: a small list beside the selection (right, else left, else below). It knows nothing about cells: the page gives it items.
+// The smart menu: a small list beside the selection, which it never covers (editorplace.js). It knows nothing about cells: the page gives it items.
 // An item is { label, icon, run, chord?, keys?, disabled?, sub?: [{ label, run, current?, disabled?, hint? }] }; chord is the letter that,
 // with Ctrl (on a Mac too), runs it, and is shown beside it. keys is the text of another key that runs it, shown the same
 // way. { divider: true } is a rule between items. Esc and the arrows are the menu's own.
-// area() is the box the menu and its flyouts stay inside (editorrules.js menuArea); the viewport when not given. place
-// is placeMenu's stand-in (the Live Editor's Smart menu sits above a Source bar name).
+// area() is the part of the window where the menu and its flyouts look for a place first (editorrules.js menuArea). The rest
+// of the window comes after it. place is placeBox's stand-in (the Live Editor's Smart menu sits above a Source bar name).
+// box() reads the selection's box again after a scroll or a resize. host is the grid whose squares the menu can lie over
+// (giveWay), or null.
 import { el, icon } from './core.js';
 import { mac } from './keys.js';
-import { placeMenu, subSide, flyoutShift, menuChord, chordText, EDGE_GAP as GAP } from './editorrules.js';
+import { menuChord, chordText } from './editorrules.js';
+import { placeBox, placeSub, EDGE_GAP as GAP } from './editorplace.js';
 import { aiming, AIM_REST_MS } from './menuaimrules.js';
 
 // Hover intent (menuaimrules.js): while the pointer heads from an item to its open flyout, items it crosses do not open
@@ -53,16 +56,39 @@ function aimFlyouts(root) {
   return release;
 }
 
+// The menu lies over the squares beside the selection, and a press there with Shift held is for the square. So while Shift
+// is down the menu is out of sight. With focus in the menu it stays, since a hidden field loses its focus, and only its
+// flyouts take the pointer. Under a flyout nothing changes: a Shift-click in Find's list picks a range.
+function giveWay(pop) {
+  const end = () => delete pop.dataset.shift;
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Shift') return end(); // a capital letter opens Find, and a hidden box takes no focus
+      if (e.repeat || pop.querySelector('.bl-menu__sub:hover')) return;
+      pop.dataset.shift = pop.contains(document.activeElement) ? 'through' : 'away';
+    },
+    true,
+  );
+  document.addEventListener('keyup', (e) => e.key === 'Shift' && end(), true);
+  window.addEventListener('blur', end);
+}
+
 const viewport = () => ({ left: 0, top: 0, right: document.documentElement.clientWidth, bottom: document.documentElement.clientHeight });
 
-export function createSmartMenu(host, { onEscape, area = viewport, place = placeMenu }) {
+// Puts a page's own flyout (Find, Artwork) in its place again after it opened or changed.
+export const fitFlyout = (panel) => panel.parentElement?._fit?.();
+
+export function createSmartMenu(host, { onEscape, area = viewport, place = placeBox, box: readBox }) {
   const root = el('ul', 'bl-menu sode-ed__menu');
   root.setAttribute('role', 'menu');
   root.hidden = true;
-  document.body.append(root);
+  // The box that is placed: all that floats beside the selection.
+  const pop = el('div', 'sode-ed__pop', root);
+  document.body.append(pop);
 
   let current = [];
-  let bounds = viewport();
+  let spot = null; // the last placing: { sel, anchor, areas, side }
 
   // Ctrl+letter: true when it ran an item. The grid's keydown calls this too.
   const run = (e) => {
@@ -97,16 +123,33 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
     }
   });
 
-  // A flyout the menu built (Type) is pulled back inside the area when it hangs off the bottom; Find fits itself.
-  function fitSub(sub) {
-    sub.style.translate = '';
-    const r = sub.getBoundingClientRect();
-    if (!r.width) return;
-    const { x, y } = flyoutShift(r, { w: bounds.right, h: bounds.bottom }, GAP);
-    if (x || y) sub.style.translate = `${x}px ${y}px`;
+  // A closed flyout has no size, so data-measure lays it out unseen (panels.css).
+  function measured(li, read) {
+    const closed = !li._sub.offsetWidth;
+    if (closed) li.dataset.measure = '';
+    const out = read(li._sub);
+    if (closed) delete li.dataset.measure;
+    return out;
+  }
+  function fitSub(li) {
+    if (!spot || root.hidden) return;
+    measured(li, (sub) => {
+      sub.style.translate = '';
+      const size = { w: sub.offsetWidth, h: sub.offsetHeight };
+      const at = placeSub({ ...spot, item: li.getBoundingClientRect(), menu: root.getBoundingClientRect(), sub: size, gap: GAP });
+      if (li.dataset.subSide !== at.side) {
+        li.dataset.subSide = at.side;
+        sub.classList.toggle('bl-menu__sub--left', at.side === 'left');
+        li._chevron.replaceChildren(icon(at.side === 'left' ? 'chevron-left' : 'chevron-right'));
+      }
+      const r = sub.getBoundingClientRect();
+      const x = Math.round(at.left - r.left);
+      const y = Math.round(at.top - r.top);
+      if (x || y) sub.style.translate = `${x}px ${y}px`;
+    });
   }
 
-  // Opens right; placeSubs turns a flyout left once the menu is placed and measured.
+  // Opens right; fitSub turns a flyout left once the menu is placed.
   function item(it) {
     if (it.divider) {
       const hr = el('li', 'bl-menu__divider');
@@ -133,7 +176,7 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
       b.setAttribute('aria-haspopup', 'true');
       li._chevron = el('span', 'bl-menu__hint', icon('chevron-right'));
       b.append(li._chevron);
-      const sub = el('ul', 'bl-menu bl-menu__sub');
+      const sub = el('ul', 'bl-menu bl-menu__sub sode-ed__sub');
       sub.setAttribute('role', 'menu');
       for (const s of it.sub) {
         const sb = el('button', 'bl-menu__item', s.icon ? icon(s.icon) : null, el('span', '', s.label));
@@ -147,38 +190,47 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
         sub.append(el('li', '', sb));
       }
       li._sub = sub;
-      li.addEventListener('pointerenter', () => fitSub(sub));
-      li.addEventListener('focusin', () => fitSub(sub));
       li.append(b, sub);
     } else {
       b.addEventListener('click', it.run);
       li.append(b);
     }
+    if (li._sub) {
+      li._fit = () => fitSub(li);
+      li.addEventListener('pointerenter', li._fit);
+      li.addEventListener('focusin', li._fit);
+    }
     return li;
   }
 
-  // Every flyout opens away from the selection, or the other way when the widest has no room there. One side for all
-  // of them, so the chevrons all point the same way. Widths are read with each shown but invisible for a moment, since
-  // a closed one has none.
-  function placeSubs(at) {
+  // A scroll or a resize moves the grid under the menu, so it follows. A scroll in a flyout's own list does not count.
+  if (host) {
+    giveWay(pop);
+    let frame = 0;
+    const follow = (e) => {
+      if (root.hidden || (e.target instanceof Node && pop.contains(e.target))) return;
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        const sel = !root.hidden && readBox();
+        if (sel) settle(sel);
+      });
+    };
+    window.addEventListener('scroll', follow, { capture: true, passive: true });
+    window.addEventListener('resize', follow);
+  }
+
+  // The menu goes where its largest flyout has room too, so no flyout must cover the selection later.
+  function settle(sel) {
     const lis = [...root.children].filter((li) => li._sub);
-    if (!lis.length) return;
-    const w = Math.max(
-      ...lis.map(({ _sub: sub }) => {
-        sub.style.display = 'block';
-        sub.style.visibility = 'hidden';
-        const width = sub.offsetWidth;
-        sub.style.display = '';
-        sub.style.visibility = '';
-        return width;
-      }),
-    );
-    const side = subSide(at, root.offsetWidth, w, bounds, GAP);
-    for (const li of lis) {
-      li.dataset.subSide = side;
-      li._sub.classList.toggle('bl-menu__sub--left', side === 'left');
-      li._chevron.replaceChildren(icon(side === 'left' ? 'chevron-left' : 'chevron-right'));
-    }
+    const sizes = lis.map((li) => measured(li, (sub) => ({ w: sub.offsetWidth, h: sub.offsetHeight })));
+    const sub = sizes.length ? { w: Math.max(...sizes.map((x) => x.w)), h: Math.max(...sizes.map((x) => x.h)) } : null;
+    const areas = [area(), viewport()];
+    const at = place({ sel, anchor: sel.anchor, box: { w: pop.offsetWidth, h: pop.offsetHeight }, sub, areas, gap: GAP });
+    root.dataset.side = at.side;
+    pop.style.left = `${at.left}px`;
+    pop.style.top = `${at.top}px`;
+    spot = { sel, anchor: sel.anchor, areas, side: at.side === 'left' ? 'left' : 'right' };
+    for (const li of lis) fitSub(li);
   }
 
   return {
@@ -192,13 +244,8 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
       releaseAim();
       root.hidden = false;
       root.style.visibility = '';
-      bounds = area();
       root.replaceChildren(...items.map(item));
-      const at = place(box, { w: root.offsetWidth, h: root.offsetHeight }, bounds, GAP);
-      root.dataset.side = at.side;
-      root.style.left = `${at.left}px`;
-      root.style.top = `${at.top}px`;
-      placeSubs(at);
+      settle(box);
       if (focused >= 0) root.querySelectorAll('.bl-menu__item')[focused]?.focus();
     },
     hide() {
@@ -211,13 +258,7 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
     move(box) {
       if (root.hidden) return;
       root.style.visibility = box ? '' : 'hidden';
-      if (!box) return;
-      bounds = area();
-      const at = place(box, { w: root.offsetWidth, h: root.offsetHeight }, bounds, GAP);
-      root.dataset.side = at.side;
-      root.style.left = `${at.left}px`;
-      root.style.top = `${at.top}px`;
-      placeSubs(at);
+      if (box) settle(box);
     },
     focus(label) {
       buttons()

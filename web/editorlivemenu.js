@@ -11,7 +11,8 @@ import { createRouterList } from './editorrouterlist.js';
 import { MOVE_KEYS } from './editorgridlist.js';
 import { edgeListKey } from './editorgridrules.js';
 import { pickAfterRemove } from './edgeclip.js';
-import { placeMenu, placeAbove, menuArea } from './editorrules.js';
+import { menuArea } from './editorrules.js';
+import { placeBox, placeAbove } from './editorplace.js';
 import { myItemRights } from './editorrights.js';
 import { plural } from './gridmodel.js';
 
@@ -33,8 +34,9 @@ export function createLiveMenu(ed, lists, { kind, openArt, drawer }) {
   const vp = () => ({ w: document.documentElement.clientWidth, h: document.documentElement.clientHeight });
   const menu = createSmartMenu(null, {
     onEscape: () => grid?.querySelector('.sode-gridpanel__scroll')?.focus({ preventScroll: true }),
-    area: () => menuArea(vp(), drawer()?.getBoundingClientRect() || null, grid?.getBoundingClientRect() || null),
-    place: (box, m, area, gap) => (kind() === 'srcs' ? placeAbove : placeMenu)(box, m, area, gap),
+    // Over the header too: the menu of a source is above its name.
+    area: () => ({ ...menuArea(vp(), drawer()?.getBoundingClientRect() || null, grid?.getBoundingClientRect() || null), top: 0 }),
+    place: (o) => (kind() === 'srcs' ? placeAbove(o.sel, o.box, o.areas[0], o.gap) : placeBox(o)),
   });
   menu.root.id = 'ed-live-menu';
   menu.root.setAttribute('aria-label', 'Smart menu');

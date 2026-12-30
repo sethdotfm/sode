@@ -26,7 +26,7 @@ import {
   findScope,
   offTag,
 } from './findrules.js';
-import { flyoutShift, EDGE_GAP } from './editorrules.js';
+import { fitFlyout } from './editormenu.js';
 
 const SHOWN = 200; // rows drawn; typing narrows the rest
 const STALE_MS = 5000;
@@ -81,16 +81,7 @@ export function initFind(editor) {
     rebuild();
   });
 
-  // The flyout sits beside its menu item (the kit's bl-menu__sub). The flyout can hang off the bottom or the right
-  // when the selection is low or far right. Measured where CSS put it, then pulled back inside the viewport.
-  function fit() {
-    if (!panel.isConnected) return;
-    panel.style.translate = '';
-    const rect = panel.getBoundingClientRect();
-    if (!rect.width) return; // display: none, nothing to fit
-    const { x, y } = flyoutShift(rect, { w: document.documentElement.clientWidth, h: document.documentElement.clientHeight }, EDGE_GAP);
-    if (x || y) panel.style.translate = `${x}px ${y}px`;
-  }
+  const fit = () => fitFlyout(panel);
 
   function rebuild() {
     const places = data.places;

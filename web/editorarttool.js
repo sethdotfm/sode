@@ -11,7 +11,7 @@ import { artNode } from './panelview.js';
 import { prepareArt } from './artcompress.js';
 import { cellAt } from './gridmodel.js';
 import { createOrderPicker } from './editororder.js';
-import { flyoutShift, EDGE_GAP } from './editorrules.js';
+import { fitFlyout } from './editormenu.js';
 import { artToolPlan, applyArtTool, leftNote } from './arttoolrules.js';
 import { plural } from './gridclip.js';
 
@@ -99,15 +99,7 @@ export function initArtTool(editor, find) {
   const active = () => panel.dataset.open === '1' || hovered;
   const planFor = (choice) => (choice ? artToolPlan(editor.grid(), choice, find.order()) : null);
 
-  // Measured where CSS put it, then pulled back inside the viewport, as Find's flyout is.
-  function fit() {
-    if (!panel.isConnected) return;
-    panel.style.translate = '';
-    const rect = panel.getBoundingClientRect();
-    if (!rect.width) return;
-    const { x, y } = flyoutShift(rect, { w: document.documentElement.clientWidth, h: document.documentElement.clientHeight }, EDGE_GAP);
-    if (x || y) panel.style.translate = `${x}px ${y}px`;
-  }
+  const fit = () => fitFlyout(panel);
 
   // Each square is drawn as it would be, Default artwork and the Icon B badge included.
 

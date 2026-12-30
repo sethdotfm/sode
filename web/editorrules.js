@@ -156,59 +156,13 @@ export function isDirty(loaded, name, grid, fields = {}, pages = pagesOf(loaded 
   return was !== now;
 }
 
-// Where the smart menu goes. rect is the selection and area the box it must stay inside ({left, top, right,
-// bottom}, see menuArea), both in pixels. Right of the selection, else left, else below.
-export function placeMenu(rect, menu, area, gap) {
-  const top = (t) => Math.max(area.top, Math.min(t, area.bottom - menu.h));
-  if (rect.right + gap + menu.w <= area.right) return { side: 'right', left: rect.right + gap, top: top(rect.top) };
-  if (rect.left - gap - menu.w >= area.left) return { side: 'left', left: rect.left - gap - menu.w, top: top(rect.top) };
-  return { side: 'below', left: Math.max(area.left, Math.min(rect.left, area.right - menu.w)), top: rect.bottom + gap };
-}
-
-// The Live Editor's Smart menu on a Source bar name: above the name, over the band, so it keeps off the crosspoints. Else
-// below it when there is no room above. Lined up with the name's left edge, inside the area.
-export function placeAbove(rect, menu, area, gap) {
-  const left = Math.max(area.left, Math.min(rect.left, area.right - menu.w));
-  if (rect.top - gap - menu.h >= area.top) return { side: 'above', left, top: rect.top - gap - menu.h };
-  return { side: 'below', left, top: rect.bottom + gap };
-}
-
-// The box the menu and its flyouts stay inside: the viewport, cut at the sidebar when the sidebar sits beside the
-// grid. The sidebar edits the selected cell, so the menu must not cover it. Under the grid, in the narrow layout, it does
-// not bound them. side and grid are screen rects, or side is null.
+// The part of the window where the menu and its flyouts look for a place first: under the header, and up to the sidebar when
+// the sidebar sits beside the grid. Under the grid, in the narrow layout, the sidebar does not bound them. side and grid
+// are screen rects, or null. editorplace.js uses the rest of the window only when this part has no free place.
 export function menuArea(vp, side, grid) {
-  const area = { left: 0, top: 0, right: vp.w, bottom: vp.h };
+  const area = { left: 0, top: Math.max(0, grid?.top ?? 0), right: vp.w, bottom: vp.h };
   if (side && grid && side.left >= grid.right) area.right = Math.min(area.right, side.left);
   return area;
-}
-
-// Which side of the menu a flyout (Type, Find) opens on. It is the menu's own side, away from the selection, when it
-// fits there (below counts as right). Else it is the other side when that fits, else whichever has more room. at is placeMenu's
-// answer and menuW the menu's width.
-export function subSide(at, menuW, subW, area, gap) {
-  const roomRight = area.right - gap - (at.left + menuW);
-  const roomLeft = at.left - gap - area.left;
-  const first = at.side === 'left' ? 'left' : 'right';
-  const room = { right: roomRight, left: roomLeft };
-  if (room[first] >= subW) return first;
-  const other = first === 'left' ? 'right' : 'left';
-  if (room[other] >= subW) return other;
-  return roomRight >= roomLeft ? 'right' : 'left';
-}
-
-// Pixels a flyout or menu keeps from the viewport edge.
-export const EDGE_GAP = 8;
-
-// How far a flyout (Find) must move to sit inside the viewport, in pixels; {x: 0, y: 0} when it already does. The
-// top and left edges win over the bottom and right, so the box at the top stays reachable when it is too tall.
-export function flyoutShift(rect, vp, gap) {
-  let x = 0;
-  let y = 0;
-  if (rect.right > vp.w - gap) x = vp.w - gap - rect.right;
-  if (rect.bottom > vp.h - gap) y = vp.h - gap - rect.bottom;
-  if (rect.left + x < gap) x = gap - rect.left;
-  if (rect.top + y < gap) y = gap - rect.top;
-  return { x, y };
 }
 
 // The item a Ctrl chord runs (item.chord is the letter): never a disabled one. Ctrl on a Mac too, since macOS takes

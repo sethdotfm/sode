@@ -298,8 +298,9 @@ export async function runEditor() {
     editor: () => seams,
   });
   fieldWatchers.push(() => live.changed());
-  // The menu and its flyouts keep off the sidebar when it sits beside the grid (menuArea).
+  // The menu and its flyouts keep off the sidebar while there is a place beside the grid (menuArea).
   const menu = createSmartMenu($('ed-grid'), {
+    box: () => grid.selectionBox(),
     onEscape: () => $('ed-grid').focus(),
     area: () =>
       menuArea(

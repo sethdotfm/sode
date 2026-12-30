@@ -1,0 +1,1 @@
+- In the panel editor, the menu beside the selected cells and its lists (Type, Find and Artwork) no longer cover those cells. They go to the right, the left, below or above, and over the sidebar or the header only when no other place is free. Hold Shift to put the menu out of sight and click a square under it.
