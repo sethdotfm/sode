@@ -67,8 +67,8 @@ export function liveUi(host, onBack, edit, top) {
     'sode-panel__update',
     el(
       'div',
-      tone('warn', 'alert'),
-      el('div', 'sode__banner-body', el('div', 'bl-alert__title sode__banner-title', 'This panel was changed'), updateText),
+      `${tone('warn', 'alert')} sode-panel__update-alert`,
+      el('div', 'sode__banner-body', el('div', 'bl-alert__title sode__banner-title', 'Panel changed'), updateText),
       snooze,
       applyNow,
     ),

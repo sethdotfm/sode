@@ -79,7 +79,7 @@ export function updateStep(u, state, now) {
 
 export function bannerLine(s) {
   if (s.wait === 'busy') return 'Applies after the take.';
-  if (s.wait === 'staged') return 'Applies after you take or clear the staged routes.';
+  if (s.wait === 'staged') return 'Applies after you take or clear.';
   const secs = Math.ceil(s.leftMs / 1000);
-  return s.drops ? `Applies in ${secs} s. Drops the staged routes.` : `Applies in ${secs} s.`;
+  return s.drops ? `Applies in ${secs} s. Drops staged routes.` : `Applies in ${secs} s.`;
 }
