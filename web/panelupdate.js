@@ -32,6 +32,7 @@ const NOT_DRAWN = new Set([
   'online',
   'watching',
   'watchingInstances',
+  'leftOutInstances',
   'instancesOnline',
   'instancesKnown',
   'hiddenInstances',

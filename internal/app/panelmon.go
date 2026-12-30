@@ -170,7 +170,7 @@ type monEvent struct {
 	panel, device string
 	state         string // "lost" or "back"
 	secs          int
-	offline       bool // the panel has no instance online after this
+	offline       bool // no instance is online: after a "lost", or before a "back"
 }
 
 type panelMon struct {
@@ -181,8 +181,11 @@ type panelMon struct {
 	path  string           // "" = memory only
 	inst  map[string]map[string]*monInst
 	watch map[string]map[string]bool // lowercased user -> watch keys, see watchKey
-	clear map[string]map[string]bool // lowercased user -> watch keys whose current outage was cleared
-	hide  map[string]map[string]bool // lowercased user -> watch keys of instances hidden on the panels page
+	// lowercased user -> keys of the instances that a watch of their whole panel leaves out. A user holds a watch of an
+	// instance or its key here, never both.
+	leftOut map[string]map[string]bool
+	clear   map[string]map[string]bool // lowercased user -> watch keys whose current outage was cleared
+	hide    map[string]map[string]bool // lowercased user -> watch keys of instances hidden on the panels page
 
 	keyless map[string]*keylessInst // panelkeyless.go, by keylessKey
 	addrs   map[string]addrName     // the last name a stream from each address carried
@@ -191,7 +194,7 @@ type panelMon struct {
 }
 
 func loadPanelMon(cfgPath string) *panelMon {
-	m := &panelMon{now: time.Now, inst: map[string]map[string]*monInst{}, watch: map[string]map[string]bool{}, clear: map[string]map[string]bool{}, hide: map[string]map[string]bool{}}
+	m := &panelMon{now: time.Now, inst: map[string]map[string]*monInst{}, watch: map[string]map[string]bool{}, leftOut: map[string]map[string]bool{}, clear: map[string]map[string]bool{}, hide: map[string]map[string]bool{}}
 	if cfgPath == "" {
 		return m
 	}
@@ -205,10 +208,14 @@ func loadPanelMon(cfgPath string) *panelMon {
 	for u, keys := range by {
 		m.watch[strings.ToLower(u)] = map[string]bool{}
 		for _, k := range keys {
-			if id, inst := splitWatchKey(k); validPanelID(id) {
-				m.watch[strings.ToLower(u)][watchKey(id, inst)] = true
-			} else {
+			k, out := strings.CutPrefix(k, leftOutMark)
+			switch id, inst := splitWatchKey(k); {
+			case !validPanelID(id) || out && inst == "":
 				skipped++
+			case out:
+				put(m.leftOut, strings.ToLower(u), watchKey(id, inst))
+			default:
+				m.watch[strings.ToLower(u)][watchKey(id, inst)] = true
 			}
 		}
 	}
@@ -226,12 +233,9 @@ func (m *panelMon) forget(id string, watches bool) {
 		return
 	}
 	m.logWatches(func() (changed bool) {
-		for _, set := range m.watch {
-			for k := range set {
-				if wid, _ := splitWatchKey(k); wid == id {
-					delete(set, k)
-					changed = true
-				}
+		for _, sets := range []map[string]map[string]bool{m.watch, m.leftOut} {
+			for _, set := range sets {
+				changed = dropPanelKeys(set, id) || changed
 			}
 		}
 		return changed
@@ -369,7 +373,7 @@ func (m *panelMon) touchLocked(id, device, pubKey, addr string) (*monInst, *monE
 	} else if pubKey == "" {
 		in.pubKey = "" // a signed-in page has the name now, so it needs no Public slot
 	}
-	was, lost := in.seen, in.lost
+	was, lost, offline := in.seen, in.lost, !m.onlineLocked(id, now)
 	in.device, in.seen, in.lost = device, now, false
 	in.mark(logstore.StateUp, now)
 	if !known || lost {
@@ -378,7 +382,7 @@ func (m *panelMon) touchLocked(id, device, pubKey, addr string) (*monInst, *monE
 	if !lost {
 		return in, nil, nil
 	}
-	return in, &monEvent{panel: id, device: device, state: "back", secs: int(now.Sub(was).Seconds())}, nil
+	return in, &monEvent{panel: id, device: device, state: "back", secs: int(now.Sub(was).Seconds()), offline: offline}, nil
 }
 
 // publicSlotLocked frees a Public slot for a new instance from addr, and says whether it did. A lost instance of
@@ -478,6 +482,7 @@ func (a *App) monFields(m map[string]any, cl *apiCtx, p Panel, edit bool) {
 	if cl.Actor.Kind == actorUser {
 		user = cl.Actor.User
 		m["watchingInstances"] = names(a.mon.watchedInstances(user, p.ID))
+		m["leftOutInstances"] = names(a.mon.leftOutInstances(user, p.ID))
 		m["hiddenInstances"] = names(a.mon.hiddenInstances(user, p.ID))
 	}
 	m["instancesOnline"], m["instancesKnown"] = a.mon.counts(user, p.ID)

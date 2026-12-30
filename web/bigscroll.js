@@ -48,6 +48,7 @@ export const SCROLLERS = [
   ['.sode-ov__keys', 'y'],
   ['.sode-lock', 'y'],
   ['.sode-routerlist', 'y'],
+  ['.sode__outage-list', 'y'],
 ];
 
 const PAGE = 0.9; // a track press pages by this much of the view, so a line stays in sight

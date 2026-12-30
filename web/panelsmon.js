@@ -3,7 +3,7 @@ import { el, icon, setTip } from './core.js';
 import { statusText } from './statustext.js';
 import { askNotifyPermission, notifyPermission } from './panelwatch.js';
 import { durationText, permissionText } from './panelwatchrules.js';
-import { panelStatus, shownInstances, hiddenShown } from './panelsrules.js';
+import { panelStatus, shownInstances, hiddenShown, notifies } from './panelsrules.js';
 import { slotFor, fullSummary } from './uptime.js';
 import { uptimeBars, uptimeAxis } from './uptimebars.js';
 import { streamState, renameProblem, fromAddr } from './panelassignrules.js';
@@ -172,13 +172,12 @@ export function openNow(p, { setWatch, setHide, rename, reload, trusted } = {}, 
     if (hidden) box.append(hidden);
     return box;
   }
-  const watched = new Set(p.watchingInstances || []);
   const ul = el('ul', 'sode-ov__open');
   for (const i of rows) {
     const ago = i.seen ? (i.online ? '' : `last seen ${durationText((now - Date.parse(i.seen)) / 1000)} ago`) : 'not seen since Sode started';
     const input = el('input', 'bl-check__input');
     input.type = 'checkbox';
-    input.checked = watched.has(i.device.toLowerCase());
+    input.checked = notifies(p, i.device);
     input.dataset.watchInstance = i.device;
     input.setAttribute('aria-label', `Notify me when ${i.device} is offline`);
     input.addEventListener('change', () => setWatch?.(p.id, input.checked, i.device));
@@ -250,12 +249,12 @@ export function sameControl(f) {
   return f.hasAttribute('href') ? `a[href="${CSS.escape(f.getAttribute('href'))}"]` : '';
 }
 
-// A poll skips the list while a field has focus; a focused button gets its copy focused.
+// A poll skips the list while a text field has focus; a focused button or box gets its copy focused.
 export function paintOpenNow(p, handlers) {
   const old = document.getElementById('panels-open');
   const f = document.activeElement;
   const held = old?.contains(f);
-  if (!old || !p || old.dataset.for !== p.id || (held && f.matches('input'))) return;
+  if (!old || !p || old.dataset.for !== p.id || (held && f.matches('input:not([type="checkbox"])'))) return;
   const fresh = openNow(p, handlers);
   old.replaceWith(fresh);
   if (!held) return;

@@ -16,6 +16,7 @@ import {
   editHref,
   listKey,
   stepPanel,
+  afterWatch,
   emptyText,
 } from './panelsrules.js';
 import { resultStep, mac, keyLabel, ariaKeys } from './keys.js';
@@ -33,7 +34,7 @@ import { guardNext } from './pressguard.js';
 import { thumb } from './panelthumb.js';
 import { withChips, noMatchText } from './panelchips.js';
 import { chipRow, panelTags, holdHeight, letGo } from './panelchiprow.js';
-import { liveChange, monitorOf } from './panelslive.js';
+import { liveChange, monitorOf, watchesOf } from './panelslive.js';
 
 const DISARM_MS = 5000;
 const S = { panels: [], cur: '', stay: false, armed: '', filter: '', me: '', trusted: false, loaded: false, gone: '' };
@@ -41,6 +42,9 @@ let disarm = 0;
 // A read that began before a change of this page is older than the page, so it is dropped.
 let edits = 0;
 let polling = false;
+// An action on an alert (panelwatch.js) changes the watches in Sode, so then the next read brings them.
+let watchesOld = false;
+let watchCalls = 0;
 let pressing = false;
 // Only the newest full read counts, and none counts for a user who left.
 let loads = 0;
@@ -245,24 +249,28 @@ function applyLive(next) {
   if (c.open !== 'same') redetail();
 }
 
+function paintWatches() {
+  const p = S.panels.find((x) => x.id === S.cur);
+  const box = $('panels-watch');
+  if (p && box && !watchCalls) box.checked = !!p.watching;
+  if (!busy()) paintOpenNow(p, openHandlers());
+}
+
 async function setWatch(id, on, instance = '') {
+  watchCalls++;
   try {
     await api(`api/v1/panels/${id}/watch${instance ? `?instance=${encodeURIComponent(instance)}` : ''}`, { method: on ? 'POST' : 'DELETE' });
     edits++;
     const p = S.panels.find((x) => x.id === id);
     if (!p) return;
-    if (!instance) {
-      p.watching = on;
-      // A redraw while the press was out drew the old value.
-      const box = $('panels-watch');
-      if (box && S.cur === id) box.checked = on;
-    } else {
-      const name = instance.toLowerCase();
-      p.watchingInstances = (p.watchingInstances || []).filter((d) => d !== name).concat(on ? [name] : []);
-    }
+    Object.assign(p, afterWatch(p, instance, on));
   } catch (e) {
     say(e.message);
     draw();
+  } finally {
+    watchCalls--;
+    // The box of the panel counts for each instance. A redraw while the press was out drew the old value.
+    paintWatches();
   }
 }
 
@@ -296,7 +304,7 @@ async function rename(id, instance, name, keyless = '') {
     });
     edits++;
     // The server moved the watch with the name; the poll does not carry watches.
-    if (p) p.watchingInstances = (p.watchingInstances || []).map((d) => (d === instance.toLowerCase() ? name.toLowerCase() : d));
+    for (const k of ['watchingInstances', 'leftOutInstances']) if (p) p[k] = (p[k] || []).map((d) => (d === instance.toLowerCase() ? name.toLowerCase() : d));
     refreshOnline();
     return null;
   } catch (e) {
@@ -331,16 +339,14 @@ async function refreshOnline() {
     if (failed) say('');
     failed = false;
     applyLive(next);
+    const watches = watchesOld && !watchCalls;
+    if (watches) watchesOld = false;
     for (const p of next) {
       const old = S.panels.find((x) => x.id === p.id);
-      if (old) Object.assign(old, monitorOf(p));
+      if (old) Object.assign(old, monitorOf(p), watches ? watchesOf(p) : {});
     }
     paintOnline(S.panels);
-    if (busy()) return;
-    paintOpenNow(
-      S.panels.find((x) => x.id === S.cur),
-      openHandlers(),
-    );
+    paintWatches();
   } catch {
     // The banner says when Sode is not there, and the next poll reads again.
   } finally {
@@ -499,6 +505,11 @@ export function runPanelsList() {
     Object.assign(S, { panels: [], cur: '', armed: '', loaded: false, gone: '' });
     draw();
     if (keyed && S.me) load();
+  });
+  on('panelAlerts', () => {
+    watchesOld = true;
+    edits++;
+    refreshOnline();
   });
   onSessionKey((k, step) => {
     keyed = !!k;

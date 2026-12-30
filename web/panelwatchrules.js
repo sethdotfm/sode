@@ -27,33 +27,56 @@ export function durationText(secs) {
   return plural(d, 'day') + (h ? ` ${plural(h, 'hour')}` : '');
 }
 
-// offline: the panel has no instance left.
+// One offline alert has one set of words, one icon and one set of actions, on the toast and on the Home banner. r: a row of
+// panelsOffline. A row with an `instance` is one lost instance; a row with none is a whole panel.
+export function alertText(r) {
+  const secs = durationText(r.secs);
+  if (r.instance) return { kind: 'warn', icon: 'wifi-off', title: `${r.name} lost ${r.device}`, text: `No contact for ${secs}.` };
+  return { kind: 'error', icon: 'wifi-off', title: `${r.name} is offline`, text: `No instance is online. ${r.device}: no contact for ${secs}.` };
+}
+export const alertKey = (r) => `${r.panel}\n${(r.instance || '').toLowerCase()}`;
+
+export const OPEN_ALERT = 'Open panel';
+export const ALERT_ACTIONS = [
+  { id: 'clear', text: 'Clear for now' },
+  { id: 'instance', text: 'Stop notifying for this instance' },
+  { id: 'panel', text: 'Stop notifying for this panel' },
+];
+export const CLEAR_ALL = 'Clear all for now';
+
+export const alarmMsg = (r, id) => ({
+  t: 'panelAlarm',
+  panel: r.panel,
+  instance: id === 'panel' ? '' : r.instance || (id === 'instance' ? r.device : ''),
+  action: id === 'clear' ? 'clear' : 'stop',
+});
+
+// offline: the panel has no instance left, or had none before this return.
+const noticeRow = (n) => ({ ...n, instance: n.offline ? '' : n.device });
+export const noticeKey = (n) => alertKey(noticeRow(n));
 export function noticeText(n) {
-  const dur = durationText(n.secs);
-  if (n.state === 'back') {
-    return {
-      kind: 'ok',
-      title: n.offline ? `${n.name} is back` : `${n.name}: ${n.device} is back`,
-      text: `${n.device} is back after ${dur}.`,
-    };
-  }
+  if (n.state !== 'back') return alertText(noticeRow(n));
   return {
-    kind: n.offline ? 'error' : 'warn',
-    title: n.offline ? `${n.name} is offline` : `${n.name} lost an instance`,
-    text: lostText(n.device, n.secs),
+    kind: 'ok',
+    icon: 'wifi',
+    title: n.offline ? `${n.name} is back` : `${n.name}: ${n.device} is back`,
+    text: `${n.device} is back after ${durationText(n.secs)}.`,
   };
 }
 
-// The toast calls it again every second.
-export const lostText = (device, secs) => `${device}: no contact for ${durationText(secs)}.`;
+// The badge, and the head over two or more alerts.
+export function alertsText(rows) {
+  const one = rows.filter((r) => r.instance).length;
+  const count = (n, noun) => (n ? [`${n} ${noun}${n === 1 ? '' : 's'}`] : []);
+  return `${[...count(rows.length - one, 'panel'), ...count(one, 'instance')].join(' and ')} offline`;
+}
+export const alertsKind = (rows) => (rows.every((r) => r.instance) ? 'warn' : 'error');
 
-// An alarm row with an `instance` is a watched instance, not a whole panel.
-const instances = (rows) => rows.length > 0 && rows.every((r) => r.instance);
-export const badgeText = (rows) => {
-  const noun = instances(rows) ? 'instance' : 'panel';
-  if (rows.some((r) => r.instance) && !instances(rows)) return `${rows.length} offline`;
-  return rows.length === 1 ? `1 ${noun} offline` : `${rows.length} ${noun}s offline`;
-};
+// The keys in open that have no row: an action on any page of this user, or a return, ended them.
+export function goneAlerts(open, rows) {
+  const on = new Set(rows.map(alertKey));
+  return open.filter((k) => !on.has(k));
+}
 
 export const deviceFrom = (s) =>
   String(s || '')
@@ -86,18 +109,6 @@ export function permissionText(permission) {
   }
   if (permission === 'default') return { state: 'ask', text: 'Browser notifications are not allowed yet.' };
   return { state: 'none', text: 'This browser cannot show notifications here, so alerts show in Sode only.' };
-}
-
-export const clearNote = (rows) => ({ stop: rows.length === 1 ? 'Stop notifying for this panel' : 'Stop notifying for these panels' });
-
-export function bannerText(rows) {
-  if (rows.length === 1) {
-    const [r] = rows;
-    return { title: r.instance ? `${r.name} lost ${r.device}` : `${r.name} is offline`, text: `${r.device} stopped responding.` };
-  }
-  const label = (r) => (r.instance ? `${r.name}: ${r.device}` : r.name);
-  const noun = instances(rows) ? 'instances' : rows.some((r) => r.instance) ? 'watched panels and instances' : 'panels';
-  return { title: `${rows.length} ${noun} are offline`, text: rows.map(label).join(', ') };
 }
 
 // '' when there is nothing to change (blank or the same name).

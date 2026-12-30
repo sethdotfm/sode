@@ -34,6 +34,7 @@ test('a new order changes the list', () => {
 
 test('the page keeps its own watch over an older read', () => {
   assert.equal(liveChange([p('a', { watching: true })], [p('a')], 'a').panels[0].watching, true);
+  assert.deepEqual(liveChange([p('a', { leftOutInstances: ['lobby'] })], [p('a', { leftOutInstances: [] })], 'a').panels[0].leftOutInstances, ['lobby']);
 });
 
 const pick = ({ list, open }) => ({ list, open });
