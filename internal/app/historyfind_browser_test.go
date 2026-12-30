@@ -144,6 +144,11 @@ func TestChromeHistoryFindFits(t *testing.T) {
 		b.waitFor("each control keeps its place at "+at+": "+rest, where+` === '`+rest+`'`)
 		b.waitFor("nothing past the edge at "+at, `document.documentElement.scrollWidth <= innerWidth && ![...document.querySelectorAll('`+find+` *')].some((n) => n.getClientRects().length && n.getBoundingClientRect().right > innerWidth + 0.5)`)
 		b.noClip("the count and the boxes at "+at, find+" .sode__find-count")
+		b.settleScroll()
+		b.waitFor("the box in use stays in view and uncovered at "+at, `(() => {
+			const n = document.querySelector('`+root+` [data-search-src]'), r = n.getBoundingClientRect();
+			return [r.top + 3, r.bottom - 3].every((y) => document.elementFromPoint(r.left + r.width / 2, y) === n);
+		})()`)
 		b.shot(at + "-find")
 		b.eval(`document.querySelector('` + find + ` [data-dir="1"]').click(); true`)
 		b.waitFor("a step at "+at, `document.querySelector('`+find+` .sode__find-count').textContent.startsWith('2 of ')`)
@@ -159,4 +164,15 @@ func TestChromeHistoryFindFits(t *testing.T) {
 		b.shot(at + "-step")
 	}
 	b.check()
+}
+
+// Waits until a smooth scroll has ended: no scroll event for 300 ms.
+func (b *tab) settleScroll() {
+	b.t.Helper()
+	b.eval(`new Promise((done) => {
+		let t = setTimeout(end, 300);
+		const again = () => { clearTimeout(t); t = setTimeout(end, 300); };
+		function end() { document.removeEventListener('scroll', again, true); done(true); }
+		document.addEventListener('scroll', again, true);
+	})`)
 }

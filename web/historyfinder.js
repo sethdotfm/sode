@@ -1,5 +1,6 @@
 // The current match of the History search, one for both layouts. The rules are in historyfind.js. It emits
-// 'find' (go, draw). go: the list must go to the current match. draw: the rows are not drawn for this search yet.
+// 'find' (go, draw, typed). go: the list must go to the current match. draw: the rows are not drawn for this search yet.
+// typed: the search box brought it here, not a step.
 import { S, on, emit } from './core.js';
 import { histRows, searchActive, searchMode, narrowed, rowFound, requestHistory, SEARCH_PAGE } from './history.js';
 import { FIND_ROWS, findPlaces, currentPlace, stepPlace, rowIds, rowKey } from './historyfind.js';
@@ -8,7 +9,7 @@ import { FIND_ROWS, findPlaces, currentPlace, stepPlace, rowIds, rowKey } from '
 const FIND_PAGES = 10;
 
 let at = null; // the id of an entry in the current match
-let seek = null; // { pages } while a step reads older pages
+let seek = null; // { pages, typed } while a step or a typed search reads older pages
 let memo = { rows: null, places: [], keys: new Set() };
 
 const NONE = { n: 0, i: -1, more: false, busy: false, key: null, row: -1, keys: new Set() };
@@ -35,9 +36,9 @@ export function findNow() {
   return { n: places.length, i, more: S.histMore, busy: !!seek || (S.histLoading && !places.length), key: row < 0 ? null : rowKey(rows[row]), row, keys };
 }
 
-function goTo(i) {
+function goTo(i, typed = false) {
   at = rowIds(memo.rows[memo.places[i]])[0];
-  emit('find', true);
+  emit('find', true, false, typed);
 }
 
 // One more page, or the end of the search: History has no more, or the limit.
@@ -46,8 +47,8 @@ function pull() {
   if (memo.rows.length < FIND_ROWS && seek.pages < FIND_PAGES && requestHistory(SEARCH_PAGE)) seek.pages++;
   else seek = null;
 }
-function older() {
-  seek = { pages: 0 };
+function older(typed = false) {
+  seek = { pages: 0, typed };
   pull();
   emit('find');
 }
@@ -76,8 +77,8 @@ on('search', (typed) => {
   const { n, more } = findNow();
   if (searchMode() !== 'find' || !searchActive()) return emit('find');
   // Filter's own list reads older pages until it is full (historyPager); Find's list is full from the start.
-  if (!n && more) older();
-  else emit('find', true, true);
+  if (!n && more) older(true);
+  else emit('find', true, true, true);
 });
 on('history', () => {
   if (!searchActive()) return;
@@ -86,8 +87,9 @@ on('history', () => {
   if (!seek) return emit('find');
   const next = had == null ? 0 : i + 1;
   if (next < n) {
+    const { typed } = seek;
     stop();
-    return goTo(next);
+    return goTo(next, typed);
   }
   pull();
   emit('find');

@@ -317,6 +317,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
   // for a draw that has the row, since a finger on the list holds one back.
   const stick = stickTools($('m-history-find'));
   let toMatch = false;
+  let keep = null;
   const badge = (row, on, current) => {
     const face = row.querySelector(':scope > .sode-m__recent-face');
     face.querySelector('.sode-m__found')?.remove();
@@ -325,13 +326,14 @@ export function mobileHistory({ sheetFor, pickSrc }) {
   function paintFind() {
     const now = findNow();
     paintFound(list, now, badge);
-    if (toMatch && showFound(list, now)) toMatch = false;
+    if (toMatch && showFound(list, now, keep)) toMatch = false;
   }
-  on('find', (go, draw) => {
+  on('find', (go, draw, typed) => {
     if (layout() !== 'phone') return;
     stick();
     const { key, row } = findNow();
     toMatch = !!go && row >= 0;
+    if (go) keep = typed && document.activeElement?.closest('#m-filterbox') ? document.activeElement : null;
     if (toMatch) pager.reveal(row);
     if (toMatch && (draw || !list.querySelector(`[data-key="${CSS.escape(key)}"]`))) renderHistory();
     else paintFind();
