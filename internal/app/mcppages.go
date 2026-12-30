@@ -10,8 +10,8 @@ import (
 
 // The Page changes of sode_update_panel. Every Page number in a call (pages, cells.page and toPage) is a number from
 // before the call. So the order of the changes cannot move a cell to a different Page. An added Page goes at the end
-// and takes the numbers after the last one. A Go to Page cell stores the id of its Page, so it follows a Page that
-// moves. The answer has the new numbers.
+// and takes the numbers after the last one. A Go to Page cell or a pip stores the id of its Page, so it follows a Page
+// that moves. The answer has the new numbers.
 
 type pageEdit struct {
 	slots []map[string]any // by number before the call, then the added ones; nil for a removed Page
@@ -194,7 +194,7 @@ func editPages(p map[string]any, spec map[string]any) (*pageEdit, error) {
 	return e, nil
 }
 
-// report adds the new Page list to out, and the Go to Page cells that lost their Page.
+// report adds the new Page list to out, and the cells that lost the Page they open.
 func (e *pageEdit) report(out map[string]any) (note string) {
 	if len(e.did) == 0 {
 		return ""
@@ -211,7 +211,7 @@ func (e *pageEdit) report(out map[string]any) (note string) {
 		C    int `json:"c"`
 	}
 	var rows []row
-	var dead []spot
+	var dead, pips []spot
 	for i, n := range e.numbers() {
 		if n == 0 {
 			continue
@@ -222,9 +222,15 @@ func (e *pageEdit) report(out map[string]any) (note string) {
 		}
 		rows = append(rows, r)
 		for _, c := range cellMaps(e.slots[i]) {
-			if textOf(c["kind"]) == "goToPage" && e.gone[textOf(c["page"])] {
-				s, _ := squareOf(c)
+			if !e.gone[textOf(c["page"])] {
+				continue
+			}
+			s, _ := squareOf(c)
+			switch textOf(c["kind"]) {
+			case "goToPage":
 				dead = append(dead, spot{n, s.r, s.c})
+			case mcpDestination:
+				pips = append(pips, spot{n, s.r, s.c})
 			}
 		}
 	}
@@ -240,6 +246,14 @@ func (e *pageEdit) report(out map[string]any) (note string) {
 			out["moreGoToPageWithNoPage"] = more
 		}
 		note += " The cells in goToPageWithNoPage went to a removed Page, and now they do nothing. Change or clear them."
+	}
+	if len(pips) > 0 {
+		room := 1500
+		some, more := fit(pips, len(pips), &room)
+		if out["pipsWithNoPage"] = some; more > 0 {
+			out["morePipsWithNoPage"] = more
+		}
+		note += " The destination cells in pipsWithNoPage opened a removed Page, and with Multiview on they take no press. Send each one a new toPage, or null to remove it."
 	}
 	return note
 }
