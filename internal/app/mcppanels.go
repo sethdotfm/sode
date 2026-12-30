@@ -21,7 +21,7 @@ var mcpCellKinds = []string{mcpSource, mcpDestination, "take", "preset", "clear"
 	"goToPage", "nextPage", "previousPage", "backToMultiview"}
 
 // mcpCellKeys: keep in step with CELL_FIELDS in web/gridclip.js (TestCellKeysMatchTheClipboard).
-// toPage is this file's own: a Page number in place of the Page id that a Go to Page cell or a pip stores in `page`.
+// toPage is this file's own: a Page number. A Go to Page cell or a pip stores the Page id in `page`.
 var mcpCellKeys = []string{"r", "c", "rs", "cs", "kind", "router", "n", "name", "levels", "caption", "scope", "id", "toPage", "show", "art", "artB",
 	"hideText", "fontSize", "color", "tone"}
 
@@ -691,7 +691,7 @@ func cellSchema(more map[string]any) map[string]any {
 const mcpModes = `settings.mode "instant" routes on one press with no confirmation. "take" needs a Take press and a confirm. "takeOnly" has no confirm. `
 
 const mcpMultiview = `settings.multiview true turns on Multiview, for a panel that routes sources to the pips of a multiviewer. ` +
-	`A destination cell with toPage is then a pip: a press opens that Page of sources, and a source press there acts on the pip. ` +
+	`A destination cell with toPage is then a pip. A press on it opens that Page of sources, and a source press there acts on the pip. ` +
 	`Many pips can open one Page. Put a backToMultiview cell on each Page of sources, and with mode "take" put a take cell on every Page. ` +
 	`Multiview does nothing on a panel with a Fixed destination (settings.fixedDests). `
 
@@ -714,7 +714,7 @@ var mcpPanelTools = []mcpTool{
 	{
 		Name: "sode_get_panel", Title: "One panel", scope: config.ScopePanels, Annotations: mcpReads,
 		Description: "One panel: its settings, its Pages, and the cells of one Page. A merged cell has rs and cs. " +
-			"art true means that the cell has artwork. toPage is the Page that a goToPage cell or a pip opens, and pageGone means that this Page is no longer there. For a Grid panel it gives the source and destination lists.",
+			"art true means that the cell has artwork. toPage is the Page that a goToPage cell or a pip opens. pageGone means that this Page is no longer there. For a Grid panel it gives the source and destination lists.",
 		InputSchema: obj(map[string]any{"panel": panelArg, "page": intArg(1, panelPageMax, "Page number, 1 when left out"),
 			"from_row": intArg(1, panelRowsMax, "First row to show, for a Page that does not fit one answer")}, "panel"),
 		call: (*mcpRun).toolGetPanel,

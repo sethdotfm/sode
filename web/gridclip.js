@@ -109,7 +109,7 @@ export function readBlock(text) {
 }
 
 // Where a paste lands and what it places, before anything changes. at is the selection's top left.
-// Across panels an uploaded image and the target of a Go to Page cell or a pip are dropped: each belongs to the panel copied from (ADR 0007). An unsaved panel has no images, and its Pages count as the same panel.
+// Across panels an uploaded image is dropped, and so is the target of a Go to Page cell or a pip. Each belongs to the panel copied from (ADR 0007). An unsaved panel has no images, and its Pages count as the same panel.
 // fixed: Destination cells are skipped. fits false: a placed cell runs past the edge (outside counts them), and the grid must not change.
 export function pastePlan(g, block, { panel = '', fixed = false } = {}) {
   const q = rectOf(g);

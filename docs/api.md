@@ -236,7 +236,7 @@ A tool sends one or more calls to other routes of this API with the same key. So
   - A Go to Page cell keeps its Page when the numbers move. When its Page is gone, the cell stays and does nothing. `goToPageWithNoPage` lists those cells.
   - A pip keeps its Page in the same way. `pipsWithNoPage` lists the pips whose Page the call removed.
   - Sode refuses a change to a removed Page, the removal of the last Page or the last enabled Page, and more than 16 Pages.
-- **Multiview.** `settings.multiview` turns it on, and an answer about such a panel has `"multiview": true`. `toPage` on a `goToPage` or `destination` cell is the number of the Page that a press opens, in place of the Page id that the cell stores in `page`. With Multiview on, a `destination` cell with `toPage` is a pip. A `toPage` of null removes the target. `pageGone` in an answer means that the Page is no longer there. The cell kind `backToMultiview` returns from a Page of sources.
+- **Multiview.** `settings.multiview` turns it on, and an answer about such a panel has `"multiview": true`. `toPage` on a `goToPage` or `destination` cell is the number of the Page that a press opens. The cell stores that Page's id in `page`. With Multiview on, a `destination` cell with `toPage` is a pip. A `toPage` of null removes the target. `pageGone` in an answer means that the Page is no longer there. The cell kind `backToMultiview` returns from a Page of sources.
 - **Takes.** `sode_take` sends at most 50 routes. `sode_undo` refuses the entry of a Protect or of a tie line. There is no tool for Redo, Retry or Put back.
 - **Ask first.** The instructions and each live tool tell the assistant to say what will change, and to wait for the yes of its user. Sode cannot check that it did.
 
