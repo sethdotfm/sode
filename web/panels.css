@@ -2556,6 +2556,7 @@ body {
 }
 .sode-side__head--switch {
   align-items: center;
+  flex-wrap: wrap;
 }
 .sode-side__ident {
   margin: 0;

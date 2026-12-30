@@ -118,6 +118,20 @@ func TestChromeMultiviewKeyboard(t *testing.T) {
 	send("keyUp", enterKey)
 	b.waitFor("a held Enter takes", `document.querySelector('.sode-panel__take').disabled`)
 
+	open(makePanel(t, a, ana, body("take", "double")))
+	enter()
+	on("the first source with Twice", "CG3 Key")
+	tabKey()
+	enter()
+	tabKey()
+	tabKey()
+	on("Take with Twice", "Take")
+	enter()
+	on("one press only asks for the second", "Press again")
+	send("keyDown", enterKey)
+	send("keyUp", enterKey)
+	b.waitFor("the second press takes", `document.querySelector('.sode-panel__take').disabled`)
+
 	open(makePanel(t, a, ana, body("instant", "none")))
 	enter()
 	on("the first source in Instant mode", "CG3 Key")
@@ -149,7 +163,7 @@ func TestChromeMultiviewLowCells(t *testing.T) {
 	b := startBrowser(t)
 	var names []string
 	for i := range 20 {
-		names = append(names, fmt.Sprintf("src %d Stadium cam %d", i, i+10), fmt.Sprintf("dst %d MV1 PIP %d lower", i, i+10))
+		names = append(names, fmt.Sprintf("src %d Stadium cam %d W", i, i+10), fmt.Sprintf("dst %d MV1 PIP %d lower", i, i+10))
 	}
 	a := simRoutersApp(t, []string{startSim(t, simNames(t, names...))}, func(c *config.Config) { c.Routers[0].NameLength = 16 })
 	srv := seamServer(t, a)
@@ -166,13 +180,13 @@ func TestChromeMultiviewLowCells(t *testing.T) {
 		b.eval(fmt.Sprintf(`import('/device.js').then((m) => { m.setPref(%q, %q); return true; })`, k, v))
 	}
 	for i, v := range []struct {
-		shape string
-		rows  int
-	}{{"16:9", 4}, {"16:9", 8}, {"16:9", 12}, {"4:3", 4}, {"4:3", 12}, {"square", 4}} {
+		shape      string
+		rows, wide int
+	}{{"16:9", 4, 1440}, {"16:9", 4, 1920}, {"16:9", 4, 2560}, {"16:9", 8, 1440}, {"16:9", 12, 1440}, {"4:3", 4, 1440}, {"4:3", 4, 1920}, {"4:3", 12, 1440}, {"square", 4, 1440}} {
 		id := makePanel(t, a, ana, fmt.Sprintf(`{"name":"Low","rows":%d,"cols":8,"settings":{"mode":"take","multiview":true,"cellShape":%q,"askInstanceName":false},"pages":[
 			{"id":"wall","cells":[%s{"r":3,"c":1,"kind":"destination","n":0},{"r":3,"c":2,"kind":"destination","n":1},{"r":4,"c":1,"kind":"take"}]},
 			{"id":"cams","cells":[%s{"r":4,"c":1,"kind":"backToMultiview"}]}]}`, v.rows, v.shape, wall, cams))
-		sizeTo(b, 1440, 900)
+		sizeTo(b, v.wide, v.wide*5/8)
 		b.open(srv.URL + "/panels/" + id)
 		if i == 0 {
 			signInOnPad(b)
@@ -180,7 +194,7 @@ func TestChromeMultiviewLowCells(t *testing.T) {
 		b.waitFor("the names", `!document.querySelector('.sode-lock.is-on') && !!document.querySelector('.sode-pip')?.textContent.includes('Stadium cam 10')`)
 		b.eval(mvCellJS)
 		b.eval(`cell(1, 1).click(); cell(1, 8).click(); cell(4, 1).click(); cell(1, 2).click(); cell(1, 7).click(); true`)
-		what := fmt.Sprintf("%s-8x%d", v.shape, v.rows)
+		what := fmt.Sprintf("%s-8x%d-%d", v.shape, v.rows, v.wide)
 		for _, scale := range []string{"100", "130"} {
 			for _, density := range []string{"1", "3"} {
 				pref("scale", scale)
