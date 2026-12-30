@@ -100,7 +100,10 @@ func TestChromeMultiviewPipLook(t *testing.T) {
 	take(11, 5, "2")
 	id := makePanel(t, a, ana, fmt.Sprintf(mvLookPanel, uids[0], uids[1]))
 	// The pulse of a staged cell never ends, so the page would never hold still.
-	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
+	motion := func(v string) {
+		b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": v}}})
+	}
+	motion("reduce")
 	sizeTo(b, 1440, 900)
 	b.open(srv.URL + "/panels/" + id)
 	signInOnPad(b)
@@ -172,6 +175,10 @@ func TestChromeMultiviewPipLook(t *testing.T) {
 		pref("theme", th)
 		whole("3-staged-" + th)
 	}
+	motion("no-preference")
+	time.Sleep(time.Second)
+	whole("3-staged-dark-with-motion")
+	motion("reduce")
 	for _, d := range []string{"1", "2", "3"} {
 		pref("density", d)
 		whole("4-density-" + d)
