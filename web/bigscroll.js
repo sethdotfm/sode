@@ -43,6 +43,7 @@ export const SCROLLERS = [
   ['.sode-arttool .sode-side__icons', 'y', 'little'],
   ['.sode-side__icons', 'y'],
   ['.sode-find__list', 'y'],
+  ['.sode-destpick__list', 'y', 'little'],
   ['.sode-tpl__list', 'y'],
   ['.sode-ov__people', 'y'],
   ['.sode-ov__answer', 'y', 'little'],

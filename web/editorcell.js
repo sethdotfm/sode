@@ -9,6 +9,7 @@ import { createLevelBoxes } from './editorlevels.js';
 import { createArtControl } from './editorart.js';
 import { createDefaultRow } from './editordefault.js';
 import { createPageTarget } from './editorpagetarget.js';
+import { createDestField } from './editordest.js';
 import { createShowBoxes } from './editorshow.js';
 import { createColorField } from './editorcolor.js';
 import { defaultFor, withDefault } from './panellook.js';
@@ -75,11 +76,12 @@ export function createCellTab(ed, { picked }) {
       isGridPanel(ed.fields()) ? picked()?.list.hideText(v) : patch((x) => ({ hideText: v ? true : defaultFor(x, ed.defaults()) ? false : undefined })),
   });
   const deflt = createDefaultRow({ ed, patch, done: () => update() });
+  const dest = createDestField({ ed, patch });
   const target = createPageTarget({ ed, patch });
   const show = createShowBoxes({ ed, patch });
   const color = createColorField({ ed, patch });
-  const cellOnly = [captionField, sizeRow, levelField, target.node, show.node, color.node];
-  form.append(kindLine, target.node, show.node, captionField, sizeRow, color.node, levelField, art.node, artNote, deflt.node);
+  const cellOnly = [captionField, sizeRow, levelField, dest.node, target.node, show.node, color.node];
+  form.append(kindLine, dest.node, target.node, show.node, captionField, sizeRow, color.node, levelField, art.node, artNote, deflt.node);
   node.append(hint, form);
 
   // The cells the fields edit: the one cell, or every whole cell in the selection.
@@ -199,6 +201,7 @@ export function createCellTab(ed, { picked }) {
     const mixed = new Set(levelCells.map((x) => JSON.stringify(x.levels ?? null))).size > 1;
     levelNote.textContent = mixed ? 'The cells have different levels. A change sets these on all of them.' : '';
     levelBoxes.draw(levelCells[0]?.levels);
+    dest.update(cs);
     target.update(cs);
     // Show belongs to one kind of cell, so it shows when every cell is that kind.
     show.node.hidden = !oneKind;
