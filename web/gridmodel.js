@@ -255,7 +255,9 @@ export function fillPlan(g, { kind, items, order = 'across', keep = false }) {
 function place(g, kind, slots) {
   const cells = g.cells.map((x) => {
     const s = slots.find((y) => y.r === x.r && y.c === x.c);
-    return s ? { ...dropItem(x, kind), kind, n: s.n } : x;
+    // A pip keeps the Page that it opens when it gets another destination.
+    const page = kind === 'destination' && x.kind === kind && x.page ? { page: x.page } : {};
+    return s ? { ...dropItem(x, kind), kind, n: s.n, ...page } : x;
   });
   for (const s of slots) if (!cellAt(g, s.r, s.c)) cells.push({ r: s.r, c: s.c, rs: 1, cs: 1, kind, n: s.n });
   return withCells(g, cells);

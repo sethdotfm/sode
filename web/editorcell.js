@@ -202,7 +202,7 @@ export function createCellTab(ed, { picked }) {
     // Page and Show belong to one kind of cell, so they show when every cell is that kind.
     target.node.hidden = show.node.hidden = !oneKind;
     if (oneKind) {
-      target.update(first);
+      target.update(first, several);
       show.update(first);
     }
     color.update(cs, fresh);

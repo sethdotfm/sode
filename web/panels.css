@@ -2058,6 +2058,10 @@ body {
   flex-direction: column;
   gap: var(--bl-space-7);
 }
+/* A note that comes, goes or changes on a press keeps the room of two lines, so nothing under it moves. */
+.sode-side__room {
+  min-height: 2lh;
+}
 .sode-side__router {
   margin: 0;
   min-width: 0;

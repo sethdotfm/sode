@@ -264,6 +264,7 @@ const WORDS = {
   goToPage: 'Go to Page',
   nextPage: 'Next Page',
   previousPage: 'Previous Page',
+  backToMultiview: 'Back to Multiview',
   '': 'Empty',
 };
 export const kindLabel = (kind) => WORDS[kind] ?? kind.charAt(0).toUpperCase() + kind.slice(1);
@@ -273,8 +274,9 @@ export function typeLabel(cells) {
   return `Type: ${kinds.size > 1 ? 'Mixed' : kindLabel(cells[0]?.kind ?? '')}`;
 }
 // With fixed (the panel's Fixed destination is on) a Destination cell would not be drawn, so it cannot be chosen.
-export const kindChoices = ({ fixed = false } = {}) =>
-  [...KINDS, ''].map((kind) =>
+// Back to Multiview does nothing on other panels, so only one with multiview (multiviewOn) offers it.
+export const kindChoices = ({ fixed = false, multiview = false } = {}) =>
+  [...KINDS.filter((kind) => multiview || kind !== 'backToMultiview'), ''].map((kind) =>
     fixed && kind === 'destination' ? { kind, label: kindLabel(kind), disabled: true, hint: 'Fixed destination is on' } : { kind, label: kindLabel(kind) },
   );
 

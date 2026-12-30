@@ -3,6 +3,7 @@
 // presets, rights }. The plan is panel-wide, so a Page change leaves the view and staged alone.
 import { presetKey, presetName, rightsAllow, fixedDestsOf, envAt } from './panelrules.js';
 import { navTarget } from './panelnav.js';
+import { pipTarget, backTarget } from './multiviewrules.js';
 import { levelsOn } from './routerlevels.js';
 import { acrossRouters, placeOf } from './routerids.js';
 
@@ -37,6 +38,7 @@ export function createState(settings = {}) {
     undone: null, // the Undo cell's last finished undo: { routes, failed, at }.
     undoId: null, // set while the plan is a staged undo: the id GET /panels/<id>/undo answered, which Take sends back
     page: '',
+    multiviewFrom: '', // the Page of the last pip press, for Back to Multiview
   };
 }
 
@@ -45,7 +47,21 @@ export const showPage = (st, page) => ({ ...st, page });
 // A Go to Page, Next Page or Previous Page press. One that goes nowhere (greyed) returns st itself.
 export function pressPage(st, cell, pages, wrap) {
   const to = navTarget(pages, st.page, cell, wrap);
-  return to === null ? st : { ...st, page: to, guardAt: 0, holdAt: 0 };
+  return to === null ? st : openPage(st, to);
+}
+
+const openPage = (st, page) => ({ ...st, page, guardAt: 0, holdAt: 0 });
+
+// A pip press never unstages, so it is not pressDestination. A greyed pip (its Page is deleted or disabled) returns st itself.
+export function pressPip(st, cell, panel) {
+  const to = pipTarget(panel, cell);
+  if (to === null) return st;
+  return { ...openPage(dropFailed(st, cell.n), to), multiviewFrom: st.page, view: { dst: cell.n, levels: cell.levels || null }, error: null };
+}
+
+export function pressBack(st, panel) {
+  const to = backTarget(panel, st.page, st.multiviewFrom);
+  return to === null ? st : openPage(st, to);
 }
 
 const inSet = (levels, set) => (set ? levels.filter((l) => set.includes(l)) : levels);
@@ -413,8 +429,9 @@ export function resultShown(st, dst, now) {
 export const errorOf = (st, now) => (st.error && now - st.error.at <= ERROR_MS ? st.error : null);
 
 // A live update builds a fresh state; the viewed destination survives it when the new copy still has that cell.
-// A fixed list in the new copy is its own view.
+// A fixed list in the new copy is its own view. The Page that Back to Multiview returns to survives too.
 export function carryView(next, prev, cells) {
+  if (prev.multiviewFrom !== next.multiviewFrom) next = { ...next, multiviewFrom: prev.multiviewFrom };
   if (!prev.view || next.fixed) return next;
   const cell = cells.find((c) => c.kind === 'destination' && c.n === prev.view.dst);
   return cell ? { ...next, view: { dst: cell.n, levels: cell.levels || null } } : next;

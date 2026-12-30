@@ -18,7 +18,7 @@ import (
 
 // mcpCellKinds: keep in step with KINDS in web/panelrules.js.
 var mcpCellKinds = []string{mcpSource, mcpDestination, "take", "preset", "clear", "undo", "current", "panelName", "instanceName", "pageName", "info",
-	"goToPage", "nextPage", "previousPage"}
+	"goToPage", "nextPage", "previousPage", "backToMultiview"}
 
 // mcpCellKeys: keep in step with CELL_FIELDS in web/gridclip.js (TestCellKeysMatchTheClipboard).
 // toPage is this file's own: a Page number in place of the Page id that a Go to Page cell stores in `page`.

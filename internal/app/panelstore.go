@@ -45,6 +45,8 @@ const (
 
 	// panelAskNameKey is "Ask users to set an instance name"; missing means on, so old files keep asking.
 	panelAskNameKey = "askInstanceName"
+	// panelMultiviewKey turns on Multiview (ADR 0017); web/multiviewrules.js says when it is active.
+	panelMultiviewKey = "multiview"
 	// panelModeKey is the take flow. Keep in step with modeOptions in web/editorpanel.js.
 	panelModeKey = "mode"
 )
@@ -248,6 +250,11 @@ func cleanSettings(settings map[string]any) (map[string]any, error) {
 	if v, ok := settings[panelAskNameKey]; ok {
 		if _, isBool := v.(bool); !isBool {
 			return nil, errors.New(panelAskNameKey + " is true or false")
+		}
+	}
+	if v, ok := settings[panelMultiviewKey]; ok {
+		if _, isBool := v.(bool); !isBool {
+			return nil, errors.New(panelMultiviewKey + " is true or false")
 		}
 	}
 	if v, ok := settings[panelModeKey]; ok && v != nil {

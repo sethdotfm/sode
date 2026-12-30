@@ -20,6 +20,8 @@ import {
   carryView,
   showPage,
   pressPage,
+  pressPip,
+  pressBack,
   errorOf,
   undoneOf,
   guardDown,
@@ -34,6 +36,7 @@ import { bigScroll } from './bigscroll.js';
 import { withDefault, defaultsBy } from './panellook.js';
 import { pagesOf } from './panelpages.js';
 import { NAV_KINDS, landingPage, pageIndex, wrapOf } from './panelnav.js';
+import { isPip } from './multiviewrules.js';
 import { savedPage, keepPage } from './pagekeep.js';
 import { tiesOn, crossing, affectedLines } from './paneltierules.js';
 import { setTone } from './tones.js';
@@ -96,6 +99,7 @@ export function buttonsBody(ctx, first) {
       names,
       now,
       down,
+      panel,
       panelName: panel.name,
       instance: ctx.instance(),
       noName: !embedded && !ctx.instance(),
@@ -223,13 +227,19 @@ export function buttonsBody(ctx, first) {
   }
 
   function onPress(cell) {
-    const nav = NAV_KINDS.includes(cell.kind);
+    const back = cell.kind === 'backToMultiview';
+    const nav = back || NAV_KINDS.includes(cell.kind);
     if (!ctx.ready() && !nav) return;
     ctx.touched();
+    if (back) return showNewPage(pressBack(st, panel));
     if (nav) return showNewPage(pressPage(st, cell, pagesOf(panel), wrapOf(panel)));
     // A failed mark goes on Clear even when the cell's router is down, so it cannot stay for good.
     if (cell.kind === 'clear') st = dropFailed(st);
     if (cellDown(cell, down)) return render();
+    if (isPip(panel, cell)) {
+      guardNext(); // a double tap must not press the source that comes under the pointer
+      return showNewPage(pressPip(st, cell, panel));
+    }
     const now = Date.now();
     if (cell.kind === 'take') {
       if (st.guard === 'hold' || !startTake(st, env)) return;

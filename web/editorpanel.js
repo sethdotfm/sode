@@ -145,6 +145,10 @@ export function createPanelTab(ed) {
   // The boxes edit the first router's subset; the subsets of other routers stay.
   const levelBoxes = createLevelBoxes({ ed, onPatch: (v) => set('levels', putLevels(ed.fields().settings?.levels, routerData('').uid, v?.length ? v : null)) });
   const levelField = el('div', 'sode__field', el('span', 'sode__field-label', 'Default levels'), levelBoxes.node);
+  const multiview = toggle('multiview', 'Multiview', ' ');
+  const multiviewNote = multiview.lastChild;
+  multiviewNote.id = 'ed-multiview-note';
+  multiviewNote.classList.add('sode-side__room');
   const fixed = createFixedField(ed);
   const multi = toggle('multi', 'Stage more than one destination');
   const multiNote = el('span', 'bl-hint sode__hint');
@@ -154,10 +158,22 @@ export function createPanelTab(ed) {
   const resultText = toggle('resultText', 'Show the result as text on a Destination');
   const wrapPages = toggle('wrapPages', 'Wrap between Pages');
   // Settings that only a Buttons panel uses; a Grid panel keeps them stored but does not show them.
-  const buttonsOnly = [sizes.node, guardField, fixed.node, multi, resultText, wrapPages];
+  const buttonsOnly = [sizes.node, guardField, multiview, fixed.node, multi, resultText, wrapPages];
   const ties = createTieField(ed);
   let tiesFor = null; // the panel id the tie line list was read for
-  const behavior = section('Behavior', modeField, guardField, fixed.node, multi, levelField, ties.node, resultText, toggle('kiosk', 'Kiosk mode'), wrapPages);
+  const behavior = section(
+    'Behavior',
+    modeField,
+    guardField,
+    multiview,
+    fixed.node,
+    multi,
+    levelField,
+    ties.node,
+    resultText,
+    toggle('kiosk', 'Kiosk mode'),
+    wrapPages,
+  );
 
   // A Grid panel's edges: each one is the router's list, or holds its own.
   const followSwitches = ['sources', 'destinations'].map((key) => {
@@ -231,6 +247,13 @@ export function createPanelTab(ed) {
       const fixedOn = fixedDestsOf({ settings: s }).length > 0;
       toggles.find((x) => x.key === 'multi').input.disabled = ro || fixedOn;
       multiNote.textContent = fixedOn ? 'No effect while Fixed destination is on: every press stages all of them together.' : '';
+      // Only one of the two can be turned on. A Push can still store both, and then each can be turned off.
+      toggles.find((x) => x.key === 'multiview').input.disabled = ro || (fixedOn && s.multiview !== true);
+      multiviewNote.textContent = !fixedOn
+        ? 'A Destination cell can open a Page of sources.'
+        : s.multiview === true
+          ? 'No effect while Fixed destination is on.'
+          : 'Remove the fixed destinations to use Multiview.';
       fixed.update();
       if ((p?.id || '') !== tiesFor) {
         tiesFor = p?.id || '';

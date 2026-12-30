@@ -3,6 +3,7 @@ import { $, on, S, routerData } from './core.js';
 import { newPanelActs, actsSavedNote } from './panelsrules.js';
 import { sessionFetch, jsonCall, startSession } from './sessionkey.js';
 import { namesFrom, NO_NAMES, cellNamesFrom, fixedDestsOf, artLeftOut } from './panelrules.js';
+import { multiviewOn } from './multiviewrules.js';
 import { defaultsBy } from './panellook.js';
 import { createGrid, cellsLost, resize, select, deselect, selectAll, rectOf, clearSelection, setAside, putBack, heldThatFit, saved } from './gridmodel.js';
 import { editorTarget, newPanel, saveBody, isDirty, menuArea, saveChord, openFailNote, editorAccess } from './editorrules.js';
@@ -464,7 +465,7 @@ export async function runEditor() {
     const box = ro ? null : grid.selectionBox();
     menu.show(
       menuAway ? null : box,
-      menuItems(() => g, fixedOn(), menuSections, setGrid),
+      menuItems(() => g, { fixed: fixedOn(), multiview: multiviewOn(fields()) }, menuSections, setGrid),
     );
     for (const fn of paintWatchers) fn(g, box);
     paintToolbar(ro, saveState, dirty, loaded);

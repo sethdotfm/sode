@@ -25,6 +25,7 @@ import {
 } from './panelmodel.js';
 import { NO_INSTANCE } from './gridpanelundo.js';
 import { NAV_KINDS, navTarget, navText } from './panelnav.js';
+import { isPip, pipTarget, backTarget } from './multiviewrules.js';
 
 const RESULT_ICON = { connected: 'check', already: 'equal', failed: 'x' };
 
@@ -215,7 +216,19 @@ function paintResult(b, good) {
   }
 }
 
-function paintDestination(b, cell, { st, env, names, now }) {
+// A destination's present source (or Protected), and its staged source with an arrow when it has one.
+function routeLines({ st, env, names }, cell) {
+  const cur = currentOfDestination(st, env, cell);
+  const under = env.protectedDsts.has(cell.n) ? 'Protected' : cur >= 0 ? names.source(cur) : '';
+  const staged = pendingRoutes(st).find((x) => x.dst === cell.n);
+  const lines = [el('small', 'sode-panel__text', under)];
+  if (staged) lines.push(el('small', 'sode-panel__staged sode-panel__text', el('span', 'sode-panel__arrow', '→ '), names.source(staged.src)));
+  return lines;
+}
+
+function paintDestination(b, cell, ctx) {
+  const { st, env, names, now, panel } = ctx;
+  b.disabled = isPip(panel, cell) && pipTarget(panel, cell) === null;
   b.dataset.s = destinationState(st, cell.n);
   b.dataset.v = st.view?.dst === cell.n ? '1' : '';
   b.classList.toggle('bl-xpt--protected', env.protectedDsts.has(cell.n));
@@ -227,11 +240,7 @@ function paintDestination(b, cell, { st, env, names, now }) {
   paintResult(b, good);
   if (good?.text) name.append(' ', el('small', 'sode-panel__result sode-panel__text', good.text));
   b.dataset.result = shown?.result || '';
-  const cur = currentOfDestination(st, env, cell);
-  const under = env.protectedDsts.has(cell.n) ? 'Protected' : cur >= 0 ? names.source(cur) : '';
-  const staged = pendingRoutes(st).find((x) => x.dst === cell.n);
-  const kids = [name, el('small', 'sode-panel__text', under)];
-  if (staged) kids.push(el('small', 'sode-panel__staged sode-panel__text', el('span', 'sode-panel__arrow', '→ '), names.source(staged.src)));
+  const kids = [name, ...routeLines(ctx, cell)];
   if (failed) kids.push(failed);
   fill(b, ...kids);
 }
@@ -263,6 +272,16 @@ function paintPageCell(b, cell, ctx) {
 function paintNav(b, cell, { st, pages = [], wrap = true }) {
   b.disabled = navTarget(pages, st.page, cell, wrap) === null;
   fill(b, el('span', 'sode-panel__text', navText(cell, pages)));
+}
+
+// Greyed when there is no other Page to go to, or Multiview does nothing. With no viewed pip it shows its words only.
+function paintBack(b, cell, ctx) {
+  const { st, names, panel } = ctx;
+  b.disabled = backTarget(panel, st.page, st.multiviewFrom) === null;
+  const words = names.of(cell);
+  if (!st.view || b.disabled) return fill(b, el('span', 'sode-panel__text', words));
+  const pip = { n: st.view.dst, levels: st.view.levels };
+  fill(b, el('small', 'sode-panel__text', words), el('span', 'sode-panel__text', names.destination(pip.n)), ...routeLines(ctx, pip));
 }
 
 // noName: the page has no Instance name, so Sode cannot know its takes. The cell says so, since a touch screen shows no tip.
@@ -319,6 +338,7 @@ export function paintGrid(grid, ctx) {
     else if (cell.kind === 'clear') fill(b, el('span', 'sode-panel__text', ctx.names.of(cell)));
     else if (cell.kind === 'undo') paintUndo(b, cell, ctx);
     else if (NAV_KINDS.includes(cell.kind)) paintNav(b, cell, ctx);
+    else if (cell.kind === 'backToMultiview') paintBack(b, cell, ctx);
     else {
       fill(b, el('span', 'sode-panel__text', takeLabel(ctx.st, cell, ctx.now)));
       // Sode's own hold and double-press guard, with its own name: the kit's guard script (ADR 0014) is not loaded.

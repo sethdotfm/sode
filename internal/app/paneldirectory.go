@@ -99,7 +99,7 @@ func directoryOut(p Panel) directoryPanel {
 }
 
 // directoryKinds is KINDS in web/panelrules.js. A kind is free text in a stored panel, so an unknown one stays inside.
-var directoryKinds = []string{"source", "destination", "take", "preset", "clear", "undo", "current", "panelName", "instanceName", "pageName", "info", "goToPage", "nextPage", "previousPage"}
+var directoryKinds = []string{"source", "destination", "take", "preset", "clear", "undo", "current", "panelName", "instanceName", "pageName", "info", "goToPage", "nextPage", "previousPage", "backToMultiview"}
 
 // drawnCell is the contents half of cellsIn in web/panelrules.js, which the page cannot do: it does not get the contents.
 func drawnCell(kind string, c map[string]any) bool {

@@ -215,6 +215,11 @@ test('Type offers every kind the panel page knows, then Empty', () => {
   assert.ok(c.every((x) => !x.disabled));
 });
 
+test('Type offers Back to Multiview only while Multiview is active', () => {
+  const has = (on) => kindChoices(on).some((x) => x.kind === 'backToMultiview' && x.label === 'Back to Multiview');
+  assert.deepEqual([has(), has({ multiview: true })], [false, true]);
+});
+
 test('while Fixed destination is on, Type offers Destination greyed with the reason beside it', () => {
   const d = kindChoices({ fixed: true }).find((x) => x.kind === 'destination');
   assert.equal(d.disabled, true);

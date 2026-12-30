@@ -88,6 +88,7 @@ func TestChromeButtonsStayInPlacePanels(t *testing.T) {
 		{"Editor, Copy link", stillEditorOf, "main", "#ed-copylink", `!document.getElementById('ed-status').hidden`},
 		{"Editor, the sidebar's Copy link", stillEditorOf, "main", "#ed-side .sode-linkrow button", `document.querySelector('#ed-side .sode-linkrow [role=status]').textContent !== ''`},
 		{"Editor, landscape", stillEditorOf, "main", "label:has(> #ed-set-landscape)", `document.getElementById('ed-fullscreen-note').textContent !== ''`},
+		{"Editor, Multiview", stillEditorOf, "main", "label:has(> #ed-set-multiview)", `document.getElementById('ed-fixed-find').disabled`},
 		{"Editor, Add Page", stillEditorOf, "main", "#ed-page-add", `document.querySelectorAll('.sode-pages__row').length === 2`},
 		{"Editor, rename a Page", stillEditorOf, ".sode-pages__tools", `[data-act="rename"]`, `!!document.querySelector('.sode-pages__rename')`},
 		{"Editor, Save template", func(p stillPage) {

@@ -59,6 +59,7 @@ export const CATEGORY_ICON = {
   goToPage: 'file-symlink',
   nextPage: 'chevron-right',
   previousPage: 'chevron-left',
+  backToMultiview: 'arrow-left',
 };
 // Not in CATEGORY_ICON: that list is the cell kinds, which the artwork picker offers, and a Page is not a cell kind.
 export const findIcon = (category) => (category === 'page' ? 'file' : CATEGORY_ICON[category]); // keep in step with editorview.js KIND_ICON
