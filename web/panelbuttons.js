@@ -75,7 +75,7 @@ export function buttonsBody(ctx, first) {
   const opened = () => {
     if (embedded) return showPage(stateOf(panel), landingPage(pagesOf(panel), ctx.page));
     const multiviewFrom = savedMultiview(id);
-    return { ...showPage(stateOf(panel), openingPage(panel, savedPage(id), multiviewFrom)), multiviewFrom };
+    return { ...showPage(stateOf(panel), openingPage(panel, savedPage(id), multiviewFrom)), multiviewFrom, trail: multiviewFrom ? [multiviewFrom] : [] };
   };
   let st = opened();
   let cells = cellsOf(panel, st.page);

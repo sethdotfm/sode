@@ -42,7 +42,8 @@ export function createState(settings = {}) {
     undone: null, // the Undo cell's last finished undo: { routes, failed, at }.
     undoId: null, // set while the plan is a staged undo: the id GET /panels/<id>/undo answered, which Take sends back
     page: '',
-    multiviewFrom: '', // the Page of the last pip press, for Back to Multiview
+    multiviewFrom: '', // the Page of the last pip press, which a reload opens (openingPage)
+    trail: [], // the Pages of the pip presses that led here, for Back to Multiview
   };
 }
 
@@ -63,6 +64,8 @@ const viewCell = (st, cell, opens = '') => {
   return { ...st, view, viewAt: { view, page: st.page, r: cell.r, c: cell.c, opens }, error: null };
 };
 
+const before = (trail, page) => (trail.includes(page) ? trail.slice(0, trail.indexOf(page)) : trail);
+
 // null when a Preset, an Undo or nothing gave the view.
 const viewedCell = (st) => (st.view && st.viewAt?.view === st.view ? st.viewAt : null);
 
@@ -70,12 +73,13 @@ const viewedCell = (st) => (st.view && st.viewAt?.view === st.view ? st.viewAt :
 export function pressPip(st, cell, panel) {
   const to = pipTarget(panel, cell);
   if (to === null) return st;
-  return { ...openPage(viewCell(dropFailed(st, cell.n), cell, to), to), multiviewFrom: st.page };
+  // A Page is in the trail once, so pips that open each other do not make it longer.
+  return { ...openPage(viewCell(dropFailed(st, cell.n), cell, to), to), multiviewFrom: st.page, trail: [...before(st.trail, st.page), st.page] };
 }
 
 export function pressBack(st, panel) {
-  const to = backTarget(panel, st.page, st.multiviewFrom);
-  return to === null ? st : openPage(st, to);
+  const to = backTarget(panel, st.page, st.trail);
+  return to === null ? st : { ...openPage(st, to), trail: st.trail.includes(to) ? before(st.trail, to) : [] };
 }
 
 // On a Source Page only a pip press changes the pip, so the next source press never goes to another one. With no pip
@@ -472,9 +476,9 @@ function cellOfView(pages, view, at) {
 }
 
 // A live update builds a fresh state; the viewed destination survives it when the new copy still has its cell. pages is
-// [{ id, cells }]. A fixed list in the new copy is its own view. The Page that Back to Multiview returns to survives too.
+// [{ id, cells }]. A fixed list in the new copy is its own view. The way back survives too.
 export function carryView(next, prev, pages) {
-  if (prev.multiviewFrom !== next.multiviewFrom) next = { ...next, multiviewFrom: prev.multiviewFrom };
+  if (prev !== next) next = { ...next, multiviewFrom: prev.multiviewFrom, trail: prev.trail };
   if (!prev.view || next.fixed) return next;
   const at = viewedCell(prev);
   const hit = cellOfView(pages, prev.view, at);

@@ -231,3 +231,45 @@ test('a live update keeps the levels of a plain Destination cell that was presse
   const p = { ...twoLevels([plain(6)], [plain(6, narrow)]), settings: {} };
   assert.deepEqual(levelsOf(update(pressDestination(on('m2'), plain(6, narrow)), p)), [6, [1]]);
 });
+
+// a is the first Multiview Page and has nothing to do with the chain m1, m2, s.
+const chain = {
+  ...panel,
+  pages: [
+    { id: 'a', enabled: true, cells: [pip(4, 's')] },
+    { id: 'm1', enabled: true, cells: [pip(5, 'm2')] },
+    { id: 'm2', enabled: true, cells: [pip(6, 's'), pip(7, 'm1')] },
+    { id: 's', enabled: true, cells: [] },
+  ],
+};
+const onChain = () => pressPip(pressPip(on('m1'), pip(5, 'm2'), chain), pip(6, 's'), chain);
+// The Pages that repeated presses on Back show, until it is greyed.
+const backs = (st, p) => {
+  const seen = [];
+  for (let next; seen.length < 20 && (next = pressBack(st, p)) !== st; st = next) seen.push(next.page);
+  return seen;
+};
+
+test('Back steps back over a chain of Multiview Pages, one Page for each pip press, and then ends', () => {
+  assert.deepEqual(backs(onChain(), chain), ['m2', 'm1', 'a']);
+  assert.deepEqual(backs(update(onChain(), chain), chain), ['m2', 'm1', 'a'], 'after a live update');
+});
+
+test('Back skips a Page of the chain that is gone or disabled', () => {
+  const off = { ...chain, pages: chain.pages.map((p) => (p.id === 'm2' ? { ...p, enabled: false } : p)) };
+  const gone = { ...chain, pages: chain.pages.filter((p) => p.id !== 'm2') };
+  for (const p of [off, gone]) assert.deepEqual(backs(onChain(), p), ['m1', 'a']);
+});
+
+test('pips that open each other never make Back go around for good', () => {
+  let st = on('m1');
+  for (let i = 0; i < 30; i++) st = pressPip(st, st.page === 'm1' ? pip(5, 'm2') : pip(7, 'm1'), chain);
+  assert.equal(st.page, 'm1');
+  assert.deepEqual(backs(st, chain), ['m2', 'm1', 'a']);
+});
+
+test('Back with no pip press ends on the first Page that it can choose', () => {
+  assert.deepEqual(backs(on('m2'), chain), ['a']);
+  const none = { ...chain, pages: [{ id: 'x', enabled: true, cells: [] }, { ...chain.pages[0], enabled: false }, chain.pages[3]] };
+  assert.deepEqual(backs(on('s'), none), ['x']);
+});

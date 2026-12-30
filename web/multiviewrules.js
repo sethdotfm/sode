@@ -28,17 +28,20 @@ export function pageRole(panel, id) {
   return { multiview: !!page && holdsPip(page), source: !!page && pages.some((p) => (p.cells || []).some((c) => targeted(c) && c.page === id)) };
 }
 
-// current is the Page shown, and from is the Multiview Page of the last pip press ('' for none). Never current: on a
-// chain of Multiview Pages, a second Back would otherwise go nowhere. null when there is no other Page to return to.
-export function backTarget(panel, current, from) {
+// The Page that a press on Back to Multiview opens, or null (greyed). current is the Page shown. trail is the Pages of the
+// pip presses that led here, the newest last (panelmodel.js). With none of them left, it is always the same first Page and
+// never a way out of that Page, so repeated presses end there.
+export function backTarget(panel, current, trail = []) {
   if (!multiviewOn(panel)) return null;
-  const open = pagesOf(panel).filter((p) => p.enabled !== false && p.id !== current);
-  const first = pageRole(panel, current).multiview ? null : open[0];
-  return (open.find((p) => p.id === from) || open.find(holdsPip) || first)?.id ?? null;
+  const open = pagesOf(panel).filter((p) => p.enabled !== false);
+  const came = trail.findLast((id) => id !== current && open.some((p) => p.id === id));
+  if (came !== undefined) return came;
+  const first = open.find(holdsPip) || open[0];
+  return first && first.id !== current ? first.id : null;
 }
 
 // The Page to open with no pip viewed (a load, or a live update that took the Page or the pip away). want is the kept
-// Page and from is as in backTarget. A Source Page has no pip to act on then, so a Multiview Page opens in its place.
+// Page and from is the Page of the last pip press ('' for none). A Source Page has no pip to act on then, so a Multiview Page opens in its place.
 // Unlike Back, it can answer the kept Page, so a second reload does not move on.
 export function openingPage(panel, want, from) {
   const pages = pagesOf(panel);

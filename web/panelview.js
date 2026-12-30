@@ -360,7 +360,7 @@ function paintNav(b, cell, { st, pages = [], wrap = true }) {
 // Greyed when there is no other Page to go to, or Multiview does nothing. With no viewed pip it shows its words only.
 function paintBack(b, cell, ctx) {
   const { st, names, panel } = ctx;
-  b.disabled = backTarget(panel, st.page, st.multiviewFrom) === null;
+  b.disabled = backTarget(panel, st.page, st.trail) === null;
   const words = names.of(cell);
   const f = st.view && !b.disabled ? pipFace({ kind: 'destination', n: st.view.dst, levels: st.view.levels }, ctx) : null;
   sayLabel(b, f ? backLabel(words, f) : words);

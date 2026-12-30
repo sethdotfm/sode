@@ -53,22 +53,22 @@ test('a Page is a Multiview Page, a Source Page, both or neither', () => {
 
 test('Back to Multiview goes to the recorded Page, else the first enabled Multiview Page, else the first enabled Page', () => {
   const p = panel([P('index', [source]), P('off', [pip('s')], false), P('m1', [pip('s')]), P('m2', [pip('s')]), P('s', [source])]);
-  assert.equal(backTarget(p, 's', 'm2'), 'm2');
-  assert.equal(backTarget(p, 's', ''), 'm1');
-  assert.equal(backTarget(p, 's', 'off'), 'm1');
-  assert.equal(backTarget(p, 's', 'gone'), 'm1');
-  assert.equal(backTarget(panel([P('index', [source]), P('off', [pip('s')], false), P('s', [source])]), 's', 'off'), 'index');
+  assert.equal(backTarget(p, 's', ['m2']), 'm2');
+  assert.equal(backTarget(p, 's', []), 'm1');
+  assert.equal(backTarget(p, 's', ['off']), 'm1');
+  assert.equal(backTarget(p, 's', ['gone']), 'm1');
+  assert.equal(backTarget(panel([P('index', [source]), P('off', [pip('s')], false), P('s', [source])]), 's', ['off']), 'index');
 });
 
 test('Back to Multiview never goes to the Page it is on, and goes nowhere while Multiview does nothing', () => {
   const chain = panel([P('a', [pip('b')]), P('b', [pip('c')]), P('c', [source])]);
-  assert.equal(backTarget(chain, 'c', 'b'), 'b');
-  assert.equal(backTarget(chain, 'b', 'b'), 'a');
-  assert.equal(backTarget(panel([P('s', [source])]), 's', ''), null);
+  assert.equal(backTarget(chain, 'c', ['b']), 'b');
+  assert.equal(backTarget(chain, 'b', ['b']), 'a');
+  assert.equal(backTarget(panel([P('s', [source])]), 's', []), null);
   // On the only Multiview Page, the other Page is not a place to return to.
-  assert.equal(backTarget(panel([P('m', [pip('s')]), P('s', [source])]), 'm', ''), null);
-  assert.equal(backTarget(panel([P('m', [pip('s')]), P('s', [source])]), 'm', 'm'), null);
-  assert.equal(backTarget({ ...chain, settings: {} }, 'c', 'b'), null);
+  assert.equal(backTarget(panel([P('m', [pip('s')]), P('s', [source])]), 'm', []), null);
+  assert.equal(backTarget(panel([P('m', [pip('s')]), P('s', [source])]), 'm', ['m']), null);
+  assert.equal(backTarget({ ...chain, settings: {} }, 'c', ['b']), null);
 });
 
 test('a load on a Source Page opens the recorded Multiview Page, else the first enabled one', () => {
