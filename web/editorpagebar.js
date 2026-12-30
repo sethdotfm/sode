@@ -136,8 +136,8 @@ export function createPageBar(host, act) {
       act.remove(i);
   }
 
-  // s: { panel, pages, open, focus, readOnly }, where panel has the fields and pages that multiviewrules.js reads. Rows are redrawn only when what they show changed, and keyboard focus goes
-  // back to the same control on the same Page.
+  // s: { panel, pages, open, focus, readOnly }, where panel has the fields and pages that multiviewrules.js reads. Rows
+  // are redrawn only when what they show changed, and keyboard focus goes back to the same control on the same Page.
   function paint(s, force = false) {
     last = s;
     const key = JSON.stringify([s.pages.map((p) => [p.id, p.name || '', p.enabled !== false, leadsTo(s.panel, p.id)]), s.open, s.focus, s.readOnly, renaming]);
