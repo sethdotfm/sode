@@ -99,12 +99,14 @@ export function initSidebar(ed) {
   paint();
   readLevels();
   return {
-    // The toolbar's Rename (editorname.js): the Panel tab's Name field, where the name is edited.
+    // The toolbar's Rename in sidebar (editorname.js): the Panel tab's Name field, where the name is edited. The kit's
+    // focus ring and the selected text show where it is. The narrow layout has the sidebar under the grid.
     renameField() {
       tabs.select('ed-panel');
       const name = $('ed-side-name');
-      name.focus();
+      name.focus({ preventScroll: true });
       name.select();
+      name.scrollIntoView({ block: 'center' });
     },
   };
 }

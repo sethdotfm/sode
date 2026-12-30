@@ -1105,7 +1105,8 @@ body {
   margin-inline-start: auto;
 }
 .sode-ed__pick {
-  min-width: 14rem;
+  /* Less at 1280 px, so the toolbar stays one row there. */
+  min-width: clamp(10rem, 13.5vw, 14rem);
   padding-block: var(--bl-space-2);
 }
 .sode-ed__keys + .bl-menu__hint {
