@@ -501,7 +501,7 @@ Types:
 
 - **Kit version:** 0.2.2
 - **Where:** web/panels.css (`.sode-panel__cell`, `.sode-panel__take`, `.sode-ed__sq`)
-- **What happened:** A Buttons panel is read from across a room. Its text follows the panel's and the cell's Font size settings, and grows with the cell (`cqi` units), so a big cell has big text. The kit's type scale is a fixed set of sizes.
+- **What happened:** A Buttons panel is read from across a room. Its text follows the panel's Text size and the cell's Font size, and grows with the cell (`cqi` units), so a big cell has big text. The kit's type scale is a fixed set of sizes.
 - **What was expected:** A kit way to scale a control's text with its container, or a multiplier on the type scale for a region.
 - **Workaround:** Sode CSS sets `font-size` on the cells from `--panel-fs`, `--cell-fs` and `cqi` (kitlook.test.mjs ALLOW).
 - **Found by:** agent
@@ -560,7 +560,7 @@ Types:
 ### 2026-12-16 · gap · Number field inside an input group
 
 - **Kit version:** 0.2.2
-- **Where:** web/editorcell.js, web/editorpanel.js (Font size with its "%" unit)
+- **Where:** web/editorcell.js (Font size with its "%" unit)
 - **What happened:** llms.txt asks for `bl-number-wrap` around a number input and `bl-input-group > bl-input + bl-input-group__addon` for a unit. With both, the input is in the number wrap and not a child of the group, so `.bl-input-group > .bl-input:not(:last-child)` does not square its end corners. The field's rounded end meets the addon's square start.
 - **What was expected:** The input group squares the corners of a number field in a `bl-number-wrap`, or llms.txt names the markup for a number with a unit.
 - **Workaround:** None. The corners stay as the kit draws them.

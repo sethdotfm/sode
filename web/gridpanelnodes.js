@@ -272,7 +272,9 @@ export const cross = (rows, cols) => rows.flatMap((i) => cols.map((j) => [i, j])
 // The grid's fixed DOM in host: the layers, the pinned bands' boxes, the cursor, the Drawn line and the probe.
 export function gridFrame(host) {
   host.replaceChildren();
+  const size = host.style.getPropertyValue('--panel-fs'); // the panel's Text size (panelrun.js) stays
   host.removeAttribute('style');
+  if (size) host.style.setProperty('--panel-fs', size);
   host.classList.add('sode-gridpanel');
   const layer = (cls) => el('div', `sode-gridpanel__layer ${cls}`);
   const body = layer('sode-gridpanel__body');

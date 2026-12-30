@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { setSetting, fontPercent, artProblem, levelsPatch, ART_ICONS, artFilter, rightsRows } from '../sidebarrules.js';
+import { textSizeOf, TEXT_SIZES, setSetting, fontPercent, artProblem, levelsPatch, ART_ICONS, artFilter, rightsRows } from '../sidebarrules.js';
 import { artOf, lookOf } from '../panellook.js';
 
 // The server reads a missing askInstanceName back as true, so dropping it would leave the editor unsaved after off and on.
@@ -137,4 +137,17 @@ test('the icon search keeps names that contain every typed word', () => {
   assert.deepEqual(artFilter(['arrow-left', 'arrow-right', 'tv'], ' Arrow '), ['arrow-left', 'arrow-right']);
   assert.deepEqual(artFilter(['arrow-left', 'tv'], 'arrow left'), ['arrow-left']);
   assert.deepEqual(artFilter(['tv'], ''), ['tv']);
+});
+
+test('Text size has three steps, and another stored number shows as a custom size with no step', () => {
+  assert.deepEqual(
+    TEXT_SIZES.map(([, word]) => word),
+    ['Small', 'Medium', 'Large'],
+  );
+  const at = (v) => textSizeOf(v);
+  assert.equal(at(undefined).step, '100', 'a panel that stores no size shows Medium');
+  assert.equal(at(100).custom, '');
+  for (const [v] of TEXT_SIZES) assert.deepEqual(at(Number(v)), { step: v, custom: '' });
+  assert.deepEqual(at(115), { step: '', custom: 'Custom size, 115%' });
+  assert.equal(at('big').step, '100', 'the panel page draws a bad value at 100%');
 });

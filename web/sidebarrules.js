@@ -68,6 +68,20 @@ export const dropFixed = (settings, n) =>
     fixedDestsOf({ settings }).filter((x) => x !== n),
   );
 
+// A panel's Text size: the stored settings.fontSize, in percent, and its word. panels.css and gridpanel.css draw it.
+export const TEXT_SIZES = [
+  ['80', 'Small'],
+  ['100', 'Medium'],
+  ['130', 'Large'],
+];
+
+// step is the Text size to show as picked, '' for another stored number, which custom then says in words.
+export function textSizeOf(fontSize) {
+  const n = Number.isFinite(fontSize) ? fontSize : DEFAULTS.fontSize;
+  const step = TEXT_SIZES.find(([v]) => Number(v) === n)?.[0] || '';
+  return { step, custom: step ? '' : `Custom size, ${n}%` };
+}
+
 export function fontPercent(text) {
   const t = String(text).trim();
   if (!/^\d+$/.test(t)) return { error: `Use a whole number from ${FONT_MIN} to ${FONT_MAX}.` };

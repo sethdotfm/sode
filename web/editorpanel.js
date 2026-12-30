@@ -4,7 +4,7 @@ import { el, $, routerData, setTip } from './core.js';
 import { field, check, opt, segmented } from './formbits.js';
 import { THEMES } from './panellook.js';
 import { featureSupport, fullscreenNote, LANDSCAPE_HINT } from './panelfeel.js';
-import { setSetting, fontPercent, FONT_MAX, FONT_MIN } from './sidebarrules.js';
+import { setSetting, TEXT_SIZES, textSizeOf } from './sidebarrules.js';
 import { createSlugField } from './editorslug.js';
 import { linkRow } from './panellinkrow.js';
 import { createLevelBoxes } from './editorlevels.js';
@@ -69,30 +69,11 @@ export function createPanelTab(ed) {
   const identity = section('Identity', field('ed-side-name', 'Name', name), typeField, slug.node, sizes.node, linkBox);
   identity.firstChild.replaceWith(el('div', 'sode-side__head', el('h3', 'sode-side__h', 'Identity'), ident));
 
-  const size = el('input', 'bl-input');
-  size.id = 'ed-set-font';
-  size.type = 'number';
-  size.min = String(FONT_MIN);
-  size.max = String(FONT_MAX);
-  size.inputMode = 'numeric';
-  size.placeholder = '100';
-  const sizeNote = el('span', 'bl-hint sode__hint');
-  sizeNote.setAttribute('role', 'status');
-  size.addEventListener('input', () => {
-    const t = size.value.trim();
-    const r = t === '' ? { value: 100 } : fontPercent(t);
-    sizeNote.textContent = r.error || '';
-    if (!r.error) set('fontSize', r.value);
-  });
-  const sizeField = el(
-    'div',
-    'sode__field sode-side__inline',
-    Object.assign(el('label', null, 'Font size'), { htmlFor: 'ed-set-font' }),
-    // The kit's number field with its unit in an input group addon.
-    el('div', 'bl-input-group bl-w-md', el('span', 'bl-number-wrap sode-number', size), el('span', 'bl-input-group__addon', '%')),
-  );
+  const textSize = segmented('ed-set-text', 'Text size', TEXT_SIZES, (v) => set('fontSize', Number(v)), FULL);
+  const textNote = el('span', 'bl-hint sode__hint');
+  textNote.id = 'ed-set-text-note';
+  const sizeField = el('div', 'sode__field', el('span', 'sode__field-label', 'Text size'), textSize.node, textNote);
   const titleBar = toggle('titleBar', 'Show the title bar');
-  const sizeRow = el('div', 'sode-side__sizerow', sizeField, sizeNote);
   const theme = select('ed-set-theme', [
     ['auto', 'Follow the browser'],
     ['light', 'Light'],
@@ -102,7 +83,7 @@ export function createPanelTab(ed) {
   const appearance = section(
     'Appearance',
     titleBar,
-    sizeRow,
+    sizeField,
     el('div', 'sode__field', Object.assign(el('label', null, 'Theme'), { htmlFor: 'ed-set-theme' }), theme.node),
   );
 
@@ -243,8 +224,11 @@ export function createPanelTab(ed) {
       }
       ties.update();
       fullscreenHint.textContent = fullscreenNote(s);
-      if (document.activeElement !== size) size.value = String(s.fontSize || 100); // shown, so the arrows step from the default
-      size.disabled = ro;
+      const shownSize = textSizeOf(s.fontSize);
+      textSize.set(shownSize.step);
+      textSize.disable(ro);
+      // Always one line, so a pick moves nothing.
+      textNote.textContent = shownSize.custom || 'For all the text of the panel.';
       drawMode(grid ? 'grid' : 'buttons');
       mode.set(s.mode === 'instant' ? 'instant' : grid && s.mode === 'takeOnly' ? 'takeOnly' : 'take');
       mode.disable(ro);
