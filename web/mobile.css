@@ -209,7 +209,7 @@
   display: none;
 }
 .sode-m__thread {
-  /* Read by the sticky search tools, which can be at a denser step of the kit's spacing. */
+  /* The top and bottom only. The sticky search tools read it, since they can be at a denser step of the kit's spacing. */
   --sode-thread-pad: var(--bl-space-5);
   display: flex;
   flex: 1 1 0;
@@ -218,7 +218,7 @@
   gap: var(--bl-space-6);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--sode-thread-pad);
+  padding: var(--sode-thread-pad) var(--bl-space-5);
   /* A banner above can make the thread scroll. Its controls then keep their place and width. */
   scrollbar-gutter: stable;
 }
@@ -727,13 +727,19 @@
 .sode-m__key {
   flex: 1 1 auto;
 }
-.bl-input.sode-m__input[hidden] {
+.bl-input.sode-m__input[hidden],
+.sode-m__field:has(> .sode-m__input[hidden]) {
   display: none;
 }
+.sode-m__field,
 .bl-input.sode-m__input {
   flex: 1 1 5rem;
   min-width: 5rem;
   width: auto;
+}
+.sode-m__field {
+  display: flex;
+  position: relative;
 }
 .sode-m__actions {
   display: flex;
@@ -970,7 +976,7 @@
 }
 /* At the thread's edge: a sticky part stops at the padding (.sode-m__thread), and rows would show over it. */
 [data-layout="phone"] .sode-m__findbar[data-stick] {
-  top: calc(-1 * var(--sode-thread-pad));
+  top: calc(var(--sode-stick-top, 0px) - var(--sode-thread-pad));
 }
 [data-layout="phone"] .sode__find-count {
   margin-inline-start: auto;

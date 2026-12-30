@@ -18,7 +18,7 @@ func TestChromeHeldEscIsOneEsc(t *testing.T) {
 	keyDown(b, "Escape", "Escape", 27, false)
 	keyDown(b, "Escape", "Escape", 27, true)
 	keyDown(b, "Escape", "Escape", 27, true)
-	if got := b.eval(`[document.getElementById('confirm').hidden, document.getElementById('src').value, document.getElementById('dst').value].join('|')`); got != "true|14 CAM 2|3 DSM1" {
+	if got := b.eval(`[document.getElementById('confirm').hidden, ` + boxText("src") + `, ` + boxText("dst") + `].join('|')`); got != "true|14 CAM 2|3 DSM1" {
 		t.Errorf("after a held Esc in the Confirm: %v, want it closed and the boxes kept", got)
 	}
 	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyUp", "key": "Escape", "code": "Escape", "windowsVirtualKeyCode": 27})

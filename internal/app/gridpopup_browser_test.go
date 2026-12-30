@@ -113,7 +113,7 @@ func TestChromeMainGridPopup(t *testing.T) {
 
 	// The crosshair fills the boxes from the second row and opens nothing. Ctrl+e then finds the boxes on the grid.
 	b.eval(`document.querySelectorAll('#grid-staged-list .sode__staged-find')[1].click(); true`)
-	b.waitFor("the boxes hold the row", `document.getElementById('src').value === document.querySelector('#grid-staged-list li:nth-child(2) .sode__end--src').textContent && document.getElementById('dst').value !== ''`)
+	b.waitFor("the boxes hold the row", ``+boxText("src")+` === document.querySelector('#grid-staged-list li:nth-child(2) .sode__end--src').textContent && document.getElementById('dst').value !== ''`)
 	if b.eval(shown).(bool) {
 		t.Fatal("the crosshair opened the popup")
 	}

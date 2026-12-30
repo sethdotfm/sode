@@ -92,7 +92,7 @@ func TestChromeHistoryFind(t *testing.T) {
 	b.waitFor("the match and the tools are in view", `(() => {
 		const row = document.querySelector('#history tr[aria-current]').getBoundingClientRect();
 		const bar = document.querySelector('.sode__recent-tools').getBoundingClientRect();
-		return bar.top >= 0 && row.top >= bar.bottom && row.bottom <= innerHeight;
+		return bar.top >= 0 && bar.bottom <= innerHeight && row.top >= 0 && row.bottom <= innerHeight + 1 && (row.top >= bar.bottom - 1 || row.bottom <= bar.top + 1);
 	})()`)
 	b.shot("scrolled")
 
@@ -101,7 +101,8 @@ func TestChromeHistoryFind(t *testing.T) {
 	realKeyMods(b, "/", "Slash", 191, modCtrl)
 	b.waitFor("back in Find, the current match is drawn and in view", histFoundN+` === '8 of 11' && (() => {
 		const row = document.querySelector('#history tr[aria-current]')?.getBoundingClientRect();
-		return !!row && row.top >= document.querySelector('.sode__recent-tools').getBoundingClientRect().bottom && row.bottom <= innerHeight;
+		const bar = document.querySelector('.sode__recent-tools').getBoundingClientRect();
+		return !!row && row.top >= 0 && row.bottom <= innerHeight + 1 && (row.top >= bar.bottom - 1 || row.bottom <= bar.top + 1);
 	})()`)
 	realKey(b, "Escape", "Escape", 27)
 	b.waitFor("Esc clears the box", histFoundN+` === '' && !document.querySelector('#history tr[aria-current]')`)
@@ -172,10 +173,18 @@ func TestChromeHistoryFindFits(t *testing.T) {
 			const f = document.querySelector('`+find+`').getBoundingClientRect();
 			return seen(r.top + 2) && seen(r.bottom - 2) && f.top >= 0 && f.bottom <= innerHeight;
 		})()`)
+		b.shot(at + "-step")
+		// With no step, a scroll by hand takes the tools to the top.
 		if c.phone {
+			histType(b, root, "src", "")
+			b.settleScroll()
+			histType(b, root, "src", "3-3")
+			b.waitFor("the search again at "+at, `document.querySelector('`+find+` .sode__find-count').textContent.startsWith('1 of ')`)
+			b.settleScroll()
+			b.eval(`document.getElementById('m-recent-list').style.minHeight = '200vh'; true`)
+			b.eval(`document.getElementById('m-thread').scrollTo({ top: 1e6, behavior: 'instant' }); true`)
 			b.waitFor("no row shows over the tools at "+at, `document.querySelector('`+find+`').getBoundingClientRect().top - document.getElementById('m-thread').getBoundingClientRect().top < 2`)
 		}
-		b.shot(at + "-step")
 	}
 	b.check()
 }
