@@ -38,7 +38,18 @@ export function artPane(name, choices, draw, pick) {
     b.append(draw(c));
     grid.append(b);
   }
-  return { grid, none };
+  // Shows only these choices, in this order, from the top. A search can put a better match first.
+  const buttons = new Map([...grid.children].map((b, i) => [choices[i], b]));
+  const show = (list) => {
+    for (const b of buttons.values()) b.hidden = true;
+    for (const c of list) {
+      const b = buttons.get(c);
+      b.hidden = false;
+      grid.append(b);
+    }
+    grid.scrollTop = 0;
+  };
+  return { grid, none, show };
 }
 
 // opts: {ed, icons, set(value), setB(glyph), setHideText(on)}. A target with no text (text: false, a Grid panel's row) never shows Hide text.
@@ -98,10 +109,9 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
   find.type = 'search';
   find.placeholder = 'Search icons';
   find.autocomplete = 'off';
-  find.setAttribute('aria-label', 'Search icons by name');
+  find.setAttribute('aria-label', 'Search icons');
   find.addEventListener('input', () => {
-    const shown = new Set(pickerSections(null, ART_ICONS, find.value)[1].tiles.map((t) => t.name));
-    for (const b of panes[0].grid.querySelectorAll('[aria-label]')) b.hidden = !shown.has(b.getAttribute('aria-label'));
+    panes[0].show(pickerSections(null, ART_ICONS, find.value)[1].tiles.map((t) => t.name));
     lib?.filter(find.value);
   });
   for (const p of panes) p.col = column(p.id === 'a' ? 'Icon A' : 'Icon B', p);

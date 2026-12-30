@@ -42,7 +42,7 @@ func TestChromePanelOfflineWhenSodeHangs(t *testing.T) {
 	c := make(chan struct{})
 	hang.Store(&c)
 	from := time.Now()
-	b.waitFor("Offline while Sode hangs", `!document.getElementById('panel-offline').hidden && document.getElementById('panel-offline-detail').textContent === 'The Server link is down. Presses do nothing.'`)
+	b.waitFor("Offline while Sode hangs", `!document.getElementById('panel-offline').hidden && document.getElementById('panel-offline-detail').textContent === 'Sode does not answer. Presses send nothing, so the routes on the router stay as they are. This page connects again by itself. If it does not, tell your engineer.'`)
 	if d := time.Since(from); d > 12*time.Second {
 		t.Errorf("the page went Offline after %v", d)
 	}

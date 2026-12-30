@@ -144,20 +144,29 @@ func panelScopeFail(cl *apiCtx, scopes []string) error {
 	return nil
 }
 
-// lastingKeyFail: whether cl can make a key or setup link for client c, which outlives the caller's session. A session
-// key needs a PIN recheck on its page first. The client's Rights must be within the caller's (a key never acts as an
-// Administrator), and so must its scopes.
+// lastingKeyFail: whether cl can make a key or setup link for client c by hand. The caller sees that key and it
+// outlives their session, so a session key also needs a PIN recheck on its page first.
 func (a *App) lastingKeyFail(cl *apiCtx, c config.APIClient) error {
-	if err := a.noPinFail(cl); err != nil {
-		return err
-	}
-	if err := panelScopeFail(cl, c.Scopes); err != nil {
+	if err := a.clientKeyFail(cl, c); err != nil {
 		return err
 	}
 	if cl.Key != nil {
 		if sess := a.keys.sessionOf(cl.Key.ID); sess != "" && !a.sessionRechecked(sess) {
 			return &panelClientFail{http.StatusForbidden, "recheck", recheckErr{}.Error()}
 		}
+	}
+	return nil
+}
+
+// clientKeyFail: whether cl can cause a key for client c. The client's Rights must be within the caller's (a key never
+// acts as an Administrator), and so must its scopes. Only Assign uses it with no PIN recheck (owner decision). Its key
+// goes only down the stream of an open instance and never to the caller.
+func (a *App) clientKeyFail(cl *apiCtx, c config.APIClient) error {
+	if err := a.noPinFail(cl); err != nil {
+		return err
+	}
+	if err := panelScopeFail(cl, c.Scopes); err != nil {
+		return err
 	}
 	if r, err := clean(c.Rights, a.r().cfg); err != nil || !r.Within(cl.Rights) {
 		return apiAdminOnly("a key for a client with rights wider than your own")

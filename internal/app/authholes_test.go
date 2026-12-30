@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -309,6 +310,78 @@ func TestSessionKeyNeedsRecheckForPanelKey(t *testing.T) {
 	}
 	if rec := apiPost(a, "/api/v1/panels/"+id+"/key", userKey(t, a, "Cy"), `{"instance":"Hall"}`, nil); rec.Code != 201 {
 		t.Fatalf("a lasting user key needs no recheck: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// Only an Assign lets a session key make a lasting key with no PIN recheck. That key goes only down the stream of an
+// open instance. Making a key or a setup link by hand still asks, on the same page.
+func TestAssignFromASessionNeedsNoRecheck(t *testing.T) {
+	a, _ := clientApp(t)
+	c, _ := signedIn(t, a, "10.0.0.5", "4321")
+	a.mu.Lock()
+	c.u.recheck = recheck{} // signedIn grants one
+	a.mu.Unlock()
+	ses, _, err := a.SessionKey(c, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	from := makePanel(t, a, ses, `{"name":"Studio A"}`)
+	to := makePanel(t, a, ses, assignTarget)
+	lobby := assignHold(t, a, from, userKey(t, a, "Cy"), "Lobby")
+
+	rec := apiPost(a, "/api/v1/panels/"+to+"/assign", ses, assignBody(from, "Lobby", ""), nil)
+	if rec.Code != 200 {
+		t.Fatalf("assign with no recheck: %d %s", rec.Code, rec.Body)
+	}
+	key, _ := assignLineOf(t, lobby)["key"].(string)
+	if !strings.HasPrefix(key, "sode_") {
+		t.Fatalf("the instance got no key: %q", key)
+	}
+	if strings.Contains(rec.Body.String(), "sode_") {
+		t.Fatalf("the caller got the key: %s", rec.Body)
+	}
+	for _, body := range []string{`{"instance":"Hall"}`, `{"instance":"Hall","setup":true}`} {
+		wantErr(t, apiPost(a, "/api/v1/panels/"+to+"/key", ses, body, nil), 403, "recheck")
+	}
+}
+
+// An Assign asks no PIN, but it keeps every other rule of a lasting key. A refused one makes no key and sends no line.
+func TestAssignKeepsTheOtherRulesOfALastingKey(t *testing.T) {
+	a, _ := clientApp(t)
+	ada, cy := userKey(t, a, "Ada"), userKey(t, a, "Cy")
+	from := makePanel(t, a, ada, `{"name":"Studio A","share":{"mode":"everyone"}}`)
+	wide := makePanel(t, a, ada, apiPanel+`,"share":{"mode":"everyone"}}`)
+	narrow := makePanel(t, a, ada, apiPanel+`,"share":{"mode":"everyone"},"clientRights":{"sources":[{"n":1}],"dsts":[{"n":2}]}}`)
+	lobby := assignHold(t, a, from, cy, "Lobby")
+	c, _ := signedIn(t, a, "10.0.0.5", "4321") // with a PIN recheck, which does not help
+	ses, _, err := a.SessionKey(c, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused := func(what, to, key, code string) {
+		t.Helper()
+		keys := len(a.keys.list())
+		wantErr(t, apiPost(a, "/api/v1/panels/"+to+"/assign", key, assignBody(from, "Lobby", ""), nil), 403, code)
+		if n := len(a.keys.list()); n != keys {
+			t.Fatalf("%s: keys %d -> %d", what, keys, n)
+		}
+	}
+	refused("wider Rights, a user key", wide, cy, "administrator_only")
+	refused("wider Rights, a session key", wide, ses, "administrator_only")
+	refused("a key without the take scope", narrow, assistantKey(t, a, "Cy", nil), "scope")
+
+	// Guests act as Trusted here, so a user without a PIN gets as far as the PIN rule.
+	lifeCommit(t, a, func(cfg *config.Config) {
+		cfg.GuestRole = config.RoleTrusted
+		cfg.Users = slices.Clone(cfg.Users)
+		i := slices.IndexFunc(cfg.Users, func(u config.User) bool { return u.Name == "Cy" })
+		cfg.Users[i].Pin, cfg.Users[i].Len, cfg.Users[i].PinNeeded = "", 0, true
+	})
+	refused("a user without a PIN", narrow, userKey(t, a, "Cy"), "pin_required")
+	select {
+	case m := <-lobby:
+		t.Fatalf("the instance heard a refused Assign: %v", m)
+	case <-time.After(200 * time.Millisecond):
 	}
 }
 

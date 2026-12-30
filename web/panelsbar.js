@@ -80,17 +80,18 @@ function paletteButton() {
   return n;
 }
 
-// The page of the manual about this page, in a new tab, so it needs no leave rule. Home has it in the Lock menu.
+// The page of the manual about this page, in a new tab, so it needs no leave rule. Home's bar
+// is over Settings too, so there it opens the front page.
 function manualIcon() {
   const n = iconLink('sode-bar__manual', 'book-open', 'Manual', '');
-  setTopic(n, PAGE_TOPICS[PAGE] || 'front');
+  setTopic(n, (PAGE !== 'main' && PAGE_TOPICS[PAGE]) || 'front');
   n.target = '_blank';
   n.rel = 'noopener';
   n.setAttribute('aria-label', 'Manual (opens a new tab)');
   return n;
 }
 
-// The bar's buttons in display order: first, Panels (with panels), Palette, settings, Manual (not on Home). first is false on Home, else the
+// The bar's buttons in display order: first, Panels (with panels), Palette, settings, Manual. first is false on Home, else the
 // Home link. settings is Home's own button, else a link (settings.js opens the view at #settings). leave is the
 // page's unsaved-edits rule (paneleditor.js); it guards only the links made here. own false leaves out Palette and Settings,
 // for a page that needs no sign-in (/panels/public).
@@ -104,7 +105,7 @@ export function barLinks({ panels = false, leave = null, first = null, settings 
     panels && link(panelsLink()),
     own && paletteButton(),
     own && (settings ?? link(iconLink('sode-bar__settings', 'settings', 'Settings', './#settings'))),
-    PAGE !== 'main' && PAGE !== 'panel' && manualIcon(),
+    PAGE !== 'panel' && manualIcon(),
   ].filter(Boolean);
 }
 

@@ -109,6 +109,31 @@ Addition to 3.3, 2026-12-30, relayed by the owner's planning session. The owner'
 
 **3.6 Updates with no delay.** A panel setting "Apply updates immediately" in the Panel tab, off by default. Setting key `updateNow`, checked by the server, in openapi.yaml and docs/api.md. When on, an open page applies a new copy at once, with no countdown. Decided: a take in flight still ends first, and staged routes still hold the update until they are taken or cleared, since a cleared stage could surprise a user in the middle of work. The value of the new copy decides, so turning it on takes effect with the save that does it. Push and templates treat it as they treat the other panel settings. `updateStep` holds the rule, tested in Node. List `updateNow` and the cell fields under "Names to approve".
 
+**3.7 One offline alert, one set of actions, and a stop for one instance.** Added 2026-12-30, relayed by the owner's planning session. The owner's words: "Make the device offline alerts consistent with the home page and elsewhere cards. Add a stop notifying for this instance." "Cards" is read here as the toast, the Home banner and the other cards with actions. The PR says so, so that the owner can correct it.
+
+What is there now: one outage shows in three ways, all from `web/panelwatch.js`. A toast on every page (`toast`) has only Dismiss. A banner on Home, on both layouts (`bannerNode`), has Open panels and a Clear menu ("Clear alarm for now", "Stop notifying for this panel"). A badge on pages with no banner (`setBadge`) has no actions. The words differ too: the toast says "lost an instance" and "no contact for", the banner says "stopped responding". `clearNote` says "this panel" also when the row is one instance.
+
+One alert:
+- The toast, the Home banner and the badge's page use the same title, text, icon, tone and names of actions, from one place in `panelwatchrules.js`. A panel that is offline is an error. One lost instance of a panel that still has others is a warning, on Home also.
+- The toast gets the actions: Open panel, Clear for now, Stop notifying for this instance, and Stop notifying for this panel. The Home banner gets the same ones. Use the layout of the app's other cards with actions (`web/approvalcards.js`: the text, then a row of buttons at the end), from kit parts. No new look in Sode CSS.
+- Home does not show the same outage two times. If the banner has it, there is no toast for it there. A return ("is back") is still a toast on each page (Decided).
+- With two or more outages, Home lists one row for each, and each row has its own actions. A long list scrolls in its box, by the big scroll bar rule. The present Clear acts on all of them at once: keep one "Clear all for now".
+- An action on one page takes the alert away on all of this user's open pages, as `panelAlarm` and `panelsOffline` do now for the banner. A toast must go too.
+
+Stop notifying for this instance:
+- For a user who watches only the instance, it ends that watch, as `stop` with `instance` does now in `serveAlarm`.
+- For a user who watches the whole panel it is new. There is no way now to leave one instance out, and `serveAlarm` refuses an instance that the user does not watch by name. Store a list of left-out instances for the user and the panel beside the watches in `panelwatch.yaml`. `watchersOf` and `offlineFor` leave them out. Other instances of the panel still notify. The panel going fully offline still notifies (Decided), and the alert's words then say that it is the panel.
+- It must be easy to undo. On `/panels`, the "Notify me" box of that instance in Open now shows as off, and ticking it brings the notices back. Look at what that box shows now for a user who watches the whole panel: it must be true for them also.
+- A rename of the instance moves the left-out entry, as it moves the watch now. A deleted panel or user drops it.
+- Only the user's own notices change. Keep the server's checks: `ownUser`, `mayWatch`, no names or addresses to a reader who gets the alias (`instNamed`, `instAlias`).
+- An older `panelwatch.yaml` loads as before.
+
+Rules: a press that needs a second press in the same place calls `guardNext`, and no button moves under the pointer when an alert comes or goes while a pointer is down. Add a `TestChromeButtonsStayInPlace*` case. The buttons fit on the phone and at Scale 150 with a long panel name and a long instance name.
+
+Tests. Node: the words and the actions for a panel, an instance, both, and many. Go: a whole-panel watcher who left out one instance gets no notice for it, gets one for another instance and gets one when the whole panel goes offline; the entry is still there after a restart; a rename moves it. TestChrome: stop from a toast on a page that is not Home, and see it leave Home also.
+
+Update the manual, docs/panels-design.md (Monitoring) and the changelog fragment. Add each new stored name to "Names to approve".
+
 ## Stream 4: Assign, manual and icons
 
 **4.1 Assign needs no PIN recheck.** Owner. `lastingKeyFail` (internal/app/panelclient.go) asks a recheck for an Assign to a panel with its own client. Leave that one check out for Assign only. All its other checks stay: a user with a PIN, the scopes, and Rights within the caller's own. Making a panel key or a setup link by hand still asks. Keep the test for those, and add one that proves Assign refuses a caller without the Rights. The new key goes only to the instance and never to the caller: assert that. Update docs/agents/users-locks.md and the API docs.
@@ -133,6 +158,47 @@ Addition to 3.3, 2026-12-30, relayed by the owner's planning session. The owner'
 - Buttons stay in place: the switch, the steps and the count have their room from the start, so a typed letter moves nothing and the row of boxes keeps its height. On the phone use the two named choices, as the Grid does there. Look at 1024 px, 320 px and Scale 150.
 - Tests: the find rule in Node (both boxes, Groups, a match on a page that is not loaded), and TestChrome checks for the switch, the steps and that no control moves.
 - Update the manual (History), F1 and shortcut lists if they name these boxes, docs/agents/history.md and the changelog fragment.
+
+**5.2 Round corners on the main page's level block.** Added 2026-12-30, relayed by the owner's planning session. The owner's words: "The home page main level chips should have the 4 rounded corners like the mini version."
+- Measured on the running page: in a History row the small level grid is a kit button (`sode__bar-pick`, web/desktophistory.js), so it has the kit's control radius (8 px) and `overflow: hidden`. The block has four round corners and the squares inside stay square. The main page's picks (`#lvl-pick`, `sode__levels`) have four sharp corners.
+- Round the four outer corners of the block, not each square, with the same radius token (`--bl-radius-control`). The squares, their size, their gaps and their place do not change.
+- Do the same for the level strips under the boxes (Sending to, Currently on), which are the same block at the same size, and for the phone's level picks where they form one block.
+- With 17 levels the first square is two rows high, so it has both left corners. When the last row is not full, or the block wraps in a narrow window, round the corners of the squares that are really at the outside, so no corner looks cut or missing. Check 1, 5, 8, 16 and 17 levels.
+- Prefer a kit part or a kit utility for the radius. If the kit has none that fits, add one narrow `ALLOW` entry in `web/test/kitlook.test.mjs` with the owner's words and the date, and an addendum to ADR 0015, since it says that the swatch has no corners. Both say that the words came through the planning session, and the PR lists the entry for the owner to confirm. Update the comment in `web/sodeparts.css` and docs/color-roles.md if they say the same as the ADR.
+- Look at it in dark and light, with levels on and off, at each Density and at Scale 150. The round corners must not cut a keyboard focus mark.
+
+**5.3 and 5.4: the Grid popup.** Added 2026-12-30, relayed by the owner's planning session. The owner's words: "We need a capture status mode in the grid editor where selecting inputs or outputs will enable the save a preset button. This way I could, without having to find their current sources, select 10 destinations and create a preset. Also, selected dests in the grid editor, their selection order number needs to move a few px right to be out of the way of the selection bar." "Grid editor" is read here as the Grid popup (`web/gridpopup.js`), the one grid with a Save as preset button. The PR says so, so that the owner can correct it.
+
+**5.3 Capture status.**
+- Now, Save as preset in the popup saves what Take would take, so it is off until a route is staged or the boxes hold one (`saveWhy` in web/desktop.js). To keep the present state of 10 destinations, a user has to find the source of each.
+- Add a "Capture status" toggle to the popup's bar, beside Save as preset, desktop layout only, since the phone has no Save as preset. It uses a kit toggle look and `aria-pressed`. Its tip: "Pick destinations or sources, then save what they have now as a preset. Nothing goes to the router."
+- While it is on, picks on the bars decide what is saved. Click, Shift, Ctrl or Cmd, drag, Space, `x` and the search work as they do now. A picked destination gives its present route. A picked source gives every destination that it feeds now. With both, the preset holds all of these, each destination one time (Decided).
+- Levels: only the levels in the popup's Levels box. A destination with different sources on different levels gives one preset item for each, as `planItems` already makes them.
+- The source of the state is the live tally, read when the user presses Save as preset. The dialog shows its usual preview (`planPreview`), so the user sees each route before the save. After it opens, a tally change does not change its routes.
+- Build it as a plan for `savePreset`, with a pure function in its own small module or in `presetsaverules.js`. Do not make a second save path. The name comes from `suggestName`.
+- Reuse what is there: `dstNow` and `srcNow` (web/gridpanelnow.js) give the present routes of a destination and of a source on the given levels, and Add to preset uses them in `pressItems` (web/gridpaneladd.js). Build the capture from those two over the picked names, and add only what they do not cover: the names of what was left out, and tie lines. In Capture status a name press picks, as in the normal grid. In Add to preset it adds at once. Keep that difference clear in the words and in the GLOSSARY.
+- What cannot be captured is left out and named in the dialog: a destination with nothing routed, with an unknown state, on a router that is down, or with a source outside the user's Rights. When nothing is left, Save as preset is off and its tip says why.
+- A destination that a tie line feeds: save its real source with the tie lines, as `planItems` does for a route across routers, using the Via fields of the tally. If that is not known, leave it out and say so. Never save the tie line's own end as the source without saying it.
+- Protects do not matter, since nothing is sent.
+- While it is on, a press on a crosspoint stages nothing and Take is off, with the reason in its tip. Use the press policy that Add to preset uses (`pressMode`, `addPolicy` in web/gridpaneladd.js), so there is one way to do this. Routes that were staged before stay staged and come back when the mode ends. They are not part of the capture.
+- It ends when the user presses the toggle again, closes the popup, or starts Add to preset. After a save it stays on and drops the picks, so the user can make the next preset. Esc keeps its order: search, picks, then close.
+- Show the state in words in the bar, for example "10 destinations, 12 routes to save". The toggle, Save as preset, Take and Clear do not move and do not change their size.
+- A key: only if a free one fits `gridpanelkeys.js`; else a Palette command, and none if neither is simple.
+- Add the term to GLOSSARY.md, the manual (Presets and the Grid popup), docs/agents/presets.md and the changelog fragment.
+- Tests: the pure rule in Node (10 destinations, a split by level, a picked source, both kinds, nothing routed, two routers, a tie line, a Levels box with a part of the levels), and one TestChrome check that picks destinations, saves, reads the preset back, and proves that nothing was sent to the simulator.
+
+**5.4 The number on a picked destination.** The order number on a picked name (`data-n`, the `::after` rule at `.sode-gridpanel__dst[data-n]` in web/gridpanel.css) sits against the role bar, which gets solid when the name is picked. Move the number a few pixels to the right with a kit space token, so that it is clear of the bar and its ring. The name must not move, and the number must not touch it.
+- Look at the Source bar too, and fix the same fault there if it has it.
+- Look at one-digit and two-digit numbers, a long name, a pinned name and a held name, at each Density and Scale 150, and on the phone layout. The rule is shared, so look at a Grid panel page and the Live Editor as well as the popup.
+
+**5.5 The /panels page shows saved changes with no reload.** Added 2026-12-30, relayed by the owner's planning session, which says that the owner approved it ("Add it"). The owner's words: "Start a spike to see if we can make the /panels page live updating with changes to layouts and created panels. Currently I have to refresh and at the beginning of a show they are often being built fast!" The spike is commit 1ba2f426 on `spike/panels-live`, merged into the integration branch. `/panels` already read the full list every 2 s and used only the online marks. Now it applies new, changed and deleted panels too, with no server change.
+- What is there: `web/panelslive.js` (`liveChange`, pure) with `web/test/panelslive.test.mjs`; `applyLive`, `redetail`, the `edits` counter (drops a read that began before this page's own change) and `polling` (one read at a time) in `web/panelslist.js`; `TestChromePanelsListLive`.
+- Keep these rules. The open panel stays open and is redrawn only when it changed. A deleted or unshared open panel says so, and no other panel takes its place. A held press or a name field in use waits for the next read. The page's own Notify me value wins over an older read.
+- Review it as a spike. Look at: a sign-out or another user while a read is out, a read that fails, and the Share, Push and Assign dialogs open while someone else saves or deletes their panel. A dialog must not save an old layout over a newer one: check that the server refuses it, or fix it.
+- Item 3.7 changes the Notify me box for one instance on the same page. This item goes first, and the watch rule above stays true for the left-out instances also.
+- Look at the screen: a panel that comes in while the list is scrolled, a long list, an active Find and chips, the deleted panel's words, and the phone layout.
+- Add the behavior to docs/panels-design.md, the manual page on panels and the changelog fragment.
+- Not in this item: a smaller answer or an ETag for the list. A rough measure gave about 175 KB a read for 100 full panels, the same as before. The PR names it as a possible follow-up.
 
 ## Finish
 

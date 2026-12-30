@@ -37,8 +37,8 @@ export function routerLink(s, uid, prefix, title, addr, link, err, never = false
   };
 }
 
-// A lost link in one set of words on every page. The Lost link banner's title uses them (lostTitle). So do the panel
-// page's Offline cover (panelrules.js offlineOf) and the editor's line (editorrules.js signInNote).
+// A lost link in one set of words. The Lost link banner's title uses them (lostTitle), and so does the editor's line
+// (editorrules.js signInNote). The panel page's Offline cover has words for the person at the panel (panelrules.js offlineOf).
 export const LINK_WORDS = { server: 'The Server link is down.', router: 'The Router link is down.', every: 'Every Router link is down.' };
 
 // The Lost link banner's title from a LINK_WORDS sentence: "Lost link: the Server link is down".
