@@ -496,9 +496,12 @@ export function gridBody(ctx, first) {
     render();
   }
 
-  // A press policy takes the press: true when there is one. An Alt-click or an open Confirm adds nothing.
+  // A press policy takes the press: true when there is one. An Alt-click or an open Confirm adds nothing. A policy with
+  // picks set (capturePolicy) leaves the names to the picks.
+  const ownsNames = () => !!pressMode() && !pressMode().picks;
   function policyPress(kind, n, e) {
     const m = pressMode();
+    if (kind !== 'xp' && !ownsNames()) return false;
     if (m && !e?.altKey && !asking()) say(m.press(kind, n, { levels: pressLevels(), tally: env.tally, srcs: shownSrcs, dsts: full.dsts }));
     return !!m;
   }
@@ -614,7 +617,7 @@ export function gridBody(ctx, first) {
   let spanBase = null;
   let spanFrame = 0;
   function onSpan(kind, from, to, add) {
-    if (!ctx.ready() || pressMode()) return;
+    if (!ctx.ready() || ownsNames()) return;
     spanBase ??= picks;
     picks = dragPick(spanBase, kind, from, to, add, axes[kind]);
     spanFrame ||= requestAnimationFrame(() => {
@@ -703,7 +706,7 @@ export function gridBody(ctx, first) {
     const kind = ranged ? rangeKind(cur, act.slice('range:'.length)) : barOf(cur);
     const name = (c) => cursorAt(c, axes)[kind === 'srcs' ? 'src' : 'dst'];
     if (!ctx.ready() || !g || (kind !== 'srcs' && kind !== 'dsts')) return;
-    if (pressMode()) return ranged || policyPress(kind, name(cur));
+    if (ownsNames()) return ranged || policyPress(kind, name(cur));
     if (act === 'pick' || act === 'add') picks = pickName(picks, kind, name(cur), { toggle: act === 'add' }, axes[kind]);
     else {
       const from = name(cur);
@@ -920,6 +923,11 @@ export function gridBody(ctx, first) {
     drop() {
       clearStep('drop');
     },
+    unpick() {
+      clearStep('unpick');
+    },
+    // What the picks cover, for Capture status (gridcapture.js captureOf).
+    picked: () => ({ picks, levelsOf: (dst) => pairLevels({ dst }), tally: env.tally, via: env.via, srcs: shownSrcs, dsts: full.dsts }),
     // From each panel read (panelrun.js), so staged routes that leave the Rights are left out at once.
     read(p) {
       const { rights: r, confirm: c } = p;

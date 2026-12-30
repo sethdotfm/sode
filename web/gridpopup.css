@@ -330,8 +330,12 @@
   flex: 1 1 16rem;
   min-width: 12rem;
 }
-/* A refusal is the kit's error note; a result is a plain note (gridpanelrun.js). */
-.sode-gridpop .sode-gridpop__note > .sode-panel__status {
+/* A refusal is the kit's error note; a result is a plain note (gridpanelrun.js). The words of Capture status give their
+   place to it. */
+.sode-gridpop__note > .sode-panel__status:not([hidden]) + .sode-gridpop__words {
+  display: none;
+}
+.sode-gridpop .sode-gridpop__note > :is(.sode-panel__status, .sode-gridpop__words) {
   margin: 0;
   min-width: 0;
   overflow: hidden;
@@ -366,7 +370,7 @@
 }
 /* With no room for one line, the Levels box is on a line of its own under the band's other parts. It is there at all times,
    so no press changes the height of the band. */
-@container sode-gridpop (width < 110rem) {
+@container sode-gridpop (width < 128rem) {
   :root:not([data-layout="phone"]) .sode-gridpop__band {
     flex-wrap: wrap;
   }
@@ -380,6 +384,22 @@
   }
   .sode-gridpop__band > .sode-gridpop__note {
     flex-basis: 12rem;
+  }
+}
+/* There the note is beside the Levels box, where it has room for the words of Capture status and a refusal in full. So the
+   search boxes keep their room. Routers with one level have no Levels box, and the note stays on the first line. */
+@container sode-gridpop (72rem <= width < 128rem) {
+  :root:not([data-layout="phone"]) .sode-gridpop:not([data-one-level]) .sode-gridpop__band > .sode-gridpanel__levels {
+    flex: 0 0 auto;
+    min-width: calc(100% - 28rem - var(--bl-space-4));
+  }
+  :root:not([data-layout="phone"]) .sode-gridpop:not([data-one-level]) .sode-gridpop__band > .sode-gridpop__note {
+    flex: 0 0 28rem;
+    justify-content: flex-end;
+    order: 3;
+  }
+  :root:not([data-layout="phone"]) .sode-gridpop:not([data-one-level]) .sode-gridpop__band > .sode-gridpop__staged {
+    margin-inline-start: auto;
   }
 }
 @container sode-gridpop (width < 72rem) {

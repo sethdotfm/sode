@@ -489,6 +489,9 @@ The Source box, the Destination box and the Levels box, where a plan is typed. W
 **Grid popup**:
 A grid that opens over the main page to stage several routes and send them in one take. It shows every source and destination in the person's Rights. It is part of the main page, not a panel. Keep it apart from a Grid panel, which is a saved panel.
 
+**Capture status**:
+A mode of the Grid popup on the desktop. The picked names decide what Save as preset saves: the routes that they have now. A picked destination gives its routes, and a picked source gives each destination that it feeds. Nothing goes to the router. In Capture status a press on a name picks it. While a preset adds routes, a press on a name adds its routes immediately.
+
 **Last**:
 The chip in a patch box that fills it with that box's value from this browser's most recent take. It is per browser and kept across reloads, and the chip is hidden until this browser has made a take.
 

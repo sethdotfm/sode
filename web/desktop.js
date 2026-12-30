@@ -67,7 +67,7 @@ import { combobox } from './widgets.js';
 import { desktopHistory } from './desktophistory.js';
 import { desktopKeys } from './desktopkeys.js';
 import { hideHistoryCentre } from './hidehistory.js';
-import { gridShown, toggleGrid, stagedCount, takeStaged, stagedPlan, dropStaged, takeRoutes, paintTake } from './gridpopup.js';
+import { gridShown, toggleGrid, gridRefuses, stagedCount, takeStaged, stagedPlan, dropStaged, takeRoutes, paintTake } from './gridpopup.js';
 import { takeWord } from './gridpanelphone.js';
 import { protectKey } from './protects.js';
 import { tieTake } from './tieflow.js';
@@ -756,7 +756,7 @@ desktopKeys({
   patchNow,
   clearEverything,
   nothingToClear,
-  grid: { shown: gridShown, toggle: toggleGrid },
+  grid: { shown: gridShown, toggle: toggleGrid, refuses: gridRefuses },
 });
 
 $('dst-add').addEventListener('mousedown', (e) => e.preventDefault());
