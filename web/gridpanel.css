@@ -237,8 +237,9 @@ html:has(.sode-gridpanel) {
 /* Names are bar tiles (O5, gridpanelnodes.js makeName): the role color mixed into a control, the kit's control
    corners, a gap line in the page fill between names and a role bar on the grid edge (bottom for sources, left for
    destinations). The role bar is an inset shadow, so it follows the corners. Hover keeps the fill. A long name
-   wraps. --sode-name-mix is how much of the role color goes into the fill: sodecolors.css reads it for the ink of a
-   name with a chosen Role color, so the two fills stay one. */
+   wraps. The panel's Text size (--panel-fs) scales the words and the numbers, not the bars. --sode-name-mix is how
+   much of the role color goes into the fill: sodecolors.css reads it for the ink of a name with a chosen Role color,
+   so the two fills stay one. */
 .sode-gridpanel__src,
 .sode-gridpanel__dst {
   --sode-name-mix: 45%;
@@ -248,7 +249,7 @@ html:has(.sode-gridpanel) {
   box-sizing: border-box;
   color: var(--bl-text-strong);
   display: flex;
-  font-size: var(--bl-text-sm);
+  font-size: calc(var(--bl-text-sm) * var(--panel-fs, 1));
   font-weight: var(--bl-weight-medium);
   justify-content: center;
   letter-spacing: var(--bl-tracking-button);
@@ -294,7 +295,7 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"])
   .sode-gridpanel__dst[data-num]:not([data-hide-text])
   > :is(.sode-gridpanel__prot, .sode-gridpanel__held, .sode-gridpanel__other) {
-  padding-inline-start: calc(var(--sode-num-ch, 5) * 0.6 * var(--bl-text-sm) + var(--bl-space-3));
+  padding-inline-start: calc(var(--sode-num-ch, 5) * 0.6 * var(--bl-text-sm) * var(--panel-fs, 1) + var(--bl-space-3));
 }
 /* The router number (gridpanelnodes.js makeName) reads before the name. */
 .sode-gridpanel__num {
@@ -330,7 +331,7 @@ html:has(.sode-gridpanel) {
   align-items: center;
   color: var(--bl-text);
   display: flex;
-  font-size: var(--bl-text-xs);
+  font-size: calc(var(--bl-text-xs) * var(--panel-fs, 1));
   gap: var(--bl-space-1);
 }
 .sode-gridpanel__prot[hidden],
@@ -343,7 +344,7 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__held {
   color: var(--bl-view);
   flex: none;
-  font-size: var(--bl-text-sm);
+  font-size: calc(var(--bl-text-sm) * var(--panel-fs, 1));
   font-weight: var(--bl-weight-bold);
 }
 .sode-gridpanel__dst[data-picked] > .sode-gridpanel__held {

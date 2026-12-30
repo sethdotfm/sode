@@ -705,9 +705,10 @@ body {
   display: none;
 }
 
-/* Look: font size scales from the panel's --panel-fs and the cell's --cell-fs (both multipliers). --sode-big lifts a
-   cell's text over the kit's scale so a panel reads from afar (owner). Artwork sits dimmed behind the caption so the
-   state color still reads; it is only ever an <img> or a CSS background. */
+/* Look: font size scales from the panel's --panel-fs and the cell's --cell-fs (both multipliers). They multiply the
+   caps and the phone's floor too, so a size makes a difference in a small cell. --sode-big lifts a cell's text over
+   the kit's scale so a panel reads from afar (owner). Artwork sits dimmed behind the caption so the state color still
+   reads; it is only ever an <img> or a CSS background. */
 .sode-panel__grid {
   font-size: calc(var(--bl-text-md) * var(--panel-fs, 1));
 }
@@ -721,11 +722,8 @@ body {
 }
 .sode-panel__cell small {
   font-size: min(
-    max(
-      calc(var(--bl-text-xs) * var(--sode-big) * var(--panel-fs, 1) * var(--cell-fs, 1)),
-      calc(var(--sode-grow) * 0.8cqi * var(--panel-fs, 1) * var(--cell-fs, 1))
-    ),
-    14cqi
+    calc(min(max(var(--bl-text-xs) * var(--sode-big), var(--sode-grow) * 0.8cqi), 14cqi) * var(--panel-fs, 1) * var(--cell-fs, 1)),
+    var(--sode-fit, 100cqi)
   );
 }
 /* Text never runs past its square. Each cell and editor square is an inline-size container: text is held to its
@@ -758,13 +756,16 @@ body {
   align-items: baseline;
   gap: 0 var(--bl-space-2);
 }
-/* An ID has about 6 characters or fewer, so it can take more of the width than a name. */
+/* An ID has about 6 characters or fewer and never breaks, so it can take more of the width than a name, to a limit. */
+.sode-panel__id {
+  --sode-fit: 26cqi;
+}
 .sode-ed__id {
   --sode-fit: 32cqi;
 }
 .sode-ed__text,
 .sode-ed__sq > .sode-ed__id {
-  font-size: min(1em, var(--sode-fit, 20cqi));
+  font-size: min(1em, var(--sode-fit, 20cqi * var(--cell-fs, 1)));
 }
 /* No room for both: the ID stays, and the fill of the square still tells a Source from a Destination. */
 @container (max-width: 2.75rem) {
@@ -772,10 +773,10 @@ body {
     display: none;
   }
 }
-/* The cell's font size, or more in a big cell; the panel's and the cell's Font size multiply both. cqi here is the
-   cell's width, since the cell is the container. */
+/* The cell's font size, or more in a big cell; the panel's Text size and the cell's Font size multiply both (1em has
+   them). cqi here is the cell's width, since the cell is the container. */
 .sode-panel__cell span.sode-panel__text {
-  font-size: min(max(1em, calc(var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1))), 20cqi);
+  font-size: min(max(1em, var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1)), 20cqi * var(--panel-fs, 1) * var(--cell-fs, 1));
 }
 /* A staged destination: the staged source under the present one, both the same size and centered. The arrow hangs at its
    left, out of the centering, and the width keeps the arrow's room on both sides. */
@@ -802,18 +803,15 @@ body {
 /* On the phone a panel of 8 columns has cells about 40 px wide, where the 14cqi and 20cqi caps give text of 4 to 6 px.
    The phone keeps the text at text-2xs or more; it breaks onto more lines in the cell's height instead. */
 [data-layout="phone"] .sode-panel__cell span.sode-panel__text {
-  font-size: max(var(--bl-text-2xs), min(max(1em, calc(var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1))), 20cqi));
+  font-size: max(
+    var(--bl-text-2xs) * var(--panel-fs, 1) * var(--cell-fs, 1),
+    min(max(1em, var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1)), 20cqi * var(--panel-fs, 1) * var(--cell-fs, 1))
+  );
 }
 [data-layout="phone"] .sode-panel__cell small {
-  font-size: max(
-    var(--bl-text-2xs),
-    min(
-      max(
-        calc(var(--bl-text-xs) * var(--sode-big) * var(--panel-fs, 1) * var(--cell-fs, 1)),
-        calc(var(--sode-grow) * 0.8cqi * var(--panel-fs, 1) * var(--cell-fs, 1))
-      ),
-      14cqi
-    )
+  font-size: min(
+    calc(max(var(--bl-text-2xs), min(max(var(--bl-text-xs) * var(--sode-big), var(--sode-grow) * 0.8cqi), 14cqi)) * var(--panel-fs, 1) * var(--cell-fs, 1)),
+    var(--sode-fit, 100cqi)
   );
 }
 [data-layout="phone"] .sode-panel__cell {
