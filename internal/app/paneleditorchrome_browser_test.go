@@ -114,7 +114,7 @@ func TestChromeEditorMenuFlipsOffSidebar(t *testing.T) {
 	b.eval(`window.menu = document.querySelector('.sode-ed__menu');
 		window.sel = (c) => { const sq = document.querySelector('.sode-ed__sq[data-r="2"][data-c="' + c + '"]'); const r = sq.getBoundingClientRect(); sq.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); };
 		window.fits = (n) => { const r = n.getBoundingClientRect(); const side = document.getElementById('ed-side').getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= side.left && r.top >= 0 && r.bottom <= document.documentElement.clientHeight; };
-		window.typeItem = () => [...menu.querySelectorAll(':scope > li')].find((li) => li.textContent.startsWith('Type'));
+		window.typeItem = () => [...menu.querySelectorAll(':scope > li')].find((li) => li.querySelector(':scope > .bl-menu__item')?.textContent.startsWith('Type'));
 		window.sides = {}; true`)
 	for c := 1; c <= 8; c++ {
 		col := fmt.Sprint(c)
@@ -132,8 +132,8 @@ func TestChromeEditorMenuFlipsOffSidebar(t *testing.T) {
 	if !strings.Contains(sides, `"1":"right/sub-right"`) {
 		t.Errorf("the first column should open right, with its flyout opening right: %s", sides)
 	}
-	if !strings.Contains(sides, `right/sub-left`) {
-		t.Errorf("some column should fit the menu on the right while its flyout flips left: %s", sides)
+	if strings.Contains(sides, `right/sub-left`) || strings.Contains(sides, `left/sub-right`) || !strings.Contains(sides, `"below/`) {
+		t.Errorf("a column with no room for the menu and a flyout at one side should have the menu below, and no flyout toward the selection: %s", sides)
 	}
 	for _, col := range []string{"8", "5"} {
 		b.eval(`sel(` + col + `); true`)

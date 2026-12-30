@@ -43,6 +43,7 @@ export function createEditorGrid(host, on) {
   host.setAttribute('aria-multiselectable', 'true');
   let dragging = false;
   let last = '';
+  let anchor = null; // the square that the selection started on
 
   const squareAt = (x, y) => {
     const n = document.elementFromPoint(x, y)?.closest('[data-r]');
@@ -84,6 +85,7 @@ export function createEditorGrid(host, on) {
       host.style.setProperty('--sode-rows', g.rows);
       host.dataset.readonly = readOnly ? '1' : '';
       const q = rectOf(g);
+      anchor = null;
       const inSel = (r, c, rs = 1, cs = 1) => !!q && !(r + rs - 1 < q.r1 || r > q.r2 || c + cs - 1 < q.c1 || c > q.c2);
       for (let r = 1; r <= g.rows; r++) {
         for (let c = 1; c <= g.cols; c++) {
@@ -101,6 +103,8 @@ export function createEditorGrid(host, on) {
           const sel = inSel(r, c, rs, cs);
           b.setAttribute('aria-selected', String(sel));
           if (sel) b.classList.add('is-sel');
+          const a = g.sel?.anchor;
+          if (a && a.r >= r && a.r < r + rs && a.c >= c && a.c < c + cs) anchor = b;
           if (cell) {
             b.classList.add('has-cell', `sode-ed__sq--${cell.kind}`);
             if (isUnassigned(cell) || (cell.kind === 'goToPage' && goToState(pages, cell) === 'missing')) b.classList.add('is-unassigned', 'bl-state-standby');
@@ -120,7 +124,7 @@ export function createEditorGrid(host, on) {
         }
       }
     },
-    // The selection's box on screen, for the smart menu to sit beside.
+    // The selection's box on screen, for the smart menu to sit beside, with the box of the square it started on.
     selectionBox() {
       const sel = [...host.querySelectorAll('.is-sel')];
       if (!sel.length) return null;
@@ -130,6 +134,7 @@ export function createEditorGrid(host, on) {
         top: Math.min(...rects.map((x) => x.top)),
         right: Math.max(...rects.map((x) => x.right)),
         bottom: Math.max(...rects.map((x) => x.bottom)),
+        anchor: anchor?.getBoundingClientRect() ?? null,
       };
     },
   };

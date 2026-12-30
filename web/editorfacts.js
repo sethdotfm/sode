@@ -1,6 +1,6 @@
 // The read-only block that says what the selected cells hold: ID, Name, Type and Text, or the count and the range of
-// IDs. The rows are cellfacts.js. fixed keeps the room of every row on one line each, so what is under the block never
-// moves, and a long value ends in an ellipsis with its full text in a tooltip.
+// IDs. The rows are cellfacts.js. fixed keeps the room of every row, so what is under the block never moves. A long
+// value then ends in an ellipsis, with its full text in a tooltip.
 import { el, setTip } from './core.js';
 import { cellFacts, FACT_ROWS } from './cellfacts.js';
 

@@ -52,7 +52,7 @@ function idRange(cells, names) {
 
 // names is cellNamesFrom's answer and pages the panel's Page list.
 export function cellFacts(cells, { names, pages = [] }) {
-  if (!cells.length) return [];
+  if (!cells.length) return [['Type', 'Empty']];
   if (cells.length === 1) return oneCell(cells[0], { names, pages });
   const kinds = new Set(cells.map((c) => c.kind));
   const rows = [

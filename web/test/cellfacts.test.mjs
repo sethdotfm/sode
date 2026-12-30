@@ -64,7 +64,7 @@ test('several cells show the count, the shared Type or Mixed, and the range of I
   );
   const far = [3, 12].flatMap((n) => ['rb', 'ra'].map((router) => ({ kind: 'source', n, router })));
   assert.equal(facts(far, two), 'Cells: 4 | Type: Source | IDs: A.3 to A.12, B.3 to B.12');
-  assert.equal(facts([]), '');
+  assert.equal(facts([]), 'Type: Empty');
 });
 
 test('Show ID goes on a change to a Type with no ID and stays between Source and Destination', () => {

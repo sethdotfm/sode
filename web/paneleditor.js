@@ -4,7 +4,21 @@ import { newPanelActs, actsSavedNote } from './panelsrules.js';
 import { sessionFetch, jsonCall, startSession } from './sessionkey.js';
 import { namesFrom, NO_NAMES, cellNamesFrom, fixedDestsOf, artLeftOut } from './panelrules.js';
 import { defaultsBy } from './panellook.js';
-import { createGrid, cellsLost, resize, select, deselect, selectAll, rectOf, clearSelection, setAside, putBack, heldThatFit, saved } from './gridmodel.js';
+import {
+  createGrid,
+  cellsLost,
+  resize,
+  select,
+  deselect,
+  selectAll,
+  rectOf,
+  clearSelection,
+  setAside,
+  putBack,
+  heldThatFit,
+  saved,
+  selCells,
+} from './gridmodel.js';
 import { editorTarget, newPanel, saveBody, isDirty, menuArea, saveChord, openFailNote, editorAccess } from './editorrules.js';
 import { copyText, itemLink } from './panellinkrow.js';
 import { createEditorGrid } from './editorview.js';
@@ -13,6 +27,7 @@ import { drawPicker, paintToolbar } from './editortoolbar.js';
 import { menuItems } from './editormenuitems.js';
 import { createArt } from './panelart.js';
 import { createSmartMenu } from './editormenu.js';
+import { createFacts } from './editorfacts.js';
 import { gridCommand } from './gridchords.js';
 import { createLive } from './editorlive.js';
 import { copyBlock, blockText, readBlock, pastePlan, applyPaste, pasteNote } from './gridclip.js';
@@ -295,8 +310,11 @@ export async function runEditor() {
     editor: () => seams,
   });
   fieldWatchers.push(() => live.changed());
-  // The menu and its flyouts keep off the sidebar when it sits beside the grid (menuArea).
+  const facts = createFacts({ names: () => names, pages: () => livePages() }, { fixed: true });
+  // The menu and its flyouts keep off the sidebar while there is a place beside the grid (menuArea).
   const menu = createSmartMenu($('ed-grid'), {
+    head: facts.node,
+    box: () => grid.selectionBox(),
     onEscape: () => $('ed-grid').focus(),
     area: () =>
       menuArea(
@@ -361,7 +379,7 @@ export async function runEditor() {
     say('ed-status', `${pasteNote(plan)} ${droppedNote(dropped)}`.trim());
   }
   // A paste that runs past the grid's edge asks Clip, Wrap or Cancel; a choice is one setGrid, so one undo step.
-  // Find's fill order is read at paste time (fillOrder, set by Find).
+  // The fill order is read at paste time (fillOrder, set by Find).
   let fillOrder = () => 'across';
   async function pasteOverflow(plan) {
     const snap = whole();
@@ -461,6 +479,7 @@ export async function runEditor() {
     openView.paint(live, open, focus, { rows: g.rows, cols: g.cols, names, fixed: fixedOn(), readOnly: ro, art, defaults });
     bar.paint({ pages: live, open, focus, readOnly: ro });
     const box = ro ? null : grid.selectionBox();
+    if (g.sel) facts.update(selCells(g));
     menu.show(
       menuAway ? null : box,
       menuItems(() => g, fixedOn(), menuSections, setGrid),
@@ -891,7 +910,7 @@ export async function runEditor() {
     places: () => places,
     addMenuSection: (fn) => menuSections.push(fn),
     addKeyHook: (fn) => keyHooks.push(fn),
-    // Find's fill order, which Wrap follows.
+    // The fill order (editorfind.js), which Wrap follows.
     useFillOrder: (fn) => (fillOrder = fn),
     fillOrder: () => fillOrder(),
     // The sidebar's Cell tab, which the Live Editor shows in its drawer; openArt is true when the drawer showed it.

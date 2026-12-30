@@ -19,7 +19,7 @@ func TestChromeEditorCellLabel(t *testing.T) {
 	pressSquare(b, 1, 4, true)
 	b.eval(`window.tool = () => document.querySelector('.sode-arttool');
 		window.sq = (r, c) => document.querySelector('.sode-ed__sq[data-r="' + r + '"][data-c="' + c + '"]');
-		window.pos = () => [1, 2, 3].map((c) => sq(1, c).dataset.labelPos || (sq(1, c).dataset.hideText ? 'hide' : '-')).join();
+		window.pos = () => [1, 2, 3].map((c) => sq(1, c).dataset.hideText ? 'hide' : sq(1, c).dataset.labelPos || '-').join();
 		window.pressed = (root) => [...root.querySelectorAll('[data-choice^="label:"][aria-pressed="true"]')].map((x) => x.textContent).join();
 		tool().parentElement.querySelector(':scope > .bl-menu__item').click(); true`)
 	b.waitFor("the cells differ, so no choice is pressed", `getComputedStyle(tool()).display !== 'none' && pressed(tool()) === '' && pos() === '-,hide,-'`)

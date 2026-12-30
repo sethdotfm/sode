@@ -1,5 +1,5 @@
 // The Artwork item in the panel editor's smart menu, below Find. It sets one Icon A for every selected cell, or Icon
-// B as one glyph per cell in Find's fill order. Or it sets the Label of each cell with artwork, or does Clear artwork. The plan is arttoolrules.js; this file is the DOM.
+// B as one glyph per cell in the fill order. Or it sets the Label of each cell with artwork, or does Clear artwork. The plan is arttoolrules.js; this file is the DOM.
 // initArtTool(editor, find) accepts what runEditor and initFind return.
 import { el, icon, $ } from './core.js';
 import { btn } from './formbits.js';
@@ -10,8 +10,7 @@ import { ART_B_CHOICES, withDefault } from './panellook.js';
 import { artNode, paintLabel } from './panelview.js';
 import { prepareArt } from './artcompress.js';
 import { cellAt, selCells } from './gridmodel.js';
-import { createOrderPicker } from './editororder.js';
-import { flyoutShift, EDGE_GAP } from './editorrules.js';
+import { fitFlyout } from './editormenu.js';
 import { createLabelPick } from './editorlabel.js';
 import { artToolPlan, applyArtTool, leftNote, sharedLabel } from './arttoolrules.js';
 import { plural } from './gridclip.js';
@@ -91,14 +90,9 @@ export function initArtTool(editor, find) {
   const column = (head, p, ...extra) =>
     el('div', 'sode-side__col', el('div', 'sode-side__col-top', el('span', 'bl-label sode-side__col-h', head), ...extra), p.grid);
   const picker = el('div', 'sode-side__cols', column('Icon A', a), column('Icon B', b));
-  const orders = createOrderPicker(find.order(), (id) => find.setOrder(id, { focus: false }));
-  find.onOrder((id) => {
-    orders.set(id);
-    showPreview();
-  });
   const label = createLabelPick('ed-arttool-label', (v) => apply({ label: v }));
   const tools = el('div', 'sode-side__row', up, clear);
-  const panel = el('div', 'bl-menu bl-menu__sub sode-find sode-arttool', search, picker, label.node, tools, orders, note, file);
+  const panel = el('div', 'bl-menu bl-menu__sub sode-find sode-arttool', search, picker, label.node, tools, note, file);
 
   const choiceOf = (node) => {
     const key = node?.closest?.('[data-choice]')?.dataset.choice;
@@ -110,15 +104,7 @@ export function initArtTool(editor, find) {
   const active = () => panel.dataset.open === '1' || hovered;
   const planFor = (choice) => (choice ? artToolPlan(editor.grid(), choice, find.order(), editor.defaults()) : null);
 
-  // Measured where CSS put it, then pulled back inside the viewport, as Find's flyout is.
-  function fit() {
-    if (!panel.isConnected) return;
-    panel.style.translate = '';
-    const rect = panel.getBoundingClientRect();
-    if (!rect.width) return;
-    const { x, y } = flyoutShift(rect, { w: document.documentElement.clientWidth, h: document.documentElement.clientHeight }, EDGE_GAP);
-    if (x || y) panel.style.translate = `${x}px ${y}px`;
-  }
+  const fit = () => fitFlyout(panel);
 
   // Each square is drawn as it would be, Default artwork and the Icon B badge included.
 
