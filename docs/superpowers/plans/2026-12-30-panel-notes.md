@@ -120,6 +120,20 @@ Addition to 3.3, 2026-12-30, relayed by the owner's planning session. The owner'
 
 **4.4 Search words for icons.** The icon search (`artFilter`, `pickerSections`, `editorarttool.js`) matches names only. Add a map from an icon name to more words, in its own small module, used by both pickers. Owner: `video` also finds with camera and film, and `rotate-ccw` (and the other turn icons) with tape. Give each icon in `ART_ICONS` the words that broadcast people use, for example: tv and monitor: screen, display, multiviewer, program, preview; film and clapperboard: movie, clip, slate, VT; video: camera, film, cam, PTZ; refresh and rotate: tape, replay, VTR, EVS, reel; mic: microphone, audio, talent, lav; headphones: comms, intercom, IFB, PL; radio: RF, wireless, tally; cast: stream, encoder; globe: remote, web, feed; cable: SDI, fiber, tie line; layers: graphics, CG, key, overlay; image: still, slate, logo; users: guests, audience, talent; projector: LED wall, stage; layout-grid: multiviewer, quad. A match on a name comes before a match on a word. The tip shows the icon's name as now. Test that each key of the map is a real icon. If the vocabulary scan flags a search word, add a `vocabAllow` entry with its reason, as `settingsindex.js` has.
 
+## Stream 5: History on the main page
+
+**5.1 Find or Filter in the History search boxes.** Added 2026-12-30, relayed by the owner's planning session. The owner's words: "Main page history filters should get the find/filter buttons like grid". Now the two boxes over History (`data-search-src` and `data-search-dst` in `web/index.html`) only filter. On a Grid panel (`web/gridpanelfindbox.js`, rules in `web/gridpanelfind.js`) one switch says Find or Filter for both boxes. Find marks the matches in place, and Previous and Next step through them with "3 of 12". Filter shows only the matches.
+- Give History the same: the same switch with the same words, the same step buttons and count, and the same keys where they are free (Enter and Shift+Enter, Ctrl+/ for the mode). Read docs/agents/web-layout.md and docs/agents/history.md for the keys in use. The boxes are comboboxes with a list, so Enter still picks from an open list. Where a key clashes, the present History key wins, and the PR lists it.
+- Decided: the mode starts as Filter, as the boxes do today. The mode lasts for the visit, as on the Grid.
+- In Find, all rows that the filter sets allow stay in the list. The matches get the mark that the Grid uses (an existing kit state or an approved kept look, no new look), and the current one scrolls into view. With text in both boxes a match is a row that fits both. A match inside a closed Group opens it or marks the Group: choose what fits `buildRows`, and say which.
+- History loads in pages. Next at the last loaded match loads older pages until it finds one or reaches the end, with a limit and a busy state. The count must not claim more than it knows: for example "3 of 12 loaded". A new take at the top must not move the current match under the pointer (rowguard.js).
+- The placeholder and the accessible name change with the mode: "Find a Source" or "Filter by Source".
+- The Filters button, the filter sets and the Filters dialog do not change. The preference "Search in History uses filters" holds in both modes.
+- Share the code with the Grid where it is the same part, such as the switch. Do not copy it.
+- Buttons stay in place: the switch, the steps and the count have their room from the start, so a typed letter moves nothing and the row of boxes keeps its height. On the phone use the two named choices, as the Grid does there. Look at 1024 px, 320 px and Scale 150.
+- Tests: the find rule in Node (both boxes, Groups, a match on a page that is not loaded), and TestChrome checks for the switch, the steps and that no control moves.
+- Update the manual (History), F1 and shortcut lists if they name these boxes, docs/agents/history.md and the changelog fragment.
+
 ## Finish
 
 1. Merge the streams. Run the fast group, the linters and the browser checks that the run added or changed.
