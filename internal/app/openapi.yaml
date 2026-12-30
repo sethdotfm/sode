@@ -3049,9 +3049,8 @@ components:
               type: string
               enum: ["16:9", "4:3", square]
               description: |
-                The shape of one grid square of a Buttons panel, width to height. `POST /panels` stores `16:9`
-                when a Buttons panel has none. No other call adds it. A stored panel with no value has square
-                cells, or 16:9 cells while Multiview is on. The phone layout does not use it, and a Grid panel
+                The shape of one grid square of a Buttons panel, width to height. No REST call adds it. A
+                panel with no value has square cells, or 16:9 cells while Multiview is on. The phone layout does not use it, and a Grid panel
                 ignores it. Anything else is 400 `bad_request`.
             fixedDests:
               type: array

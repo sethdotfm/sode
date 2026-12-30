@@ -176,7 +176,7 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
   - The server refuses a save with any other `mode` (400). A missing or empty `mode` reads as `take`. A file on disk loads as written.
   - `wrapPages`: wrap between Pages, stored only as `false`.
   - `multiview`: Multiview, a boolean. The editor stores it only as `true`. It does nothing while `fixedDests` has a destination.
-  - `cellShape` (Cell shape): `16:9`, `4:3` or `square`, on a Buttons panel. `POST /panels` stores `16:9` on a new one, and the editor stores each choice, `square` included. A file without it reads as square, or as 16:9 while Multiview is on. The server refuses any other value (400). A file on disk loads as written, and an unknown value reads as none.
+  - `cellShape` (Cell shape): `16:9`, `4:3` or `square`, on a Buttons panel. The editor and `sode_create_panel` store `16:9` on a new one. `POST /panels` adds none. The editor stores each choice, `square` included. A file without it reads as square, or as 16:9 while Multiview is on. The server refuses any other value (400). A file on disk loads as written, and an unknown value reads as none.
   - `askInstanceName`: Ask for an instance name, a boolean. A file without it reads as on, and the API sends it as `true`. So the editor stores it as chosen, `true` included.
   - `fixedDests` (Fixed destination): a list of router references `{router, n, name}` in the order chosen. `n` is a whole number from 0 to 65535, unique, at most 16. A save can leave `router` out (`{n}`); Sode stores references. A bare number is refused. It is removed when empty, never stored as `[]`. A file without it loads unchanged. Push leaves each target's own list, and a template carries it only with `dests`.
 

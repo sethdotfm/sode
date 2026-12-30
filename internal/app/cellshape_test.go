@@ -26,12 +26,12 @@ func TestCellShapeIsStoredAndChecked(t *testing.T) {
 	}
 }
 
-// A create gives a Buttons panel 16:9. A panel that has no value keeps having none, so nothing reshapes it.
-func TestOnlyANewButtonsPanelGetsACellShape(t *testing.T) {
+// A REST client that creates a panel and later puts the same body must not reshape it, so no call adds a shape.
+func TestNoRESTCallAddsACellShape(t *testing.T) {
 	a := panelsApp(t)
 	ana := userKey(t, a, "Ana")
 	id := makePanel(t, a, ana, `{"name":"Wall","settings":{"theme":"dark"}}`)
-	if p := readPanel(t, a, ana, id); shapeOf(p) != "16:9" || dig(p, "settings", "theme") != "dark" {
+	if p := readPanel(t, a, ana, id); shapeOf(p) != nil || dig(p, "settings", "theme") != "dark" {
 		t.Errorf("a new panel has %v", p["settings"])
 	}
 	grid := makePanel(t, a, ana, `{"name":"Field","type":"grid"}`)
@@ -135,6 +135,10 @@ func TestMCPCellShape(t *testing.T) {
 	got := mcpDo(t, a, key, "sode_create_panel", map[string]any{"panel": map[string]any{"name": "New"}})
 	if got["cellShape"] != "16:9" {
 		t.Errorf("a new panel answers %v", got)
+	}
+	grid := mcpDo(t, a, key, "sode_create_panel", map[string]any{"panel": map[string]any{"name": "Field", "type": "grid"}})
+	if got := shapeOf(fullPanel(t, a, owner, textOf(grid["panel"]))); got != nil {
+		t.Errorf("a new Grid panel has the shape %v", got)
 	}
 	id := textOf(got["panel"])
 	set := func(v any) map[string]any {
