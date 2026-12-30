@@ -119,11 +119,18 @@ func TestMCPHelpExplainsMultiview(t *testing.T) {
 			}
 		}
 		at := []any{"inputSchema", "properties", "panel", "properties", "settings", "properties", "multiview", "type"}
+		want := "boolean"
+		cell := []any{"inputSchema", "properties", "panel", "properties", "pages", "items", "properties", "cells", "items", "properties", "toPage", "type"}
 		if name == "sode_update_panel" {
-			at[2] = "set"
+			at[2], want = "set", "[boolean null]"
+			cell = []any{"inputSchema", "properties", "cells", "items", "properties", "toPage", "type"}
 		}
-		if dig(tool, at...) != "boolean" {
-			t.Errorf("%s has no multiview in its schema", name)
+		if got := fmt.Sprint(dig(tool, at...)); got != want {
+			t.Errorf("%s has multiview as %s in its schema, want %s", name, got, want)
+		}
+		// A client can check a call against the schema, so the null of the help text must fit it.
+		if got := fmt.Sprint(dig(tool, cell...)); got != "[integer null]" {
+			t.Errorf("%s has toPage as %s in its schema", name, got)
 		}
 	}
 	if seen != 2 {

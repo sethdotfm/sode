@@ -684,6 +684,7 @@ func cellSchema(more map[string]any) map[string]any {
 		"scope":   strArg("For a preset: everyone or me"),
 		"toPage":  intArg(1, 2*panelPageMax, "For goToPage, and for a destination that is a pip: the Page number that a press opens. null removes it"),
 	}
+	props["toPage"].(map[string]any)["type"] = []string{"integer", "null"}
 	maps.Copy(props, more)
 	return obj(props, "r", "c")
 }
@@ -698,6 +699,11 @@ const mcpMultiview = `settings.multiview true turns on Multiview, for a panel th
 var mcpSettings = map[string]any{"type": "object", "properties": map[string]any{
 	"mode":      map[string]any{"type": "string", "enum": panelModes[1:]},
 	"multiview": map[string]any{"type": "boolean", "description": "Multiview, off when left out"},
+}}
+
+// mcpSetSettings has no mode, since null must stay possible there: a null removes a key.
+var mcpSetSettings = map[string]any{"type": "object", "properties": map[string]any{
+	"multiview": map[string]any{"type": []string{"boolean", "null"}, "description": "Multiview. false or null turns it off"},
 }}
 
 var mcpActs = map[string]any{"type": "string", "enum": []string{panelActsSession, panelActsAPI, panelActsBoth, panelActsPublic},
@@ -755,7 +761,7 @@ var mcpPanelTools = []mcpTool{
 			"set": map[string]any{"type": "object", "properties": map[string]any{
 				"name": strArg("Panel name"), "slug": strArg("Short name for the link"), "acts": mcpActs,
 				"rows": intArg(1, panelRowsMax, "Rows"), "cols": intArg(1, panelColsMax, "Columns"),
-				"share": map[string]any{"type": "object"}, "settings": mcpSettings,
+				"share": map[string]any{"type": "object"}, "settings": mcpSetSettings,
 			}},
 			"pages": map[string]any{"type": "object", "properties": map[string]any{
 				"add":    arrArg(obj(map[string]any{"name": strArg("Page name")}), "New blank Pages, at the end"),
