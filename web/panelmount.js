@@ -79,7 +79,7 @@ export function liveUi(host, onBack, edit, top) {
   // The cover of the panel page (panel.html), over the live panel only. A Grid panel's band holds Back to the editor, so
   // the cover is over that too.
   const offlineDetail = el('p', 'bl-empty__msg sode-panel__offline-detail');
-  const offlineTitle = el('p', 'bl-empty__title sode-panel__offline-title', el('span', 'bl-badge bl-badge--error', 'Offline'));
+  const offlineTitle = el('p', 'bl-empty__title sode-panel__offline-title', el('span', tone('error', 'badge'), 'Offline'));
   const offline = el(
     'div',
     'bl-modal-backdrop bl-state-offline sode-panel__offline',
