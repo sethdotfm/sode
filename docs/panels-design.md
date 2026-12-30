@@ -20,7 +20,7 @@ Three cell kinds move between Pages. Go to Page (`goToPage`) stores its target a
 
 Next Page and Previous Page (`nextPage`, `previousPage`) skip disabled Pages. While the panel setting `wrapPages` is on (the default), they wrap past the ends. With it off, they are greyed at the ends. With one enabled Page, they are always greyed. A press sends nothing, so it works while the panel is Offline.
 
-The browser keeps the current Page in `localStorage` as `sode-panel-page-<panel id>` and reopens it after a reload. A live update keeps it. If that Page was disabled or deleted, the page moves to the first enabled Page (Page 1 when every Page is disabled). With Multiview on, it never moves to a Source Page while there is another Page (Multiview, below). The Live Editor neither reads nor writes the saved Page. It opens on the Page that you edit and runs the saved panel with its one plan.
+The browser keeps the current Page in `localStorage` as `sode-panel-page-<panel id>` and reopens it after a reload. A live update keeps it. If that Page was disabled or deleted, the page moves to the first enabled Page (Page 1 when every Page is disabled). With Multiview on, the rule in the Multiview section chooses the Page. The Live Editor neither reads nor writes the saved Page. It opens on the Page that you edit and runs the saved panel with its one plan.
 
 The server refuses only a malformed target (not a string, or not shaped like a Page id). It stores a missing target as it is.
 
