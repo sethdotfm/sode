@@ -736,3 +736,13 @@ Types:
 - **Workaround:** A script marks the squares at the outside of the block, and four rules give them the control radius. The kitlook `ALLOW` entry is "Level block corners" (ADR 0015 addendum, 2026-12-30).
 - **Found by:** person
 - **Reported:** no
+
+### 2026-12-30 · gap · No button with words on two lines
+
+- **Kit version:** 0.2.2
+- **Where:** web/base.css (`.sode-alert__act`, `.sode__desktop-only-go`), web/panelwatch.js, web/desktoponly.js
+- **What happened:** On a 320 px screen at Scale 150, "Stop notifying for this instance" is wider than its card. `bl-btn` has a fixed height and one line, so the end of the words is cut. The kit's `bl-truncate` cuts them too, and a phone has no tooltip to show the rest. Sode must never cut an action (WCAG 1.4.10).
+- **What was expected:** A modifier for a button whose words go on to a second line, with the kit's height as its minimum.
+- **Workaround:** The Sode class sets `height: auto` and `white-space: normal`, with the small control height as the minimum. A button whose words fit keeps the kit's height.
+- **Found by:** agent
+- **Reported:** no

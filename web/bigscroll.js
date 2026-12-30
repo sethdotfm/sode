@@ -49,6 +49,8 @@ export const SCROLLERS = [
   ['.sode-lock', 'y'],
   ['.sode-routerlist', 'y'],
   ['.sode__outage-list', 'y'],
+  // The Offline cover of the Live Editor. A panel page draws its own bar (panelpage.js).
+  ['.sode-panel__offline-box', 'y'],
 ];
 
 const PAGE = 0.9; // a track press pages by this much of the view, so a line stays in sight

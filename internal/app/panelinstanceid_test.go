@@ -253,6 +253,13 @@ func TestNoAnswerHoldsAnInstanceID(t *testing.T) {
 	ada.send(map[string]any{"t": "log", "before": -1, "n": 200})
 	no("the Communication Log", ada.until("logPage"))
 	no("the Log download", logDownload(t, a, "", logDownloadReq{Parts: []string{partLog}, For: "full"}).Body.String())
+	zip, err := a.buildExport(exportReq{Categories: exportCategoryNames(), IncludePins: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range unzipAll(t, zip) {
+		no("the export, "+name, string(body))
+	}
 	b, _ := json.Marshal(e)
 	no("an entry as JSON", string(b))
 }

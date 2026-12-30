@@ -108,9 +108,17 @@ func TestChromePanelOfflineAndFullWidth(t *testing.T) {
 			t.Errorf("%dx%d at Scale %s cuts the Offline message: %s", v.w, v.h, v.scale, bad)
 		}
 	}
-	b.eval(`import('/device.js').then((m) => { m.setPref('scale', '100'); return true; })`)
-	b.call("Emulation.clearDeviceMetricsOverride", nil)
+	b.waitFor("the phone keeps its own bar", `![...document.querySelectorAll('.sode-panel__offline > .sode-bigscroll')].some((n) => n.getClientRects().length)`)
 	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": false})
+	sizeTo(b, 900, 220)
+	b.eval(`import('/device.js').then((m) => { m.setPref('layout', 'desktop'); m.setPref('scale', '150'); return true; })`)
+	b.waitFor("the message has a big scroll bar", `(() => {
+		const r = document.querySelector('.sode-panel__offline > .sode-bigscroll')?.getBoundingClientRect(), n = document.querySelector('.sode-panel__offline-box').getBoundingClientRect();
+		return !!r && r.width > 20 && r.height > 0 && r.left >= n.left && r.right <= n.right && r.top >= n.top && r.bottom <= n.bottom;
+	})()`)
+	b.shot("offline-short")
+	b.eval(`import('/device.js').then((m) => { m.setPref('layout', 'auto'); m.setPref('scale', '100'); return true; })`)
+	b.call("Emulation.clearDeviceMetricsOverride", nil)
 	down.Store(false)
 	b.waitFor("Offline clears when Sode is back", `document.getElementById('panel-offline').hidden && !document.querySelector('.sode-panels').classList.contains('sode-panels--offline')`)
 

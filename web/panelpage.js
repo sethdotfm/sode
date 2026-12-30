@@ -30,7 +30,7 @@ const id = panelIdFrom(location.pathname);
 
 // The run page leaves the grid's scrolling to the grid's own code.
 if (!id) bigScrollAll();
-else for (const n of document.querySelectorAll('#confirm-body, #keys .bl-modal__body')) bigScroll(n);
+else for (const n of document.querySelectorAll('#confirm-body, #keys .bl-modal__body, .sode-panel__offline-box')) bigScroll(n);
 
 // An Item link names its install, so the panel waits for the hello to say which install this is.
 function runLinked() {
