@@ -452,7 +452,7 @@ export function carryView(next, prev, cells) {
 }
 
 // next is what carryView gave. The Page stays, unless the update took it away or took the viewed pip away. A person who
-// came to a Source Page with no pip stays there, and so does the Live Editor, which opens on the Page that you edit.
+// came to a Source Page with no pip stays there. So does the Live Editor, which opens on the Page that you edit.
 export function carryPage(next, prev, panel) {
   const kept = landingPage(pagesOf(panel), prev.page) === prev.page;
   const lostPip = !!prev.view && !next.view && !pageRole(panel, prev.page).multiview;

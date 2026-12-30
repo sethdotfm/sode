@@ -3,6 +3,7 @@
 // Copy to (docs/panels-design.md). Pages are named by id, which never changes, so Go to Page cells keep their target.
 import { PAGE_MAX, PAGE_NAME_MAX, newPageId } from './panelpages.js';
 import { moveItem } from './orderedlistrules.js';
+import { isPip } from './multiviewrules.js';
 
 export const OPEN_MAX = 4;
 
@@ -36,8 +37,16 @@ export function deletePage(pages, i) {
   return left.length && left.some((p) => p.enabled !== false) ? left : pages;
 }
 
-// How many Go to Page cells, on any Page, lead to the Page with this id.
-export const leadsTo = (pages, id) => pages.reduce((n, p) => n + (p.cells || []).filter((c) => c.kind === 'goToPage' && c.page === id).length, 0);
+// How many Go to Page cells and how many pips, on any Page, open the Page with this id.
+export function leadsTo(panel, id) {
+  const to = panel.pages.flatMap((p) => p.cells || []).filter((c) => c.page === id);
+  return { cells: to.filter((c) => c.kind === 'goToPage').length, pips: to.filter((c) => isPip(panel, c)).length };
+}
+
+// What Delete Page says about them, after its question.
+export const leadsText = ({ cells, pips }) =>
+  (cells ? ` ${cells} Go to Page cell${cells > 1 ? 's lead' : ' leads'} to it and will turn dashed.` : '') +
+  (pips ? ` ${pips} pip${pips > 1 ? 's open' : ' opens'} it and will turn dashed.` : '');
 
 // Page from's cells onto Page to, which keeps its id, name and enabled. replaced counts the cells it had; null for a
 // Page onto itself.

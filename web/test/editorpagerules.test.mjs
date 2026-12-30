@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addPage, movePage, renamePage, enablePage, deletePage, leadsTo, copyPage, openClick, OPEN_MAX, settle } from '../editorpagerules.js';
+import { addPage, movePage, renamePage, enablePage, deletePage, leadsTo, leadsText, copyPage, openClick, OPEN_MAX, settle } from '../editorpagerules.js';
 import { PAGE_MAX } from '../panelpages.js';
 import { emptyUndo, record, undo, redo, pageSnap, samePages, restorePages, rekeyUndo, rekeySaved } from '../gridundo.js';
 
@@ -65,8 +65,8 @@ test('enable turns a Page on or off and leaves its cells', () => {
 });
 
 test('Delete Page drops the Page, leaves Go to Page cells to it as they are, and never drops the last Page', () => {
-  assert.equal(leadsTo(three(), 'c'), 1);
-  assert.equal(leadsTo(three(), 'b'), 0);
+  assert.deepEqual(leadsTo({ pages: three() }, 'c'), { cells: 1, pips: 0 });
+  assert.deepEqual(leadsTo({ pages: three() }, 'b'), { cells: 0, pips: 0 });
   const p = deletePage(three(), 2);
   assert.deepEqual(ids(p), ['a', 'b']);
   assert.equal(p[0].cells[1].page, 'c');
@@ -74,6 +74,19 @@ test('Delete Page drops the Page, leaves Go to Page cells to it as they are, and
   assert.equal(deletePage(one, 0), one);
   const lastOn = [three()[0], three()[2]];
   assert.equal(deletePage(lastOn, 0), lastOn);
+});
+
+test('Delete Page counts the pips that open the Page beside the Go to Page cells, only while Multiview is on', () => {
+  const pip = (c, page) => ({ r: 3, c, rs: 1, cs: 1, kind: 'destination', n: c, page });
+  const pages = three();
+  pages[0].cells.push(pip(1, 'c'), pip(2, 'c'), pip(3, 'b'));
+  const settings = { multiview: true };
+  assert.deepEqual(leadsTo({ pages, settings }, 'c'), { cells: 1, pips: 2 });
+  assert.deepEqual(leadsTo({ pages, settings: {} }, 'c'), { cells: 1, pips: 0 });
+  assert.equal(leadsText({ cells: 0, pips: 0 }), '');
+  assert.equal(leadsText({ cells: 1, pips: 0 }), ' 1 Go to Page cell leads to it and will turn dashed.');
+  assert.equal(leadsText({ cells: 0, pips: 16 }), ' 16 pips open it and will turn dashed.');
+  assert.equal(leadsText({ cells: 2, pips: 1 }), ' 2 Go to Page cells lead to it and will turn dashed. 1 pip opens it and will turn dashed.');
 });
 
 test('Copy to puts a copy of the Page on the target, says what it replaces, and keeps Go to Page targets', () => {

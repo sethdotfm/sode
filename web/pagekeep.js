@@ -1,6 +1,5 @@
-// What this browser keeps for each panel (localStorage, docs/persisted-names.md), so a reload or a rebooted tablet
-// reopens it: the current Page (sode-panel-page-<panel id>) and the Multiview Page of the last pip press
-// (sode-panel-multiview-<panel id>). Storage that throws or is empty reads as no Page.
+// The current Page and the Multiview Page of the last pip press, for each panel in this browser (localStorage,
+// docs/persisted-names.md). So a reload or a rebooted tablet reopens it. Storage that throws or is empty reads as no Page.
 const pageKey = (id) => `sode-panel-page-${id}`;
 const multiviewKey = (id) => `sode-panel-multiview-${id}`;
 
