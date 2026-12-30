@@ -53,6 +53,7 @@ func TestChromeEditorSidebar(t *testing.T) {
 		window.shownIcons = () => [...document.querySelectorAll('#panel-ed-cell .sode-side__icons[aria-label="Icon A"] button')].filter((x) => x.offsetParent).map((x) => x.getAttribute('aria-label'));
 		window.allIcons = shownIcons().join(); findIcon('video'); true`)
 	b.waitFor("the icon search shows the name match first, then the words", `shownIcons()[0] === 'video' && shownIcons().includes('film') && !shownIcons().includes('tv')`)
+	b.eval(`document.querySelector('#panel-ed-cell .sode-side__find').scrollIntoView({ block: 'start' }); true`)
 	b.shot("icon-search-cell")
 	b.eval(`findIcon(''); true`)
 	b.waitFor("an empty search shows every icon in its order", `shownIcons().join() === allIcons`)

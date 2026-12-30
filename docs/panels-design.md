@@ -308,7 +308,7 @@ Proposed, not prototyped.
 
 ## The manual
 
-A panel page links to the manual only for a signed-in user, and never in kiosk mode. A person at a Public panel or a wall panel cannot fix a router, and a new tab would hide the panel. The links are on the Offline cover and beside Open Panels when a panel cannot open. A panel page has no Manual icon and no F1. `/panels`, `/panels/public` and the editor have the Manual icon in the header.
+A panel page links to the manual only for a signed-in user, and never in kiosk mode. A person at a Public panel or a wall panel cannot fix a router, and a new tab would hide the panel. The links are on the Offline cover and beside Open Panels when a panel cannot open. A panel page has no Manual icon and no F1. `/panels`, `/panels/public` and the editor have the Manual icon in the header, as Home and `/log` do.
 
 ## Look and device settings (as built)
 
