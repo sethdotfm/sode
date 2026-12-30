@@ -8,8 +8,6 @@ import {
   newPanel,
   saveBody,
   isDirty,
-  placeMenu,
-  placeAbove,
   kindLabel,
   kindChoices,
   menuChord,
@@ -165,52 +163,15 @@ test('a Grid panel is dirty on a type or edge change, and not on an empty items 
   assert.equal(isDirty(loaded, 'Wall', createGrid(), {}), false);
 });
 
-test('the menu goes right of the selection, else left, else below, and stays inside its area', () => {
-  const vp = { left: 0, top: 0, right: 1000, bottom: 600 };
-  const menu = { w: 200, h: 120 };
-  assert.deepEqual(placeMenu({ left: 100, top: 50, right: 200, bottom: 100 }, menu, vp, 8), { side: 'right', left: 208, top: 50 });
-  assert.deepEqual(placeMenu({ left: 700, top: 50, right: 900, bottom: 100 }, menu, vp, 8), { side: 'left', left: 492, top: 50 });
-  assert.deepEqual(placeMenu({ left: 10, top: 50, right: 990, bottom: 100 }, menu, vp, 8), { side: 'below', left: 10, top: 108 });
-  assert.equal(placeMenu({ left: 100, top: 550, right: 200, bottom: 590 }, menu, vp, 8).top, 480);
-  // The area ends where the sidebar starts: a selection in the last column flips the menu to its left.
-  const area = { left: 0, top: 0, right: 700, bottom: 600 };
-  assert.deepEqual(placeMenu({ left: 500, top: 50, right: 690, bottom: 100 }, menu, area, 8), { side: 'left', left: 292, top: 50 });
-  assert.equal(placeMenu({ left: 20, top: 50, right: 680, bottom: 100 }, menu, area, 8).side, 'below');
-});
-
 // The sidebar edits the selected cell, so the menu must not cover it.
-test('the menu area is the viewport, cut at the sidebar when the sidebar is beside the grid', async () => {
+test('the menu area starts at the top of the grid, and ends at the sidebar when the sidebar is beside the grid', async () => {
   const { menuArea } = await import('../editorrules.js');
   const vp = { w: 1600, h: 900 };
   const grid = { left: 40, top: 100, right: 1100, bottom: 640 };
-  assert.deepEqual(menuArea(vp, { left: 1140, top: 100, right: 1560, bottom: 800 }, grid), { left: 0, top: 0, right: 1140, bottom: 900 });
-  assert.deepEqual(menuArea(vp, { left: 40, top: 700, right: 1560, bottom: 1400 }, grid), { left: 0, top: 0, right: 1600, bottom: 900 });
-  assert.deepEqual(menuArea(vp, null, grid), { left: 0, top: 0, right: 1600, bottom: 900 });
-});
-
-// When neither side fits, the side with more room wins.
-test('a flyout opens on the menu side when it fits there, else on the other side', async () => {
-  const { subSide } = await import('../editorrules.js');
-  const area = { left: 0, top: 0, right: 1000, bottom: 600 };
-  assert.equal(subSide({ side: 'right', left: 300 }, 200, 300, area, 8), 'right');
-  assert.equal(subSide({ side: 'right', left: 600 }, 200, 300, area, 8), 'left');
-  assert.equal(subSide({ side: 'left', left: 310 }, 200, 300, area, 8), 'left');
-  assert.equal(subSide({ side: 'left', left: 100 }, 200, 300, area, 8), 'right');
-  assert.equal(subSide({ side: 'below', left: 100 }, 200, 300, area, 8), 'right');
-  // Neither side fits a 600 flyout from a menu at 300..500: the right has 492, the left 292.
-  assert.equal(subSide({ side: 'left', left: 300 }, 200, 600, area, 8), 'right');
-  assert.equal(subSide({ side: 'right', left: 600 }, 200, 700, area, 8), 'left');
-});
-
-test('a flyout that runs off the viewport is shifted back inside, and one that fits stays put', async () => {
-  const { flyoutShift } = await import('../editorrules.js');
-  const vp = { w: 1000, h: 600 };
-  assert.deepEqual(flyoutShift({ left: 300, top: 100, right: 600, bottom: 400 }, vp, 8), { x: 0, y: 0 });
-  assert.deepEqual(flyoutShift({ left: 300, top: 400, right: 600, bottom: 700 }, vp, 8), { x: 0, y: -108 });
-  assert.deepEqual(flyoutShift({ left: 900, top: 100, right: 1200, bottom: 400 }, vp, 8), { x: -208, y: 0 });
-  assert.deepEqual(flyoutShift({ left: -50, top: -20, right: 250, bottom: 280 }, vp, 8), { x: 58, y: 28 });
-  // Taller than the viewport: the top edge wins, so the box and the first results stay reachable.
-  assert.deepEqual(flyoutShift({ left: 100, top: 100, right: 400, bottom: 900 }, vp, 8), { x: 0, y: -92 });
+  assert.deepEqual(menuArea(vp, { left: 1140, top: 100, right: 1560, bottom: 800 }, grid), { left: 0, top: 100, right: 1140, bottom: 900 });
+  assert.deepEqual(menuArea(vp, { left: 40, top: 700, right: 1560, bottom: 1400 }, grid), { left: 0, top: 100, right: 1600, bottom: 900 });
+  assert.equal(menuArea(vp, null, { ...grid, top: -300 }).top, 0);
+  assert.deepEqual(menuArea(vp, null, grid), { left: 0, top: 100, right: 1600, bottom: 900 });
 });
 
 test('Type offers every kind the panel page knows, then Empty', () => {
@@ -353,13 +314,6 @@ test('the editor leaves on a sign-out, another user or another Role, not on a Lo
   assert.equal(editorAccess(ana, { user: '' }).leave, true);
   assert.equal(editorAccess(ana, { user: 'Bo', role: 'trusted' }).leave, true);
   assert.equal(editorAccess(ana, { user: 'Ana', role: 'standard' }).leave, true);
-});
-
-test('placeAbove puts the Live Editor menu over a Source bar name, else under it, inside the area', () => {
-  const area = { left: 0, top: 0, right: 1000, bottom: 800 };
-  const menu = { w: 200, h: 150 };
-  assert.deepEqual(placeAbove({ left: 100, top: 300, right: 160, bottom: 400 }, menu, area, 8), { side: 'above', left: 100, top: 142 });
-  assert.deepEqual(placeAbove({ left: 900, top: 100, right: 960, bottom: 200 }, menu, area, 8), { side: 'below', left: 800, top: 208 });
 });
 
 test('Hide from public directory is an unsaved edit until it is saved, and off reads as not set', () => {

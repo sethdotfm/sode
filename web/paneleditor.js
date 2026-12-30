@@ -295,8 +295,9 @@ export async function runEditor() {
     editor: () => seams,
   });
   fieldWatchers.push(() => live.changed());
-  // The menu and its flyouts keep off the sidebar when it sits beside the grid (menuArea).
+  // The menu and its flyouts keep off the sidebar while there is a place beside the grid (menuArea).
   const menu = createSmartMenu($('ed-grid'), {
+    box: () => grid.selectionBox(),
     onEscape: () => $('ed-grid').focus(),
     area: () =>
       menuArea(
@@ -361,7 +362,7 @@ export async function runEditor() {
     say('ed-status', `${pasteNote(plan)} ${droppedNote(dropped)}`.trim());
   }
   // A paste that runs past the grid's edge asks Clip, Wrap or Cancel; a choice is one setGrid, so one undo step.
-  // Find's fill order is read at paste time (fillOrder, set by Find).
+  // The fill order is read at paste time (fillOrder, set by Find).
   let fillOrder = () => 'across';
   async function pasteOverflow(plan) {
     const snap = whole();
@@ -891,7 +892,7 @@ export async function runEditor() {
     places: () => places,
     addMenuSection: (fn) => menuSections.push(fn),
     addKeyHook: (fn) => keyHooks.push(fn),
-    // Find's fill order, which Wrap follows.
+    // The fill order (editorfind.js), which Wrap follows.
     useFillOrder: (fn) => (fillOrder = fn),
     fillOrder: () => fillOrder(),
     // The sidebar's Cell tab, which the Live Editor shows in its drawer; openArt is true when the drawer showed it.

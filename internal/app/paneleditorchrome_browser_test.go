@@ -132,8 +132,8 @@ func TestChromeEditorMenuFlipsOffSidebar(t *testing.T) {
 	if !strings.Contains(sides, `"1":"right/sub-right"`) {
 		t.Errorf("the first column should open right, with its flyout opening right: %s", sides)
 	}
-	if !strings.Contains(sides, `right/sub-left`) {
-		t.Errorf("some column should fit the menu on the right while its flyout flips left: %s", sides)
+	if strings.Contains(sides, `right/sub-left`) || strings.Contains(sides, `left/sub-right`) || !strings.Contains(sides, `"below/`) {
+		t.Errorf("a column with no room for the menu and a flyout at one side should have the menu below, and no flyout toward the selection: %s", sides)
 	}
 	for _, col := range []string{"8", "5"} {
 		b.eval(`sel(` + col + `); true`)
