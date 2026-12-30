@@ -4,7 +4,7 @@
 import { presetKey, presetName, rightsAllow, fixedDestsOf, envAt } from './panelrules.js';
 import { navTarget, landingPage } from './panelnav.js';
 import { pagesOf } from './panelpages.js';
-import { pipTarget, backTarget, pageRole, openingPage } from './multiviewrules.js';
+import { multiviewOn, pipTarget, backTarget, pageRole, openingPage } from './multiviewrules.js';
 import { levelsOn } from './routerlevels.js';
 import { acrossRouters, placeOf } from './routerids.js';
 
@@ -490,7 +490,16 @@ export function carryView(next, prev, pages) {
 // next is what carryView gave. The Page stays, unless the update took it away or took the viewed pip away. A person who
 // came to a Source Page with no pip stays there. So does the Live Editor, which opens on the Page that you edit.
 export function carryPage(next, prev, panel) {
+  if (!multiviewOn(panel)) return carryPageOff(next, prev, panel);
   const kept = landingPage(pagesOf(panel), prev.page) === prev.page;
   const lostPip = !!prev.view && !next.view && !pageRole(panel, prev.page).multiview;
   return showPage(next, kept && !lostPip ? prev.page : openingPage(panel, prev.page, next.multiviewFrom));
+}
+
+// With Multiview off, Back is greyed. So a person whose pip opened this Page goes back to the Page of that pip, with no
+// view but that of a Fixed destination. This happens one time: opens goes, since the Page is then one like any other.
+function carryPageOff(next, prev, panel) {
+  const pages = pagesOf(panel);
+  if (viewedCell(prev)?.opens === prev.page) return showPage({ ...next, view: fixedView(next.fixed || []) }, landingPage(pages, prev.multiviewFrom));
+  return showPage(next.viewAt?.opens ? { ...next, viewAt: { ...next.viewAt, opens: '' } } : next, landingPage(pages, prev.page));
 }

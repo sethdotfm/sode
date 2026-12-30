@@ -273,3 +273,32 @@ test('Back with no pip press ends on the first Page that it can choose', () => {
   const none = { ...chain, pages: [{ id: 'x', enabled: true, cells: [] }, { ...chain.pages[0], enabled: false }, chain.pages[3]] };
   assert.deepEqual(backs(on('s'), none), ['x']);
 });
+
+const offNow = (settings = {}, fn = (p) => p) => ({ ...withPages(fn), settings });
+
+test('a live update that turns Multiview off takes a producer off the Source Page of the pip, with no destination viewed', () => {
+  const st = update(onCams(), offNow());
+  assert.deepEqual([st.page, st.view], ['m2', null]);
+  const noDesk = offNow({}, ([m1, m2, cams]) => [cams, m1, { ...m2, enabled: false }]);
+  assert.equal(update(onCams(), noDesk).page, 'cams', 'the first enabled Page');
+  assert.equal(update(onCams(), noDesk).view, null);
+});
+
+test('a live update that adds a Fixed destination does the same, and the view is the fixed one', () => {
+  const st = update(onCams(), offNow({ multiview: true, fixedDests: [{ n: 9 }] }));
+  assert.deepEqual([st.page, st.view.dst], ['m2', 9]);
+});
+
+test('a live update that turns Multiview off leaves everyone else on their Page', () => {
+  assert.equal(update(on('cams'), offNow()).page, 'cams', 'came with no pip');
+  const back = update(pressBack(onCams(), panel), offNow());
+  assert.deepEqual([back.page, back.view.dst], ['m2', 6], 'on the Multiview Page again');
+  const index = withPages((ps) => [...ps, { id: 'index', enabled: true, cells: [] }]);
+  assert.equal(update(showPage(onCams(), 'index'), { ...index, settings: {} }).page, 'index', 'went on to an index');
+  assert.equal(update(pressDestination(on('m1', {}), pip(4, undefined)), offNow()).page, 'm1', 'never had Multiview on');
+});
+
+test('after Multiview went off, a Go to Page to the old Source Page stays through the next live update', () => {
+  const st = showPage(update(pressBack(onCams(), panel), offNow()), 'cams');
+  assert.deepEqual([update(st, offNow()).page, update(st, offNow()).view.dst], ['cams', 6]);
+});
