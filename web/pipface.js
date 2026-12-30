@@ -54,10 +54,8 @@ export function pipLabel(f, { down = false, status = '' } = {}) {
 // Back to Multiview's accessible name: a low cell shows an arrow for its words.
 export const backLabel = (words, f) => [words, f.name, ...sourcesText(f), f.held && 'protected'].filter(Boolean).join(', ');
 
-// The cell that a pip's artwork is drawn from, or null. The artwork is the source's: what a Source cell sets for it, on the
-// pip's Source Page first, else its Default artwork. With neither, it is the artwork that the pip's own cell sets. Hide text
-// is the pip's own, and it applies only to artwork that names the source. defaults is a defaultsBy Map, and uidOf(n) the UID
-// of the router of item number n.
+// The artwork a pip draws, or null (docs/panels-design.md, Multiview, has the order). Hide text applies only to artwork that
+// names the source. defaults is a defaultsBy Map, and uidOf(n) the UID of the router of item number n.
 export function pipArt(panel, cell, src, defaults, uidOf = () => '') {
   if (src >= 0) {
     const pages = pagesOf(panel);

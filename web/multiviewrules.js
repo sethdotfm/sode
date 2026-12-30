@@ -8,6 +8,9 @@ import { isGridPanel } from './gridpaneledges.js';
 // Fixed destination wins when a panel has both, since a Push can store both.
 export const multiviewOn = (panel) => panel?.settings?.multiview === true && !isGridPanel(panel) && !fixedDestsOf(panel).length;
 
+// An unset mode is Take mode, so its Pages need a Take cell.
+export const needsTake = (panel) => panel?.settings?.mode !== 'instant';
+
 const targeted = (cell) => cell.kind === 'destination' && typeof cell.page === 'string' && cell.page !== '';
 
 // A pip whose Page was deleted or disabled is still a pip, so the panel page can grey it.

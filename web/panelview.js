@@ -275,8 +275,8 @@ const pipLine = (cls, ...kids) => {
 };
 const stagedLine = (f, cls = '') => pipLine(cls, '→ ', f.staged);
 
-// The pip's own name is one small line at the top (owner), and the source is the large one in the middle of the rest. Hide text hides the source's words only
-// (sode-panel__text): the artwork names the source, and nothing else on the cell names the pip or its state.
+// Name small at the top, source large under it (owner, docs/panels-design.md, Multiview). Hide text hides the source's
+// words only (sode-panel__text), since the artwork names nothing else.
 function paintPip(b, cell, ctx) {
   const f = pipFace(cell, ctx);
   const failed = f.result?.result === 'failed';

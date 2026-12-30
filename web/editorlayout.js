@@ -6,7 +6,7 @@ import { question } from './modal.js';
 import { createGrid, sizeText, plural } from './gridmodel.js';
 import { sameCells } from './gridundo.js';
 import { LAYOUTS, layoutPlan, fillPips, layoutCells, pipsText } from './multiviewlayouts.js';
-import { multiviewOn } from './multiviewrules.js';
+import { multiviewOn, needsTake } from './multiviewrules.js';
 import { shapeFactor } from './cellshape.js';
 import { targetChoices } from './panelnav.js';
 import { createDestPick, destEntries, cellEntry } from './editordest.js';
@@ -29,8 +29,7 @@ function openLayouts(ed, back) {
   const grid = ed.grid();
   const pages = ed.pages();
   const at = pages.findIndex((p) => p.id === ed.focus());
-  // An unset mode is Take mode.
-  const take = ed.fields().settings.mode !== 'instant';
+  const take = needsTake(ed.fields());
   let layout = LAYOUTS[0];
   let first = null;
   let dests = [];
