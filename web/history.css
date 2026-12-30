@@ -600,13 +600,19 @@
   flex: none;
   padding-inline-start: var(--bl-space-3);
 }
-/* While a search runs, its tools stay at the top (historyfound.js), so a step can be pressed again after the scroll. */
+/* While a search runs, its tools stay where a step was pressed (historystick.js), else at the top. The section keeps the
+   height that this needs. */
+.sode__history,
+.sode-m__recent {
+  flex-shrink: 0; /* the phone's thread is a flex box, and sticky holds only inside the section */
+  min-height: var(--sode-stick-room, auto);
+}
 .sode__recent-tools[data-stick],
 .sode-m__findbar[data-stick] {
   flex-direction: row;
   overflow: visible;
   position: sticky;
-  top: var(--sode-down-h, 0px);
+  top: max(var(--sode-down-h, 0px), var(--sode-stick-top, 0px));
   z-index: var(--bl-z-sticky);
 }
 .sode__search > [data-search-clear] {

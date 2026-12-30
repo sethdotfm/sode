@@ -377,8 +377,8 @@ func stillPhone(step string) func(stillPage) {
 	}
 }
 
-// stillHistoryFind gives a search in Find mode with matches near the top, so a step does not scroll. With a scroll, the
-// tools go with the page until they are at the top (historyfound.js), and guardNext stops the second press.
+// stillHistoryFind gives a search in Find mode with matches near the top, so a step does not scroll.
+// TestChromeButtonsStayInPlaceHistoryFind has the steps that scroll.
 func stillHistoryFind(phone bool) func(stillPage) {
 	return func(p stillPage) {
 		p.home(phone)
