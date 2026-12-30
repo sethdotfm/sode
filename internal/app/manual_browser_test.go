@@ -1,10 +1,13 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/web"
@@ -159,7 +162,7 @@ func TestChromeManualPhone(t *testing.T) {
 	b.check()
 }
 
-// The manual from the Palette's own row, the Lock menu and each Settings section. manuallinks_browser_test.go has the rest.
+// The manual from the Palette's own row and each Settings section. manuallinks_browser_test.go has the rest.
 func TestChromeManualLinks(t *testing.T) {
 	b := startBrowser(t)
 	a := simApp(t, startSim(t), func(c *config.Config) { c.Users[0].Role = config.RoleAdministrator })
@@ -180,18 +183,94 @@ func TestChromeManualLinks(t *testing.T) {
 	}
 
 	b.eval(`window.open = (to, where) => { window.sodeOpened = to.href + ' ' + where; }; true`)
-	b.eval(`document.getElementById('lock-chip-more').click(); true`)
-	b.waitFor("Manual in the Lock menu", `!!document.getElementById('lock-chip-manual')?.offsetParent`)
-	b.shot("menu")
-	b.eval(`document.getElementById('lock-chip-manual').click(); true`)
-	b.waitFor("the manual in a new tab", `window.sodeOpened === '`+srv.URL+`/manual/index.html _blank'`)
-
-	b.eval(`window.sodeOpened = ''; true`)
 	b.eval(ctrlShiftP)
 	b.waitFor("the Palette", paletteShown)
 	paletteFind(b, "help", "page:manual")
 	b.shot("palette")
 	paletteKey(b, "Enter", false)
 	b.waitFor("the front page of the manual in a new tab", `window.sodeOpened === '`+srv.URL+`/manual/index.html _blank' && location.pathname === '/'`)
+	b.check()
+}
+
+// opensManualTab does press and waits for a new tab at the address path. The page itself stays. It closes the new tab.
+func opensManualTab(b *tab, what, path string, press func()) {
+	b.t.Helper()
+	b.eval(`window.stays = 1; true`)
+	press()
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		var got struct {
+			TargetInfos []struct{ TargetID, Type, URL string }
+		}
+		if err := json.Unmarshal(b.call("Target.getTargets", nil), &got); err != nil {
+			b.t.Fatal(err)
+		}
+		for _, x := range got.TargetInfos {
+			if x.Type == "page" && strings.HasSuffix(x.URL, path) {
+				b.call("Target.closeTarget", map[string]any{"targetId": x.TargetID})
+				if b.eval(`window.stays`) != 1.0 {
+					b.t.Errorf("%s: the page did not stay", what)
+				}
+				return
+			}
+		}
+		if time.Now().After(deadline) {
+			b.t.Fatalf("%s opened no tab at %s: %+v", what, path, got.TargetInfos)
+		}
+	}
+}
+
+// A real press on the Manual icon, on Home as on the other pages, opens the manual in a new tab, and the page stays. So
+// does the Palette's row, which uses window.open.
+func TestChromeManualOpensANewTab(t *testing.T) {
+	b := startBrowser(t)
+	a := simApp(t, startSim(t))
+	srv := seamServer(t, a)
+	sizeTo(b, 1280, 720)
+	b.open(srv.URL + "/")
+	b.waitFor("the main page", `document.documentElement.dataset.conn === 'up'`)
+	const icon = "#home-bar .sode-bar__manual"
+	b.waitFor("the icon on Home", `!!document.querySelector('`+icon+`')?.offsetParent`)
+	opensManualTab(b, "the icon on Home", "/manual/index.html", func() { realClick(b, icon) })
+	b.eval(ctrlShiftP)
+	b.waitFor("the Palette", paletteShown)
+	paletteFind(b, "help", "page:manual")
+	opensManualTab(b, "the Palette's row", "/manual/index.html", func() { realKey(b, "Enter", "Enter", 13) })
+
+	b.open(srv.URL + "/log")
+	b.waitFor("the icon on /log", `!!document.querySelector('.sode-bar__manual')?.offsetParent`)
+	opensManualTab(b, "the icon on /log", "/manual/logs.html#log", func() { realClick(b, ".sode-bar__manual") })
+
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true})
+	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
+	b.open(srv.URL + "/log")
+	b.waitFor("the icon on the phone", `document.documentElement.dataset.layout === 'phone' && !!document.querySelector('.sode-bar__manual')?.offsetParent`)
+	opensManualTab(b, "a tap on the icon", "/manual/logs.html#log", func() { tap(b, `document.querySelector('.sode-bar__manual')`) })
+	b.check()
+}
+
+// Home's header at 1024 px: each link shows and nothing leaves the screen, also at Scale 150.
+func TestChromeHomeBarHoldsManual(t *testing.T) {
+	b := startBrowser(t)
+	for _, scale := range []string{"100", "130", "150"} {
+		a := simApp(t, startSim(t), func(c *config.Config) { c.DeviceDefaults.Scale = scale })
+		srv := seamServer(t, a)
+		sizeTo(b, 1024, 700)
+		b.open(srv.URL + "/")
+		b.waitFor("the header at Scale "+scale, `document.documentElement.dataset.conn === 'up' && !!document.querySelector('#home-bar .sode-bar__manual')?.offsetParent && !!document.getElementById('lock-chip-signin')?.offsetParent`)
+		realClick(b, "#lock-chip-signin")
+		b.waitFor("the pad", `document.activeElement?.id === 'lock-name'`)
+		typeNameThenPin(b)
+		b.waitFor("signed in", chipName+` === 'Signed in as Ana' && !document.documentElement.hasAttribute('data-sode-lock')`)
+		if bad := b.eval(`(() => {
+			const bar = document.getElementById('home-bar'), edge = innerWidth - parseFloat(getComputedStyle(bar).paddingRight) + 1;
+			const on = [...bar.querySelectorAll('a, button, .sode__conn, .sode-bar__name')].filter((n) => n.getClientRects().length && !n.closest('.sode-lock__menu, .sode-statusinfo'));
+			const r = on.map((n) => n.getBoundingClientRect());
+			const out = on.filter((n, i) => r[i].left < 0 || r[i].right > edge || r[i].bottom > bar.getBoundingClientRect().bottom);
+			return [...out, ...(document.documentElement.scrollWidth > innerWidth ? [document.documentElement] : [])].map((n) => n.getAttribute('aria-label') || n.className || n.tagName).join();
+		})()`); bad != "" {
+			t.Errorf("Scale %s: out of the header: %v", scale, bad)
+		}
+		b.shot("home-1024-" + scale)
+	}
 	b.check()
 }

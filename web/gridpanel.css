@@ -237,8 +237,9 @@ html:has(.sode-gridpanel) {
 /* Names are bar tiles (O5, gridpanelnodes.js makeName): the role color mixed into a control, the kit's control
    corners, a gap line in the page fill between names and a role bar on the grid edge (bottom for sources, left for
    destinations). The role bar is an inset shadow, so it follows the corners. Hover keeps the fill. A long name
-   wraps. --sode-name-mix is how much of the role color goes into the fill: sodecolors.css reads it for the ink of a
-   name with a chosen Role color, so the two fills stay one. */
+   wraps. The panel's Text size (--panel-fs) scales the words and the numbers, not the bars. --sode-name-mix is how
+   much of the role color goes into the fill: sodecolors.css reads it for the ink of a name with a chosen Role color,
+   so the two fills stay one. */
 .sode-gridpanel__src,
 .sode-gridpanel__dst {
   --sode-name-mix: 45%;
@@ -248,7 +249,7 @@ html:has(.sode-gridpanel) {
   box-sizing: border-box;
   color: var(--bl-text-strong);
   display: flex;
-  font-size: var(--bl-text-sm);
+  font-size: calc(var(--bl-text-sm) * var(--panel-fs, 1));
   font-weight: var(--bl-weight-medium);
   justify-content: center;
   letter-spacing: var(--bl-tracking-button);
@@ -294,7 +295,7 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"])
   .sode-gridpanel__dst[data-num]:not([data-hide-text])
   > :is(.sode-gridpanel__prot, .sode-gridpanel__held, .sode-gridpanel__other) {
-  padding-inline-start: calc(var(--sode-num-ch, 5) * 0.6 * var(--bl-text-sm) + var(--bl-space-3));
+  padding-inline-start: calc(var(--sode-num-ch, 5) * 0.6 * var(--bl-text-sm) * var(--panel-fs, 1) + var(--bl-space-3));
 }
 /* The router number (gridpanelnodes.js makeName) reads before the name. */
 .sode-gridpanel__num {
@@ -330,7 +331,7 @@ html:has(.sode-gridpanel) {
   align-items: center;
   color: var(--bl-text);
   display: flex;
-  font-size: var(--bl-text-xs);
+  font-size: calc(var(--bl-text-xs) * var(--panel-fs, 1));
   gap: var(--bl-space-1);
 }
 .sode-gridpanel__prot[hidden],
@@ -343,7 +344,7 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__held {
   color: var(--bl-view);
   flex: none;
-  font-size: var(--bl-text-sm);
+  font-size: calc(var(--bl-text-sm) * var(--panel-fs, 1));
   font-weight: var(--bl-weight-bold);
 }
 .sode-gridpanel__dst[data-picked] > .sode-gridpanel__held {
@@ -586,19 +587,22 @@ html:has(.sode-gridpanel) {
   box-shadow: inset calc(var(--bl-border-w) * 4) 0 0 var(--bl-accent);
 }
 /* What Find or a jump went to pulses (gridpanelview.js goTo; HIT_MS there is 3 x 0.45s): a ring in the strong text
-   color round each name and round the crosspoint, with no change to their own colors. Two equal animations, so a
+   color round each name and round the crosspoint, with no change to their own colors. A History row that Find went to does the same (historyfound.js). Two equal animations, so a
    new hit restarts the pulse on a node that has the last one. All parts get the attribute at once, so one phase. */
 .sode-gridpanel__src[data-hit],
-.sode-gridpanel__dst[data-hit] {
+.sode-gridpanel__dst[data-hit],
+.sode__hist-row[data-hit] {
   outline: calc(var(--bl-border-w) * 3) solid transparent;
   outline-offset: calc(var(--bl-border-w) * -3);
 }
 .sode-gridpanel__src[data-hit="0"],
-.sode-gridpanel__dst[data-hit="0"] {
+.sode-gridpanel__dst[data-hit="0"],
+.sode__hist-row[data-hit="0"] {
   animation: sode-gridpanel-hit-a 0.45s ease-out 3;
 }
 .sode-gridpanel__src[data-hit="1"],
-.sode-gridpanel__dst[data-hit="1"] {
+.sode-gridpanel__dst[data-hit="1"],
+.sode__hist-row[data-hit="1"] {
   animation: sode-gridpanel-hit-b 0.45s ease-out 3;
 }
 @keyframes sode-gridpanel-hit-a {
@@ -635,7 +639,8 @@ html:has(.sode-gridpanel) {
 }
 @media (prefers-reduced-motion: reduce) {
   .sode-gridpanel__src[data-hit],
-  .sode-gridpanel__dst[data-hit] {
+  .sode-gridpanel__dst[data-hit],
+  .sode__hist-row[data-hit] {
     animation: none;
     outline-color: var(--bl-text-strong);
   }
@@ -743,14 +748,14 @@ html:has(.sode-gridpanel) {
   --sode-step-w: 1.5rem;
   position: relative;
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__find-step {
+:root:not([data-layout="phone"]) .sode-gridpanel__find > .sode-gridpanel__find-step {
   inset-inline-end: var(--sode-steps-end);
   margin-block: auto;
   position: absolute;
   inset-block: 0;
   width: var(--sode-step-w);
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__find-step[data-dir="-1"] {
+:root:not([data-layout="phone"]) .sode-gridpanel__find > .sode-gridpanel__find-step[data-dir="-1"] {
   inset-inline-end: calc(var(--sode-steps-end) + var(--sode-step-w));
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__find[data-counted] .sode-gridpanel__find-count {
@@ -836,17 +841,27 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__field[data-over] .sode-gridpanel__xp[data-n]::after {
   color: var(--bl-status-error);
 }
-/* A previewed name carries its crosspoint's number in the same look (gridpanelnodes.js pairNumbers). */
+/* A previewed name carries its crosspoint's number in the same look (gridpanelnodes.js pairNumbers). The number is clear
+   of the marks on the name's left edge: a picked destination in the Grid popup has two bars there, a source has one
+   (gridpopup.css). A source's name and router number start at the top, so its number is at the bottom, over the role
+   bar. */
 :is(.sode-gridpanel__src, .sode-gridpanel__dst)[data-n]::after {
   color: var(--bl-text-strong);
   content: attr(data-n);
   font-family: var(--bl-font-num);
   font-size: var(--bl-text-xs);
   font-weight: var(--bl-weight-bold);
-  inset: var(--bl-space-1) auto auto var(--bl-space-2);
+  inset: var(--bl-space-1) auto auto calc(var(--bl-rolebar-w) * var(--sode-edge-bars, 1) + var(--bl-space-2));
   letter-spacing: normal;
   line-height: 1;
   position: absolute;
+}
+.sode-gridpanel__dst[data-n] {
+  --sode-edge-bars: 2;
+}
+.sode-gridpanel__src[data-n]::after {
+  bottom: calc(var(--bl-rolebar-w) + var(--bl-space-2));
+  top: auto;
 }
 .sode-gridpanel__field[data-over] :is(.sode-gridpanel__src, .sode-gridpanel__dst)[data-n]::after {
   color: var(--bl-status-error);
@@ -1177,7 +1192,7 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__id {
   flex: 0 1 auto;
 }
-/* The status slot (gridpanelheadview.js): the result line or the "This panel was changed" banner, at the right, next
+/* The status slot (gridpanelheadview.js): the result line or the "Panel changed" banner, at the right, next
    to the status block. One fixed height, a little more than the header's, so the banner's two lines fit and nothing it
    shows moves the grid. A long result line is cut with an ellipsis. */
 :root:not([data-layout="phone"]) .sode-gridpanel__slot {
@@ -1517,7 +1532,7 @@ html:has(.sode-gridpanel) {
 }
 /* Below 89rem (1424 px at scale 100) the controls row is tight: a smaller gap and Take, and a Levels box that gives way past the search
    boxes' least width (5rem), with smaller words so the placeholder still fits. The message box keeps 11.5rem, the
-   room of the "This panel was changed" banner with its two buttons, and the Levels box gives the search boxes room
+   room of the "Panel changed" banner with its two buttons, and the Levels box gives the search boxes room
    past 7rem, so their placeholders fit. */
 @container sode-gridpage (max-width: 88.9rem) {
   :root:not([data-layout="phone"]) .sode-gridpanel__deck {
@@ -1608,6 +1623,22 @@ html:has(.sode-gridpanel) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: none;
     row-gap: var(--bl-space-2);
+  }
+  /* The Live Editor's bar stays at the top here too. */
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck.sode-gridpanel__deck--live,
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck.sode-gridpanel__deck--live:has(> .sode-gridpanel__msg) {
+    grid-template-areas:
+      "live  live"
+      "lab   lab"
+      "picks picks"
+      "input input"
+      "all   all"
+      "fsrc  fsrc"
+      "fdst  fdst"
+      "mode  mode"
+      "note  note"
+      "msg   msg"
+      "clear take";
   }
   :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels .sode__levels {
     grid-template-columns: repeat(auto-fill, var(--sode-pick));

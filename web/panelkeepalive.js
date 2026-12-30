@@ -4,6 +4,7 @@ import { readStr, writeStr } from './store.js';
 import { KEEPALIVE_MS, deviceFrom, keepaliveBody, streamPath, retryMs, renameTo } from './panelwatchrules.js';
 import { splitLines, assignOf, keylessPath, renameOf, renamedSearch } from './panelassignrules.js';
 import { instanceFrom } from './panellink.js';
+import { moveInstanceId } from './instanceid.js';
 import { lineType } from './panelbackrules.js';
 
 export const DEVICE_KEY = 'sode-panel-device';
@@ -80,8 +81,11 @@ export function announceKeyless(seg, ended, onAssign, onPublic = () => {}) {
 // A name from the panels page. A link's name lives in the address, so the address carries the new one for a reload;
 // any other name is stored. Its #key= is left alone, since one still there is one the browser could not store.
 function keepName(name) {
-  if (instanceFrom(location.search)) history.replaceState(null, '', `${location.pathname}${renamedSearch(location.search, name)}${location.hash}`);
-  else writeStr(DEVICE_KEY, name);
+  const was = instanceFrom(location.search);
+  if (was) {
+    moveInstanceId(was, name);
+    history.replaceState(null, '', `${location.pathname}${renamedSearch(location.search, name)}${location.hash}`);
+  } else writeStr(DEVICE_KEY, name);
   return name;
 }
 

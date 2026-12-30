@@ -15,6 +15,7 @@ export function pipFace(cell, { st, env, names, now, panel }) {
   const pages = pagesOf(panel);
   const to = pages.findIndex((p) => p.id === pipTarget(panel, cell));
   return {
+    id: cell.showId === true ? names.id(cell) : '',
     name: names.of(cell),
     src: srcs.length === 1 ? srcs[0] : -1,
     source: srcs.length > 1 ? 'Mixed sources' : srcs.length ? names.source(srcs[0]) : known ? 'No source' : '',
@@ -38,7 +39,7 @@ const lower = (s) => s && s[0].toLowerCase() + s.slice(1);
 export function pipLabel(f, { down = false, status = '' } = {}) {
   const result = f.result && lower(f.result.result === 'failed' ? f.result.text : f.result.word);
   return [
-    f.name,
+    f.id ? `${f.id} ${f.name}` : f.name,
     ...sourcesText(f),
     f.viewed && 'viewed',
     f.held && 'protected',

@@ -1,7 +1,7 @@
 // The Panel tab's Fixed destination field: the chosen Destinations by name, each with a remove button, and a
 // picker over Find's search (findrules.js fixedPick). The picker honours the signed-in user's Rights and Visibility.
 // Rules are findrules.js and sidebarrules.js (addFixed, dropFixed); this file is the DOM.
-import { el, icon } from './core.js';
+import { el, icon, routerData } from './core.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
 import { resultStep, chord } from './keys.js';
 import { findEntries, fixedPick, offTag } from './findrules.js';
@@ -61,7 +61,7 @@ export function createFixedField(ed) {
     if (!e || e.off) return;
     input.value = '';
     hi = 0;
-    set((s) => addFixed(s, e.n));
+    set((s) => addFixed(s, e.n, routerData('').uid));
     input.focus({ preventScroll: true });
   }
 

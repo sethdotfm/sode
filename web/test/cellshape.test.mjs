@@ -48,8 +48,8 @@ test('a new Buttons panel is 16:9, a new Grid panel stores no shape, and a new p
   assert.equal(isDirty(null, 'New panel', grid), false);
   const settings = { ...newPanel().settings, theme: 'dark' };
   const wall = saveBody(newPanel(), 'Wall', grid, { type: 'grid', settings });
-  assert.deepEqual(wall.settings, { theme: 'dark' });
-  assert.deepEqual(saveBody(newPanel(), 'Wall', grid, { type: 'grid' }).settings, {});
+  assert.deepEqual(wall.settings, { askInstanceName: false, theme: 'dark' });
+  assert.deepEqual(saveBody(newPanel(), 'Wall', grid, { type: 'grid' }).settings, { askInstanceName: false });
 });
 
 test('each choice is stored, Square too, since no value follows Multiview', () => {

@@ -30,8 +30,8 @@ export function multiviewWarnings(panel) {
     const role = pageRole(panel, p.id);
     const lacks = (kind) => !cells.some((c) => c.kind === kind);
     const parts = pipProblems(panel, pages, cells);
-    // An unset mode is Take mode.
-    if ((role.multiview || role.source) && panel.settings.mode !== 'instant' && lacks('take')) parts.push('no Take cell');
+    // As needsTake (editorsaverules.js) does: an unset mode is Take mode, and nobody can stage on a disabled Page.
+    if (p.enabled !== false && (role.multiview || role.source) && panel.settings.mode !== 'instant' && lacks('take')) parts.push('no Take cell');
     if (role.source && lacks('backToMultiview')) parts.push('no Back to Multiview cell');
     return parts.length ? [`${pageText(p, i)}: ${parts.join(', ')}.`] : [];
   });

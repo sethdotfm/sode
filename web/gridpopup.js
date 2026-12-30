@@ -23,7 +23,7 @@ import {
   protectsOf,
   endSrcLabel,
   setTip,
-  whyTip,
+  showNote,
 } from './core.js';
 import { pagePlaces, itemRights } from './routerplaces.js';
 import { placeOf, routerN, mergeTally, mergeProtected, mergeNames } from './routerids.js';
@@ -45,9 +45,10 @@ import { addedLine, noRouteLine, rowsWord, storedItems, presetItemsOf, itemsOnGr
 import { gridPlan, patchPlan } from './plans.js';
 import { onBackdropPress } from './dialogkeys.js';
 import { presetAdd } from './presetadd.js';
-import { addPolicy } from './gridpaneladd.js';
+import { addPolicy, capturePolicy } from './gridpaneladd.js';
+import { captureOf, captureWords, captureWhy, captureReason } from './gridcapture.js';
 import { tone } from './tones.js';
-import { SAVE_WORD, paintSaveButton } from './presetsave.js';
+import { SAVE_WORD, paintSaveButton, savePreset } from './presetsave.js';
 
 // The panel the body runs: every item of every router, Take mode, the person's own Rights. It is never saved and has
 // no id. The body works on item numbers (routerids.js); srcOf and dstOf give the main page's items for them.
@@ -65,6 +66,8 @@ const srcOf = (id) => srcItem(routerN(id), '', uidOf(id));
 const dstOf = (id) => dstItem(routerN(id), '', uidOf(id));
 const idOf = (it) => (it ? pagePlaces().id(it.router || '', it.n) : null);
 const panelOf = () => ({ ...PANEL, rights: itemRights(S.myRights) });
+const CLEAR_TIP = 'Clear the staged routes and the patch boxes';
+const CAPTURE_TIP = 'Pick destinations or sources, then save what they have now as a preset. Nothing goes to the router.';
 const FOCUSABLE = 'button:not([disabled]):not([hidden]), input:not([hidden]), [tabindex]:not([tabindex="-1"])';
 
 let pop = null; // { root, shield, adding, acts, ui }, made on the first open
@@ -73,6 +76,7 @@ let opened = false; // this tab opened the popup before, so a reopen with no val
 let shown = false;
 let toldLevels = null; // the value both Levels boxes had last, as text
 let pulling = false;
+let capturing = false; // Capture status is on (gridcapture.js).
 let staged = []; // the body's staged entries, { dst, level, src }
 let back = null; // what had focus before the popup opened
 let scroll = null; // { left, top } of the grid when it closed
@@ -101,11 +105,13 @@ function build() {
   // the grid never moves.
   const finds = el('div', 'sode-gridpanel__finds');
   const status = el('p', { class: `${tone('error', 'note')} sode-panel__status`, role: 'status', hidden: true });
-  const note = el('div', 'sode-panels__spacer sode-gridpop__note', status);
+  // In Capture status the words are here too, while no refusal shows.
+  const words = el('span', { class: 'bl-text-strong sode-gridpop__words', role: 'status', hidden: true });
+  const note = el('div', 'sode-panels__spacer sode-gridpop__note', status, words);
   const acts = actions();
   // The badge goes into a slot that keeps its room, so the first staged route and a Clear move no button.
   const staged = el('div', 'sode-gridpop__staged', el('span', 'sode-panels__spacer'));
-  const head = el('div', 'sode-gridpop__band', finds, staged, note, acts.rows, acts.clear, acts.save, acts.take, acts.done, close);
+  const head = el('div', 'sode-gridpop__band', finds, staged, note, acts.rows, acts.clear, acts.capture, acts.save, acts.take, acts.done, close);
   // While a preset adds patches (presetadd.js): a click adds to the preset, Take is Add.
   const adding = el(
     'div',
@@ -137,13 +143,19 @@ function build() {
     box,
     grid,
     (plan) => boxHost()?.confirm(plan),
-    () => presetAdd.active(),
+    () => presetAdd.active() || capturing,
   );
   // A key move puts the shield on the cursor's destination name.
   root.addEventListener('keyup', (e) => !e.target.closest?.('input') && shield.cursor());
   document.body.append(root);
   const phone = popPhone({ band: head, finds, levels, grid, note, rows: acts.rows, done: acts.done, close });
-  return { root, shield, adding, acts, phone, ui: { main: box, head, finds, status, grid, levels, takes: phone.foot, onPicks: (p) => shield.picks(p) } };
+  const onPicks = (p) => {
+    shield.picks(p);
+    // The words of the new picks take the place of an old refusal.
+    if (capturing) body?.say({ text: '', ok: true });
+    paintCapture();
+  };
+  return { root, shield, adding, acts, words, phone, ui: { main: box, head, finds, status, grid, levels, takes: phone.foot, onPicks } };
 }
 
 // The Levels box is in the band on the desktop layout. A move keeps its text.
@@ -172,6 +184,7 @@ function pushLevels(v) {
   if (!shown || pulling || v == null || !host?.setLevels) return;
   toldLevels = JSON.stringify(v);
   host.setLevels(v);
+  paintCapture();
 }
 
 // The main page's Clear and Take for the mouse (desktop only, gridpopup.css), through the layout's host (presets.js
@@ -191,7 +204,7 @@ function actions() {
   });
   done.disabled = false;
   done.hidden = true;
-  const clear = act('sode-gridpop__clear', 'Clear', 'Clear the staged routes and the patch boxes', () => boxHost()?.clearAll());
+  const clear = act('sode-gridpop__clear', 'Clear', CLEAR_TIP, () => (capturing ? body?.unpick() : boxHost()?.clearAll()));
   // The page's Add answers in the bar under the popup, so the popup says it too.
   const take = needsLink(
     commitLook(
@@ -202,9 +215,80 @@ function actions() {
       true,
     ),
   );
-  // Save as preset saves what Take would take (desktop.js saveAsPreset); the phone has no Save as preset.
-  const save = act('sode-gridpop__save', SAVE_WORD, '', () => boxHost()?.save?.(save));
-  return { rows, clear, save, take, done };
+  // Save as preset saves what Take would take (desktop.js saveAsPreset), or in Capture status what the picks have now. The
+  // phone has no Save as preset, so it has no Capture status.
+  const save = act('sode-gridpop__save', SAVE_WORD, '', () => (capturing ? saveCapture() : boxHost()?.save?.(save)));
+  const capture = act('sode-gridpop__capture', 'Capture status', CAPTURE_TIP, () => setCapture(!capturing));
+  capture.disabled = false;
+  capture.setAttribute('aria-pressed', 'false');
+  return { rows, clear, capture, save, take, done };
+}
+
+// Capture status: the picked names decide what Save as preset saves, which is what they have now. Nothing is staged or
+// sent: a crosspoint press stages nothing, and Take, the shield, undo and redo are off. The routes staged before stay.
+const captures = capturePolicy('Capture status is on, so a crosspoint stages nothing. Pick destinations or sources.');
+
+// What the picks have now, from the page's live tally.
+function capture() {
+  const p = body?.picked();
+  if (!p) return { routes: [], out: [] };
+  const ties = S.cfg?.tieLines || [];
+  const ends = new Set(ties.map((t) => pagePlaces().id(t.to.router || '', t.to.n)));
+  return captureOf(p.picks, {
+    ...p,
+    up: (d) => linked() && routerData(uidOf(d)).link === 'up',
+    idOf: (e) => pagePlaces().id(e.router || '', e.n),
+    tieEnd: (n) => ends.has(n),
+    tieSaved: (id) => ties.some((t) => t.id === id),
+  });
+}
+const captureNames = {
+  destination: (n) => dstOf(n).label,
+  source: (n) => srcOf(n).label,
+  router: (n) => (pagePlaces().many ? `Router ${routerData(uidOf(n)).prefix}` : 'The router'),
+};
+
+// The dialog opens on the state of this moment, and a later tally change does not change it. After a save the picks go, so
+// the user can make the next preset.
+function saveCapture() {
+  push();
+  const r = capture();
+  if (!r.routes.length) return paintTake();
+  const out = r.out.map((o) => ({ ...o, reason: captureReason(o, captureNames) }));
+  savePreset({ ...stagedPlanOf(r.routes, [], out), asNow: true }, scroller())?.answer.then((name) => {
+    if (name && capturing) body.unpick();
+  });
+}
+
+function setCapture(on) {
+  if (capturing === on) return;
+  capturing = on;
+  // The picks go at the end, so the next crosspoint press does not stage a route for each of them.
+  if (!on) body?.unpick();
+  if (!pop) return;
+  pop.acts.capture.setAttribute('aria-pressed', String(on));
+  pop.shield.hide();
+  if (shown) body?.render();
+  paintTake();
+}
+
+// The words in the bar, Save as preset and Clear follow the picks and the live tally.
+function paintCapture() {
+  if (!pop) return;
+  const r = capturing && capture();
+  showNote(pop.words, r ? captureWords(r) : '');
+  if (!r) return;
+  paintSaveButton(pop.acts.save, captureWhy(r, captureNames));
+  const none = !r.routes.length && !r.out.length;
+  pop.acts.clear.disabled = none;
+  setTip(pop.acts.clear, none ? 'Nothing to clear: no name is picked.' : 'Clear the picks. The staged routes stay.');
+}
+
+// Undo and redo from the page's keys (desktopkeys.js): true when the popup refuses them.
+export function gridRefuses() {
+  if (!shown || !capturing) return false;
+  body?.say({ ok: false, text: 'Undo and redo are off in Capture status.' });
+  return true;
 }
 
 // The press policy while a preset adds patches (presetadd.js): a press adds to the preset and nothing is sent.
@@ -226,6 +310,7 @@ function paintMode() {
   adds.fresh();
   if (!pop) return;
   const on = presetAdd.active();
+  if (on) setCapture(false);
   const { rows, clear, done } = pop.acts;
   presetAdd.cover(shown);
   pop.adding.hidden = !on;
@@ -303,6 +388,7 @@ function push() {
     version,
   });
   body.render();
+  paintCapture();
 }
 // A large router sends many rows at once, so the popup reads them once a frame, and only while it shows.
 const later = () => {
@@ -348,6 +434,8 @@ function confirmRoutes(routes, { warnings, out, onSent }) {
 // out gives the left-out parts (leftOutPart, gridpanelrights.js) as the main page's preview rows.
 function stagedPlanOf(routes, warnings, out = [], box = null) {
   const parts = out.map((o) => {
+    // A picked source that feeds nothing has no destination (Capture status).
+    if (o.dst == null) return { reason: o.reason };
     const dst = dstOf(o.dst);
     const uid = routerOfItem(dst);
     return { dst, key: `${uid} ${dst.n}`, dstShow: labelNode(dst), levels: o.levels, uid, reason: o.reason };
@@ -387,7 +475,7 @@ const adapter = () => ({
   undo: () => emit('undoLast'),
   onLevels: pushLevels,
   paintLevels: (words) => pop.phone.paintLevels(words),
-  pressMode: () => (presetAdd.active() ? adds : null),
+  pressMode: () => (presetAdd.active() ? adds : capturing ? captures : null),
   // The main page holds the Protects of the first router only.
   // A phone shows no tip and its names carry a short word, so a refusal says who holds the destination.
   holderOf: (d) => (layout() === 'phone' && d && !placeOf(d) && gridHold(d)?.tip) || '',
@@ -443,6 +531,7 @@ export function showGrid() {
 
 export function hideGrid(refocus = true) {
   if (!shown) return;
+  setCapture(false);
   const sc = scroller();
   scroll = sc && { left: sc.scrollLeft, top: sc.scrollTop };
   if (pop.root.contains(document.activeElement)) document.activeElement.blur();
@@ -478,21 +567,28 @@ function paintList() {
 export function paintTake() {
   if (!pop) return;
   pullLevels();
-  const { take, clear } = pop.acts;
-  const t = boxHost()?.takeState() || { word: 'Take', ok: false, disabled: true };
+  const { take, clear, capture: toggle } = pop.acts;
+  const state = boxHost()?.takeState() || { word: 'Take', ok: false, disabled: true };
+  const t = capturing ? { ...state, disabled: true } : state;
   if (take.textContent !== t.word) take.textContent = t.word;
   take.disabled = t.disabled;
   commitLook(take, !t.ok);
   take.classList.toggle('bl-btn--ok', t.ok);
   const base = t.ok ? "Add the patch boxes' route to the preset" : 'Take the staged routes';
-  const tip = t.disabled ? 'Nothing to take: the boxes are empty and no route is staged.' : base;
+  const tip = capturing
+    ? 'Take is off: Capture status sends nothing. End it to take the staged routes.'
+    : t.disabled
+      ? 'Nothing to take: the boxes are empty and no route is staged.'
+      : base;
   // While the link is down, needsLink's reason shows and this is the tip it gives back (core.js whyTip).
   if (take.hasAttribute('data-sode-tip-live')) take.setAttribute('data-sode-tip-live', tip);
   else setTip(take, tip);
-  clear.disabled = !stagedCount();
-  whyTip(clear, clear.disabled ? 'Nothing to clear: no route is staged.' : '');
   const host = boxHost();
-  pop.acts.save.hidden = presetAdd.active() || !host?.save;
+  toggle.hidden = pop.acts.save.hidden = presetAdd.active() || !host?.save;
+  if (toggle.hidden) setCapture(false);
+  if (capturing) return paintCapture();
+  clear.disabled = !stagedCount();
+  setTip(clear, clear.disabled ? 'Nothing to clear: no route is staged.' : CLEAR_TIP);
   paintSaveButton(pop.acts.save, host?.saveWhy?.() ?? '');
 }
 

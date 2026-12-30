@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LAYOUTS, layoutPlan, fillPips, layoutCells, pipsText } from '../multiviewlayouts.js';
+import { LAYOUTS, layoutPlan, fillPips, layoutCells, destPatch, pipsText } from '../multiviewlayouts.js';
 
 const box = (c) => [c.r, c.c, c.rs, c.cs];
 const plan = (id, rows, cols, take = false) => layoutPlan(id, { rows, cols, take });
@@ -153,4 +153,13 @@ test('the pips with no destination, in words', () => {
   assert.equal(pipsText([7, 8, 9]), 'Pips 7 to 9');
   assert.equal(pipsText([7, 9, 10, 11]), 'Pips 7 and 9 to 11');
   assert.equal(pipsText([3, 5, 6, 8]), 'Pips 3, 5 to 6 and 8');
+});
+
+test('another destination keeps the levels that its router has, and a cell with levels never loses its router', () => {
+  const fit = (router, levels) => (router === 'B' ? levels.filter((l) => l < 3) : levels);
+  const cell = { kind: 'destination', n: 1, router: 'A', levels: [1, 3], page: 'aaaa0002' };
+  assert.deepEqual(destPatch(cell, D(4, 'A'), fit), { n: 4, router: 'A' });
+  assert.deepEqual(destPatch(cell, D(65539, 'B'), fit), { n: 3, router: 'B', levels: [1] });
+  assert.deepEqual(destPatch(cell, null, fit), { n: undefined, router: 'A' });
+  assert.deepEqual(destPatch({ ...cell, levels: undefined }, null, fit), { n: undefined, router: undefined });
 });

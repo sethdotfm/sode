@@ -20,3 +20,10 @@ test('a held key does nothing until it is up', () => {
   assert.equal(blocksPress({ ...key, held: false }, { detail: 0, x: 0, y: 0 }, 1100), true);
   assert.equal(blocksPress({ ...key, held: false }, { detail: 0, x: 0, y: 0 }, 1400), false);
 });
+
+test('after a change with no press, no press counts for a short time', () => {
+  const all = { until: 1400, all: true };
+  assert.equal(blocksPress(all, { detail: 1, x: 900, y: 5 }, 1100), true);
+  assert.equal(blocksPress(all, { detail: 0, x: 0, y: 0 }, 1100), true);
+  assert.equal(blocksPress(all, { detail: 1, x: 900, y: 5 }, 1400), false);
+});

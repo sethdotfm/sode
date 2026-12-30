@@ -49,8 +49,7 @@ type undoTarget struct {
 
 // panelUndoTarget is nil when this instance has nothing left to undo within undoScan.
 func (a *App) panelUndoTarget(cl *apiCtx, panelID string) *undoTarget {
-	instance := cl.Actor.instance
-	if cl.Actor.panel != panelID || instance == "" {
+	if cl.Actor.panel != panelID || (cl.Actor.instance == "" && cl.Actor.instanceID == "") {
 		return nil
 	}
 	v := a.view(cl)
@@ -73,7 +72,7 @@ func (a *App) panelUndoTarget(cl *apiCtx, panelID string) *undoTarget {
 				}
 				continue
 			}
-			if e.Ext || undone[e.ID] || e.PanelID != panelID || !strings.EqualFold(e.Instance, instance) || (e.Group != "" && e.Group == skip) {
+			if e.Ext || undone[e.ID] || e.PanelID != panelID || !madeByInstance(e, cl.Actor) || (e.Group != "" && e.Group == skip) {
 				continue
 			}
 			take := []logstore.Entry{e}
@@ -110,6 +109,15 @@ func (a *App) panelUndoTarget(cl *apiCtx, panelID string) *undoTarget {
 		before = page[len(page)-1].ID
 	}
 	return nil
+}
+
+// madeByInstance: the ID of the page decides, so two pages with one name stay apart, and a rename keeps the takes of a
+// page. An entry or a caller with no ID goes by the name.
+func madeByInstance(e logstore.Entry, act Actor) bool {
+	if e.InstanceID != "" && act.instanceID != "" {
+		return e.InstanceID == act.instanceID
+	}
+	return act.instance != "" && strings.EqualFold(e.Instance, act.instance)
 }
 
 func groupCount(es []logstore.Entry, group string) int {

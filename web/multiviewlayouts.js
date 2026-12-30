@@ -65,6 +65,15 @@ export function pipsText(list) {
 // An entry's fields on a cell, as applyFind (findrules.js) stores them. undefined takes a field away in setCells.
 export const destFields = (e) => ({ n: e ? (e.rn ?? e.n) : undefined, router: e?.router || undefined });
 
+// The patch of a cell that gets another destination. The levels of a cell belong to its router. So on a new router
+// fit(router, levels) gives them (fitLevels in editorlevels.js). A cell with levels and no destination keeps its router.
+export function destPatch(cell, e, fit) {
+  const to = destFields(e);
+  if (!cell.levels) return to;
+  if (!e) return { ...to, router: cell.router };
+  return to.router === cell.router ? to : { ...to, levels: fit(to.router, cell.levels) };
+}
+
 export function layoutCells(plan, dests, page) {
   const set = (cell) => Object.fromEntries(Object.entries(cell).filter(([, v]) => v !== undefined));
   const cells = plan.pips.map((p, i) => set({ ...p, kind: 'destination', ...destFields(dests[i]), page: page || undefined }));

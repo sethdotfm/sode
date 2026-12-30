@@ -3,7 +3,7 @@
 // rows. A Grid panel's Cell tab is named Artwork. It edits the rows selected in one list; a selection in the other
 // list ends it.
 // initSidebar(editor) takes what runEditor returns.
-import { $, on, routerData } from './core.js';
+import { $, on, S, routerData } from './core.js';
 import { makeTabs } from './tabs.js';
 import { rectOf } from './gridmodel.js';
 import { isGridPanel } from './gridpaneledges.js';
@@ -57,11 +57,12 @@ export function initSidebar(ed) {
   ed.useCellTab({ node: cell.node, openPicker: () => cell.openPicker() });
   tabs.select('ed-panel');
 
-  // Levels come from the hello the page's socket gets (routerData('').levels), which carries each level's label and color.
+  // Levels come from the hello the page's socket gets (routerData(uid).levels), which carries each level's label and color.
   let seen = '';
   function readLevels() {
-    const now = routerData('')
-      .levels.map((l) => `${l.ui}${l.label}${l.color || l.swatch}`)
+    const now = S.routers
+      .flatMap((r) => routerData(r.uid).levels)
+      .map((l) => `${l.ui}${l.label}${l.color || l.swatch}`)
       .join();
     if (now === seen) return;
     seen = now;
@@ -98,12 +99,14 @@ export function initSidebar(ed) {
   paint();
   readLevels();
   return {
-    // The toolbar's Rename (editorname.js): the Panel tab's Name field, where the name is edited.
+    // The toolbar's Rename in sidebar (editorname.js): the Panel tab's Name field, where the name is edited. The kit's
+    // focus ring and the selected text show where it is. The narrow layout has the sidebar under the grid.
     renameField() {
       tabs.select('ed-panel');
       const name = $('ed-side-name');
-      name.focus();
+      name.focus({ preventScroll: true });
       name.select();
+      name.scrollIntoView({ block: 'center' });
     },
   };
 }

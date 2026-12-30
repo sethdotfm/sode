@@ -9,6 +9,8 @@ import { runPanel } from './panelrun.js';
 import { liveUi } from './panelmount.js';
 import { makeTabs } from './tabs.js';
 import { btn } from './formbits.js';
+import { setTone } from './tones.js';
+import { noteRoom } from './editorstatus.js';
 import { createLiveArt } from './editorliveart.js';
 import { createLiveMenu } from './editorlivemenu.js';
 
@@ -51,7 +53,7 @@ export function createLive(host, body, button, ed) {
       button.focus({ preventScroll: true });
     },
     // A note in the Grid bar's state, in place of "Unsaved changes" until the next change.
-    note: (text) => grid?.note(text),
+    note: (text, failed) => grid?.note(text, failed),
     // The editor's fields or save state changed.
     changed: () => grid?.changed(),
     // A list's Artwork button: true when the open drawer shows the artwork.
@@ -60,7 +62,7 @@ export function createLive(host, body, button, ed) {
   return api;
 }
 
-// The bar over a run: "Live Editor", then end, all from the left. The title says the run is live; it has no badge
+// The bar over a run: "Live Editor", then end, from the left. The title says the run is live; it has no badge
 // (owner decision).
 // liveUi (panelmount.js) adds Back to the editor.
 function liveBar(...end) {
@@ -87,7 +89,7 @@ function gridParts(ed) {
     const err = await ed.save();
     save.disabled = false;
     commitLook(save);
-    paint(err);
+    paint(err, !!err);
   });
   commitLook(save, true);
   save.id = 'ed-live-save';
@@ -98,7 +100,9 @@ function gridParts(ed) {
   open.append(openIcon, el('span', null, 'Edit lists'));
   open.setAttribute('aria-controls', 'ed-live-drawer');
   open.hidden = ro;
-  const bar = liveBar(state, save, open);
+  // The buttons are at the left and the text after them, so no text moves a button. Save has its room while it is hidden.
+  const bar = liveBar(open, el('span', 'sode-live__save', save), state);
+  noteRoom(state).classList.add('sode-live__note');
 
   const close = btn('bl-btn--ghost bl-btn--icon', '', () => {
     setOpen(false);
@@ -178,10 +182,12 @@ function gridParts(ed) {
 
   let run = null;
   let shown = ed.edges();
-  function paint(err = '') {
+  function paint(note = '', failed = false) {
     const dirty = ed.dirty();
     save.hidden = !dirty;
-    state.textContent = err || (dirty ? 'Unsaved changes' : '');
+    state.textContent = note || (dirty ? 'Unsaved changes' : '');
+    state.classList.toggle('bl-text-muted', !failed);
+    setTone(state, failed ? 'failed' : 'info', 'text');
   }
   paint();
 

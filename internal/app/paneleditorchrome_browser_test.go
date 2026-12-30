@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -69,6 +70,37 @@ func TestChromeEditorMenuLeavesSidebar(t *testing.T) {
 	b.check()
 }
 
+// A toast or the Lost link banner comes while the user edits a cell. A press or focus in it keeps the selection and the
+// menu.
+func TestChromeEditorToastKeepsSelection(t *testing.T) {
+	b, a, _, id := editorTab(t, `{"name":"Wall","rows":2,"cols":2,"cells":[{"r":1,"c":1,"kind":"take"}]}`)
+	b.waitFor("sidebar built", `!!document.querySelector('#ed-side .bl-tab')`)
+	b.eval(`window.down = (el) => { const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); };
+		window.menu = () => document.querySelector('.sode-ed__menu');
+		window.held = () => !menu().hidden && !!document.querySelector('.sode-ed__sq.is-sel') && document.querySelector('#ed-side .bl-tab[aria-selected="true"]')?.textContent === 'Cell';
+		down(document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"]')); true`)
+	b.waitFor("a cell is selected, with its menu", `held()`)
+	notice, _ := json.Marshal(panelNoticeMsg{T: "panelNotice", State: "lost", Panel: id, Name: "Wall", Device: "Lobby tablet", Secs: 30})
+	a.mu.Lock()
+	for c := range a.clients {
+		a.deliver(c, notice)
+	}
+	a.mu.Unlock()
+	close := `.sode-toasts .bl-toast__close`
+	b.waitFor("the toast", `!!document.querySelector('`+close+`')?.offsetParent`)
+	b.shot("toast")
+	b.eval(`document.querySelector('.sode-toasts a').focus(); true`)
+	b.waitFor("focus in the toast keeps them", `held()`)
+	at := b.stillBoxes(close)[0]
+	b.mouseAt((at.Left+at.Right)/2, (at.Top+at.Bottom)/2)
+	b.waitFor("Dismiss takes the toast away and keeps them", `!document.querySelector('`+close+`') && held()`)
+	b.eval(`(() => { const n = document.getElementById('conn-down'); n.hidden = false; n.append(Object.assign(document.createElement('button'), { textContent: 'Help' })); down(n.lastChild); n.lastChild.focus(); n.replaceChildren(); n.hidden = true; return true; })()`)
+	b.waitFor("the Lost link banner keeps them too", `held()`)
+	b.eval(`down(document.querySelector('.sode-ed__bar')); true`)
+	b.waitFor("a press on the toolbar still drops the selection", `!document.querySelector('.sode-ed__sq.is-sel')`)
+	b.check()
+}
+
 // The smart menu and its flyouts (Type, Find, Artwork) stay clear of the sidebar from every column, and flip sides to do
 // so. From the bottom right square of a grid taller than the window, Find and Artwork stay inside the window.
 func TestChromeEditorMenuFlipsOffSidebar(t *testing.T) {
@@ -82,7 +114,7 @@ func TestChromeEditorMenuFlipsOffSidebar(t *testing.T) {
 	b.eval(`window.menu = document.querySelector('.sode-ed__menu');
 		window.sel = (c) => { const sq = document.querySelector('.sode-ed__sq[data-r="2"][data-c="' + c + '"]'); const r = sq.getBoundingClientRect(); sq.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); };
 		window.fits = (n) => { const r = n.getBoundingClientRect(); const side = document.getElementById('ed-side').getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= side.left && r.top >= 0 && r.bottom <= document.documentElement.clientHeight; };
-		window.typeItem = () => [...menu.querySelectorAll(':scope > li')].find((li) => li.textContent.startsWith('Type'));
+		window.typeItem = () => [...menu.querySelectorAll(':scope > li')].find((li) => li.querySelector(':scope > .bl-menu__item')?.textContent.startsWith('Type'));
 		window.sides = {}; true`)
 	for c := 1; c <= 8; c++ {
 		col := fmt.Sprint(c)
@@ -100,8 +132,8 @@ func TestChromeEditorMenuFlipsOffSidebar(t *testing.T) {
 	if !strings.Contains(sides, `"1":"right/sub-right"`) {
 		t.Errorf("the first column should open right, with its flyout opening right: %s", sides)
 	}
-	if !strings.Contains(sides, `right/sub-left`) {
-		t.Errorf("some column should fit the menu on the right while its flyout flips left: %s", sides)
+	if strings.Contains(sides, `right/sub-left`) || strings.Contains(sides, `left/sub-right`) || !strings.Contains(sides, `"below/`) {
+		t.Errorf("a column with no room for the menu and a flyout at one side should have the menu below, and no flyout toward the selection: %s", sides)
 	}
 	for _, col := range []string{"8", "5"} {
 		b.eval(`sel(` + col + `); true`)

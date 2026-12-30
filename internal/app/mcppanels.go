@@ -23,7 +23,7 @@ var mcpCellKinds = []string{mcpSource, mcpDestination, "take", "preset", "clear"
 // mcpCellKeys: keep in step with CELL_FIELDS in web/gridclip.js (TestCellKeysMatchTheClipboard).
 // toPage is this file's own: a Page number. A Go to Page cell or a pip stores the Page id in `page`.
 var mcpCellKeys = []string{"r", "c", "rs", "cs", "kind", "router", "n", "name", "levels", "caption", "scope", "id", "toPage", "show", "art", "artB",
-	"hideText", "fontSize", "color", "tone"}
+	"hideText", "labelPos", "showId", "fontSize", "color", "tone"}
 
 // mcpCellEcho are the keys of a sode_names or sode_get_panel row that a cell does not store.
 var mcpCellEcho = []string{"shown", "title", "pageGone"}
@@ -695,7 +695,7 @@ func cellSchema(more map[string]any) map[string]any {
 	return obj(props, "r", "c")
 }
 
-const mcpModes = `settings.mode "instant" routes on one press with no confirmation. "take" needs a Take press and a confirm. "takeOnly" has no confirm. `
+const mcpModes = `settings.mode "instant" routes on one press with no confirmation. "take" needs a Take press. On a Grid panel "take" also asks for a confirm, and "takeOnly" does not. On a Buttons panel with "take", settings.guard "hold" is Hold to Take and "double" is Press Take twice. `
 
 const mcpMultiview = `settings.multiview true turns on Multiview, for a panel that routes sources to the pips of a multiviewer. ` +
 	`A destination cell with toPage is then a pip. A press on it opens that Page of sources, and a source press there acts on the pip. ` +

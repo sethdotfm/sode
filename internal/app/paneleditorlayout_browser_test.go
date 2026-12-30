@@ -70,13 +70,13 @@ func TestChromePanelEditorButtonsLayout(t *testing.T) {
 	tabTo("ed-panel")
 	b.eval(`document.activeElement.blur(); true`)
 	b.shotOf("panel", "#ed-side")
-	if !b.eval(`(() => { const f = document.getElementById('ed-set-font').closest('.sode-side__inline'), c = document.getElementById('ed-set-titleBar').closest('.sode__field');
-		return f.getBoundingClientRect().top >= c.getBoundingClientRect().bottom && parseFloat(getComputedStyle(f).borderLeftWidth) === 0; })()`).(bool) {
-		t.Error("Font size shares a row with Show the title bar, or keeps its rule")
+	if !b.eval(`(() => { const f = document.getElementById('ed-set-text-100').closest('.sode__field'), c = document.getElementById('ed-set-titleBar').closest('.sode__field');
+		return f.getBoundingClientRect().top >= c.getBoundingClientRect().bottom; })()`).(bool) {
+		t.Error("Text size shares a row with Show the title bar")
 	}
-	b.sameLeft("Font size under the check box", `#ed-set-titleBar`, `label[for="ed-set-font"]`)
+	b.sameLeft("Text size under the check box", `#ed-set-titleBar`, `#ed-set-text-80`)
 	panelText := text(`document.getElementById('panel-ed-panel').textContent`)
-	for _, want := range []string{"ID " + id, "Owner: Ana", "Short name for the link", "Letters, digits and hyphens. Empty uses the ID.", "Stage more than one destination", "Go to full screen at the first press", "Keep the page in landscape", "Ask users to set an instance name", "Take button behavior"} {
+	for _, want := range []string{"ID " + id, "Owner: Ana", "Short name for the link", "Letters, digits and hyphens. Empty uses the ID.", "Stage more than one destination", "Go to full screen at the first press", "Keep the page in landscape", "Ask users to set an instance name", "Hold to Take", "Press Take twice"} {
 		if !strings.Contains(panelText, want) {
 			t.Errorf("the Panel tab lacks %q", want)
 		}

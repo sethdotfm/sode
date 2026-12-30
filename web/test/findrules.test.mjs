@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pairPlan, chipKinds, findEntries, pageEntries, rankFind, fillRun, findPlan, applyFind, afterFill, findScope } from '../findrules.js';
+import { pairPlan, chipKinds, findEntries, pageEntries, rankFind, fillRun, findPlan, applyFind, levelsLost, afterFill, findScope } from '../findrules.js';
 import { createGrid, select, selCells, cellAt } from '../gridmodel.js';
+import { makePlaces, SPAN } from '../routerids.js';
 
 const names = {
   numberOffset: 1,
@@ -253,6 +254,57 @@ test('Find starts narrowed to the kind the selected squares were given and not y
   assert.equal(findScope([{ kind: 'source' }, { kind: 'preset' }]), '', 'mixed kinds');
   assert.equal(findScope([{ kind: 'take' }]), '', 'Take has no list to narrow');
   assert.equal(findScope([]), '', 'an empty square');
+});
+
+test('a fill puts the router of each item on its cell, also with one router', () => {
+  const places = makePlaces([{ uid: 'aa', prefix: 'A' }]);
+  const g = applyFind(select(createGrid(), 1, 1), findPlan(select(createGrid(), 1, 1), [findEntries(names, presets, null, { places })[1]]));
+  assert.deepEqual([g.cells[0].n, g.cells[0].router], [1, 'aa']);
+});
+
+test('levels chosen before the item are fitted to the router of the item', () => {
+  const places = makePlaces([
+    { uid: 'aa', prefix: 'A' },
+    { uid: 'bb', prefix: 'B' },
+  ]);
+  const both = {
+    prefixes: ['A', 'B'],
+    sources: [
+      { n: 4, name: 'Cam' },
+      { n: SPAN + 4, name: 'Stage Cam' },
+    ],
+    destinations: [],
+  };
+  const [onA, onB] = findEntries(both, null, null, { places });
+  const fit = (router, levels) => (router === 'bb' ? levels.filter((l) => l <= 2) : levels);
+  const g = select(createGrid({ cells: [{ r: 1, c: 1, kind: 'source', router: 'aa', levels: [1, 5] }] }), 1, 1);
+  const put = (e) => applyFind(g, findPlan(g, [e]), fit).cells[0];
+  assert.deepEqual([put(onA).router, put(onA).n, put(onA).levels], ['aa', 4, [1, 5]]);
+  assert.deepEqual([put(onB).router, put(onB).n, put(onB).levels], ['bb', 4, [1]]);
+  const none = applyFind(g, findPlan(g, [onB]), () => undefined).cells[0];
+  assert.equal('levels' in none, false);
+  // The editor says when a cell has every level because the router has none of the chosen ones.
+  const lost = (e, noneFit) => {
+    const plan = findPlan(g, [e]);
+    return levelsLost(
+      g,
+      applyFind(g, plan, () => undefined),
+      plan,
+      noneFit,
+    );
+  };
+  assert.equal(
+    lost(onB, (router, levels) => router === 'bb' && levels.join() === '1,5'),
+    1,
+  );
+  assert.equal(
+    lost(onB, () => false),
+    0,
+  );
+  assert.equal(
+    lost(onA, () => true),
+    0,
+  );
 });
 
 test('while Fixed destination is on, Find greys every Destination with its own reason and places none', async () => {

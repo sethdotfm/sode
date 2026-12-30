@@ -15,7 +15,21 @@ test('copy, cut and paste are in the chord table', () => {
 
 test('a copy holds the selected cells whole, relative to the selection, with every field', () => {
   const g = grid([
-    { r: 2, c: 2, rs: 1, cs: 2, kind: 'source', n: 5, caption: 'Cam 1', levels: [1, 2], art: 'icon:camera', artB: '2', fontSize: 120, hideText: true },
+    {
+      r: 2,
+      c: 2,
+      rs: 1,
+      cs: 2,
+      kind: 'source',
+      n: 5,
+      caption: 'Cam 1',
+      levels: [1, 2],
+      art: 'icon:camera',
+      artB: '2',
+      fontSize: 120,
+      hideText: true,
+      labelPos: 'top',
+    },
     { r: 3, c: 3, rs: 1, cs: 1, kind: 'take' },
     { r: 1, c: 8, rs: 1, cs: 1, kind: 'clear' },
   ]);
@@ -25,7 +39,21 @@ test('a copy holds the selected cells whole, relative to the selection, with eve
   assert.equal(b.panel, 'p-1');
   assert.deepEqual([b.rows, b.cols], [2, 3]);
   assert.deepEqual(b.cells, [
-    { r: 1, c: 1, rs: 1, cs: 2, kind: 'source', n: 5, caption: 'Cam 1', levels: [1, 2], art: 'icon:camera', artB: '2', fontSize: 120, hideText: true },
+    {
+      r: 1,
+      c: 1,
+      rs: 1,
+      cs: 2,
+      kind: 'source',
+      n: 5,
+      caption: 'Cam 1',
+      levels: [1, 2],
+      art: 'icon:camera',
+      artB: '2',
+      fontSize: 120,
+      hideText: true,
+      labelPos: 'top',
+    },
     { r: 2, c: 2, rs: 1, cs: 1, kind: 'take' },
   ]);
 });
@@ -55,6 +83,8 @@ test('a copied cell keeps its router, and a Preset cell keeps its preset id', ()
   ];
   const b = copyBlock(pick(grid(cells), 1, 1, 1, 2), 'p-1');
   assert.deepEqual(readBlock(blockText(b)).cells, cells);
+  const pasted = applyPaste(pick(grid(), 2, 3), pastePlan(pick(grid(), 2, 3), readBlock(blockText(b)), { panel: 'p-2' }).placed);
+  assert.deepEqual([pasted.cells[0].router, pasted.cells[1].id], ['b1c2d3e4f5a60718', 'c1c2d3e4f5a60718']);
   const bad = (over) => readBlock(JSON.stringify({ ...b, cells: [{ ...b.cells[0], ...over }] }));
   assert.equal(bad({ router: 7 }), null);
   assert.equal(bad({ router: 'x'.repeat(65) }), null);
@@ -319,7 +349,21 @@ test('a block with any cell field of the wrong shape is refused whole', () => {
 
 test('a block keeps every known cell field and drops unknown keys', () => {
   const cells = [
-    { r: 1, c: 1, rs: 1, cs: 1, kind: 'source', n: 0, caption: 'Cam 1', levels: [1, 2], art: 'icon:camera', artB: '2', fontSize: 120, hideText: true },
+    {
+      r: 1,
+      c: 1,
+      rs: 1,
+      cs: 1,
+      kind: 'source',
+      n: 0,
+      caption: 'Cam 1',
+      levels: [1, 2],
+      art: 'icon:camera',
+      artB: '2',
+      fontSize: 120,
+      hideText: true,
+      labelPos: 'top',
+    },
     { r: 1, c: 2, rs: 1, cs: 1, kind: 'goToPage', page: 'ab-1' },
     { r: 2, c: 1, rs: 1, cs: 1, kind: 'info', show: ['panel', 'page'] },
     { r: 2, c: 2, rs: 1, cs: 1, kind: 'preset', scope: 'me', name: 'Studio' },
@@ -333,4 +377,15 @@ test('a block keeps every known cell field and drops unknown keys', () => {
     cells: [{ ...cells[0], junk: 'x'.repeat(900_000) }, ...cells.slice(1)],
   });
   assert.deepEqual(readBlock(text).cells, cells);
+});
+
+test('with two or more routers, a paste says which cells need a router before a save', () => {
+  const cells = [
+    { r: 1, c: 1, rs: 1, cs: 1, kind: 'source', n: 4 },
+    { r: 1, c: 2, rs: 1, cs: 1, kind: 'source', n: 5, router: 'ab12' },
+  ];
+  const block = readBlock(JSON.stringify({ sode: CLIP_MARK, version: CLIP_VERSION, panel: '', rows: 1, cols: 2, cells }));
+  const g = select(createGrid({ rows: 2, cols: 4 }), 1, 1);
+  assert.equal(pasteNote(pastePlan(g, block, { many: true })), 'Pasted 2 cells. 1 cell has no router. Choose the item again before you save.');
+  assert.equal(pasteNote(pastePlan(g, block)), 'Pasted 2 cells.');
 });

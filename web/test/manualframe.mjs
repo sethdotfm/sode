@@ -1,12 +1,18 @@
 // The frame of the manual's pages (web/manual): the head, the page list, "On this page" and the foot. The pages are
 // plain HTML with no build step, so each one holds its own copy of the frame. A person edits only what is inside
-// <main>. After a change to a page or to PAGES, run `node web/test/manualframe.mjs`. It writes the copies and the
+// <main>, under the line with the Sode version. After a change to a page, to PAGES or to the version, run `node web/test/manualframe.mjs`. It writes the copies and the
 // search data (web/manual/search.js). web/test/manual.test.mjs fails while a copy is out of date.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'manual');
+
+// The version that the pages are for, as Sode says it (VersionLabel in internal/app/version.go). It is in the HTML,
+// since the pages also open from GitHub Pages and from file://.
+const versionGo = readFileSync(join(DIR, '..', '..', 'internal', 'app', 'version.go'), 'utf8');
+const goText = (name) => versionGo.match(new RegExp(`\\b${name}\\s*=\\s*"([^"]+)"`))[1];
+export const VERSION = `${goText('Stage')} ${goText('Version')}`;
 
 // The page list, in reading order: [file name, name in the list].
 export const PAGES = [
@@ -43,11 +49,11 @@ const plain = (html) =>
     .replace(/ ([.,:;)])/g, '$1')
     .trim();
 
-// What a person wrote: the inside of <main>.
+// What a person wrote: the inside of <main> without the version line.
 export function bodyOf(html) {
   const m = html.match(/<main\b[^>]*>\n([\s\S]*?)<\/main>/);
   if (!m) throw new Error('no <main>');
-  return m[1];
+  return m[1].replace(/^<p class="bl-hint">For Sode [^<]*<\/p>\n/, '');
 }
 
 const headings = (body) => [...body.matchAll(/<h2 id="([\w-]+)">([\s\S]*?)<\/h2>/g)].map((m) => ({ id: m[1], text: m[2].trim() }));
@@ -60,7 +66,7 @@ const links = (name, part) =>
       `<a class="${part}${n === name ? ' active' : ''}" href="${n}.html"${n === name ? ' aria-current="page"' : ''}><span><span class="sode-manual__name">${l}</span></span></a>`,
   ).join('\n');
 
-export function pageHtml(name, body) {
+export function pageHtml(name, body, version = VERSION) {
   const label = PAGES.find(([n]) => n === name)[1];
   const heads = headings(body);
   const toc =
@@ -109,6 +115,7 @@ ${links(name, 'bl-menu__item')}
 ${links(name, 'bl-tab')}
 </nav>
 <main class="sode-manual__text" id="manual-text">
+<p class="bl-hint">For Sode ${version}</p>
 ${body}</main>
 ${toc}</div>
 <footer class="sode-manual__foot"><p class="bl-hint">An LLM wrote this draft of the manual. If the manual and Sode do not agree, trust Sode.</p></footer>

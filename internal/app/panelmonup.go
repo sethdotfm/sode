@@ -103,7 +103,7 @@ func (m *panelMon) unhideLocked(id, device string) {
 }
 
 // counts is how many of the panel's instances are online and how many the user is shown. The user is
-// shown the known ones and the watched ones not heard since Sode started, less the ones the user hid.
+// shown the known ones, and the watched and left-out ones not heard since Sode started, less the ones the user hid.
 func (m *panelMon) counts(user, id string) (online, known int) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -117,9 +117,11 @@ func (m *panelMon) counts(user, id string) (online, known int) {
 			online++
 		}
 	}
-	for k := range m.watch[u] {
-		if wid, inst := splitWatchKey(k); wid == id && inst != "" && m.inst[id][inst] == nil && !m.hide[u][k] {
-			known++
+	for _, set := range []map[string]bool{m.watch[u], m.leftOut[u]} {
+		for k := range set {
+			if wid, inst := splitWatchKey(k); wid == id && inst != "" && m.inst[id][inst] == nil && !m.hide[u][k] {
+				known++
+			}
 		}
 	}
 	return online, known

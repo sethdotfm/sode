@@ -63,6 +63,9 @@ func TestChromeMultiviewEditorManyPips(t *testing.T) {
 	b.eval(`[...document.querySelectorAll('#ed-pages .sode-ov__keyconfirm button')].find((x) => x.textContent === 'Cancel').click(); true`)
 
 	b.eval(`$id('ed-save').click(); true`)
+	b.waitFor("with no Take cell on any Page, the save asks first", `!!$id('ed-notake')`)
+	b.shot("save-asks")
+	b.eval(`$id('ed-notake-save').click(); true`)
 	b.waitSaved("a save works while warnings show")
 	b.waitFor("the warnings stay", `lines().length === 2`)
 	if raw := apiSend(a, "GET", "/api/v1/panels/"+id, ana, "").Body.String(); strings.Count(raw, `"page":"aaaa0002"`) != 7 {
@@ -104,8 +107,18 @@ func TestChromeButtonsStayInPlaceMultiviewEditor(t *testing.T) {
 		}
 		b.pressHoldsStill(what+"Page 1 off", "main", `.sode-pages__row:nth-child(1) label:has(> [data-act="enable"])`, `!page(1).querySelector('[data-act="enable"]').checked`)
 		b.eval(`page(1).querySelector('[data-act="enable"]').click(); true`)
-		b.pressHoldsStill(what+"Instant", "main", `label[for="ed-set-mode-instant"]`, `lines().join() === 'Page 1, Wall: 1 pip opens Page 3 (disabled).'`)
-		b.pressHoldsStill(what+"Stage + Take", "main", `label[for="ed-set-mode-take"]`, `lines().join().includes('no Take cell')`)
+		for _, m := range [][2]string{
+			{"instant", `lines().join() === 'Page 1, Wall: 1 pip opens Page 3 (disabled).'`},
+			{"take", `lines().join().includes('no Take cell')`},
+		} {
+			b.stillBoxes("#ed-set-mode")
+			b.stillStart("main", "#ed-set-mode")
+			b.eval(fmt.Sprintf(`(() => { const m = $id('ed-set-mode'); m.focus({ preventScroll: true }); m.value = %q; m.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`, m[0]))
+			b.waitFor("Mode "+m[0], m[1])
+			if bad := b.stillStop(`''`); len(bad) > 0 {
+				t.Errorf("%sMode %s changed %d controls:\n  %s", what, m[0], len(bad), strings.Join(bad, "\n  "))
+			}
+		}
 
 		// The editor reads the square under the pointer, so the grid must be in the window and clear of the header.
 		b.eval(`$id('ed-grid').scrollIntoView({ block: 'center', behavior: 'instant' }); true`)

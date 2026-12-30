@@ -29,6 +29,7 @@ import { withEtag } from './etagfetch.js';
 import { limitFetch, withLimits, takeLimitMs, NAMES_LIMIT_MS } from './fetchlimit.js';
 import * as F from './paneltally.js';
 import { instanceFrom } from './panellink.js';
+import { instanceId } from './instanceid.js';
 import { isPublic } from './panelsrules.js';
 import { initChrome, refusedChrome } from './panelfull.js';
 import { initName } from './panelname.js';
@@ -105,7 +106,9 @@ function makeDoor(seg, ui, embedded, given, run) {
   };
   d.assigned = assigned;
   // Every call names its panel and instance for the Communication Log; the editor's live test is no instance.
-  const tag = (init) => fromPanel(init, d.id, d.instance);
+  // The page keeps the ID it opened with, also when a rename changes the address.
+  let ownId = null;
+  const tag = (init) => fromPanel(init, d.id, d.instance, embedded ? '' : (ownId ??= instanceId(instanceFrom(location.search))));
   const limited = limitFetch(fetch);
   const sendKeyed = (path, init, k) => limited(path, withKey(tag(init), k));
   const keyFetch = (k, pub) =>

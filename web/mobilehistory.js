@@ -23,6 +23,9 @@ import {
 import { layout } from './layout.js';
 import { endShow } from './routes.js';
 import { emptyNote } from './searchbox.js';
+import { findNow } from './historyfinder.js';
+import { paintFound, showFound } from './historyfound.js';
+import { stickTools } from './historystick.js';
 import { rowView, disclosureAria, followersHead } from './historyrows.js';
 import { picking, isPicked, pickBox, bindPick, pickBar } from './historypick.js';
 import { rowGuard } from './rowguard.js';
@@ -285,7 +288,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
   const fold = $('m-filters');
   fold.addEventListener('click', () => {
     const open = $('m-filterbox').hidden;
-    $('m-filterbox').hidden = !open;
+    $('m-filterbox').hidden = $('m-history-find').hidden = !open;
     fold.setAttribute('aria-expanded', String(open));
   });
   function paintFold() {
@@ -311,6 +314,31 @@ export function mobileHistory({ sheetFor, pickSrc }) {
   on('historyCleared', guard.free);
   phoneUndo(sheetFor);
 
+  // The marks of a search (historyfound.js): a badge, as the kit has a selected look only for a table row. toMatch waits
+  // for a draw that has the row, since a finger on the list holds one back.
+  const show = stickTools($('m-history-find'));
+  let toMatch = false;
+  let keep = null;
+  const badge = (row, on, current) => {
+    const face = row.querySelector(':scope > .sode-m__recent-face');
+    face.querySelector('.sode-m__found')?.remove();
+    if (on || current) face.querySelector('.sode-m__recent-route')?.append(el('span', 'bl-badge sode-m__found', current ? 'Current match' : 'Match'));
+  };
+  function paintFind() {
+    const now = findNow();
+    paintFound(list, now, badge);
+    if (toMatch && showFound(list, now, show, keep)) toMatch = false;
+  }
+  on('find', (go, draw, typed) => {
+    if (layout() !== 'phone') return;
+    const { key, row } = findNow();
+    toMatch = !!go && row >= 0;
+    if (go) keep = typed && document.activeElement?.closest('#m-filterbox') ? document.activeElement : null;
+    if (toMatch) pager.reveal(row);
+    if (toMatch && (draw || !list.querySelector(`[data-key="${CSS.escape(key)}"]`))) renderHistory();
+    else paintFind();
+  });
+
   function renderHistory() {
     if (guard.busy()) return;
     const rows = guard.rows(pager.list());
@@ -320,6 +348,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
       back.classList.add(swiped.cls);
       back.querySelector('.sode-m__recent-face').style.transform = `translateX(${swiped.cls === OPEN ? -REVEAL : REVEAL}px)`;
     }
+    paintFind();
     $('m-recent-more').replaceChildren(...[emptyNote(rows, pager.fetching()), pager.button()].filter(Boolean));
   }
 

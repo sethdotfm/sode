@@ -22,6 +22,10 @@ test('in Take mode, a Multiview Page and a Source Page with no Take cell each wa
   assert.deepEqual(warn(pages, { mode: 'instant' }), []);
 });
 
+test('a disabled Page needs no Take cell, as in the question before a save', () => {
+  assert.deepEqual(warn([P('m', 'Wall', [pip('s'), take]), P('s', 'Cams', [source, take, back]), P('x', 'Old', [pip('s')], false)]), []);
+});
+
 test('a Source Page with no Back to Multiview cell warns in both modes, on one line with the Take warning', () => {
   const pages = [P('m', 'Wall', [pip('s'), take]), P('s', 'Cams', [source])];
   assert.deepEqual(warn(pages), ['Page 2, Cams: no Take cell, no Back to Multiview cell.']);

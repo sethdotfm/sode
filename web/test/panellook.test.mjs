@@ -227,9 +227,9 @@ test('Icon A and Icon B share the row 40 to 60, and each alone fills it', () => 
 });
 
 // With the text hidden, nothing covers the artwork, so it draws at full strength.
-test('artwork is dimmed under text and at full strength when the text is hidden', () => {
+test('artwork is dimmed under text and at full strength when the text is hidden or beside it', () => {
   assert.match(css, /\.sode-panel__art \{[^}]*opacity: 0\.3/);
-  assert.match(css, /\[data-hide-text\] > \.sode-panel__art \{[^}]*opacity: 1/);
+  assert.match(css, /:is\(\[data-hide-text\], \[data-label-pos\]\) > \.sode-panel__art \{[^}]*opacity: 1/);
 });
 
 test('a wake lock the browser cannot honour gets a note, and https is named', async () => {

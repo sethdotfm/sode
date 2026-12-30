@@ -35,6 +35,7 @@ export const SCROLLERS = [
   ['.sode-log__scroll', 'x'],
   ['.sode__hist-scroll', 'x'],
   ['.sode-ed__side', 'y'],
+  ['.sode-noteroom > [role="status"]', 'y', 'little'],
   ['.sode-pages__list', 'y', 'little'],
   ['.sode-pages__warn', 'y', 'little'],
   ['.sode-live__art', 'y'],
@@ -50,6 +51,9 @@ export const SCROLLERS = [
   ['.sode-ov__keys', 'y'],
   ['.sode-lock', 'y'],
   ['.sode-routerlist', 'y'],
+  ['.sode__outage-list', 'y'],
+  // The Offline cover of the Live Editor. A panel page draws its own bar (panelpage.js).
+  ['.sode-panel__offline-box', 'y'],
 ];
 
 const PAGE = 0.9; // a track press pages by this much of the view, so a line stays in sight

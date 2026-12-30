@@ -39,6 +39,13 @@ test('a pip has its current source, its name and the Page that it opens', () => 
   assert.equal(pipLabel(f), 'DSM1, current source Zoom 1, opens Page Cameras');
 });
 
+test('a pip with Show ID has the ID before its name', () => {
+  assert.equal(pipFace(pip, ctx()).id, '');
+  const f = pipFace({ ...pip, showId: true }, ctx());
+  assert.equal(f.id, '2');
+  assert.equal(pipLabel(f), '2 DSM1, current source Zoom 1, opens Page Cameras');
+});
+
 test('different sources on different levels are named, and are not one source', () => {
   const f = pipFace(
     pip,

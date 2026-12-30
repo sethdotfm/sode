@@ -34,6 +34,17 @@ export const textHidden = (cell) => cell?.hideText === true && (!!artOf(cell) ||
 
 export const artBOf = (cell) => (typeof cell?.artB === 'string' && ART_B_CHOICES.includes(cell.artB) ? cell.artB : '');
 
+// Where a cell's label is while it has artwork. Middle is over the dimmed artwork. Top and bottom are beside it, and the
+// artwork is at full strength in the room that is left. Keep in step with cellLabelPos in internal/app/panelpagelist.go.
+export const LABEL_POS = ['top', 'middle', 'bottom'];
+
+// The Label choice that a cell shows as drawn (withDefault): 'hide' or one of LABEL_POS, '' with no artwork.
+export function labelOf(cell) {
+  if (!artOf(cell) && !artBOf(cell)) return '';
+  if (textHidden(cell)) return 'hide';
+  return LABEL_POS.includes(cell.labelPos) ? cell.labelPos : 'middle';
+}
+
 // A corner badge over an image that fills the cell; beside a sprite icon Icon B keeps its 60% of the row. artNode (panelview.js) asks this.
 export const artBBadge = (cell) => !!artBOf(cell) && !!artOf(cell) && !artOf(cell).icon;
 

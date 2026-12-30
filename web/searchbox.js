@@ -1,7 +1,12 @@
 // History's quick search boxes (kept in step across layouts) and the note under an empty list.
 
-import { el, S, on, boxSearch, item, labelNode, routerData, routerKnown, sameEnd, icon } from './core.js';
-import { histRows, setSearch, searchActive, searchRespectsFilters } from './history.js';
+import { el, S, on, boxSearch, item, labelNode, routerData, routerKnown, sameEnd, icon, loadingLook, setTip } from './core.js';
+import { setSearch, searchActive, searchMode, narrowed, switchSearchMode, searchRespectsFilters } from './history.js';
+import { STEP_TIP, findStep, findModeSwitch } from './findmode.js';
+import { findBoxAction } from './gridpanelkeys.js';
+import { findNow, stepFind } from './historyfinder.js';
+import { countText } from './historyfind.js';
+import { layout } from './layout.js';
 import { parseFilter } from './filter.js';
 import { pickSet, activeStack } from './filterstore.js';
 import { combobox } from './widgets.js';
@@ -19,7 +24,8 @@ export function emptyNote(rows, fetching) {
       el('span', 'bl-empty__title', 'History is empty'),
       el('span', 'bl-empty__msg', 'Each take and each External shows here.'),
     );
-  const searching = searchActive();
+  // In Find the rows are all there, so an empty list is the filters' own.
+  const searching = narrowed();
   if (searching && fetching) return el('div', 'bl-empty sode__filters-empty', el('span', 'bl-empty__msg', 'Searching…'));
   // A search says it all in one sentence: the clear button beside the boxes clears it, and the note stays empty.
   if (searching)
@@ -114,6 +120,19 @@ function typed(k, f, cb) {
   applySearch();
 }
 
+// The step a key asks for in a box. Its match list has the keys first: with an open list Enter picks from it and Ctrl+J
+// and Ctrl+K move in it.
+const STEP = { nextMatch: 1, prevMatch: -1 };
+function findKey(e, cb) {
+  const act = findBoxAction(e);
+  if (act === 'mode') switchSearchMode();
+  else if (STEP[act] && !cb.open) stepFind(STEP[act]);
+  else return false;
+  e.preventDefault();
+  return true;
+}
+
+let lastBox = 'src';
 for (const b of searchBoxes) {
   for (const k of ['src', 'dst']) {
     const f = b.querySelector(`[data-search-${k}]`);
@@ -125,12 +144,13 @@ for (const b of searchBoxes) {
     lists.push(cb);
     f.addEventListener('input', () => typed(k, f, cb));
     f.addEventListener('focus', () => {
+      lastBox = k;
       if (f.value && !looksLikeExpr(f.value)) typed(k, f, cb);
     });
     f.addEventListener('blur', () => cb.close());
     f.addEventListener('keydown', (e) => {
       const st = sb[k];
-      if (cb.nav(e)) return;
+      if (findKey(e, cb) || cb.nav(e)) return;
       if (cb.open && (e.key === 'Enter' || e.key === '+' || (e.key === 'Tab' && !e.shiftKey))) {
         if (cb.accept() && e.key !== 'Tab') e.preventDefault();
         return;
@@ -158,14 +178,51 @@ for (const b of searchBoxes) {
   });
 }
 
+// The count, the step buttons and the Find or Filter switch, one set for both boxes, since a match fits both.
+const findBars = [...document.querySelectorAll('[data-search-find]')].map((host) => {
+  // The phone's boxes keep the keyboard down, so no press there goes to a box.
+  const toBox = () => layout() !== 'phone' && host.closest('[data-search]')?.querySelector(`[data-search-${lastBox}]`).focus({ preventScroll: true });
+  const step = (dir) => () => {
+    stepFind(dir);
+    toBox();
+  };
+  const count = el('span', 'bl-hint bl-num sode__find-count');
+  count.setAttribute('aria-live', 'polite');
+  const prev = findStep(-1, 'chevron-up', STEP_TIP[-1], step(-1));
+  const next = findStep(1, 'chevron-down', STEP_TIP[1], step(1));
+  const mode = findModeSwitch(`${host.id}-mode`, switchSearchMode, toBox);
+  host.append(mode.choice, count, prev, next, mode.node);
+  next.classList.add('bl-btn--async'); // it shows the loading look (renderFind)
+  return { count, prev, next, mode };
+});
+
+const NOUN = { src: 'Source', dst: 'Destination' };
+const boxWord = (k) => (searchMode() === 'find' ? `Find a ${NOUN[k]}` : `Filter by ${NOUN[k]}`);
+const boxName = (k) => (searchMode() === 'find' ? `Find a ${NOUN[k]} in History` : `Filter History by ${NOUN[k]}`);
+
+function renderFind() {
+  const now = findNow();
+  const text = searchActive() ? countText(now) : '';
+  for (const { count, prev, next, mode } of findBars) {
+    if (count.textContent !== text) count.textContent = text;
+    // Stays pressable while it reads older rows: a disabled button loses the focus and the tip.
+    loadingLook(next, now.busy);
+    prev.disabled = now.n === 0;
+    next.disabled = now.n === 0 && !now.more;
+    mode.set(searchMode());
+  }
+}
+
 function renderSearch() {
   const on = searchActive();
-  const n = on ? histRows(S.hist).length : 0;
-  const note = !on || !n ? '' : `${n} found${S.histMore ? ' so far' : ''}${searchRespectsFilters() ? '' : ', filter sets not applied'}`;
+  const note = on && !searchRespectsFilters() ? 'Filter sets not applied' : '';
+  renderFind();
   for (const b of searchBoxes) {
     for (const k of ['src', 'dst']) {
       const st = sb[k];
       const f = b.querySelector(`[data-search-${k}]`);
+      f.placeholder = boxWord(k);
+      f.setAttribute('aria-label', boxName(k));
       if (document.activeElement !== f && f.value !== st.text) f.value = st.text;
       const err = looksLikeExpr(st.text) ? parseFilter(st.text).error : null;
       f.classList.toggle('bl-input--invalid', !!err);
@@ -183,10 +240,14 @@ function renderSearch() {
       );
     }
     b.querySelector('[data-search-clear]').disabled = !on && !['src', 'dst'].some((k) => sb[k].text || sb[k].picks.length);
-    b.querySelector('[data-search-note]').textContent = note;
+    const hint = b.querySelector('[data-search-note]');
+    hint.textContent = note;
+    setTip(hint, note && `${note}: this search looks past them. Change it in Settings > Preferences.`);
   }
 }
 on('search', renderSearch);
 on('history', () => {
   if (searchActive()) renderSearch();
 });
+on('find', renderFind);
+renderSearch();

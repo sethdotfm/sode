@@ -161,7 +161,7 @@ func TestChromeManualShots(t *testing.T) {
 	click("the cell CAM 4", button("CAM 4"))
 	shot("buttons-panel", 800)
 	b.open(srv.URL + "/panels/editor?panel=" + panel)
-	click("the cell CAM 2 in the editor", button("CAM 2"))
+	click("the cell CAM 2 in the editor", `[...document.querySelectorAll('.sode-ed__sq')].find((n) => n.textContent.includes('CAM 2'))`)
 	shot("editor", 800)
 	b.open(srv.URL + "/panels/" + grid)
 	click("a crosspoint", crosspoint("CG3 Fill", "DSM1"))

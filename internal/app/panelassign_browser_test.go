@@ -73,8 +73,7 @@ func TestChromeAssignSwitchesARunningPanelPage(t *testing.T) {
 	row := `document.querySelector('#assign-list [data-instance="Lobby"][data-from="` + from + `"]')`
 	b.waitFor("the open page in the list", `!!`+row+` && !`+row+`.disabled && `+row+`.closest('.sode-ov__cp').textContent.includes('Studio A') && `+row+`.closest('.sode-ov__cp').textContent.includes("Signed in as the panel's API client. Up ")`)
 	b.eval(row + `.click()`)
-	// An Assign makes a key for the page, so a session key needs a PIN recheck first.
-	answerRecheck(b, "1234")
+	// No PIN recheck: the key goes to the page, not to this person.
 	b.waitFor("the Assign was sent", `document.querySelector('.sode-ov__share [role="status"]').textContent.includes('Sent Lobby to Studio B')`)
 
 	until("the page runs the target", held(to))
@@ -100,7 +99,7 @@ func TestChromeAssignSwitchesARunningPanelPage(t *testing.T) {
 	b.open(addr)
 	b.waitFor("the target opens again from its address", `document.getElementById('panel-title')?.textContent === 'Studio B' && document.getElementById('panels-note')?.hidden`)
 	b.waitFor("the key is stored under the short name", `(localStorage.getItem('sode-panel-key-studio-b') || '').startsWith('sode_')`)
-	checkButRecheck(b, "/assign")
+	b.check()
 }
 
 func TestChromeAssignToAUserModePanelShowsTheDevicesSignIn(t *testing.T) {

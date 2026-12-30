@@ -5,7 +5,8 @@ import { chord, resultStep } from './keys.js';
 import { findEntries, rankFind, offTag } from './findrules.js';
 import { numText } from './routerids.js';
 import { myItemRights } from './editorrights.js';
-import { destFields } from './multiviewlayouts.js';
+import { destPatch } from './multiviewlayouts.js';
+import { fitLevels, noneFit, allLevelsNote } from './editorlevels.js';
 
 const SHOWN = 100; // rows drawn around the highlighted one; typing narrows the rest
 let seq = 0;
@@ -153,13 +154,20 @@ export function createDestPick({ ed, id, label, onPick }) {
 // The Cell tab's Destination field, for one selected Destination cell. patch keeps the cell's other fields, so a pip
 // keeps the Page that it opens.
 export function createDestField({ ed, patch }) {
-  const pick = createDestPick({ ed, id: 'ed-cell-dest', label: 'Destinations', onPick: (e) => patch(destFields(e), 'destination', ['destination']) });
+  const onPick = (e) => {
+    const lost = !!e && now?.router !== e.router && noneFit(e.router, now?.levels);
+    patch((x) => destPatch(x, e, fitLevels), 'destination', ['destination']);
+    if (lost) ed.status(allLevelsNote(1));
+  };
+  const pick = createDestPick({ ed, id: 'ed-cell-dest', label: 'Destinations', onPick });
   const node = el('div', 'sode__field', Object.assign(el('label', null, 'Destination'), { htmlFor: 'ed-cell-dest' }), pick.node);
   let shown = '';
+  let now = null;
   return {
     node,
     update(cells) {
       const c = cells.length === 1 && cells[0].kind === 'destination' ? cells[0] : null;
+      now = c;
       node.hidden = !c;
       if (!c) return void (shown = '');
       pick.input.disabled = ed.readOnly();

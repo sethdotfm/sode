@@ -209,6 +209,8 @@
   display: none;
 }
 .sode-m__thread {
+  /* The top and bottom only. The sticky search tools read it, since they can be at a denser step of the kit's spacing. */
+  --sode-thread-pad: var(--bl-space-5);
   display: flex;
   flex: 1 1 0;
   min-height: 0;
@@ -216,11 +218,12 @@
   gap: var(--bl-space-6);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--bl-space-5);
+  padding: var(--sode-thread-pad) var(--bl-space-5);
   /* A banner above can make the thread scroll. Its controls then keep their place and width. */
   scrollbar-gutter: stable;
 }
 .sode-m--typing .sode-m__thread {
+  --sode-thread-pad: var(--bl-space-3);
   padding-block: var(--bl-space-3);
 }
 .sode-m--typing .sode__presets {
@@ -724,13 +727,19 @@
 .sode-m__key {
   flex: 1 1 auto;
 }
-.bl-input.sode-m__input[hidden] {
+.bl-input.sode-m__input[hidden],
+.sode-m__field:has(> .sode-m__input[hidden]) {
   display: none;
 }
+.sode-m__field,
 .bl-input.sode-m__input {
   flex: 1 1 5rem;
   min-width: 5rem;
   width: auto;
+}
+.sode-m__field {
+  display: flex;
+  position: relative;
 }
 .sode-m__actions {
   display: flex;
@@ -951,6 +960,7 @@
 }
 [data-layout="phone"] .sode__search > .sode__search-box {
   grid-column: 1;
+  width: auto;
 }
 [data-layout="phone"] .sode__search > [data-search-clear] {
   grid-column: 2;
@@ -959,10 +969,35 @@
 [data-layout="phone"] .sode__search > .sode__hint {
   grid-column: 1 / -1;
 }
+/* The phone's search tools: the two choices at the start, then the steps and the count. On a small phone the count goes to
+   a line of its own. */
+[data-layout="phone"] .sode__findbar:not([hidden]) {
+  flex-wrap: wrap;
+}
+/* At the thread's edge: a sticky part stops at the padding (.sode-m__thread), and rows would show over it. */
+[data-layout="phone"] .sode-m__findbar[data-stick] {
+  top: calc(var(--sode-stick-top, 0px) - var(--sode-thread-pad));
+}
+[data-layout="phone"] .sode__find-count {
+  margin-inline-start: auto;
+  order: 1;
+}
+[data-layout="phone"] .sode__findbar > .sode-gridpanel__find-mode {
+  display: none;
+}
+[data-layout="phone"] .sode__findbar > .sode-gridpanel__find-choice {
+  display: block;
+  margin-inline-end: auto;
+}
+[data-layout="phone"] .sode__findbar > .sode-gridpanel__find-step {
+  height: var(--bl-control-h);
+  width: var(--bl-control-h);
+}
 /* A small phone at the largest Scale: one preset with More beside it, so the newest History row shows its route. No room
    for the two captions, which a screen reader still reads. */
 @media (max-width: 359.98px) and (max-height: 599.98px) {
   [data-layout="phone"][data-scale="150"] .sode-m__thread {
+    --sode-thread-pad: var(--bl-space-1);
     gap: var(--bl-space-2);
     padding-block: var(--bl-space-1);
   }

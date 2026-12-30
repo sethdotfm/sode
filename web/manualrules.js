@@ -14,6 +14,7 @@ export const TOPICS = Object.freeze({
   protect: 'protect.html#set',
   freeProtect: 'protect.html#free',
   history: 'history.html#rows',
+  historyFind: 'history.html#find',
   filters: 'history.html#filters',
   keys: 'keyboard.html#anywhere',
   keyboardMode: 'keyboard.html#mode',

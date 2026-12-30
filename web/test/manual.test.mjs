@@ -73,6 +73,25 @@ test('the page list names each page, and each page has the frame and the search 
   assert.deepEqual(old, [], 'Run: node web/test/manualframe.mjs');
 });
 
+test('each page says the Sode version that it is for, first in its text', () => {
+  const go = readFileSync(join(web, '..', 'internal', 'app', 'version.go'), 'utf8');
+  const [stage, version] = ['Stage', 'Version'].map((n) => go.match(new RegExp(`\\b${n}\\s*=\\s*"([^"]+)"`))[1]);
+  for (const f of files)
+    assert.match(
+      read(f),
+      new RegExp(`<main [^>]*>\n<p class="bl-hint">For Sode ${stage} ${version.replaceAll('.', '\\.')}</p>\n<h1>`),
+      `${f}. Run: node web/test/manualframe.mjs`,
+    );
+});
+
+test('a page of another version is out of date, and a new frame writes the version one time', () => {
+  const body = '<h1>Take</h1>\n';
+  const old = pageHtml('take', body, 'Beta 1.0.0');
+  assert.match(old, /For Sode Beta 1\.0\.0/);
+  assert.equal(bodyOf(old), body);
+  assert.notEqual(old, pageHtml('take', body));
+});
+
 test('each page has one h1, no h3 before an h2, and says that an LLM wrote it', () => {
   for (const f of files) {
     const body = bodyOf(read(f));

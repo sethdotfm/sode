@@ -6,8 +6,9 @@ import { sessionFetch, jsonCall } from './sessionkey.js';
 import { btn } from './formbits.js';
 import { ART_ICONS } from './sidebarrules.js';
 import { artOf, artBOf, ART_B_CHOICES } from './panellook.js';
-import { artNode } from './panelview.js';
+import { artNode, paintLabel } from './panelview.js';
 import { prepareArt } from './artcompress.js';
+import { createLabelPick } from './editorlabel.js';
 import { createLibSection } from './editorlib.js';
 import { pickerSections } from './iconlibrules.js';
 
@@ -38,11 +39,23 @@ export function artPane(name, choices, draw, pick) {
     b.append(draw(c));
     grid.append(b);
   }
-  return { grid, none };
+  // Shows only these choices, in this order, from the top. A search can put a better match first.
+  const buttons = new Map([...grid.children].map((b, i) => [choices[i], b]));
+  const show = (list) => {
+    for (const b of buttons.values()) b.hidden = true;
+    for (const c of list) {
+      const b = buttons.get(c);
+      b.hidden = false;
+      grid.append(b);
+    }
+    grid.scrollTop = 0;
+  };
+  return { grid, none, show };
 }
 
-// opts: {ed, icons, set(value), setB(glyph), setHideText(on)}. A target with no text (text: false, a Grid panel's row) never shows Hide text.
-export function createArtControl({ ed, icons = false, set, setB, setHideText }) {
+// opts: {ed, icons, set(value), setB(glyph), setLabel(choice), setHideText(on), beside}. beside goes next to the Label buttons. Cells have the Label selector. A Grid
+// panel's rows have only Hide text, since their names are not cells.
+export function createArtControl({ ed, icons = false, set, setB, setLabel, setHideText, beside }) {
   const preview = el('div', 'bl-panel sode-side__art');
   const note = el('p', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
@@ -98,10 +111,9 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
   find.type = 'search';
   find.placeholder = 'Search icons';
   find.autocomplete = 'off';
-  find.setAttribute('aria-label', 'Search icons by name');
+  find.setAttribute('aria-label', 'Search icons');
   find.addEventListener('input', () => {
-    const shown = new Set(pickerSections(null, ART_ICONS, find.value)[1].tiles.map((t) => t.name));
-    for (const b of panes[0].grid.querySelectorAll('[aria-label]')) b.hidden = !shown.has(b.getAttribute('aria-label'));
+    panes[0].show(pickerSections(null, ART_ICONS, find.value)[1].tiles.map((t) => t.name));
     lib?.filter(find.value);
   });
   for (const p of panes) p.col = column(p.id === 'a' ? 'Icon A' : 'Icon B', p);
@@ -114,10 +126,11 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
   let hidden = false;
   const hide = btn('bl-btn--sm', 'Hide text', () => setHideText(!hidden));
   hide.hidden = true;
+  const pick = createLabelPick('ed-cell-label', setLabel, beside);
   // Two even pairs: the image and its Remove, then the icon and its Remove (panels.css .sode-side__artbtns).
-  const bar = el('div', 'sode-side__artbtns', up, clearImage, ...(icons ? [choose] : []), clearIcon, ...(setHideText ? [hide] : []));
+  const bar = el('div', 'sode-side__artbtns', up, clearImage, ...(icons ? [choose] : []), clearIcon, hide);
   // The cell's own file input comes before the Uploaded section's, so it is the Cell tab's first.
-  const node = el('div', 'sode__field', el('span', 'sode__field-label', 'Artwork'), preview, bar, file, ...(icons ? [picker] : []), note);
+  const node = el('div', 'sode__field', el('span', 'sode__field-label', 'Artwork'), preview, bar, pick.node, file, ...(icons ? [picker] : []), note);
 
   file.addEventListener('change', async () => {
     const f = file.files[0];
@@ -145,10 +158,11 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
     openPicker() {
       if (picker.hidden && !choose.disabled) choose.click();
     },
-    // drawn: the cell shows artwork, its own or its item's default, so Hide text applies.
+    // rows: the targets are a Grid panel's rows, and drawn says that one shows artwork, its own or its item's default, so
+    // Hide text applies. For cells, label is sharedLabel's answer.
     update(o) {
       last = o;
-      const { value, caption = '', hideText = false, artB = '', drawn = false, text = true } = o;
+      const { value, caption = '', hideText = false, artB = '', drawn = false, rows = false, label = '' } = o;
       const ro = ed.readOnly();
       const saved = !!ed.panel();
       const shownB = artBOf({ art: value, artB });
@@ -160,8 +174,10 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
       clearImage.disabled = ro || !upload;
       clearIcon.disabled = ro || !(shownB || (value && !upload));
       hidden = !!hideText;
-      hide.hidden = !text || (!any && !drawn);
+      hide.hidden = !rows || (!any && !drawn);
       hide.disabled = ro;
+      pick.node.hidden = rows;
+      pick.update(label, ro);
       hide.textContent = hideText ? 'Show text' : 'Hide text';
       for (const p of panes) for (const b of [p.none, ...p.grid.querySelectorAll('button')]) b.disabled = ro;
       for (const b of panes[0].grid.querySelectorAll('[aria-label]')) b.setAttribute('aria-pressed', String(value === `icon:${b.getAttribute('aria-label')}`));
@@ -169,17 +185,18 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
       for (const b of panes[1]?.grid.querySelectorAll('[aria-label]') || []) b.setAttribute('aria-pressed', String(artB === b.getAttribute('aria-label')));
       if (!saved && !note.textContent) note.textContent = 'Save the panel before uploading an image.';
       else if (saved && note.textContent === 'Save the panel before uploading an image.') note.textContent = '';
-      const key = `${value}|${shownB}|${caption}|${hideText}|${text}`;
+      const key = `${value}|${shownB}|${caption}|${hideText}|${label}`;
       if (shown === key) return;
       shown = key;
       preview.replaceChildren();
       preview.hidden = !any;
-      preview.toggleAttribute('data-hide-text', !!hideText); // full strength, as the cell (panels.css)
+      const cell = { art: value, artB: shownB, hideText: hideText || label === 'hide', labelPos: label };
+      paintLabel(preview, cell); // full strength, as the cell (panels.css)
       if (!any) return;
-      const row = artNode({ art: value, artB: shownB }, ed.art());
+      const row = artNode(cell, ed.art());
       if (!row) return;
       preview.append(row);
-      if (text && !hideText)
+      if (!cell.hideText)
         preview.append(el('span', 'sode-side__art-text', caption || (artOf({ art: value })?.icon || artOf({ art: value })?.lib || shownB ? 'Caption' : '')));
     },
   };

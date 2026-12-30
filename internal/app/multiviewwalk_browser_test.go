@@ -220,6 +220,51 @@ func TestChromeMultiviewLowCells(t *testing.T) {
 	b.check()
 }
 
+// TestChromeMultiviewShowID: Show ID and Text size on a Multiview Page. A pip has its ID before its name, and a staged
+// source stays whole in a low cell at each size.
+func TestChromeMultiviewShowID(t *testing.T) {
+	b := startBrowser(t)
+	a := simApp(t, startSim(t))
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	waitNamesAndTally(t, a, ana)
+	wall := ""
+	for i := range 8 {
+		wall += fmt.Sprintf(`{"r":1,"c":%d,"kind":"destination","n":%d,"page":"cams","showId":true},`, i+1, i)
+	}
+	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
+	sizeTo(b, 1440, 900)
+	first := true
+	for _, rows := range []int{4, 12} {
+		for _, size := range []int{80, 100, 130} {
+			id := makePanel(t, a, ana, fmt.Sprintf(`{"name":"IDs","rows":%d,"cols":8,"settings":{"mode":"take","multiview":true,"cellShape":"16:9","fontSize":%d,"askInstanceName":false},"pages":[
+				{"id":"wall","cells":[%s{"r":3,"c":1,"kind":"destination","n":0,"showId":true},{"r":3,"c":2,"kind":"destination","n":2,"showId":true},{"r":4,"c":1,"kind":"take"}]},
+				{"id":"cams","cells":[{"r":1,"c":1,"kind":"source","n":12,"showId":true},{"r":4,"c":1,"kind":"backToMultiview"}]}]}`, rows, size, wall))
+			b.open(srv.URL + "/panels/" + id)
+			if first {
+				signInOnPad(b)
+				first = false
+			}
+			b.waitFor("the names", `!document.querySelector('.sode-lock.is-on') && document.querySelector('.sode-pip')?.getAttribute('aria-label').startsWith('1 ')`)
+			b.eval(mvCellJS)
+			b.eval(`cell(1, 1).click(); cell(1, 1).click(); cell(4, 1).click(); true`)
+			b.waitFor("the staged cells", `document.querySelectorAll('.sode-panel__cell[data-s="staged"]').length === 2`)
+			what := fmt.Sprintf("8x%d-size-%d", rows, size)
+			b.shot(what)
+			if got := b.eval(`cell(1, 2).querySelector('.sode-pip__name').textContent.trim().startsWith('2 ')`); got != true {
+				t.Errorf("%s: a pip with Show ID has no ID before its name", what)
+			}
+			if got := evalText(b, mvLowCells); got != "" {
+				t.Errorf("%s: %s", what, got)
+			}
+			b.open(srv.URL + "/panels/editor?panel=" + id)
+			b.waitFor("the editor", `document.querySelectorAll('.sode-ed__sq .sode-ed__id').length === 10`)
+			b.shot(what + "-editor")
+		}
+	}
+	b.check()
+}
+
 // TestChromeMultiviewImageArt: a pip shows an uploaded image, also when it is the Default artwork of a source that no cell
 // of a Public panel has.
 func TestChromeMultiviewImageArt(t *testing.T) {

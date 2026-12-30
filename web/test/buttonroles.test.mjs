@@ -66,6 +66,8 @@ const ALLOW = {
   'editorpagecopy.js': { ok: 1, why: 'Copy a page' },
   'editorlayout.js': { ok: 1, why: 'Apply a ready layout to a Page' },
   'editorchanged.js': { commit: 1, danger: 1, why: 'Save my version of a panel that changed elsewhere; Load new copy, which drops the edits' },
+  'editorleave.js': { commit: 1, danger: 1, why: 'Save and leave; Leave without saving, which drops the edits' },
+  'editornotake.js': { commit: 1, why: 'Save anyway, for a panel with no Take cell' },
   'editorlib.js': { danger: 1, why: 'Delete an icon from the library' },
   'editorpagebar.js': { danger: 1, why: 'Delete a page and its cells' },
   'editortemplates.js': { danger: 1, why: 'the armed Delete of a template' },
@@ -97,7 +99,7 @@ const ICON_ALLOW = {
   'brokenbanner.js': { n: 1, why: "the Broken presets banner's close, kept until the status tone work lands" },
   'inbox.js': { n: 1, why: "the kit's toast close (llms.txt Toast) is small" },
   'panelwatch.js': { n: 1, why: "the kit's toast close (llms.txt Toast) is small" },
-  'gridpanelfindbox.js': { n: 1, why: 'the find steps inside the Grid field find input' },
+  'findmode.js': { n: 1, why: 'the find steps inside the Grid field find input, and the same buttons beside the History search boxes' },
   'index.html': {
     n: 3,
     why: 'the raised Grid button and + of the patch boxes (+ on the phone too), in line with Take and Clear',

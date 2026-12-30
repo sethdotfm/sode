@@ -67,8 +67,7 @@ import { namePicker } from './namepick.js';
 import { listedUser } from './namepickrules.js';
 import { motionMs, moveBrand, fitBrand } from './lockbrand.js';
 import { tone } from './tones.js';
-import { manualLink, openManual, PAGE } from './manuallink.js';
-import { manualHref } from './manualrules.js';
+import { manualLink, PAGE } from './manuallink.js';
 
 let heldUser = heldUserKept();
 const page = pageType(location.pathname);
@@ -250,8 +249,6 @@ function build() {
     signOut: endSignIn,
     stepIn: () => emit('stepInOpen'),
     stepOut,
-    // A new tab: the page's boxes and unsaved edits stay.
-    manual: page === 'panel' ? null : () => openManual(manualHref('front')),
     home: page === 'main',
     stepped: steppedIn,
     stepOffered: stepOpen,

@@ -51,6 +51,8 @@ const (
 	// panelCellShapeKey is the shape of one grid square. web/cellshape.js says what a panel with none has.
 	panelCellShapeKey = "cellShape"
 	newCellShape      = "16:9"
+	// panelUpdateNowKey is "Apply updates immediately": an open page applies a new copy with no countdown (panelupdate.js).
+	panelUpdateNowKey = "updateNow"
 	// panelModeKey is the take flow. Keep in step with modeOptions in web/editorpanel.js.
 	panelModeKey = "mode"
 )
@@ -148,7 +150,7 @@ type Panel struct {
 
 // panelKnown are the JSON names the struct owns plus every output-only field a read adds (panelOut, monFields,
 // apiPanelRead). So a client that echoes a read back does not plant one in Extra. Keep in step with those.
-var panelKnown = []string{"id", "name", "type", "sources", "destinations", "owner", "acts", "client", "slug", "share", "rows", "cols", "pages", "cells", "settings", "art", "rev", "broken", "moved", "canEdit", "clientRights", "hasKey", "clientNetworks", "online", "watching", "instances", "artDefaults", "keyless", "instancesOnline", "instancesKnown", "hiddenInstances", "watchingInstances", "rights", "artSkipped", "confirm", "tieLines", "hideFromDirectory"}
+var panelKnown = []string{"id", "name", "type", "sources", "destinations", "owner", "acts", "client", "slug", "share", "rows", "cols", "pages", "cells", "settings", "art", "rev", "broken", "moved", "canEdit", "clientRights", "hasKey", "clientNetworks", "online", "watching", "instances", "artDefaults", "keyless", "instancesOnline", "instancesKnown", "hiddenInstances", "watchingInstances", "leftOutInstances", "rights", "artSkipped", "confirm", "tieLines", "hideFromDirectory"}
 
 // extraOwnFields is extra without panelKnown names: old files, checkpoints and sets can hold one.
 // A copy, since a stored panel can share extra.
@@ -270,9 +272,11 @@ func validatePanel(p *Panel) error {
 
 // cleanSettings checks the settings Sode reads itself; the rest belong to the page and editor.
 func cleanSettings(settings map[string]any) (map[string]any, error) {
-	if v, ok := settings[panelAskNameKey]; ok {
-		if _, isBool := v.(bool); !isBool {
-			return nil, errors.New(panelAskNameKey + " is true or false")
+	for _, key := range []string{panelAskNameKey, panelUpdateNowKey} {
+		if v, ok := settings[key]; ok {
+			if _, isBool := v.(bool); !isBool {
+				return nil, errors.New(key + " is true or false")
+			}
 		}
 	}
 	if v, ok := settings[panelMultiviewKey]; ok {

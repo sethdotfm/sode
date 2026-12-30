@@ -29,7 +29,9 @@ info:
     Sode records it beside the key name in the Communication Log, marked unverified. The key name is
     fixed when the key is made, so the key name is verified. A panel page also sends
     `X-Sode-Panel` (the panel id) and `X-Sode-Instance` (its instance name, 40 characters at
-    most). Its rows then name the panel's short name and the instance. With a user's key, the
+    most). It also sends `X-Sode-Instance-Id`, a random ID (16 to 64 letters, digits, `-` or `_`)
+    that only the Undo of that page uses. No answer ever has the ID.
+    Its rows then name the panel's short name and the instance. With a user's key, the
     panel is the page's word only, and Sode marks it unverified.
 
     Throttles. Each key has a rate limit per minute (the API settings default 600). Sode limits a keyless
@@ -2149,8 +2151,9 @@ paths:
       description: |
         Scope `take`, a caller who can use the panel. The caller is the instance: a panel key's
         instance, or `X-Sode-Panel` naming this panel and `X-Sode-Instance` with a user's key. The take
-        is the newest one in History from this panel (`panelId`) and instance, ignoring case, that no
-        undo has reversed. Sode looks among the newest 1000 entries. A take of several routes is one Group.
+        is the newest one in History from this panel (`panelId`) and instance that no undo has
+        reversed. The ID of `X-Sode-Instance-Id` names the instance. An entry or a caller with no ID
+        goes by the instance name, ignoring case. Sode looks among the newest 1000 entries. A take of several routes is one Group.
         `undo` is null when there is none. `allowed` is false, with the reason, when a route to restore
         is outside the caller's Rights.
       responses:
@@ -2240,7 +2243,9 @@ paths:
         must not be at its 20 instances (409 `conflict`, checked first). If a target already holds
         an instance of that name, it answers 409 `name_taken` with `error.suggest`, a free
         name. Send that name or another as `name`, and the instance uses it as its device name on
-        the target. Sode never rotates the key of the held name.
+        the target. Sode never rotates the key of the held name. The Rights and the scopes of the
+        target's client must be within the caller's own (403 `administrator_only`, 403 `scope`).
+        The user must have a PIN (403 `pin_required`). An Assign needs no PIN recheck.
 
         Sode makes a key for the target's client named for the instance, so the key carries the
         target's rights. Sode sends the key as the last line of that instance's stream only. The
@@ -2301,7 +2306,7 @@ paths:
         `bad_request`.
 
         Sode renames the instance's key (or pending setup link) of that name. It moves
-        per-instance watches to the new name. It sends `{"t":"rename","instance":"<new name>"}` as
+        per-instance watches to the new name, and the left-out names too. It sends `{"t":"rename","instance":"<new name>"}` as
         the stream's last line. The page then uses the name and rewrites its `?instance=` when its
         address has one. Then it reopens its stream under the new name. The old name leaves the list without a lost notice. Writes
         one `api` row `rename` naming the user, the old name, the new one and the address.
@@ -2403,7 +2408,7 @@ paths:
         device (compared ignoring case). The user then hears only about that device, as a lost or
         back notice that never calls the whole panel offline. A user can hold the panel watch and
         any number of instance watches at the same time. Sode does not need to have seen the
-        device yet.
+        device yet. For a device in `leftOutInstances`, it only takes the device out of that list.
       parameters:
         - { name: instance, in: query, required: false, schema: { type: string, maxLength: 40 }, description: "A device name. Blank is 400 `bad_request`" }
       responses:
@@ -2419,7 +2424,11 @@ paths:
       operationId: unwatchPanel
       tags: [panels]
       summary: Stop watching a panel
-      description: Scope `panels`. Same caller rules as watching. With `instance` it ends only that device's watch and leaves the panel watch. Not watching is a 204 too.
+      description: |
+        Scope `panels`. Same caller rules as watching. With `instance` it ends only that device's
+        watch and leaves the panel watch. While the user watches the whole panel, the device goes in
+        `leftOutInstances`. It then gives no notice of its own. The panel still gives one when no
+        device is left. The end of the panel watch empties that list. Not watching is a 204 too.
       parameters:
         - { name: instance, in: query, required: false, schema: { type: string, maxLength: 40 } }
       responses:
@@ -2909,7 +2918,11 @@ components:
             `backToMultiview` and `undo` cells have no target. A `pageName` or `info` cell can hold `show`, a list
             without repeats of what it shows. For `pageName`, that is `number` and `name` (absent
             means `name`). For `info`, it is `panel`, `number`, `page` and `instance` (absent means
-            all but `number`). Anything else is 400 `bad_request`.
+            all but `number`). Anything else is 400 `bad_request`. A cell with artwork can hold
+            `labelPos`, the place of its label. `top` puts it above the artwork and `bottom` below it.
+            `middle` (or absent) puts it over the dimmed artwork. Any other value is 400 `bad_request`. While `hideText` hides the label, `labelPos` has no effect.
+            A `source` or `destination` cell can hold `showId`. When it is true, the panel page shows the
+            ID of the item with its name. A value that is not true or false is 400 `bad_request`.
     GridEdge:
       type: object
       description: |
@@ -3016,7 +3029,7 @@ components:
         settings:
           type: object
           additionalProperties: true
-          description: Free-form settings for the panel page and editor. Sode checks only `fixedDests`, `levels`, `askInstanceName`, `multiview`, `cellShape` and `mode` (`take`, `takeOnly` or `instant`).
+          description: Free-form settings for the panel page and editor. Sode checks only `fixedDests`, `levels`, `askInstanceName`, `updateNow`, `multiview`, `cellShape` and `mode` (`take`, `takeOnly` or `instant`).
           properties:
             levels:
               description: |
@@ -3034,6 +3047,13 @@ components:
                 Ask users to set an instance name. Off, the page never asks for a device name and
                 shows none in its header; `?instance=` and a name the browser stored still apply.
                 Sent as true when the file has none. Anything but a boolean is 400 `bad_request`.
+            updateNow:
+              type: boolean
+              default: false
+              description: |
+                Apply updates immediately. An open page applies a saved change of the panel with no countdown.
+                A take in progress ends first, and staged routes hold the change until they are taken or cleared.
+                Anything but a boolean is 400 `bad_request`.
             wrapPages:
               type: boolean
               default: true
@@ -3235,13 +3255,15 @@ components:
             online: { type: boolean, description: "Output only. A device was heard in the last 45 seconds, on a list or a read" }
             watching: { type: boolean, description: Output only. The calling user watches the whole panel; never a list of watchers }
             watchingInstances: { type: array, items: { type: string }, description: Output only. The devices (lowercase) the calling user watches one by one }
+            leftOutInstances: { type: array, items: { type: string }, description: Output only. The devices (lowercase) that the calling user's watch of the whole panel leaves out }
             hiddenInstances: { type: array, items: { type: string }, description: "Output only. The devices (lowercase) the calling user hid on the panels page" }
             instancesOnline: { type: integer, description: Output only. How many of the caller's counted devices are online now }
             instancesKnown:
               type: integer
               description: |
-                Output only. The devices counted for the caller: those heard since Sode started and
-                those the caller watches one by one, less the ones the caller hid. The panels page
+                Output only. The devices counted for the caller. Those are the ones heard since Sode
+                started and the ones the caller watches one by one or left out. The ones the caller
+                hid do not count. The panels page
                 reads All online, Some online, All offline or Not open from this and `instancesOnline`
             instances:
               type: array

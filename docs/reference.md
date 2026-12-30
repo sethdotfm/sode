@@ -40,7 +40,7 @@ Ctrl-click a destination in History, in a Followed by list or in the Destination
 
 A preset is a saved plan of sources to destinations, fired in one Confirm. **More** on the Presets strip (Ctrl+g) opens the Presets dialog, which lists all presets with a search box. Each route in a preset is a source, destinations and levels. Blank levels mean the default levels. The **Add routes** menu adds routes from the patch boxes, from History or as text. **Save for** is **Me**, **This browser** or **Everyone**. A new preset starts on **Me** when you are signed in, else on **This browser**. Everyone needs a Trusted user or an Administrator, as filter sets do.
 
-**Save as preset** makes a preset from the routes that a Take would send, and sends nothing. It is in the Grid popup and in the three dots menu of a History row. It makes a new preset, or it adds the routes to a preset or replaces its routes. The phone has no button for it: there, use **More** beside Presets, then **New preset**. Its Save for starts as in the Presets dialog.
+**Save as preset** makes a preset from the routes that a Take would send, and sends nothing. It is in the Grid popup and in the three dots menu of a History row. It makes a new preset, or it adds the routes to a preset or replaces its routes. The phone has no button for it: there, use **More** beside Presets, then **New preset**. Its Save for starts as in the Presets dialog. In the Grid popup, **Capture status** makes it save the routes that the picked names have now.
 
 Sode stores presets as numbers, so a rename on the router changes nothing. A number the router no longer has is left out and listed in the Confirm. A preset fires as one take, so it is one Group in History, marked "Preset: name", and Undo all undoes it. Quick search finds it by that name too.
 
@@ -62,7 +62,7 @@ When one destination gets several changes on the same levels, each within 30 sec
 
 ### Home key
 
-Alt+Shift+h (⌥⇧h on a Mac) works on every page and from inside a box or a dialog. On another page it opens Home in the same tab. On Home it closes the Palette, the Grid popup, the open dialog and Settings, then puts the focus in the Source box. It does not clear the patch boxes or the staged routes: Esc does that. Unsaved changes in Settings, the panel editor, or the preset editor get the usual warning on the first press. The second press discards them. Under the Lock, on a Kiosk panel and during setup it does nothing.
+Alt+Shift+h (⌥⇧h on a Mac) works on every page and from inside a box or a dialog. On another page it opens Home in the same tab. On Home it closes the Palette, the Grid popup, the open dialog and Settings, then puts the focus in the Source box. It does not clear the patch boxes or the staged routes: Esc does that. Unsaved changes in Settings or the preset editor get the usual warning on the first press. The second press discards them. The panel editor asks if you want to save them, and only your answer discards them. Under the Lock, on a Kiosk panel and during setup it does nothing.
 
 ### Scale and Density
 
@@ -109,6 +109,7 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | Boxes | Ctrl*+z, Ctrl*+Shift+z | Undo or redo the last take from this browser. Each press goes one take further |
 | Boxes | Ctrl+e | Open or close the Grid popup |
 | Boxes | Backspace | In the empty Destination box: take the last added destination back into the box |
+| Boxes | Backspace | At the start of a picked name: change the ID. The name goes, and the ID is text |
 | Boxes | Esc | Close the match list. Then clear the boxes and the staged routes. Then Keyboard mode |
 | Match lists | ↑, ↓, Ctrl*+j, Ctrl*+k | Move through the list |
 | Match lists | PgUp, PgDn | Move one page |
@@ -155,7 +156,9 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | `x`, Shift+x | Protect the destination in the boxes, or free Sode's Protect on it (Source box empty) |
 | `p` | Go to the preset chips. ← and → move, Enter opens, Esc goes back |
 | `s`, `d`, `f` | Go to the Source, Destination or Levels box |
-| Shift+s, Shift+d | Filter by source or destination |
+| Shift+s, Shift+d | Go to the Source or Destination search box over History |
+| Enter, Shift+Enter | In a History search box: next or previous match. With its list open, Enter picks from it |
+| Ctrl+/ | In a History search box: change between Find and Filter |
 | `/` | Filters |
 | `,` | Settings |
 | `?` | The list of keys |
