@@ -1,2 +1,4 @@
 - With two or more routers, Sode no longer refuses the save of a Buttons panel after a drag of the corner grip. The same is true after a change of Type on a cell with levels. It is also true for levels on a cell with no item yet, and for a new fixed destination.
 - In the panel editor, the Cell tab shows the levels of the cell's own router. When you give a cell an item of another router, the cell keeps only the levels which that router has.
+- When the panel editor cannot save, it says why in plain words, and what to do. It also says that your changes are still here. The text is a red error note. When a cell has no router, the editor names the cell, opens its Page and selects it.
+- After a paste, the panel editor says which cells have no router. It also says when an item of another router makes a cell use all its levels.

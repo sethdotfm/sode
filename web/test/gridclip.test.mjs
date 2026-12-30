@@ -305,3 +305,14 @@ test('a block keeps every known cell field and drops unknown keys', () => {
   });
   assert.deepEqual(readBlock(text).cells, cells);
 });
+
+test('with two or more routers, a paste says which cells need a router before a save', () => {
+  const cells = [
+    { r: 1, c: 1, rs: 1, cs: 1, kind: 'source', n: 4 },
+    { r: 1, c: 2, rs: 1, cs: 1, kind: 'source', n: 5, router: 'ab12' },
+  ];
+  const block = readBlock(JSON.stringify({ sode: CLIP_MARK, version: CLIP_VERSION, panel: '', rows: 1, cols: 2, cells }));
+  const g = select(createGrid({ rows: 2, cols: 4 }), 1, 1);
+  assert.equal(pasteNote(pastePlan(g, block, { many: true })), 'Pasted 2 cells. 1 cell has no router. Choose the item again before you save.');
+  assert.equal(pasteNote(pastePlan(g, block)), 'Pasted 2 cells.');
+});

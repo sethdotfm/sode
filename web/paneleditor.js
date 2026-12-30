@@ -32,14 +32,10 @@ import { edgesIn, UNKNOWN_ROUTER } from './gridedgerefs.js';
 import { makePlaces } from './routerids.js';
 import { readRouterNames } from './routernames.js';
 import { panelsBar } from './panelsbar.js';
+import { say } from './editorstatus.js';
+import { unroutedCells, unroutedText, saveRefusal, notSaved } from './editorsaverules.js';
 
 const GRID_EDGE = Object.freeze({ members: 'all' });
-
-const say = (id, text) => {
-  const n = $(id);
-  n.textContent = text;
-  n.hidden = !text;
-};
 
 const LEFT = 'Signed out. Not saved.';
 const ROUTERS_UNKNOWN = 'Sode did not give its router list. The panel is not open. Sode tries again in 5 seconds.';
@@ -164,9 +160,9 @@ export async function runEditor() {
     if (!sameEdges(before, edgeSnap(fields(), keys))) steps = record(steps, { what, before });
   }
   // The Live Editor's bar shows the status line too, since the editor's own is hidden while it runs.
-  const tell = (text) => {
-    say('ed-status', text);
-    live.note(text);
+  const tell = (text, failed = false) => {
+    say('ed-status', text, failed);
+    live.note(text, failed);
   };
 
   // Not through edit, which would record the step back. Cells go back by Page id, so Page names, order and
@@ -355,7 +351,7 @@ export async function runEditor() {
     if (text === null) return say('ed-status', 'Nothing pasted: the browser did not let Sode read the clipboard.');
     const block = readBlock(text);
     if (!block) return say('ed-status', 'Nothing pasted: no Sode cells on the clipboard.');
-    const plan = pastePlan(g, block, { panel: loaded?.id, fixed: fixedOn() });
+    const plan = pastePlan(g, block, { panel: loaded?.id, fixed: fixedOn(), many: places.many });
     if (!plan) return say('ed-status', 'Nothing pasted: select a square first.');
     if (!plan.fits) return void pasteOverflow(plan);
     const dropped = setGrid(applyPaste(g, plan.placed), { what: 'paste' });
@@ -597,10 +593,34 @@ export async function runEditor() {
   let saving = null;
   function save() {
     if (leaving) return Promise.resolve(LEFT);
-    saving ??= saveNow().finally(() => {
+    saving ??= checkedSave().finally(() => {
       saving = null;
     });
     return saving;
+  }
+
+  // Says why nothing is saved. The edits stay. Returns the text, which the callers of save read as a refusal.
+  function refused(why) {
+    const text = notSaved(why);
+    saveState.busy = false;
+    saveState.failed = text;
+    tell(text, true);
+    refresh();
+    return text;
+  }
+
+  // What the editor can see for itself is said before it sends: the server's refusal names no cell.
+  async function checkedSave() {
+    const lost = isGridPanel(fields()) ? [] : unroutedCells(livePages(), places.many);
+    if (lost.length) {
+      const { id, cell } = lost[0];
+      if (id !== focus) pageActs.open(id, false);
+      menuAway = false;
+      setGrid(select(g, cell.r, cell.c));
+      $('ed-grid').focus({ preventScroll: true });
+      return refused(unroutedText(lost, names.of));
+    }
+    return saveNow();
   }
 
   // A PUT that got no answer or a server error tries once more by itself. A PUT sends the whole panel, so a second
@@ -640,11 +660,7 @@ export async function runEditor() {
           joined = true;
           continue;
         }
-        const text = news ? CHANGED : e.message;
-        saveState.busy = false;
-        saveState.failed = text;
-        say('ed-status', `${text} Changes kept.`);
-        refresh();
+        const text = refused(news ? CHANGED : saveRefusal(e));
         if (news?.both.length) settleChanged(news);
         return text;
       }
