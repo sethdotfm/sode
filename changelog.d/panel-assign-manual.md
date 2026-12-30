@@ -1,1 +1,2 @@
 - Assign to sends an instance to a different panel with no PIN recheck. Making a panel key or a setup link still asks for your PIN.
+- In the panel editor, the icon search also finds icons by the words that broadcast people use. For example, "tape" finds the turn arrows and "multiviewer" finds the screens.

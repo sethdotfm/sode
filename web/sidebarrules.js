@@ -190,11 +190,16 @@ export function rightsRows(rights, routers = []) {
   ];
 }
 
-// The picker's icon search: names that contain every typed word, in the order given.
-export const artFilter = (names, text) => {
-  const words = String(text)
+// The words of a search or of a list of search words, in lower case.
+export const wordsOf = (text) =>
+  String(text || '')
     .toLowerCase()
     .split(/[\s-]+/)
     .filter(Boolean);
+
+// The search of the Icon library: names that contain every typed word, in the order given. The vendored icons have
+// more words (iconwords.js).
+export const artFilter = (names, text) => {
+  const words = wordsOf(text);
   return names.filter((n) => words.every((w) => n.includes(w)));
 };
