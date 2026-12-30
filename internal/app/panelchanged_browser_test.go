@@ -53,7 +53,7 @@ func TestChromeEditorSaveAfterChangeElsewhere(t *testing.T) {
 	b.shot("changed-dialog")
 	is("the dialog is open", "Theirs", 4)
 	b.eval(`document.getElementById('ed-changed-cancel').click(); true`)
-	b.waitFor("Cancel keeps the edits", `!asked() && nameNow() === 'Mine 2' && stat().includes('Changes kept') && !document.getElementById('ed-save').disabled`)
+	b.waitFor("Cancel keeps the edits", `!asked() && nameNow() === 'Mine 2' && stat() === 'Not saved. This panel changed elsewhere. Your changes are still here.' && !document.getElementById('ed-save').disabled`)
 	is("Cancel", "Theirs", 4)
 
 	b.eval(`document.getElementById('ed-save').click(); true`)

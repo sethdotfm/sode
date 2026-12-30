@@ -1,7 +1,7 @@
 // Find in the panel editor: entries, Rights, rank and fill. Pure; the page side is editorfind.js.
 import { allowed } from './rightsrules.js';
 import { numText, routerN, placeOf } from './routerids.js';
-import { fillPlan, applyFill, setCell, rectOf, select, isUnassigned, cellAt } from './gridmodel.js';
+import { fillPlan, applyFill, setCell, rectOf, select, isUnassigned, cellAt, LEVEL_KINDS } from './gridmodel.js';
 
 export const CATEGORIES = [
   'source',
@@ -216,6 +216,14 @@ export function applyFind(g, plan, fit = (_, levels) => levels) {
   }
   return out;
 }
+
+// How many cells of the plan lost their levels to a router that has none of them. noneFit(router, levels) says so.
+export const levelsLost = (g, out, plan, noneFit) =>
+  plan.slots.filter((s) => {
+    const was = cellAt(g, s.r, s.c);
+    const now = cellAt(out, s.r, s.c);
+    return !!was?.levels && LEVEL_KINDS.includes(now?.kind) && now.router !== was.router && !now.levels && noneFit(now.router, was.levels);
+  }).length;
 
 // After a click on one selected square: the selection moves to the next square across, else stays.
 export function afterFill(g) {

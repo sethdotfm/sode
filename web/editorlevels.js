@@ -1,5 +1,6 @@
 // The Panel and Cell tabs' level picker, in the main page's look. No stored subset lights every level.
 import { el, routerData, routerKnown } from './core.js';
+import { plural } from './gridmodel.js';
 import { bigScroll } from './bigscroll.js';
 import { levelPicks } from './levelbox.js';
 import { levelsToggle, levelsShown, levelLocked, levelsPatch } from './sidebarrules.js';
@@ -12,6 +13,11 @@ export function fitLevels(router, levels) {
   const all = routerKnown(router) ? uisOf(router) : [];
   return all.length && levels ? levelsPatch(all, levels) : levels;
 }
+
+// Whether router has none of these levels. Then fitLevels leaves the cell with every level, and the editor says so.
+export const noneFit = (router, levels) => routerKnown(router) && !!levels?.length && !uisOf(router).some((l) => levels.includes(l));
+export const allLevelsNote = (n) =>
+  n ? `${plural(n, 'cell')} now ${n === 1 ? 'uses' : 'use'} all levels: the router has none of the levels that you chose.` : '';
 
 // opts: {ed, onPatch(levels | undefined)}. draw(stored, router) shows the levels of router, the first one when blank. It
 // repaints only when what is shown changed.

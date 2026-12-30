@@ -65,6 +65,8 @@ const ALLOW = {
   'setupwizard.js': { ok: 2, why: "the setup wizard's Finish and Open Sode, which end setup" },
   'editorpagecopy.js': { ok: 1, why: 'Copy a page' },
   'editorchanged.js': { commit: 1, danger: 1, why: 'Save my version of a panel that changed elsewhere; Load new copy, which drops the edits' },
+  'editorleave.js': { commit: 1, danger: 1, why: 'Save and leave; Leave without saving, which drops the edits' },
+  'editornotake.js': { commit: 1, why: 'Save anyway, for a panel with no Take cell' },
   'editorlib.js': { danger: 1, why: 'Delete an icon from the library' },
   'editorpagebar.js': { danger: 1, why: 'Delete a page and its cells' },
   'editortemplates.js': { danger: 1, why: 'the armed Delete of a template' },

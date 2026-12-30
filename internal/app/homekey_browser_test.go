@@ -58,9 +58,11 @@ func TestChromeHomeShortcut(t *testing.T) {
 	b.waitFor("an unsaved edit", `!document.getElementById('ed-save').disabled`)
 	b.eval(`window.stays = 1; true`)
 	homeKey(b)
-	b.waitFor("the key warns and the editor stays", `window.stays === 1 && location.pathname.endsWith('/editor') && document.getElementById('ed-status').textContent === 'Unsaved changes. Choose again to discard.'`)
+	b.waitFor("the key asks and the editor stays", `window.stays === 1 && location.pathname.endsWith('/editor') && document.activeElement.id === 'ed-leave-stay'`)
 	homeKey(b)
-	b.waitFor("a second press discards and opens Home", `location.pathname === '/'`)
+	b.waitFor("a second press discards nothing", `window.stays === 1 && !!document.getElementById('ed-leave') && document.getElementById('ed-name').value === 'Studio grid 2'`)
+	b.eval(`document.getElementById('ed-leave-drop').click(); true`)
+	b.waitFor("Leave without saving opens Home", `location.pathname === '/'`)
 
 	b.open(srv.URL + "/panels/" + kiosk)
 	b.waitFor("Kiosk mode", `document.documentElement.hasAttribute('data-sode-kiosk')`)
