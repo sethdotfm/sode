@@ -35,6 +35,8 @@ type Actor struct {
 	// `X-Sode-Instance`.
 	panel, instance string
 	panelSaid       bool
+	// instanceID is the page's `X-Sode-Instance-Id`. It is for the Undo of that page only (panelundo.go), so no row has it.
+	instanceID string
 }
 
 func panelShort(p Panel) string {

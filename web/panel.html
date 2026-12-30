@@ -54,8 +54,9 @@
     <!-- Save is plain until a name is typed, then commit (panelkeepalive.js). -->
     <div class="sode-panel__device" id="panel-device" hidden>
       <label for="panel-device-name">Instance name</label>
-      <input class="bl-input" id="panel-device-name" type="text" maxlength="40" autocomplete="off" placeholder="Lobby tablet">
+      <input class="bl-input" id="panel-device-name" type="text" maxlength="40" autocomplete="off" aria-describedby="panel-device-hint">
       <button class="bl-btn" type="button">Save</button>
+      <span class="sode-panel__device-more"><span class="bl-hint" id="panel-device-hint">A name for this instance, for example Lobby tablet.</span></span>
     </div>
     <p class="bl-hint sode__hint sode-panel__note" id="panels-note" hidden></p>
     <button class="bl-btn sode-panel__signin" id="panels-signin" type="button" hidden>Sign in</button>

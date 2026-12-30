@@ -130,3 +130,19 @@ test('a copy that differs only in what the page does not draw is no news', () =>
   // The server and a patched copy can give the same fields in another order.
   assert.equal(sameDrawn({ name: 'A', rows: 1 }, { rows: 1, name: 'A' }), true);
 });
+
+test('a copy with Apply updates immediately comes with no countdown, but never over a take or staged routes', () => {
+  const at = (state) => ({ ...state, atOnce: true });
+  const u = noticeRev(createUpdate(3), 4, 1000);
+  assert.equal(updateStep(u, at(idle), 1000).step, 'apply');
+  assert.equal(updateStep(u, at(taking), 1000).wait, 'busy');
+  assert.equal(updateStep(u, at(staging), 1000).wait, 'staged');
+  assert.equal(updateStep(u, at(staging), 99000).wait, 'staged');
+});
+
+test('a Snooze over staged routes keeps its time when the next copy says immediately', () => {
+  const u = snooze(noticeRev(createUpdate(3), 4, 1000), 2000);
+  const s = updateStep(u, { ...staging, atOnce: true }, 3000);
+  assert.deepEqual([s.step, s.wait, s.drops, s.leftMs], ['banner', '', true, SNOOZE_MS - 1000]);
+  assert.equal(updateStep(u, { ...idle, atOnce: true }, 3000).step, 'apply');
+});

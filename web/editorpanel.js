@@ -188,6 +188,11 @@ export function createPanelTab(ed) {
     wake,
     toggle('landscape', 'Keep the page in landscape', LANDSCAPE_HINT),
     toggle('askInstanceName', 'Ask users to set an instance name'),
+    toggle(
+      'updateNow',
+      'Apply updates immediately',
+      'An open page shows a saved change with no countdown. A take in progress ends first. Staged routes hold the change until they are taken or cleared.',
+    ),
     // Last, since Keep the page in landscape shows and hides its note.
     fullscreenField,
   );

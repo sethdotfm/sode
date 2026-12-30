@@ -379,11 +379,11 @@ Which of those a panel uses: User (Session mode), API, Both or Public. The edito
 A physical router panel. Sode does not make these. Changes from one arrive as an External.
 
 **Instance**:
-One open page of a panel, named one time in its browser (its device name) or by the link's `?instance=`. An instance with no name, on a panel with Ask for an instance name off, goes by its address. A panel is online while at least one instance is. A key, a watch and a Lost notice can each be for one instance.
+One open page of a panel, named one time in its browser (its device name) or by the link's `?instance=`. An instance with no name, on a panel with Ask for an instance name off, goes by its address. A panel is online while at least one instance is. A key, a watch and a Lost notice can each be for one instance. Each instance also has a random ID that no page shows. Undo finds the takes of the instance by it, with no name too.
 _Avoid_: screen (for an open panel page)
 
 **Ask for an instance name**:
-A panel setting, on by default, shown as "Ask users to set an instance name". When it is off, the panel's page never asks for a device name and shows none in its header. A link's `?instance=` and a name the browser already stored still apply, and an instance with neither goes by its address.
+A panel setting, shown as "Ask users to set an instance name". It is off on a new panel. A stored panel with no value has it on. When it is off, the panel's page never asks for a device name and shows none in its header. A link's `?instance=` and a name the browser already stored still apply, and an instance with neither goes by its address.
 
 **Cell**:
 One square of a Buttons panel. It has a cell kind and can be a merged cell.

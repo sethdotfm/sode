@@ -242,6 +242,14 @@ export function watchBox(p, setWatch) {
   );
 }
 
+// The selector that finds control f again after a redraw, or ''. A tip can change with the state, so it does not count.
+export function sameControl(f) {
+  if (f.id) return `#${CSS.escape(f.id)}`;
+  const data = [...f.attributes].filter((a) => a.name.startsWith('data-') && !a.name.startsWith('data-sode-tip'));
+  if (data.length) return data.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+  return f.hasAttribute('href') ? `a[href="${CSS.escape(f.getAttribute('href'))}"]` : '';
+}
+
 // A poll skips the list while a field has focus; a focused button gets its copy focused.
 export function paintOpenNow(p, handlers) {
   const old = document.getElementById('panels-open');
@@ -251,6 +259,6 @@ export function paintOpenNow(p, handlers) {
   const fresh = openNow(p, handlers);
   old.replaceWith(fresh);
   if (!held) return;
-  const same = [...f.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`);
-  if (same.length) fresh.querySelector(same.join(''))?.focus();
+  const same = sameControl(f);
+  if (same) fresh.querySelector(same)?.focus({ preventScroll: true });
 }

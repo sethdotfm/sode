@@ -67,10 +67,11 @@ export const keepaliveBody = (device) => JSON.stringify({ device: deviceFrom(dev
 
 // Headers that tie a page's /api/v1 call to its panel and instance for Communication Log rows (docs/agents/comm-log.md).
 // The server trusts them only as the page's own word; a panel's own key proves the panel by itself.
-export function fromPanel(init = {}, id, instance) {
+export function fromPanel(init = {}, id, instance, instanceId = '') {
   if (!id) return init;
   const headers = { ...init.headers, 'X-Sode-Panel': id };
   if (instance) headers['X-Sode-Instance'] = deviceFrom(instance);
+  if (instanceId) headers['X-Sode-Instance-Id'] = instanceId; // instanceid.js
   return { ...init, headers };
 }
 

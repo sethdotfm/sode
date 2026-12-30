@@ -45,6 +45,8 @@ const (
 
 	// panelAskNameKey is "Ask users to set an instance name"; missing means on, so old files keep asking.
 	panelAskNameKey = "askInstanceName"
+	// panelUpdateNowKey is "Apply updates immediately": an open page applies a new copy with no countdown (panelupdate.js).
+	panelUpdateNowKey = "updateNow"
 	// panelModeKey is the take flow. Keep in step with modeOptions in web/editorpanel.js.
 	panelModeKey = "mode"
 )
@@ -245,9 +247,11 @@ func validatePanel(p *Panel) error {
 
 // cleanSettings checks the settings Sode reads itself; the rest belong to the page and editor.
 func cleanSettings(settings map[string]any) (map[string]any, error) {
-	if v, ok := settings[panelAskNameKey]; ok {
-		if _, isBool := v.(bool); !isBool {
-			return nil, errors.New(panelAskNameKey + " is true or false")
+	for _, key := range []string{panelAskNameKey, panelUpdateNowKey} {
+		if v, ok := settings[key]; ok {
+			if _, isBool := v.(bool); !isBool {
+				return nil, errors.New(key + " is true or false")
+			}
 		}
 	}
 	if v, ok := settings[panelModeKey]; ok && v != nil {

@@ -174,7 +174,8 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
   - `takeOnly` is Take mode with no confirm box, on a Grid panel. A Buttons panel reads it as `take`.
   - The server refuses a save with any other `mode` (400). A missing or empty `mode` reads as `take`. A file on disk loads as written.
   - `wrapPages`: wrap between Pages, stored only as `false`.
-  - `askInstanceName`: Ask for an instance name, a boolean. A file without it reads as on, and the API sends it as `true`. So the editor stores it as chosen, `true` included.
+  - `updateNow`: Apply updates immediately, a boolean, stored only as `true`.
+  - `askInstanceName`: Ask for an instance name, a boolean. A file without it reads as on, and the API sends it as `true`. So the editor stores it as chosen, `true` included. A new panel from the editor has `false`.
   - `fixedDests` (Fixed destination): a list of router references `{router, n, name}` in the order chosen. `n` is a whole number from 0 to 65535, unique, at most 16. A save can leave `router` out (`{n}`); Sode stores references. A bare number is refused. It is removed when empty, never stored as `[]`. A file without it loads unchanged. Push leaves each target's own list, and a template carries it only with `dests`.
 
   The editor's sidebar writes only these and the look names below. It drops a setting that equals its default (`multi`, `titleBar` and `wrapPages` are on, `guard` is none, `fontSize` is 100). Cell `levels` is removed, never stored as `[]`, for every level. The editor sends `clientRights` only when the Access tab edited it. The page sends `Idempotency-Key` values that start with `panel-`.
@@ -199,6 +200,9 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
   - Socket message `panelAlarm` from the browser (`panel`, `instance`, `action` `clear` or `stop`). `clear` is kept in memory only and lasts until the panel's next notice. `stop` removes that watch.
   - The server messages go only to a connection signed in as a watcher and not under the Lock, and never in the hello.
   - `localStorage` key `sode-panel-device` (the instance's name).
+  - `localStorage` key `sode-panel-instance-id`: a JSON object of instance IDs by the `?instance=` name of the link, in lower case. The key `""` is the page that uses the stored name. An ID is 32 hex digits.
+  - Request header `X-Sode-Instance-Id`: that ID, 16 to 64 letters, digits, `-` or `_`. An ID of another form counts as none.
+  - History file field `instanceId`: the ID of the page that made the take. It is in the file only. No answer, message or export has it.
   - `api` row kinds `panelLost` and `panelBack`, and a `command` row `panelAlarm`.
   - The `Actor` field `owner`, set only for a panel's own API client.
 - `localStorage` key `sode-tieline-dismissed` (a JSON list of the two ends of each dismissed tie line suggestion, `router/n/router/n`).
