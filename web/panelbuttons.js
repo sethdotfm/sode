@@ -37,6 +37,7 @@ import { NAV_KINDS, landingPage, pageIndex, wrapOf } from './panelnav.js';
 import { savedPage, keepPage } from './pagekeep.js';
 import { tiesOn, crossing, affectedLines } from './paneltierules.js';
 import { setTone } from './tones.js';
+import { guardNext } from './pressguard.js';
 
 // The status of a take across routers that waits for its second Take.
 const tieAskText = (plan) => `${affectedLines(plan).join('. ')}. Press Take again to send.`;
@@ -239,8 +240,10 @@ export function buttonsBody(ctx, first) {
     }
     if (cell.kind === 'undo') st = pressUndo(st, undoNext, env, now);
     else if (cell.kind === 'destination') st = pressDestination(st, cell);
-    else if (cell.kind === 'source') st = pressSource(st, cell, env, now);
-    else if (cell.kind === 'preset') st = pressPreset(st, cell, env, now);
+    else if (cell.kind === 'source') {
+      st = pressSource(st, cell, env, now);
+      if (st.mode === 'take' && st.staged.some((x) => x.src === cell.n)) guardNext(); // a double tap must not unstage it
+    } else if (cell.kind === 'preset') st = pressPreset(st, cell, env, now);
     else if (cell.kind === 'clear') st = clear(st);
     else return;
     // Instant mode: a Source, Preset or Undo press is the Confirm.

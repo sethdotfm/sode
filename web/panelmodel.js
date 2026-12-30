@@ -127,8 +127,7 @@ function pressQueued(st, env, now, press) {
   const drop = new Set(next.error ? own : [...next.staged.map((x) => x.dst), ...(next.staged.length ? [] : own)]);
   const waiting = st.queue.filter((x) => !drop.has(x.dst));
   if (next.error) return { ...st, queue: waiting, error: next.error };
-  const sameAs = (x) => (y) => y.dst === x.dst && y.src === x.src && String(y.levels) === String(x.levels);
-  const queue = [...waiting, ...next.staged.filter((x) => !st.staged.some(sameAs(x)))];
+  const queue = [...waiting, ...next.staged.filter((x) => !st.staged.some((y) => sameRoute(x, y)))];
   return { ...st, queue, queuedAt: now, view: next.view, error: null };
 }
 
@@ -142,6 +141,12 @@ export function pressDestination(st, cell) {
   if (st.view?.dst === cell.n && own) return unstage(st, cell.n);
   return { ...st, view: { dst: cell.n, levels: cell.levels || null }, error: null };
 }
+
+const sameRoute = (x, y) => y.dst === x.dst && y.src === x.src && String(y.levels) === String(x.levels);
+
+// A second press on a staged source unstages it. Not in Instant mode: only a failed route is staged there, and the press
+// is its retry.
+const stagedAlready = (st, routes) => st.mode === 'take' && routes.every((x) => st.staged.some((y) => sameRoute(x, y)));
 
 // A refusal on any one fixed destination refuses the whole press. One that already has the source on every level
 // the route sends is left out.
@@ -157,7 +162,8 @@ function pressSourceFixed(st, cell, env, now) {
     const route = { dst, src: cell.n, levels };
     if (!routed(env, route)) routes.push(route);
   }
-  return { ...st, staged: routes, error: null };
+  const again = stagedAlready(st, routes) && st.staged.length === routes.length;
+  return { ...st, staged: again ? [] : routes, error: null };
 }
 
 export const pressSource = (st, cell, env, now) =>
@@ -175,7 +181,8 @@ function pressSourceOne(st, cell, env, now) {
   if (!levels.length) return fail(st, { code: 'no-common-levels', src: cell.n, dst }, now);
   // Instant mode sends the take on the press, so only a failed route can still be staged: a new press replaces it.
   const others = st.multi && st.mode === 'take' ? st.staged.filter((x) => x.dst !== dst) : [];
-  const staged = cell.n === currentSource(env, st) ? others : [...others, { dst, src: cell.n, levels }];
+  const route = { dst, src: cell.n, levels };
+  const staged = cell.n === currentSource(env, st) || stagedAlready(st, [route]) ? others : [...others, route];
   return { ...st, staged, error: null };
 }
 
