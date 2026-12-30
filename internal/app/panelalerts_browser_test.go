@@ -39,7 +39,7 @@ func alertsApp(t *testing.T, names ...string) (a *App, url, ana string, ids []st
 
 const (
 	alertToasts = `[...document.querySelectorAll('[data-panel-toast="lost"] .bl-toast__title')].map((n) => n.textContent).join()`
-	alertRows   = `[...document.querySelector('[data-panel-outage]').querySelectorAll('.bl-alert__title')].map((n) => n.textContent).join()`
+	alertRows   = `[...(document.querySelector('[data-panel-outage]')?.querySelectorAll('.bl-alert__title') || [])].map((n) => n.textContent).join()`
 )
 
 func openAlerts(t *testing.T, url, page string) *tab {
