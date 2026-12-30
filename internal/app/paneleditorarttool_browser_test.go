@@ -50,6 +50,8 @@ func TestChromeEditorArtTool(t *testing.T) {
 	b.eval(`toolItem().click(); true`)
 	b.waitFor("the item opens the flyout", `document.activeElement === tool().querySelector('input[type=search]')`)
 	b.eval(`const s = tool().querySelector('input[type=search]'); s.value = 'camera'; s.dispatchEvent(new Event('input')); true`)
+	b.waitFor("the search finds camera by name, then video by its words", `[...tool().querySelectorAll('[data-choice^="a:icon:"]')].filter((x) => x.offsetParent).map((x) => x.getAttribute('aria-label')).join() === 'camera,video'`)
+	b.shot("arttool-search")
 	b.eval(`tool().querySelector('[data-choice="a:icon:camera"]').focus(); tool().querySelector('[data-choice="a:icon:camera"]').click(); true`)
 	b.waitFor("Icon A on every cell", `document.querySelectorAll('.sode-ed__sq.has-cell .sode-panel__art-a').length === 5 && /Set Icon A on 5 cells/.test(document.getElementById('ed-status').textContent)`)
 	b.waitFor("focus stays on the choice", `document.activeElement?.dataset.choice === 'a:icon:camera'`)

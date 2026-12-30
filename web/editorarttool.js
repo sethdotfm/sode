@@ -4,7 +4,8 @@
 import { el, icon, $ } from './core.js';
 import { btn } from './formbits.js';
 import { artPane, uploadArt } from './editorart.js';
-import { artFilter, ART_ICONS } from './sidebarrules.js';
+import { ART_ICONS } from './sidebarrules.js';
+import { iconFilter } from './iconwords.js';
 import { ART_B_CHOICES, textHidden, withDefault } from './panellook.js';
 import { artNode } from './panelview.js';
 import { prepareArt } from './artcompress.js';
@@ -64,10 +65,9 @@ export function initArtTool(editor, find) {
   search.type = 'search';
   search.placeholder = 'Search icons';
   search.autocomplete = 'off';
-  search.setAttribute('aria-label', 'Search icons by name');
+  search.setAttribute('aria-label', 'Search icons');
   search.addEventListener('input', () => {
-    const keep = new Set(artFilter(ART_ICONS, search.value));
-    for (const x of a.grid.querySelectorAll('button')) x.hidden = !keep.has(x.getAttribute('aria-label'));
+    a.show(iconFilter(ART_ICONS, search.value));
     fit();
   });
 
