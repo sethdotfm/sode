@@ -53,6 +53,7 @@ const CELL_FIELDS = {
   artB: (v) => ART_B_CHOICES.includes(v),
   hideText: (v) => typeof v === 'boolean',
   labelPos: (v) => LABEL_POS.includes(v),
+  showId: (v) => typeof v === 'boolean',
   fontSize: (v) => Number.isInteger(v) && v >= FONT_MIN && v <= FONT_MAX,
   color: isHex,
   tone: (v) => CELL_TONES.includes(v),

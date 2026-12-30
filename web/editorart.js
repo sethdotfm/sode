@@ -53,9 +53,9 @@ export function artPane(name, choices, draw, pick) {
   return { grid, none, show };
 }
 
-// opts: {ed, icons, set(value), setB(glyph), setLabel(choice), setHideText(on)}. Cells have the Label selector. A Grid
+// opts: {ed, icons, set(value), setB(glyph), setLabel(choice), setHideText(on), beside}. beside goes next to the Label buttons. Cells have the Label selector. A Grid
 // panel's rows have only Hide text, since their names are not cells.
-export function createArtControl({ ed, icons = false, set, setB, setLabel, setHideText }) {
+export function createArtControl({ ed, icons = false, set, setB, setLabel, setHideText, beside }) {
   const preview = el('div', 'bl-panel sode-side__art');
   const note = el('p', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
@@ -126,7 +126,7 @@ export function createArtControl({ ed, icons = false, set, setB, setLabel, setHi
   let hidden = false;
   const hide = btn('bl-btn--sm', 'Hide text', () => setHideText(!hidden));
   hide.hidden = true;
-  const pick = createLabelPick('ed-cell-label', setLabel);
+  const pick = createLabelPick('ed-cell-label', setLabel, beside);
   // Two even pairs: the image and its Remove, then the icon and its Remove (panels.css .sode-side__artbtns).
   const bar = el('div', 'sode-side__artbtns', up, clearImage, ...(icons ? [choose] : []), clearIcon, hide);
   // The cell's own file input comes before the Uploaded section's, so it is the Cell tab's first.

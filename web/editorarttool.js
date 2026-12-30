@@ -126,7 +126,7 @@ export function initArtTool(editor, find) {
     for (const p of preview) {
       p.node.className = p.cls;
       p.node.replaceChildren(...p.kids);
-      paintLabel(p.node, p.drawn);
+      paintLabel(p.node, p.drawn, p.id);
     }
     preview = [];
   }
@@ -140,7 +140,8 @@ export function initArtTool(editor, find) {
       const node = $('ed-grid')?.querySelector(`.sode-ed__sq[data-r="${s.r}"][data-c="${s.c}"]`);
       if (!node) continue;
       const was = cellAt(g, s.r, s.c);
-      preview.push({ node, cls: node.className, kids: [...node.childNodes], drawn: withDefault(was, editor.defaults()) });
+      const id = !!editor.names().id(was);
+      preview.push({ node, id, cls: node.className, kids: [...node.childNodes], drawn: withDefault(was, editor.defaults()) });
       const cell = { ...was, ...s.patch };
       for (const k of Object.keys(s.patch)) if (cell[k] === undefined) delete cell[k];
       const drawn = withDefault(cell, editor.defaults());
@@ -148,7 +149,7 @@ export function initArtTool(editor, find) {
       node.querySelector(':scope > .sode-panel__art')?.remove();
       const row = artNode(drawn, editor.art());
       if (row) node.prepend(row);
-      paintLabel(node, drawn);
+      paintLabel(node, drawn, id);
     }
   }
   const hover = (choice) => {

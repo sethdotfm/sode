@@ -2915,6 +2915,8 @@ components:
             all but `number`). Anything else is 400 `bad_request`. A cell with artwork can hold
             `labelPos`, the place of its label. `top` puts it above the artwork and `bottom` below it.
             `middle` (or absent) puts it over the dimmed artwork. Any other value is 400 `bad_request`. While `hideText` hides the label, `labelPos` has no effect.
+            A `source` or `destination` cell can hold `showId`. When it is true, the panel page shows the
+            ID of the item with its name. A value that is not true or false is 400 `bad_request`.
     GridEdge:
       type: object
       description: |

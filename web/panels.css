@@ -739,8 +739,38 @@ body {
 .sode-ed__sq > :not(.sode-panel__art) {
   max-inline-size: 100%;
 }
-.sode-ed__text {
-  font-size: min(1em, 20cqi);
+/* The ID keeps its line, and the name gives way to it in a small square. The ID and what is beside it wrap apart when
+   they do not fit. */
+.sode-panel__id,
+.sode-ed__id {
+  flex: none;
+  white-space: nowrap;
+}
+.sode-panel__withid,
+.sode-ed__id {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--bl-space-1);
+  justify-content: center;
+}
+.sode-panel__withid {
+  align-items: baseline;
+  gap: 0 var(--bl-space-2);
+}
+/* An ID has about 6 characters or fewer, so it can take more of the width than a name. */
+.sode-ed__id {
+  --sode-fit: 32cqi;
+}
+.sode-ed__text,
+.sode-ed__sq > .sode-ed__id {
+  font-size: min(1em, var(--sode-fit, 20cqi));
+}
+/* No room for both: the ID stays, and the fill of the square still tells a Source from a Destination. */
+@container (max-width: 2.75rem) {
+  .sode-ed__idicon {
+    display: none;
+  }
 }
 /* The cell's font size, or more in a big cell; the panel's and the cell's Font size multiply both. cqi here is the
    cell's width, since the cell is the container. */
@@ -2192,6 +2222,17 @@ body {
 }
 .sode-side__step > label {
   margin: 0;
+}
+.sode-side__labelrow {
+  align-items: center;
+}
+.sode-facts {
+  margin: 0;
+}
+/* The block at the top of the smart menu: every row keeps its line, so the items under it never move. */
+.sode-facts--fixed {
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-rows: repeat(var(--sode-fact-rows), 1lh);
 }
 .sode-side__inline,
 .sode-side__sizerow {

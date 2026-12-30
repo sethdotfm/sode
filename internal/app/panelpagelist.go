@@ -172,11 +172,17 @@ func checkCellColors(pages []PanelPage) error {
 // Keep in step with LABEL_POS in web/panellook.js.
 var cellLabelPos = []string{"top", "middle", "bottom"}
 
+// checkCellLook judges `labelPos` and `showId` (the ID of a Source or Destination cell on the panel page).
 func checkCellLook(pages []PanelPage) error {
 	for c := range allCells(pages) {
 		if v, has := c["labelPos"]; has {
 			if s, _ := v.(string); !slices.Contains(cellLabelPos, s) {
 				return errors.New(`a cell's labelPos is "top", "middle" or "bottom"`)
+			}
+		}
+		if v, has := c["showId"]; has {
+			if _, ok := v.(bool); !ok {
+				return errors.New("a cell's showId is true or false")
 			}
 		}
 	}

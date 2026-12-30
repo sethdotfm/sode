@@ -110,8 +110,11 @@ export function createEditorGrid(host, on) {
             if (art) b.append(art);
             if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));
             paintCellColor(b, cell);
-            paintLabel(b, drawn);
-            b.append(icon(CATEGORY_ICON[cell.kind] || 'square-dashed'), el('span', 'bl-clamp-3 sode-ed__text', cellText(cell, names, pages, page)));
+            const id = names.id(cell);
+            paintLabel(b, drawn, !!id);
+            const kind = icon(CATEGORY_ICON[cell.kind] || 'square-dashed');
+            if (id) kind.classList.add('sode-ed__idicon');
+            b.append(id ? el('span', 'bl-num sode-ed__id', kind, id) : kind, el('span', 'bl-clamp-3 sode-ed__text', cellText(cell, names, pages, page)));
           }
           host.append(b);
         }

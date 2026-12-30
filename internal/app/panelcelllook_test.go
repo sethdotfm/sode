@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// The place of a cell's label is kept by a save, Push, Save a copy and a template.
+// The place of a cell's label and its Show ID are kept by a save, Push, Save a copy and a template.
 func TestPanelCellLookIsKept(t *testing.T) {
 	a := panelsApp(t)
 	ana := userKey(t, a, "Ana")
@@ -15,13 +15,16 @@ func TestPanelCellLookIsKept(t *testing.T) {
 		for _, x := range cells {
 			c := x.(map[string]any)
 			v, _ := c["labelPos"].(string)
+			if c["showId"] == true {
+				v += "+id"
+			}
 			got = append(got, v)
 		}
-		if s := strings.Join(got, " "); s != "top middle bottom " {
+		if s := strings.Join(got, " "); s != "top middle+id bottom " {
 			t.Errorf("%s: %q", what, s)
 		}
 	}
-	const cells = `[{"kind":"take","r":1,"c":1,"art":"icon:tv","labelPos":"top"},{"kind":"source","n":1,"r":1,"c":2,"labelPos":"middle"},
+	const cells = `[{"kind":"take","r":1,"c":1,"art":"icon:tv","labelPos":"top"},{"kind":"source","n":1,"r":1,"c":2,"labelPos":"middle","showId":true},
 		{"kind":"clear","r":1,"c":3,"labelPos":"bottom"},{"kind":"undo","r":1,"c":4}]`
 	src := makePanel(t, a, ana, `{"name":"From","cells":`+cells+`}`)
 	look("save", page1Cells(readPanel(t, a, ana, src)))
@@ -46,7 +49,7 @@ func TestPanelCellBadLookIsRefused(t *testing.T) {
 	a := panelsApp(t)
 	ana := userKey(t, a, "Ana")
 	id := makePanel(t, a, ana, `{"name":"Wall"}`)
-	for field, bad := range map[string][]string{"labelPos": {`"left"`, `""`, `1`, `null`, `true`}} {
+	for field, bad := range map[string][]string{"labelPos": {`"left"`, `""`, `1`, `null`, `true`}, "showId": {`"yes"`, `1`, `null`}} {
 		for _, v := range bad {
 			rec := apiSend(a, "PUT", "/api/v1/panels/"+id, ana, `{"name":"Wall","pages":[{"id":"one","cells":[{"r":1,"c":1,"kind":"source","n":1,"`+field+`":`+v+`}]}]}`)
 			wantErr(t, rec, 400, "bad_request")

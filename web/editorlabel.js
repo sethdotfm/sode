@@ -6,7 +6,8 @@ import { LABEL_CHOICES } from './arttoolrules.js';
 
 const WORDS = { hide: 'Hide', top: 'Top', middle: 'Middle', bottom: 'Bottom' };
 
-export function createLabelPick(id, set) {
+// beside is a control that shares the line of the buttons.
+export function createLabelPick(id, set, beside) {
   const name = el('span', 'sode__field-label', 'Label');
   name.id = `${id}-name`;
   const group = el('div', { class: 'bl-btn-group', id, role: 'group', 'aria-labelledby': name.id });
@@ -17,7 +18,7 @@ export function createLabelPick(id, set) {
   });
   group.append(...buttons);
   return {
-    node: el('div', 'sode__field', name, group),
+    node: el('div', 'sode__field', name, beside ? el('div', 'sode-side__row sode-side__labelrow', group, beside) : group),
     // value is sharedLabel's answer. It is '' with no artwork, and then the selector is off and keeps its room.
     update(value, readOnly) {
       buttons.forEach((b, i) => {

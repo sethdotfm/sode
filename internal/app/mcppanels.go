@@ -23,7 +23,7 @@ var mcpCellKinds = []string{mcpSource, mcpDestination, "take", "preset", "clear"
 // mcpCellKeys: keep in step with CELL_FIELDS in web/gridclip.js (TestCellKeysMatchTheClipboard).
 // toPage is this file's own: a Page number in place of the Page id that a Go to Page cell stores in `page`.
 var mcpCellKeys = []string{"r", "c", "rs", "cs", "kind", "router", "n", "name", "levels", "caption", "scope", "id", "toPage", "show", "art", "artB",
-	"hideText", "labelPos", "fontSize", "color", "tone"}
+	"hideText", "labelPos", "showId", "fontSize", "color", "tone"}
 
 // mcpCellEcho are the keys of a sode_names row that a cell does not store.
 var mcpCellEcho = []string{"shown", "title"}

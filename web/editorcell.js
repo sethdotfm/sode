@@ -1,7 +1,7 @@
 // The sidebar's Cell tab: the selected cells' settings, or on a Grid panel the selected rows' artwork. Fields are built
 // one time and updated in place, so typing a caption keeps the caret.
-import { el, routerData } from './core.js';
-import { field } from './formbits.js';
+import { el, routerData, setTip } from './core.js';
+import { check, field } from './formbits.js';
 import { single, setCells, selCells, cellLevelsPatch, LEVEL_KINDS } from './gridmodel.js';
 import { kindLabel } from './editorrules.js';
 import { fontPercent } from './sidebarrules.js';
@@ -9,6 +9,7 @@ import { createLevelBoxes, fitLevels, noneFit, allLevelsNote } from './editorlev
 import { createArtControl } from './editorart.js';
 import { createDefaultRow } from './editordefault.js';
 import { createPageTarget } from './editorpagetarget.js';
+import { createFacts } from './editorfacts.js';
 import { createShowBoxes } from './editorshow.js';
 import { createColorField } from './editorcolor.js';
 import { withDefault } from './panellook.js';
@@ -73,9 +74,13 @@ export function createCellTab(ed, { picked }) {
   const artNote = el('p', 'bl-hint sode__hint');
   artNote.id = 'ed-cell-art-note';
   artNote.setAttribute('role', 'status');
+  const facts = createFacts(ed);
+  const showId = check('Show ID', { id: 'ed-cell-showid', onChange: (on) => patch({ showId: on || undefined }, null, LEVEL_KINDS) });
+  setTip(showId.label, 'Shows the ID on the panel page too. The editor always shows it.');
   const art = createArtControl({
     ed,
     icons: true,
+    beside: showId.label,
     set: (v) => artChoice({ a: v }),
     setB: (v) => artChoice({ b: v }),
     setLabel: (v) => artChoice({ label: v }),
@@ -85,8 +90,8 @@ export function createCellTab(ed, { picked }) {
   const target = createPageTarget({ ed, patch });
   const show = createShowBoxes({ ed, patch });
   const color = createColorField({ ed, patch });
-  const cellOnly = [captionField, sizeRow, levelField, target.node, show.node, color.node];
-  form.append(kindLine, target.node, show.node, captionField, sizeRow, color.node, levelField, art.node, artNote, deflt.node);
+  const cellOnly = [facts.node, captionField, sizeRow, levelField, target.node, show.node, color.node];
+  form.append(kindLine, facts.node, target.node, show.node, captionField, sizeRow, color.node, levelField, art.node, artNote, deflt.node);
   node.append(hint, form);
 
   // The cells the fields edit: the one cell, or every whole cell in the selection.
@@ -197,12 +202,18 @@ export function createCellTab(ed, { picked }) {
     kindLine.textContent = several
       ? `${cs.length} ${oneKind ? `${kindLabel(first.kind)} ` : ''}cells selected`
       : `${kindLabel(c.kind)}, row ${c.r}, column ${c.c}`;
-    captionField.hidden = sizeRow.hidden = false;
+    captionField.hidden = sizeRow.hidden = facts.node.hidden = false;
+    facts.update(cs);
     captionHint.textContent = cs.every((x) => x.kind === 'source' || x.kind === 'destination') ? 'Empty shows the router name.' : '';
     caption.placeholder = several && same(cs, 'caption') === '' && cs.some((x) => x.caption) ? 'Several values' : '';
     put(caption, same(cs, 'caption'), fresh);
     put(size, String(same(cs, 'fontSize') || 100), fresh); // shown, so the arrows step from the default
     const levelCells = cs.filter((x) => LEVEL_KINDS.includes(x.kind));
+    // Mixed cells show a dash in the box, and a press then sets every one of them.
+    const ids = levelCells.filter((x) => x.showId === true).length;
+    showId.input.checked = !!ids && ids === levelCells.length;
+    showId.input.indeterminate = !!ids && ids < levelCells.length;
+    showId.input.disabled = ed.readOnly() || !levelCells.length;
     levelField.hidden = !levelCells.length || !routerData(levelsRouter()).levels.length;
     const mixed = new Set(levelCells.map((x) => JSON.stringify(x.levels ?? null))).size > 1;
     levelNote.textContent = mixed ? 'The cells have different levels. A change sets these on all of them.' : '';
