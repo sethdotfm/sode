@@ -15,7 +15,8 @@ import { layout } from './layout.js';
 import { openFilters } from './filters.js';
 import { emptyNote } from './searchbox.js';
 import { findNow } from './historyfinder.js';
-import { paintFound, showFound, stickTools } from './historyfound.js';
+import { paintFound, showFound } from './historyfound.js';
+import { stickTools } from './historystick.js';
 import { rowView, rowActions, disclosureAria, followersHead } from './historyrows.js';
 import { isPicked, picking, pickBox, togglePick, bindPick } from './historypick.js';
 import { SAVE_WORD, savePreset } from './presetsave.js';
@@ -381,17 +382,16 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
   }
 
   // The marks of a search (historyfound.js). toMatch waits for a draw that has the row, since an open menu holds one back.
-  const stick = stickTools($('patch-view').querySelector('.sode__recent-tools'));
+  const show = stickTools($('patch-view').querySelector('.sode__recent-tools'));
   let toMatch = false;
   function paintFind() {
     const now = findNow();
     paintFound(histList, now, (row, on) => row.classList.toggle('bl-selected', on));
     paintCur();
-    if (toMatch && showFound(histList, now)) toMatch = false;
+    if (toMatch && showFound(histList, now, show)) toMatch = false;
   }
   on('find', (go, draw) => {
     if (layout() !== 'desktop') return;
-    stick();
     const { key, row } = findNow();
     toMatch = !!go && row >= 0;
     if (!toMatch) return paintFind();

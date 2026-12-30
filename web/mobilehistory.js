@@ -24,7 +24,8 @@ import { layout } from './layout.js';
 import { endShow } from './routes.js';
 import { emptyNote } from './searchbox.js';
 import { findNow } from './historyfinder.js';
-import { paintFound, showFound, stickTools } from './historyfound.js';
+import { paintFound, showFound } from './historyfound.js';
+import { stickTools } from './historystick.js';
 import { rowView, disclosureAria, followersHead } from './historyrows.js';
 import { picking, isPicked, pickBox, bindPick, pickBar } from './historypick.js';
 import { rowGuard } from './rowguard.js';
@@ -315,7 +316,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
 
   // The marks of a search (historyfound.js): a badge, as the kit has a selected look only for a table row. toMatch waits
   // for a draw that has the row, since a finger on the list holds one back.
-  const stick = stickTools($('m-history-find'));
+  const show = stickTools($('m-history-find'));
   let toMatch = false;
   let keep = null;
   const badge = (row, on, current) => {
@@ -326,11 +327,10 @@ export function mobileHistory({ sheetFor, pickSrc }) {
   function paintFind() {
     const now = findNow();
     paintFound(list, now, badge);
-    if (toMatch && showFound(list, now, keep)) toMatch = false;
+    if (toMatch && showFound(list, now, show, keep)) toMatch = false;
   }
   on('find', (go, draw, typed) => {
     if (layout() !== 'phone') return;
-    stick();
     const { key, row } = findNow();
     toMatch = !!go && row >= 0;
     if (go) keep = typed && document.activeElement?.closest('#m-filterbox') ? document.activeElement : null;
