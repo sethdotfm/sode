@@ -743,14 +743,14 @@ html:has(.sode-gridpanel) {
   --sode-step-w: 1.5rem;
   position: relative;
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__find-step {
+:root:not([data-layout="phone"]) .sode-gridpanel__find > .sode-gridpanel__find-step {
   inset-inline-end: var(--sode-steps-end);
   margin-block: auto;
   position: absolute;
   inset-block: 0;
   width: var(--sode-step-w);
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__find-step[data-dir="-1"] {
+:root:not([data-layout="phone"]) .sode-gridpanel__find > .sode-gridpanel__find-step[data-dir="-1"] {
   inset-inline-end: calc(var(--sode-steps-end) + var(--sode-step-w));
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__find[data-counted] .sode-gridpanel__find-count {

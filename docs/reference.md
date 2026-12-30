@@ -155,7 +155,9 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | `x`, Shift+x | Protect the destination in the boxes, or free Sode's Protect on it (Source box empty) |
 | `p` | Go to the preset chips. ← and → move, Enter opens, Esc goes back |
 | `s`, `d`, `f` | Go to the Source, Destination or Levels box |
-| Shift+s, Shift+d | Filter by source or destination |
+| Shift+s, Shift+d | Go to the Source or Destination search box over History |
+| Enter, Shift+Enter | In a History search box: next or previous match. With its list open, Enter picks from it |
+| Ctrl+/ | In a History search box: change between Find and Filter |
 | `/` | Filters |
 | `,` | Settings |
 | `?` | The list of keys |
