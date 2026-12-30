@@ -118,15 +118,15 @@ func TestMultiviewTemplateKeepsTheTargets(t *testing.T) {
 func TestMultiviewTravelsWithExportAndImport(t *testing.T) {
 	a, _, tok := importApp(t)
 	key := userKey(t, a, "Ana")
-	id := makePanel(t, a, key, `{"name":"Producer","settings":{"multiview":true},`+mvPages+`}`)
-	twin := makePanel(t, a, key, `{"name":"Twin","settings":{"multiview":true},`+mvPages+`}`)
+	id := makePanel(t, a, key, `{"name":"Producer","settings":{"multiview":true,"cellShape":"4:3"},`+mvPages+`}`)
+	twin := makePanel(t, a, key, `{"name":"Twin","settings":{"multiview":true,"cellShape":"4:3"},`+mvPages+`}`)
 	if code, body := pushTo(a, key, twin, id); code != 200 {
 		t.Fatalf("push: %d %v", code, body)
 	}
 	if rec := apiSend(a, "POST", "/api/v1/panel-sets", key, setBody("Show", "me", id)); rec.Code != 201 {
 		t.Fatalf("Checkpoint set: %d %s", rec.Code, rec.Body)
 	}
-	if rec := apiSend(a, "POST", "/api/v1/panel-templates", key, `{"name":"Producer","scope":"me","settings":{"multiview":true},`+mvPages+`}`); rec.Code != 201 {
+	if rec := apiSend(a, "POST", "/api/v1/panel-templates", key, `{"name":"Producer","scope":"me","settings":{"multiview":true,"cellShape":"4:3"},`+mvPages+`}`); rec.Code != 201 {
 		t.Fatalf("template: %d %s", rec.Code, rec.Body)
 	}
 	file := exported(t, a, tok, exportReq{Categories: []string{catPanels}})
@@ -151,6 +151,8 @@ func TestMultiviewTravelsWithExportAndImport(t *testing.T) {
 			t.Errorf("no %s came in", what)
 		} else if s := mvSum(t, got[what]); s != mvCarried {
 			t.Errorf("%s:\n got %s\nwant %s", what, s, mvCarried)
+		} else if p := jsonBack(t, got[what]); shapeOf(p) != "4:3" {
+			t.Errorf("%s came in with the Cell shape %v, want 4:3", what, shapeOf(p))
 		}
 	}
 }
@@ -173,6 +175,16 @@ func TestMultiviewPushedOntoAFixedDestination(t *testing.T) {
 			t.Fatalf("save: %d %s", rec.Code, rec.Body)
 		}
 	}
+}
+
+// jsonBack is v as a client reads it.
+func jsonBack(t *testing.T, v any) any {
+	t.Helper()
+	var out any
+	if err := json.Unmarshal([]byte(jsonText(t, v)), &out); err != nil {
+		t.Fatal(err)
+	}
+	return out
 }
 
 func jsonText(t *testing.T, v any) string {

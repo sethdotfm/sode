@@ -127,8 +127,7 @@ func TestChromeMultiviewKeyboard(t *testing.T) {
 	b.check()
 }
 
-// mvLowCells names each problem of the cells at their smallest text: a staged line that is not whole, or a pip whose name
-// is larger than its source.
+// mvLowCells names each staged line that is not whole. It also names each pip whose name is larger than its source.
 const mvLowCells = `(() => {
 	const bad = [], px = (n) => parseFloat(getComputedStyle(n).fontSize);
 	for (const c of document.querySelectorAll('.sode-panel__cell[data-s="staged"]')) {

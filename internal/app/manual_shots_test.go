@@ -154,7 +154,7 @@ func TestChromeManualShots(t *testing.T) {
 		}
 		cells += fmt.Sprintf(`{"r":%d,"c":%d,"kind":%q,"n":%d},`, i/8+1, i%8+1, kind, n)
 	}
-	panel := makePanel(t, a, ana, `{"name":"Studio desk","rows":3,"cols":8,"cells":[`+cells+`{"r":3,"c":1,"kind":"clear"},{"r":3,"c":8,"kind":"take"}],"settings":{"mode":"take","askInstanceName":false}}`)
+	panel := makePanel(t, a, ana, `{"name":"Studio desk","rows":3,"cols":8,"cells":[`+cells+`{"r":3,"c":1,"kind":"clear"},{"r":3,"c":8,"kind":"take"}],"settings":{"mode":"take","cellShape":"16:9","askInstanceName":false}}`)
 	grid := makePanel(t, a, ana, `{"name":"Patch field","type":"grid","sources":{"members":"all"},"destinations":{"members":"all"},"settings":{"askInstanceName":false}}`)
 	b.open(srv.URL + "/panels/" + panel)
 	click("the cell DSM1", button("DSM1"))

@@ -158,7 +158,7 @@ export function createPanelTab(ed) {
   multiview.append(layouts.node);
   // Beside the label and not in it: a click there turns the switch.
   const switchLabel = multiview.firstChild;
-  const switchHead = el('div', 'sode-side__head');
+  const switchHead = el('div', 'sode-side__head sode-side__head--switch');
   switchLabel.replaceWith(switchHead);
   switchHead.append(switchLabel, manualLink('multiview', 'Multiview'));
   const fixed = createFixedField(ed);

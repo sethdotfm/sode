@@ -51,7 +51,7 @@ Storage: one YAML file per panel under `panels/`, with an `id` and a display nam
 
 ## Multiview
 
-Decided on 2026-12-30 and not built yet. ADR 0017 tells why it is a mode of a Buttons panel. The goal is a simple tool that lets producers manage their own multiviewers.
+ADR 0017 tells why it is a mode of a Buttons panel (decided on 2026-12-30). The goal is a simple tool that lets producers manage their own multiviewers.
 
 - The Panel tab has a Multiview switch on every Buttons panel. When it is off, the pip settings stay stored and do nothing. The editor lets a person turn on only one of Multiview and Fixed destination, since Fixed destination leaves no pip to choose. A Push can still leave both stored. Then Fixed destination wins and Multiview does nothing.
 - Multiview sends routes only. It never changes the layout of the multiviewer.
@@ -60,7 +60,9 @@ Decided on 2026-12-30 and not built yet. ADR 0017 tells why it is a mode of a Bu
 - A pip shows its own name on one small line at the top. Its current source is the main thing: the largest text, in the middle of the rest (owner, 2026-12-30). It shows names and artwork, not video. A staged source shows under the current one, with its arrow.
 - The artwork on a pip is the artwork of its current source. Sode uses what a Source cell of the panel sets for that source, first on the pip's Source Page. Else it uses the source's Default artwork. If the source has none, the pip shows the artwork that its own cell sets. Hide text on a pip hides the source's words only while the artwork of that source shows. The pip's name and its state always show.
 - A pip shows its state in words or by an icon with a label. A lock and "Protected" are under the source, which stays. An eye marks the viewed pip. "Mixed sources" shows when the levels have different sources, and "No source" when nothing is routed.
-- A long name is cut and the pip keeps its size. A low cell shows the name, the source and one state. A low Back to Multiview cell shows an arrow in place of its words. The pip's name there can use two lines. On a phone, each row of such a Page has room for these lines.
+- A long name gets smaller text first, down to the kit's smallest size, and is cut only after that. Names often differ only at the end. The pip keeps its size.
+- A low cell shows the name, the source and one state. A low Back to Multiview cell shows an arrow in place of its words. On a phone the pip's name there can use two lines, and each row of such a Page has room for these lines.
+- A staged source always shows. When a cell has no room for three lines, the staged source stays and a different line goes. That is the pip's name on a pip, and the current source on Back to Multiview and on a plain Destination cell. In a 16:9 or 4:3 cell, a plain Destination cell with a staged source has one line for each name.
 - A press on a pip views it and always opens its Source Page, also when the pip has a staged source. To unstage one pip, press its staged source again on the Source Page, as on any Buttons panel. Clear drops the whole plan.
 - On a Source Page, only a pip press changes the pip. Clear, a Preset and an Undo keep it. If the person came with no pip, a Preset and an Undo choose none.
 - After a Page opens, a short guard ignores a second press in the same place (`guardNext`). A double tap on a pip then never presses a source.
@@ -73,10 +75,12 @@ Decided on 2026-12-30 and not built yet. ADR 0017 tells why it is a mode of a Bu
 - The editor has ready layouts: 2 x 2, 3 x 3, 4 x 4, 1 + 5 and 2 + 8. They are merged cells, so a person can change any of them. The person chooses the first destination, and Sode fills the others in router order. When the layout does not fit the grid, the editor offers to make the panel larger. The list shows before it applies. The person can change each destination there, and later in the Cell tab.
 - Each pip of a ready layout is as many squares wide as high, so it keeps the shape of a button. The pips are as large as fits and are together from the first square. The other squares stay empty. In Take mode, Take is on the right or under the pips, and it is at most one small pip wide or high. When one square for each small pip does not fit, the dialog names the smallest larger grid that does. The fill stops at the last destination of the router, since one multiviewer is on one router.
 - A ready layout never makes a Source Page. The person builds each Source Page.
+- The editor's square of a pip shows the name of its destination large, as for any Destination cell. The editor does not read the tally, and the person there chooses destinations. The Live Editor shows the pip as the panel does. The square shows no Default artwork of the destination, since a pip never does.
+- With a keyboard, a Page change keeps the focus in the grid. It goes to the pip that was open, else to the first cell that takes a press. The guard ignores a held key there.
 - One press acts on one pip. A Preset cell on a Multiview Page can set many pips.
 - The phone layout is the same as for any Buttons panel.
-- The cells are 16:9 when the panel has no stored Cell shape, since a pip is a picture of a 16:9 screen.
-- The manual's Buttons panels page gets a Multiview section with pictures, from the choice of a layout to a take. The Multiview switch links to it.
+- Cell shape is the person's choice (owner, 2026-12-30). The cells are 16:9 when the panel has no stored Cell shape, since a pip is a picture of a 16:9 screen.
+- The manual's Buttons panels page has a Multiview section with pictures. The Multiview switch and the Ready layout dialog link to it.
 
 ## Grid panels
 

@@ -2543,6 +2543,9 @@ body {
   gap: var(--bl-space-3);
   justify-content: space-between;
 }
+.sode-side__head--switch {
+  align-items: center;
+}
 .sode-side__ident {
   margin: 0;
   text-align: end;
