@@ -125,6 +125,9 @@ func checkPages(pages []PanelPage, rows, cols int) ([]PanelPage, error) {
 	if err := checkCellColors(out); err != nil {
 		return nil, err
 	}
+	if err := checkCellLook(out); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 
@@ -159,6 +162,21 @@ func checkCellColors(pages []PanelPage) error {
 				c = maps.Clone(c)
 				c["color"] = lower
 				g.Cells[i] = c
+			}
+		}
+	}
+	return nil
+}
+
+// cellLabelPos is where a cell's label is while it has artwork. No field is middle, the look of a cell from before it.
+// Keep in step with LABEL_POS in web/panellook.js.
+var cellLabelPos = []string{"top", "middle", "bottom"}
+
+func checkCellLook(pages []PanelPage) error {
+	for c := range allCells(pages) {
+		if v, has := c["labelPos"]; has {
+			if s, _ := v.(string); !slices.Contains(cellLabelPos, s) {
+				return errors.New(`a cell's labelPos is "top", "middle" or "bottom"`)
 			}
 		}
 	}

@@ -3,8 +3,8 @@
 import { el, icon } from './core.js';
 import { cellAt, rectOf, isUnassigned } from './gridmodel.js';
 import { kindLabel } from './editorrules.js';
-import { artNode } from './panelview.js';
-import { cellScale, textHidden, withDefault } from './panellook.js';
+import { artNode, paintLabel } from './panelview.js';
+import { cellScale, withDefault } from './panellook.js';
 import { goToState, navText } from './panelnav.js';
 import { PAGE_KINDS, pageCellText } from './pagecells.js';
 import { CATEGORY_ICON } from './findrules.js';
@@ -110,7 +110,7 @@ export function createEditorGrid(host, on) {
             if (art) b.append(art);
             if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));
             paintCellColor(b, cell);
-            if (textHidden(drawn)) b.dataset.hideText = '1'; // the square hides its words as the panel page will (panels.css)
+            paintLabel(b, drawn);
             b.append(icon(CATEGORY_ICON[cell.kind] || 'square-dashed'), el('span', 'bl-clamp-3 sode-ed__text', cellText(cell, names, pages, page)));
           }
           host.append(b);

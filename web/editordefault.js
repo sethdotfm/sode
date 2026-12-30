@@ -37,8 +37,8 @@ export function createDefaultRow({ ed, patch, done }) {
   setBtn.id = 'ed-default-set';
   const clearBtn = btn('bl-btn--sm', 'Clear default', () => change(false));
   clearBtn.id = 'ed-default-clear';
-  // Drops what the cell sets itself, so it shows the default again, Hide text included.
-  const follow = btn('bl-btn--sm', 'Use default', () => patch({ art: undefined, artB: undefined, hideText: undefined }));
+  // Drops what the cell sets itself, so it shows the default again, its Label included.
+  const follow = btn('bl-btn--sm', 'Use default', () => patch({ art: undefined, artB: undefined, hideText: undefined, labelPos: undefined }));
   follow.id = 'ed-default-use';
   const node = el(
     'div',
@@ -69,7 +69,7 @@ export function createDefaultRow({ ed, patch, done }) {
       setBtn.disabled = ro || !own;
       clearBtn.disabled = ro || !d;
       follow.hidden = !d;
-      follow.disabled = ro || (!own && typeof c.hideText !== 'boolean');
+      follow.disabled = ro || (!own && typeof c.hideText !== 'boolean' && !c.labelPos);
     },
   };
 }

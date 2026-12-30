@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { artToolPlan, applyArtTool } from '../arttoolrules.js';
+import { artToolPlan, applyArtTool, sharedLabel } from '../arttoolrules.js';
+import { defaultsBy } from '../panellook.js';
 import { createGrid, select, cellAt } from '../gridmodel.js';
 
 const block = (cells) => {
@@ -130,4 +131,69 @@ test('no selection or no choice is no plan, and an unknown glyph is no plan', ()
   assert.equal(artToolPlan(block(), { b: 'zz' }), null);
   const g = block();
   assert.equal(applyArtTool(g, null), g);
+});
+
+// A Default artwork on source 12, and one that hides the text on source 13 (squares 1,2 and 1,3 of block).
+const DEFAULTS = defaultsBy([
+  { kind: 'source', n: 12, art: 'icon:camera' },
+  { kind: 'source', n: 13, art: 'icon:camera', hideText: true },
+]);
+const mixed = () => {
+  const g = block();
+  return { ...g, cells: g.cells.filter((c) => !(c.r === 2 && c.c === 3)).map((c) => (c.r === 1 && c.c === 1 ? { ...c, art: 'icon:mic', hideText: true } : c)) };
+};
+
+test('A Label choice goes on every selected cell with artwork, its own or a default, and skips the others', () => {
+  const g = mixed();
+  const plan = artToolPlan(g, { label: 'top' }, 'across', DEFAULTS);
+  assert.deepEqual(
+    plan.slots.map((s) => [s.r, s.c]),
+    [
+      [1, 1],
+      [1, 2],
+      [1, 3],
+    ],
+  );
+  assert.equal(plan.noArt, 2);
+  assert.equal(plan.empty, 1);
+  const out = applyArtTool(g, plan);
+  assert.deepEqual(out.cells.find((c) => c.n === 11).labelPos, 'top');
+  assert.ok(!('hideText' in cellAt(out, 1, 1)), 'Hide then Top shows the label again');
+  assert.equal(cellAt(out, 1, 3).hideText, false, 'false holds against a default that hides the text');
+  assert.ok(!('labelPos' in cellAt(out, 2, 1)));
+});
+
+test('Hide hides the label and keeps its place for the next time', () => {
+  const g = applyArtTool(mixed(), artToolPlan(mixed(), { label: 'bottom' }, 'across', DEFAULTS));
+  const out = applyArtTool(g, artToolPlan(g, { label: 'hide' }, 'across', DEFAULTS));
+  assert.deepEqual([cellAt(out, 1, 2).hideText, cellAt(out, 1, 2).labelPos], [true, 'bottom']);
+  assert.equal(artToolPlan(g, { label: 'sideways' }), null);
+});
+
+test('New artwork on a cell that showed none starts with the label at the bottom', () => {
+  const g = mixed();
+  const out = applyArtTool(g, artToolPlan(g, { a: 'icon:tv' }, 'across', DEFAULTS));
+  assert.ok(!('labelPos' in cellAt(out, 1, 1)), 'it had artwork, so it keeps its look');
+  assert.ok(!('labelPos' in cellAt(out, 1, 2)), 'it showed its Default artwork, so it keeps its look');
+  assert.equal(cellAt(out, 2, 1).labelPos, 'bottom');
+  const b = applyArtTool(g, artToolPlan(g, { b: '1' }, 'across', DEFAULTS));
+  assert.equal(cellAt(b, 2, 1).labelPos, 'bottom');
+  const none = applyArtTool(g, artToolPlan(g, { a: undefined }, 'across', DEFAULTS));
+  assert.ok(!('labelPos' in cellAt(none, 2, 1)));
+  const set = { ...g, cells: g.cells.map((c) => (c.n === 21 ? { ...c, labelPos: 'middle' } : c)) };
+  assert.equal(cellAt(applyArtTool(set, artToolPlan(set, { a: 'icon:tv' })), 2, 1).labelPos, 'middle');
+});
+
+test('Clear also takes the place of the label away', () => {
+  const g = applyArtTool(mixed(), artToolPlan(mixed(), { label: 'top' }, 'across', DEFAULTS));
+  const out = applyArtTool(g, artToolPlan(g, { clear: true }, 'across', DEFAULTS));
+  assert.ok(out.cells.every((c) => !('labelPos' in c)));
+});
+
+test('The shared Label is the one that every cell with artwork shows', () => {
+  const g = mixed();
+  assert.equal(sharedLabel([cellAt(g, 1, 1), cellAt(g, 2, 1)], DEFAULTS), 'hide');
+  assert.equal(sharedLabel([cellAt(g, 1, 2)], DEFAULTS), 'middle');
+  assert.equal(sharedLabel([cellAt(g, 1, 1), cellAt(g, 1, 2)], DEFAULTS), 'mixed');
+  assert.equal(sharedLabel([cellAt(g, 2, 1)], DEFAULTS), '');
 });

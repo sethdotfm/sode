@@ -11,9 +11,9 @@ import { createDefaultRow } from './editordefault.js';
 import { createPageTarget } from './editorpagetarget.js';
 import { createShowBoxes } from './editorshow.js';
 import { createColorField } from './editorcolor.js';
-import { defaultFor, withDefault } from './panellook.js';
+import { withDefault } from './panellook.js';
 import { isGridPanel } from './gridpaneledges.js';
-import { artToolPlan, applyArtTool, leftNote } from './arttoolrules.js';
+import { artToolPlan, applyArtTool, leftNote, sharedLabel } from './arttoolrules.js';
 import { plural } from './gridclip.js';
 
 const CAPTION_MAX = 40;
@@ -78,9 +78,8 @@ export function createCellTab(ed, { picked }) {
     icons: true,
     set: (v) => artChoice({ a: v }),
     setB: (v) => artChoice({ b: v }),
-    // false is stored only against a default, which would otherwise hide the text (panellook.js withDefault).
-    setHideText: (v) =>
-      isGridPanel(ed.fields()) ? picked()?.list.hideText(v) : patch((x) => ({ hideText: v ? true : defaultFor(x, ed.defaults()) ? false : undefined })),
+    setLabel: (v) => artChoice({ label: v }),
+    setHideText: (v) => picked()?.list.hideText(v),
   });
   const deflt = createDefaultRow({ ed, patch, done: () => update() });
   const target = createPageTarget({ ed, patch });
@@ -117,7 +116,7 @@ export function createCellTab(ed, { picked }) {
       left = g.list.art(choice);
       unit = 'row';
     } else {
-      const plan = artToolPlan(ed.grid(), choice, ed.fillOrder());
+      const plan = artToolPlan(ed.grid(), choice, ed.fillOrder(), ed.defaults());
       if (!plan) return;
       ed.setGrid(applyArtTool(ed.grid(), plan), { what: 'artwork' });
       left = plan.left;
@@ -172,6 +171,7 @@ export function createCellTab(ed, { picked }) {
       caption: g.rows[0].name || '',
       hideText: drawn.every((x) => x.hideText === true),
       drawn: drawn.some((x) => x.art || x.artB),
+      rows: true,
     });
   }
 
@@ -216,14 +216,12 @@ export function createCellTab(ed, { picked }) {
     color.update(cs, fresh);
     at = key;
     for (const i of [caption, size]) i.disabled = ed.readOnly();
-    // Hide text shows as drawn, so a default that hides the text reads as hidden.
-    const drawn = cs.map((x) => withDefault(x, ed.defaults()));
     art.update({
       value: same(cs, 'art'),
       caption: several ? '' : first.caption || '',
-      hideText: drawn.every((x) => x.hideText === true),
       artB: same(cs, 'artB'),
-      drawn: drawn.some((x) => x.art || x.artB),
+      // As drawn, so a default that hides the text reads as Hide.
+      label: sharedLabel(cs, ed.defaults()),
     });
     deflt.node.hidden = several;
     if (!several) deflt.update(c);

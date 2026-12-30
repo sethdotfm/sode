@@ -1,6 +1,6 @@
 // paintGrid is called after every change. The grid holds one state: the last current source it painted (showLanded).
 import { el, icon, commitLook, whyTip } from './core.js';
-import { artOf, artBOf, artBBadge, cellScale, textHidden } from './panellook.js';
+import { artOf, artBOf, artBBadge, cellScale, labelOf } from './panellook.js';
 import { paintCellColor } from './cellcolor.js';
 import { currentLabel, nameCellText, presetKey, presetName, SHOW_KINDS, cellDown } from './panelrules.js';
 import { PAGE_KINDS, pageCellText } from './pagecells.js';
@@ -50,6 +50,16 @@ export function artNode(cell, art) {
   if (b)
     row.append(el('span', `bl-num sode-panel__art-b${b.length > 1 ? ' sode-panel__art-b--wide' : ''}${badge ? ' bl-badge sode-panel__art-b--badge' : ''}`, b));
   return row;
+}
+
+// Where the label of a cell is, on the panel's cell, the editor's square and the Cell tab's preview alike (panels.css).
+// Middle has no mark: it is the look of a cell that stores no place.
+export function paintLabel(node, drawn) {
+  const label = labelOf(drawn);
+  if (label === 'hide') node.dataset.hideText = '1';
+  else delete node.dataset.hideText;
+  if (label === 'top' || label === 'bottom') node.dataset.labelPos = label;
+  else delete node.dataset.labelPos;
 }
 
 // An uploaded image from createArt, hidden until it loads. An Icon library SVG becomes a mask in the text color, as a
@@ -147,7 +157,7 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
     b._status = statusIcon(cellStatus(panel, cell));
     if (b._status) b.append(b._status);
     if (cell.kind === 'source' || cell.kind === 'destination') b.append((b._mark = markIcon()));
-    if (textHidden(cell)) b.dataset.hideText = '1';
+    paintLabel(b, cell);
     b.style.gridArea = `${cell.r} / ${cell.c} / span ${cell.rs} / span ${cell.cs}`;
     if (!label) b.addEventListener('click', () => onPress(cell));
     // Off from the start: the grid is measured before its first paint, and the kit would fade the look from on to off.

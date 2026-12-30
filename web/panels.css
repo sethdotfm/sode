@@ -807,8 +807,27 @@ body {
   position: absolute;
   z-index: -1;
 }
-[data-hide-text] > .sode-panel__art {
+:is([data-hide-text], [data-label-pos]) > .sode-panel__art {
   opacity: 1;
+}
+/* A label at the top or the bottom (paintLabel in panelview.js): the artwork takes the room that the words leave, down to
+   none, and the words never give way to it. */
+[data-label-pos] > .sode-panel__art {
+  align-self: stretch;
+  flex: 1 1 0;
+  inset: auto;
+  min-height: 0;
+  padding: 0;
+  position: relative;
+}
+[data-label-pos] > :not(.sode-panel__art) {
+  flex: none;
+}
+[data-label-pos="top"] > .sode-panel__art {
+  order: 1;
+}
+.sode-side__art[data-label-pos] {
+  flex-direction: column;
 }
 .sode-panel__art-a {
   flex: 0 1 auto;

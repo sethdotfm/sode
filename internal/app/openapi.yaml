@@ -2909,7 +2909,9 @@ components:
             and `undo` cells have no target. A `pageName` or `info` cell can hold `show`, a list
             without repeats of what it shows. For `pageName`, that is `number` and `name` (absent
             means `name`). For `info`, it is `panel`, `number`, `page` and `instance` (absent means
-            all but `number`). Anything else is 400 `bad_request`.
+            all but `number`). Anything else is 400 `bad_request`. A cell with artwork can hold
+            `labelPos`, the place of its label. `top` puts it above the artwork and `bottom` below it.
+            `middle` (or absent) puts it over the dimmed artwork. Any other value is 400 `bad_request`. While `hideText` hides the label, `labelPos` has no effect.
     GridEdge:
       type: object
       description: |

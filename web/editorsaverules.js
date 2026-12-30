@@ -53,6 +53,7 @@ export const REFUSALS = [
   ["a cell's color is hex", COLOR],
   ["a cell's tone", COLOR],
   ['Page Name or Info cell has a color', COLOR],
+  ["a cell's labelPos is", 'A cell has a label that Sode cannot place. Choose its Label again in the Cell tab.'],
   ['fixed destinations are at most', 'The Fixed destination list has too many items, or an item of another router. Change the list in the Panel tab.'],
   ['settings.levels is a list of levels', 'The default levels are not valid. Choose the levels again in the Panel tab.'],
   ['the take flow (settings.mode)', 'The Mode is not valid. Choose the Mode again in the Panel tab.'],

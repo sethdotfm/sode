@@ -1,21 +1,24 @@
 // The Artwork item in the panel editor's smart menu, below Find. It sets one Icon A for every selected cell, or Icon
-// B as one glyph per cell in Find's fill order. Or it does Clear artwork. The plan is arttoolrules.js; this file is the DOM.
+// B as one glyph per cell in Find's fill order. Or it sets the Label of each cell with artwork, or does Clear artwork. The plan is arttoolrules.js; this file is the DOM.
 // initArtTool(editor, find) accepts what runEditor and initFind return.
 import { el, icon, $ } from './core.js';
 import { btn } from './formbits.js';
 import { artPane, uploadArt } from './editorart.js';
 import { ART_ICONS } from './sidebarrules.js';
 import { iconFilter } from './iconwords.js';
-import { ART_B_CHOICES, textHidden, withDefault } from './panellook.js';
-import { artNode } from './panelview.js';
+import { ART_B_CHOICES, withDefault } from './panellook.js';
+import { artNode, paintLabel } from './panelview.js';
 import { prepareArt } from './artcompress.js';
-import { cellAt } from './gridmodel.js';
+import { cellAt, selCells } from './gridmodel.js';
 import { createOrderPicker } from './editororder.js';
 import { flyoutShift, EDGE_GAP } from './editorrules.js';
-import { artToolPlan, applyArtTool, leftNote } from './arttoolrules.js';
+import { createLabelPick } from './editorlabel.js';
+import { artToolPlan, applyArtTool, leftNote, sharedLabel } from './arttoolrules.js';
 import { plural } from './gridclip.js';
 
 const UNSAVED = 'Save the panel before uploading an image.';
+
+const LABEL_AT = { top: 'above the artwork', middle: 'over the artwork', bottom: 'below the artwork' };
 
 // What a plan does, said before (preview) or after (done) it runs.
 function describe(plan, choice, done) {
@@ -24,6 +27,11 @@ function describe(plan, choice, done) {
   const cells = plural(n, 'cell');
   let text;
   if (!n) text = 'No cell in the selection can accept it.';
+  else if ('label' in choice)
+    text =
+      choice.label === 'hide'
+        ? `${done ? 'Hid' : 'Hides'} the label on ${cells}.`
+        : `${done ? 'Put' : 'Puts'} the label ${LABEL_AT[choice.label]} on ${cells}.`;
   else if (choice.clear) text = `${done ? 'Cleared' : 'Clears'} the artwork of ${cells}.`;
   else if ('b' in choice) {
     const first = plan.slots[0].patch.artB;
@@ -31,6 +39,7 @@ function describe(plan, choice, done) {
     text = `${done ? 'Set' : 'Sets'} Icon B ${n > 1 ? `${first} to ${last}` : first} on ${cells}.`;
   } else text = `${done ? 'Set' : 'Sets'} Icon A on ${cells}.`;
   if (plan.left) text += ` ${leftNote(plan.left, 'cell')}`;
+  if (plan.noArt) text += ` ${plural(plan.noArt, 'cell')} with no artwork skipped.`;
   if (plan.empty) text += ` ${plural(plan.empty, 'empty square')} skipped.`;
   return text;
 }
@@ -45,7 +54,7 @@ export function initArtTool(editor, find) {
   const note = el('p', 'bl-hint sode-find__note');
   note.setAttribute('role', 'status');
 
-  const keyOf = (choice) => (choice.clear ? 'clear' : 'b' in choice ? `b:${choice.b}` : `a:${choice.a}`);
+  const keyOf = (choice) => (choice.clear ? 'clear' : 'label' in choice ? `label:${choice.label}` : 'b' in choice ? `b:${choice.b}` : `a:${choice.a}`);
   const a = artPane(
     'Icon A',
     ART_ICONS,
@@ -87,17 +96,19 @@ export function initArtTool(editor, find) {
     orders.set(id);
     showPreview();
   });
+  const label = createLabelPick('ed-arttool-label', (v) => apply({ label: v }));
   const tools = el('div', 'sode-side__row', up, clear);
-  const panel = el('div', 'bl-menu bl-menu__sub sode-find sode-arttool', search, picker, tools, orders, note, file);
+  const panel = el('div', 'bl-menu bl-menu__sub sode-find sode-arttool', search, picker, label.node, tools, orders, note, file);
 
   const choiceOf = (node) => {
     const key = node?.closest?.('[data-choice]')?.dataset.choice;
     if (!key) return null;
     if (key === 'clear') return { clear: true };
+    if (key.startsWith('label:')) return { label: key.slice(6) };
     return key.startsWith('b:') ? { b: key.slice(2) } : { a: key.slice(2) };
   };
   const active = () => panel.dataset.open === '1' || hovered;
-  const planFor = (choice) => (choice ? artToolPlan(editor.grid(), choice, find.order()) : null);
+  const planFor = (choice) => (choice ? artToolPlan(editor.grid(), choice, find.order(), editor.defaults()) : null);
 
   // Measured where CSS put it, then pulled back inside the viewport, as Find's flyout is.
   function fit() {
@@ -115,8 +126,7 @@ export function initArtTool(editor, find) {
     for (const p of preview) {
       p.node.className = p.cls;
       p.node.replaceChildren(...p.kids);
-      if (p.hide === undefined) delete p.node.dataset.hideText;
-      else p.node.dataset.hideText = p.hide;
+      paintLabel(p.node, p.drawn);
     }
     preview = [];
   }
@@ -129,16 +139,16 @@ export function initArtTool(editor, find) {
     for (const s of plan.slots) {
       const node = $('ed-grid')?.querySelector(`.sode-ed__sq[data-r="${s.r}"][data-c="${s.c}"]`);
       if (!node) continue;
-      preview.push({ node, cls: node.className, kids: [...node.childNodes], hide: node.dataset.hideText });
-      const cell = { ...cellAt(g, s.r, s.c), ...s.patch };
+      const was = cellAt(g, s.r, s.c);
+      preview.push({ node, cls: node.className, kids: [...node.childNodes], drawn: withDefault(was, editor.defaults()) });
+      const cell = { ...was, ...s.patch };
       for (const k of Object.keys(s.patch)) if (cell[k] === undefined) delete cell[k];
       const drawn = withDefault(cell, editor.defaults());
       node.classList.add('is-preview', 'is-replaced', 'bl-state-busy', 'bl-state-warn');
       node.querySelector(':scope > .sode-panel__art')?.remove();
       const row = artNode(drawn, editor.art());
       if (row) node.prepend(row);
-      if (textHidden(drawn)) node.dataset.hideText = '1';
-      else delete node.dataset.hideText;
+      paintLabel(node, drawn);
     }
   }
   const hover = (choice) => {
@@ -248,6 +258,7 @@ export function initArtTool(editor, find) {
     const had = panel.contains(document.activeElement) ? document.activeElement : null;
     rebuilding = true;
     preview = []; // the grid has repainted
+    label.update(sharedLabel(selCells(editor.grid()), editor.defaults()), false);
     queueMicrotask(() => {
       rebuilding = false;
       if (had && !panel.contains(document.activeElement)) had.focus({ preventScroll: true });

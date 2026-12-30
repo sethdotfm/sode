@@ -46,7 +46,8 @@ func TestChromeEditorSidebar(t *testing.T) {
 	b.waitFor("an unset cell font size shows 100, so the arrows start there", `document.getElementById('ed-cell-size').value === '100'`)
 	b.eval(`const s = document.getElementById('ed-cell-size'); s.value = '150'; s.dispatchEvent(new Event('input', { bubbles: true })); true`)
 
-	b.waitFor("Hide text is offered only once the cell has artwork", `document.querySelectorAll('#panel-ed-cell .bl-btn').length > 0 && [...document.querySelectorAll('#panel-ed-cell .bl-btn')].every((x) => x.textContent !== 'Hide text' || x.hidden)`)
+	label := `[...document.querySelectorAll('#ed-cell-label button')]`
+	b.waitFor("the Label selector is off until the cell has artwork", label+`.map((x) => x.textContent).join() === 'Hide,Top,Middle,Bottom' && `+label+`.every((x) => x.disabled && x.offsetParent && x.getAttribute('aria-pressed') === 'false')`)
 	b.eval(`[...document.querySelectorAll('#panel-ed-cell .bl-btn')].find((x) => x.textContent === 'Choose icon').click(); true`)
 	b.waitFor("the picker offers the cell kind icons in Icon A", `!!document.querySelector('.sode-side__icons[aria-label="Icon A"] button[aria-label="arrow-right-from-line"]') && !!document.querySelector('.sode-side__icons[aria-label="Icon A"] button[aria-label="eraser"]')`)
 	b.eval(`window.findIcon = (text) => { const f = document.querySelector('#panel-ed-cell .sode-side__find'); f.value = text; f.dispatchEvent(new Event('input')); };
@@ -58,7 +59,7 @@ func TestChromeEditorSidebar(t *testing.T) {
 	b.eval(`findIcon(''); true`)
 	b.waitFor("an empty search shows every icon in its order", `shownIcons().join() === allIcons`)
 	b.eval(`document.querySelector('.sode-side__icons[aria-label="Icon A"] button[aria-label="tv"]').click(); true`)
-	b.waitFor("Hide text appears with an icon", `[...document.querySelectorAll('#panel-ed-cell .bl-btn')].some((x) => x.textContent === 'Hide text' && !x.hidden)`)
+	b.waitFor("the first artwork puts the label at the bottom, under it", `document.querySelector('#ed-cell-label [aria-pressed="true"]')?.textContent === 'Bottom' && !document.querySelector('#ed-cell-label button:disabled')`)
 	b.waitFor("the square shows Icon A", `!!document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"] .sode-panel__art-a')`)
 	b.waitFor("the Icon A and Icon B lists start at one height, under Default icons, with Uploaded icons below both", `(() => {
 		const a = document.querySelector('.sode-side__icons[aria-label="Icon A"]').getBoundingClientRect(), b = document.querySelector('.sode-side__icons[aria-label="Icon B"]').getBoundingClientRect();
@@ -70,8 +71,8 @@ func TestChromeEditorSidebar(t *testing.T) {
 	b.waitFor("the Icon B column lists digits and letters", `!!document.querySelector('.sode-side__icons[aria-label="Icon B"] button[aria-label="16"]') && !!document.querySelector('.sode-side__icons[aria-label="Icon B"] button[aria-label="Z"]')`)
 	b.eval(`document.querySelector('.sode-side__icons[aria-label="Icon B"] button[aria-label="2"]').click(); true`)
 	b.waitFor("the square shows Icon B beside Icon A", `(() => { const a = document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"] .sode-panel__art-a'); const b = document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"] .sode-panel__art-b'); return !!a && b?.textContent === '2' && b.getBoundingClientRect().left >= a.getBoundingClientRect().right; })()`)
-	b.eval(`[...document.querySelectorAll('#panel-ed-cell .bl-btn')].find((x) => x.textContent === 'Hide text').click(); true`)
-	b.waitFor("the button flips to Show text", `[...document.querySelectorAll('#panel-ed-cell .bl-btn')].some((x) => x.textContent === 'Show text' && !x.hidden)`)
+	b.eval(label + `[0].click(); true`)
+	b.waitFor("Hide shows as the choice", `document.querySelector('#ed-cell-label [aria-pressed="true"]')?.textContent === 'Hide'`)
 	b.waitFor("the editor square hides its text as the panel will", `document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"]').dataset.hideText === '1' && document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"] .sode-ed__text').getBoundingClientRect().width <= 1`)
 
 	b.eval(`document.getElementById('tab-ed-panel').click(); document.getElementById('ed-set-titleBar').click(); true`)

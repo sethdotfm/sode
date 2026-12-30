@@ -460,6 +460,9 @@ A saved layout of a panel: its cell kinds, and optionally its settings and cell 
 **Artwork**:
 The icon or image on a panel cell. A cell has Icon A (an icon or uploaded image) and Icon B (a number 0 to 16 or a letter A to Z). Artwork a cell sets itself wins over Default artwork.
 
+**Text place**:
+The setting of a cell with artwork that says where its text is: Hide, Top, Middle or Bottom. Top and Bottom put the text above or below the artwork, and Middle puts it over the dimmed artwork. New artwork starts with Bottom.
+
 **Icon library**:
 The install-wide set of SVG and PNG icons that trusted users add, which any cell's Icon A can use. An SVG draws in the cell's text colour and a PNG keeps its colours. It is separate from the vendored icons and from a panel's own pictures.
 
