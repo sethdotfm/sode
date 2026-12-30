@@ -1,6 +1,6 @@
 // paintGrid is called after every change. The grid holds one state: the last current source it painted (showLanded).
 import { el, icon, commitLook, whyTip } from './core.js';
-import { artOf, artBOf, artBBadge, cellScale, textHidden } from './panellook.js';
+import { artOf, artBOf, artBBadge, cellScale, labelOf } from './panellook.js';
 import { paintCellColor } from './cellcolor.js';
 import { currentLabel, nameCellText, presetKey, presetName, SHOW_KINDS, cellDown } from './panelrules.js';
 import { PAGE_KINDS, pageCellText } from './pagecells.js';
@@ -49,6 +49,18 @@ export function artNode(cell, art) {
   if (b)
     row.append(el('span', `bl-num sode-panel__art-b${b.length > 1 ? ' sode-panel__art-b--wide' : ''}${badge ? ' bl-badge sode-panel__art-b--badge' : ''}`, b));
   return row;
+}
+
+// Where the label of a cell is, on the panel's cell, the editor's square and the Cell tab's preview alike (panels.css).
+// Middle has no mark: it is the look of a cell that stores no place. withId: the node shows its ID, which stays under the
+// artwork when the text is hidden.
+export function paintLabel(node, drawn, withId = false) {
+  const label = labelOf(drawn);
+  if (label === 'hide') node.dataset.hideText = '1';
+  else delete node.dataset.hideText;
+  const pos = label === 'hide' && withId ? 'bottom' : label;
+  if (pos === 'top' || pos === 'bottom') node.dataset.labelPos = pos;
+  else delete node.dataset.labelPos;
 }
 
 // An uploaded image from createArt, hidden until it loads. An Icon library SVG becomes a mask in the text color, as a
@@ -146,7 +158,7 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
     b._status = statusIcon(cellStatus(panel, cell));
     if (b._status) b.append(b._status);
     if (cell.kind === 'source' || cell.kind === 'destination') b.append((b._mark = markIcon()));
-    if (textHidden(cell)) b.dataset.hideText = '1';
+    paintLabel(b, cell, showsId(cell));
     b.style.gridArea = `${cell.r} / ${cell.c} / span ${cell.rs} / span ${cell.cs}`;
     if (!label) b.addEventListener('click', () => onPress(cell));
     // Off from the start: the grid is measured before its first paint, and the kit would fade the look from on to off.
@@ -191,12 +203,22 @@ const markIcon = () => {
   return i;
 };
 
+// Show ID: the number that people see, before the name on its line. It is outside the name's own span, so it stays when
+// the text is hidden. In a narrow cell it goes on a line over the name.
+const showsId = (cell) => cell.showId === true && (cell.kind === 'source' || cell.kind === 'destination');
+const idParts = (cell, names) => {
+  const id = showsId(cell) ? names.id(cell) : '';
+  return id ? [el('small', 'bl-num sode-panel__id', id), ' '] : [];
+};
+
 function paintSource(b, cell, { st, env, names }) {
   const s = sourceState(st, cell.n, env);
   b.dataset.s = s;
   if (s === 'current') b.setAttribute('aria-current', 'true');
   else b.removeAttribute('aria-current');
-  fill(b, el('span', 'sode-panel__text', names.of(cell)));
+  const id = idParts(cell, names);
+  const name = el('span', 'sode-panel__text', names.of(cell));
+  fill(b, id.length ? el('span', 'sode-panel__withid', ...id, name) : name);
 }
 
 // The mark keeps its icon while it fades. aria-label is set only while it shows.
@@ -218,7 +240,8 @@ function paintDestination(b, cell, { st, env, names, now }) {
   b.dataset.s = destinationState(st, cell.n);
   b.dataset.v = st.view?.dst === cell.n ? '1' : '';
   b.classList.toggle('bl-xpt--protected', env.protectedDsts.has(cell.n));
-  const name = el('span', '', el('span', 'sode-panel__text', names.of(cell)));
+  const id = idParts(cell, names);
+  const name = el('span', id.length ? 'sode-panel__withid' : '', ...id, el('span', 'sode-panel__text', names.of(cell)));
   const shown = resultShown(st, cell.n, now);
   // A failure is a line of its own with its words. Other Results are the mark in the corner, so the name does not move.
   const good = shown && shown.result !== 'failed' ? shown : null;

@@ -739,8 +739,38 @@ body {
 .sode-ed__sq > :not(.sode-panel__art) {
   max-inline-size: 100%;
 }
-.sode-ed__text {
-  font-size: min(1em, 20cqi);
+/* The ID keeps its line, and the name gives way to it in a small square. The ID and what is beside it wrap apart when
+   they do not fit. */
+.sode-panel__id,
+.sode-ed__id {
+  flex: none;
+  white-space: nowrap;
+}
+.sode-panel__withid,
+.sode-ed__id {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--bl-space-1);
+  justify-content: center;
+}
+.sode-panel__withid {
+  align-items: baseline;
+  gap: 0 var(--bl-space-2);
+}
+/* An ID has about 6 characters or fewer, so it can take more of the width than a name. */
+.sode-ed__id {
+  --sode-fit: 32cqi;
+}
+.sode-ed__text,
+.sode-ed__sq > .sode-ed__id {
+  font-size: min(1em, var(--sode-fit, 20cqi));
+}
+/* No room for both: the ID stays, and the fill of the square still tells a Source from a Destination. */
+@container (max-width: 2.75rem) {
+  .sode-ed__id > .sode-ed__idicon {
+    display: none;
+  }
 }
 /* The cell's font size, or more in a big cell; the panel's and the cell's Font size multiply both. cqi here is the
    cell's width, since the cell is the container. */
@@ -807,8 +837,27 @@ body {
   position: absolute;
   z-index: -1;
 }
-[data-hide-text] > .sode-panel__art {
+:is([data-hide-text], [data-label-pos]) > .sode-panel__art {
   opacity: 1;
+}
+/* A label at the top or the bottom (paintLabel in panelview.js): the artwork takes the room that the words leave, down to
+   none, and the words never give way to it. */
+[data-label-pos] > .sode-panel__art {
+  align-self: stretch;
+  flex: 1 1 0;
+  inset: auto;
+  min-height: 0;
+  padding: 0;
+  position: relative;
+}
+[data-label-pos] > :not(.sode-panel__art) {
+  flex: none;
+}
+[data-label-pos="top"] > .sode-panel__art {
+  order: 1;
+}
+.sode-side__art[data-label-pos] {
+  flex-direction: column;
 }
 .sode-panel__art-a {
   flex: 0 1 auto;
@@ -1252,7 +1301,14 @@ body {
 }
 .sode-ed__menu {
   list-style: none;
+  /* The facts and every item are taller than the kit's limit at a large Scale. */
+  max-height: calc(100dvh - var(--bl-overlay-margin) * 2);
   position: static;
+}
+/* The facts block keeps one width, so a long name never widens the menu. */
+.sode-ed__head {
+  padding: var(--bl-space-2) var(--bl-space-3);
+  width: 17rem;
 }
 /* Shift is held (editormenu.js giveWay). */
 .sode-ed__pop[data-shift] {
@@ -2198,6 +2254,17 @@ body {
 }
 .sode-side__step > label {
   margin: 0;
+}
+.sode-side__labelrow {
+  align-items: center;
+}
+.sode-facts {
+  margin: 0;
+}
+/* The block at the top of the smart menu: every row keeps its line, so the items under it never move. */
+.sode-facts--fixed {
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-rows: repeat(var(--sode-fact-rows), 1lh);
 }
 .sode-side__inline,
 .sode-side__sizerow {

@@ -114,7 +114,7 @@ func TestChromeEditorMenuFlipsOffSidebar(t *testing.T) {
 	b.eval(`window.menu = document.querySelector('.sode-ed__menu');
 		window.sel = (c) => { const sq = document.querySelector('.sode-ed__sq[data-r="2"][data-c="' + c + '"]'); const r = sq.getBoundingClientRect(); sq.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); };
 		window.fits = (n) => { const r = n.getBoundingClientRect(); const side = document.getElementById('ed-side').getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= side.left && r.top >= 0 && r.bottom <= document.documentElement.clientHeight; };
-		window.typeItem = () => [...menu.querySelectorAll(':scope > li')].find((li) => li.textContent.startsWith('Type'));
+		window.typeItem = () => [...menu.querySelectorAll(':scope > li')].find((li) => li.querySelector(':scope > .bl-menu__item')?.textContent.startsWith('Type'));
 		window.sides = {}; true`)
 	for c := 1; c <= 8; c++ {
 		col := fmt.Sprint(c)
