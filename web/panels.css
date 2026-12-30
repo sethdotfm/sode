@@ -747,6 +747,27 @@ body {
   --sode-grow: 10; /* the Take word is text-xl, about 1.6 times text-md */
   font-size: calc(var(--bl-text-xl) * var(--panel-fs, 1) * var(--cell-fs, 1));
 }
+.sode-panel__count:empty {
+  display: none;
+}
+[data-hide-text] > .sode-panel__count {
+  inset-block-end: var(--bl-space-1);
+  inset-inline-end: var(--bl-space-2);
+  position: absolute;
+}
+/* The phone's bar is as high as its text, so the count is beside the words, and its room is there before it shows. */
+.sode-panel__ends .sode-panel__take:has(> .sode-panel__count) {
+  flex-direction: row;
+}
+.sode-panel__ends .sode-panel__take > .sode-panel__count {
+  display: block;
+  flex: none;
+  min-inline-size: 4ch;
+}
+/* A guard's words change on a press on Take, and with the count they can take two lines. */
+.sode-panel__ends .sode-panel__take[data-two-lines] {
+  min-height: calc(2lh + 2 * var(--bl-space-2));
+}
 /* Icon A, then Icon B. The row is a size container, so a glyph follows the square's height (cqh). An image fills the row and Icon B is a badge over it. */
 .sode-panel__art {
   align-items: center;

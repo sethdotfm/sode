@@ -248,13 +248,13 @@ export function buttonsBody(ctx, first) {
       if (down.go) send(startTake(st, env));
       return render();
     }
-    if (cell.kind === 'undo') st = pressUndo(st, undoNext, env, now);
+    if (cell.kind === 'undo') st = pressUndo(st, undoNext, env, now, panel);
     else if (cell.kind === 'destination') st = pressDestination(st, cell);
     else if (cell.kind === 'source') {
       st = pressSource(st, cell, env, now);
       if (st.mode === 'take' && st.staged.some((x) => x.src === cell.n)) guardNext(); // a double tap must not unstage it
-    } else if (cell.kind === 'preset') st = pressPreset(st, cell, env, now);
-    else if (cell.kind === 'clear') st = clear(st);
+    } else if (cell.kind === 'preset') st = pressPreset(st, cell, env, now, panel);
+    else if (cell.kind === 'clear') st = clear(st, panel);
     else return;
     // Instant mode: a Source, Preset or Undo press is the Confirm.
     if (cell.kind === 'source' || cell.kind === 'preset' || cell.kind === 'undo') {

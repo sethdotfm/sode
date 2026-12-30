@@ -1,0 +1,1 @@
+- **Multiview keeps the pip.** On a panel with Multiview on, Clear, a Preset and Undo on a Page of sources keep the pip that you opened. So the next source press goes to that pip. Take shows how many routes it sends when more than one is staged ("Take 3"), from any Page. A Take cell with its own caption shows the count after it.

@@ -17,7 +17,7 @@ export function restPoint(picks, axes, cur) {
   };
 }
 
-// The word on every Take that sends staged routes (here and the main page's, desktop.js). It counts the routes only when
+// The word on every Take that sends staged routes (here, the main page's in desktop.js and a Multiview panel's in panelview.js). It counts the routes only when
 // it sends more than one, so the operator sees how many go. CSS gives the button room for the count, so it does not move.
 export const takeWord = (n) => (n > 1 ? `Take ${n}` : 'Take');
 
