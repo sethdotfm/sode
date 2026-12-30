@@ -161,10 +161,11 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
 - History entries: `panel` and `instance` name the panel page that made a take. `panel` is the panel's name at the time of the take, else its short name, and `instance` is the instance. `panelId` holds the panel's id, which the Undo cell matches on. Older entries have none of them, so their takes are never an Undo cell's to undo.
 - Cell fields inside each Page's `cells` (stored by the panel page and the editor):
   - `r` and `c` (from 1), `rs`, `cs`.
-  - `kind`: `source`, `destination`, `take`, `preset`, `clear`, `undo`, `current`, `panelName`, `instanceName`, `pageName`, `info`, `goToPage`, `nextPage` or `previousPage`.
+  - `kind`: `source`, `destination`, `take`, `preset`, `clear`, `undo`, `current`, `panelName`, `instanceName`, `pageName`, `info`, `goToPage`, `nextPage`, `previousPage` or `backToMultiview`.
   - `router`, `n` and `name` on a `source` or `destination` cell: its router reference. A cell with no `n` is unassigned.
   - `scope` (`everyone` or `me`), `id` (the preset's hidden id) and `name` on a `preset` cell.
   - `page` on a `goToPage` cell: its target Page's id. A missing Page is kept and reads as unassigned.
+  - `page` on a `destination` cell (Opens Page): the Page that a pip opens. It stays stored while Multiview is off. A missing Page is kept and greys the pip.
   - `show` on a `pageName` cell: a list of `number` and `name`; without it, `name`.
   - `show` on an `info` cell: a list of `panel`, `number`, `page` and `instance`; without it, all but `number`.
   - `caption`, `levels` (UI levels).
@@ -174,10 +175,11 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
   - `takeOnly` is Take mode with no confirm box, on a Grid panel. A Buttons panel reads it as `take`.
   - The server refuses a save with any other `mode` (400). A missing or empty `mode` reads as `take`. A file on disk loads as written.
   - `wrapPages`: wrap between Pages, stored only as `false`.
+  - `multiview`: Multiview, a boolean. The editor stores it only as `true`. It does nothing while `fixedDests` has a destination.
   - `askInstanceName`: Ask for an instance name, a boolean. A file without it reads as on, and the API sends it as `true`. So the editor stores it as chosen, `true` included.
   - `fixedDests` (Fixed destination): a list of router references `{router, n, name}` in the order chosen. `n` is a whole number from 0 to 65535, unique, at most 16. A save can leave `router` out (`{n}`); Sode stores references. A bare number is refused. It is removed when empty, never stored as `[]`. A file without it loads unchanged. Push leaves each target's own list, and a template carries it only with `dests`.
 
-  The editor's sidebar writes only these and the look names below. It drops a setting that equals its default (`multi`, `titleBar` and `wrapPages` are on, `guard` is none, `fontSize` is 100). Cell `levels` is removed, never stored as `[]`, for every level. The editor sends `clientRights` only when the Access tab edited it. The page sends `Idempotency-Key` values that start with `panel-`.
+  The editor's sidebar writes only these and the look names below. It drops a setting that equals its default (`multi`, `titleBar` and `wrapPages` are on, `multiview` is off, `guard` is none, `fontSize` is 100). Cell `levels` is removed, never stored as `[]`, for every level. The editor sends `clientRights` only when the Access tab edited it. The page sends `Idempotency-Key` values that start with `panel-`.
 - Panel field `rev` (in the file, in the API and as the page's poll signal) is the server's count of stored changes. It is omitted from the file while 0. A body's `rev` is never stored: `PUT /panels/{id}` refuses an old one with 409 `conflict`. A copy starts over.
 - A panel's API client is an `apiClients` entry in the config with a `panel` field (the panel id), named `Panel <id>`. `clientRights` is the panel's request and response field for its Rights; it is never stored in the panel file. The Manage users list sends `panelClients` per user.
 - Checkpoints: `panels/<id>.checkpoints`, a YAML list of at most 10. Each has `id` (`c-` and 8 hex digits), `at`, `by`, `why` and a `layout` of `rows`, `cols`, `pages`, `settings` and `extra`. An older one has `cells`. Checkpoint sets: `panelsets/everyone.yaml` and `panelsets/me-<hex of the user id>.yaml`. Each has `sets:` with `id` (`s-` and 8 hex digits), `name`, `scope` (`me` or `everyone`), `owner` and `entries`. Each entry has `panel`, `name` and the same layout fields. `api` row kinds `panelPush`, `panelRestore`, `panelSetCreate`, `panelSetUpdate`, `panelSetDelete` and `panelSetPush`. An Everyone set also accepts the body field `pin` (never stored), as a template does.

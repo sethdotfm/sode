@@ -1,5 +1,5 @@
-// The Cell tab's Page picker for a Go to Page cell, and for one Destination cell while Multiview is active (Opens Page,
-// which makes it a pip): the panel's Pages by number and name. A warning shows when the target was deleted, is disabled
+// The Cell tab's Page picker for a Go to Page cell: the panel's Pages by number and name. While Multiview is active, one
+// Destination cell has it too, as Opens Page, which makes the cell a pip. A warning shows when the target was deleted, is disabled
 // or has no cells. Rules are targetChoices and targetWarning (panelnav.js).
 import { el, showSlot } from './core.js';
 import { opt } from './formbits.js';

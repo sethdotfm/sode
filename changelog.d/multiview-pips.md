@@ -1,0 +1,2 @@
+- **Multiview.** A Buttons panel has a Multiview switch in the Panel tab. Opens Page on a Destination cell then makes it a pip. A press on it opens a Page of sources, and a source press there acts on that pip. The new Back to Multiview cell names the pip with its current and staged source, and a press on it returns.
+- API: a panel's `settings.multiview`, `page` on a `destination` cell and the cell kind `backToMultiview`. A malformed `page` on a `destination` cell is 400 `bad_request`.

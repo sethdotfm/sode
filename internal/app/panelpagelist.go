@@ -203,7 +203,7 @@ func checkPageTargets(pages []PanelPage) error {
 			continue
 		}
 		if s, ok := v.(string); !ok || s != "" && !pageIDRe.MatchString(s) {
-			return errors.New("the page of a Go to Page or Destination cell is a Page id: 1 to 16 letters, digits, dashes and underscores")
+			return errors.New("a cell's page is a Page id: 1 to 16 letters, digits, dashes and underscores")
 		}
 	}
 	return nil
