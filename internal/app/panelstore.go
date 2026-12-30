@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -47,12 +48,34 @@ const (
 	panelAskNameKey = "askInstanceName"
 	// panelMultiviewKey turns on Multiview (ADR 0017); web/multiviewrules.js says when it is active.
 	panelMultiviewKey = "multiview"
+	// panelCellShapeKey is the shape of one grid square. web/cellshape.js says what a panel with none has.
+	panelCellShapeKey = "cellShape"
+	newCellShape      = "16:9"
 	// panelModeKey is the take flow. Keep in step with modeOptions in web/editorpanel.js.
 	panelModeKey = "mode"
 )
 
 // panelModes are the take flow values the pages know; missing or "" reads as take (web/panelmodel.js).
 var panelModes = []string{"", "take", "takeOnly", "instant"}
+
+// cellShapes: keep in step with CELL_SHAPES in web/cellshape.js.
+var cellShapes = []string{"16:9", "4:3", "square"}
+
+func validCellShape(v any) bool {
+	s, isText := v.(string)
+	return isText && slices.Contains(cellShapes, s)
+}
+
+// newShape gives a new Buttons panel its Cell shape. Only a create asks: a copy, a Push, a restore and an import keep
+// a missing value, which reads as square.
+func newShape(settings map[string]any) map[string]any {
+	if _, set := settings[panelCellShapeKey]; set {
+		return settings
+	}
+	out := map[string]any{panelCellShapeKey: newCellShape}
+	maps.Copy(out, settings)
+	return out
+}
 
 var (
 	panelIDRe = regexp.MustCompile(`^p-[0-9a-f]{8}$`)
@@ -256,6 +279,9 @@ func cleanSettings(settings map[string]any) (map[string]any, error) {
 		if _, isBool := v.(bool); !isBool {
 			return nil, errors.New(panelMultiviewKey + " is true or false")
 		}
+	}
+	if v, ok := settings[panelCellShapeKey]; ok && !validCellShape(v) {
+		return nil, fmt.Errorf("the Cell shape (settings.%s) is %s", panelCellShapeKey, strings.Join(cellShapes, ", "))
 	}
 	if v, ok := settings[panelModeKey]; ok && v != nil {
 		if m, isText := v.(string); !isText || !slices.Contains(panelModes, m) {

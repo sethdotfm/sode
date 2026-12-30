@@ -282,6 +282,8 @@ func (a *App) apiPanelCreate(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 	p.normalize()
 	if p.Type == panelTypeGrid {
 		a.refEdges(&p, nil)
+	} else {
+		p.Settings = newShape(p.Settings)
 	}
 	if !a.checkPanel(w, cl, &p) {
 		return

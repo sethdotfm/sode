@@ -76,7 +76,7 @@ export async function runEditor() {
   const paintWatchers = []; // (grid, selection box) after every repaint, for things that sit over the squares
   const readOnly = () => !!loaded && !loaded.canEdit;
   const fields = () => ({
-    settings: edits.settings ?? loaded?.settings ?? {},
+    settings: edits.settings ?? (loaded || newPanel()).settings ?? {},
     acts: edits.acts ?? loaded?.acts ?? newPanelActs(S.cfg),
     slug: edits.slug ?? loaded?.slug ?? '',
     clientRights: edits.clientRights,

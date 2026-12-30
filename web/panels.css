@@ -452,6 +452,7 @@ body {
   aspect-ratio: var(--sode-ratio, auto);
   display: grid;
   gap: var(--bl-space-3);
+  min-height: 0;
   width: 100%;
 }
 /* On a phone a Buttons panel fills the screen under its header: square cells of 8 columns would be 40 px wide and
@@ -465,6 +466,7 @@ body {
 }
 :root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed) > .sode-panel__grid:not(.sode-gridpanel) {
   --sode-cell-min: 4.5rem;
+  --sode-row-min: auto;
   aspect-ratio: auto;
   flex: 1 0 calc(var(--sode-rows, 1) * var(--bl-control-h-lg));
   overflow-x: auto;
@@ -479,10 +481,10 @@ body {
 }
 /* A Buttons panel's grid is never higher than the window, so the page does not scroll: its width is capped by the
    height left under the header (--sode-panel-chrome, measured by panelfull.js) and centred. --sode-cols and --sode-rows
-   are the grid's size (panelview.js). */
+   are the grid's size, and --sode-shape is a square's width over its height (panelview.js). */
 :root:not([data-layout="phone"]) .sode-panels > .sode-panel__grid:not(.sode-gridpanel) {
   margin-inline: auto;
-  max-width: calc((100dvh - var(--sode-panel-chrome, 6rem)) * var(--sode-cols) / var(--sode-rows));
+  max-width: calc((100dvh - var(--sode-panel-chrome, 6rem)) * var(--sode-cols) * var(--sode-shape, 1) / var(--sode-rows));
 }
 .sode-panel__cell {
   flex-direction: column;
@@ -675,7 +677,8 @@ body {
       calc(var(--bl-text-xs) * var(--sode-big) * var(--panel-fs, 1) * var(--cell-fs, 1)),
       calc(var(--sode-grow) * 0.8cqi * var(--panel-fs, 1) * var(--cell-fs, 1))
     ),
-    14cqi
+    14cqi,
+    var(--sode-small-max, 100vmax)
   );
 }
 /* Text never runs past its square. Each cell and editor square is an inline-size container: text is held to its
@@ -690,12 +693,20 @@ body {
   max-inline-size: 100%;
 }
 .sode-ed__text {
-  font-size: min(1em, 20cqi);
+  font-size: min(1em, 20cqi, var(--sode-text-max, 100vmax));
 }
 /* The cell's font size, or more in a big cell; the panel's and the cell's Font size multiply both. cqi here is the
    cell's width, since the cell is the container. */
 .sode-panel__cell span.sode-panel__text {
-  font-size: min(max(1em, calc(var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1))), 20cqi);
+  font-size: min(max(1em, calc(var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1))), 20cqi, var(--sode-text-max, 100vmax));
+}
+/* A 16:9 or 4:3 cell is short for its width, so its height caps the text too, for about three lines. Lines that still do
+   not fit go at the end. Square cells, also of a panel from before the shapes, keep their text. */
+:root:not([data-layout="phone"]) :is(.sode-panel__grid, .sode-ed__grid)[data-cell-shape] > :is(.sode-panel__cell, .sode-ed__sq) {
+  --sode-text-max: 24cqh;
+  --sode-small-max: 19cqh;
+  container-type: size;
+  justify-content: safe center;
 }
 /* A staged destination: the staged source under the present one, both the same size and centered. The arrow hangs at its
    left, out of the centering, and the width keeps the arrow's room on both sides. */
@@ -1195,6 +1206,13 @@ body {
 .sode-ed__grid[data-readonly="1"] {
   cursor: default;
 }
+/* In one column the sidebar is under the grid. The grid keeps the room of square cells there, so a press on Cell shape
+   or Multiview moves no control. */
+@media (max-width: 64rem) {
+  .sode-ed__fit {
+    aspect-ratio: var(--sode-cols, 8) / var(--sode-rows, 4);
+  }
+}
 /* A square is a kit button of its cell's kind (editorview.js); the grid area sizes it. */
 .sode-ed__sq {
   align-items: center;
@@ -1474,7 +1492,7 @@ body {
   }
   :root:not([data-layout="phone"]) .sode-live__fit > .sode-panel__grid {
     margin-inline: auto;
-    width: min(100%, 100cqh * var(--sode-cols) / var(--sode-rows));
+    width: min(100%, 100cqh * var(--sode-cols) * var(--sode-shape, 1) / var(--sode-rows));
   }
 }
 /* A Grid panel runs as on /panels/<id> and fills the window. gridpanel.css lays out .sode-panels:has(.sode-gridpanel),
@@ -1673,7 +1691,7 @@ body {
     min-height: 0;
   }
   :root:not([data-layout="phone"]) .sode-ed__fit > .sode-ed__grid {
-    width: min(100%, 100cqh * var(--sode-cols) / var(--sode-rows), var(--sode-cols) * 10rem);
+    width: min(100%, 100cqh * var(--sode-cols) * var(--sode-shape, 1) / var(--sode-rows), var(--sode-cols) * 10rem);
   }
   :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] .sode-ed__lists {
     align-items: stretch;

@@ -415,6 +415,9 @@ Describes a change a panel holds for one destination until Take. Each destinatio
 **Merged cell**:
 A cell that spans several squares of the grid, such as a large Take cell.
 
+**Cell shape**:
+A setting of a Buttons panel: the width of one grid square to its height, as 16:9, 4:3 or Square. A merged cell of 2 by 2 squares has the same shape. The phone layout does not use it.
+
 **Page**:
 One of up to 16 grids a panel holds, in order, each with an optional name. All pages of a panel are the same size and share one plan. A page's number is its position and changes when pages are reordered. A Page can be disabled, which greys out every cell that leads to it.
 

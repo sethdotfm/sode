@@ -3016,7 +3016,7 @@ components:
         settings:
           type: object
           additionalProperties: true
-          description: Free-form settings for the panel page and editor. Sode checks only `fixedDests`, `levels`, `askInstanceName`, `multiview` and `mode` (`take`, `takeOnly` or `instant`).
+          description: Free-form settings for the panel page and editor. Sode checks only `fixedDests`, `levels`, `askInstanceName`, `multiview`, `cellShape` and `mode` (`take`, `takeOnly` or `instant`).
           properties:
             levels:
               description: |
@@ -3045,6 +3045,14 @@ components:
                 Multiview, a mode of a Buttons panel: a `destination` cell with a `page` opens that Page of
                 sources, and a `backToMultiview` cell returns. It does nothing while `fixedDests` has a
                 destination, and on a Grid panel. Anything but a boolean is 400 `bad_request`.
+            cellShape:
+              type: string
+              enum: ["16:9", "4:3", square]
+              description: |
+                The shape of one grid square of a Buttons panel, width to height. `POST /panels` stores `16:9`
+                when a Buttons panel has none. No other call adds it. A stored panel with no value has square
+                cells, or 16:9 cells while Multiview is on. The phone layout does not use it, and a Grid panel
+                ignores it. Anything else is 400 `bad_request`.
             fixedDests:
               type: array
               maxItems: 16
@@ -3155,13 +3163,15 @@ components:
         type: { type: string, enum: [buttons, grid] }
         settings:
           type: object
-          description: Only the settings below, each only when it is on.
+          description: Only the settings below, each only when it is on. `cellShape` is there when the panel has one.
           properties:
             kiosk: { type: boolean }
             fullscreen: { type: boolean }
             landscape: { type: boolean }
             wake: { type: boolean }
             mode: { type: string, enum: [instant] }
+            multiview: { type: boolean, description: "Left out while the panel has a Fixed destination" }
+            cellShape: { type: string, enum: ["16:9", "4:3", square] }
         rows: { type: integer, description: "On a Buttons panel" }
         cols: { type: integer, description: "On a Buttons panel" }
         picture:

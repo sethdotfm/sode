@@ -13,6 +13,7 @@ import { createSizeFields } from './editorsize.js';
 import { createFixedField } from './editorfixed.js';
 import { createTieField } from './editorties.js';
 import { fixedDestsOf } from './panelrules.js';
+import { CELL_SHAPES, cellShapeOf } from './cellshape.js';
 import { isGridPanel } from './gridpaneledges.js';
 import { followRouter, stopFollowing } from './editorgridrules.js';
 
@@ -51,6 +52,8 @@ export function createPanelTab(ed) {
   const sizes = createSizeFields(ed);
   // A new Grid panel starts with no sources and no destinations, as a Buttons panel starts with no buttons. Edits of
   // the other type's parts go, so a save never sends a Buttons panel's edges.
+  const shape = segmented('ed-set-shape', 'Cell shape', CELL_SHAPES, (v) => set('cellShape', v), FULL);
+  const shapeField = el('div', 'sode__field', el('span', 'sode__field-label', 'Cell shape'), shape.node);
   const type = segmented(
     'ed-set-type',
     'Panel type',
@@ -66,7 +69,7 @@ export function createPanelTab(ed) {
   );
   const typeLabel = el('span', 'sode__field-label', 'Panel type');
   const typeField = el('div', 'sode__field', typeLabel, type.node);
-  const identity = section('Identity', field('ed-side-name', 'Name', name), typeField, slug.node, sizes.node, linkBox);
+  const identity = section('Identity', field('ed-side-name', 'Name', name), typeField, slug.node, sizes.node, shapeField, linkBox);
   identity.firstChild.replaceWith(el('div', 'sode-side__head', el('h3', 'sode-side__h', 'Identity'), ident));
 
   const size = el('input', 'bl-input');
@@ -158,7 +161,7 @@ export function createPanelTab(ed) {
   const resultText = toggle('resultText', 'Show the result as text on a Destination');
   const wrapPages = toggle('wrapPages', 'Wrap between Pages');
   // Settings that only a Buttons panel uses; a Grid panel keeps them stored but does not show them.
-  const buttonsOnly = [sizes.node, guardField, multiview, fixed.node, multi, resultText, wrapPages];
+  const buttonsOnly = [sizes.node, shapeField, guardField, multiview, fixed.node, multi, resultText, wrapPages];
   const ties = createTieField(ed);
   let tiesFor = null; // the panel id the tie line list was read for
   const behavior = section(
@@ -271,6 +274,8 @@ export function createPanelTab(ed) {
       levelField.hidden = !routerData('').levels.length;
       levelBoxes.draw(levelsOn(s.levels, routerData('').uid));
       sizes.update();
+      shape.set(cellShapeOf(ed.fields()));
+      shape.disable(ro);
       theme.select.value = THEMES.includes(s.theme) ? s.theme : 'auto';
       theme.select.disabled = ro;
       // The grid is the preview: its tokens switch with color-scheme, so the page around it keeps the editor's own theme.

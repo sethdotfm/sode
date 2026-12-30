@@ -7,6 +7,7 @@ import { artNode } from './panelview.js';
 import { cellScale, textHidden, withDefault } from './panellook.js';
 import { goToState, navText } from './panelnav.js';
 import { isPip } from './multiviewrules.js';
+import { shapeFactor } from './cellshape.js';
 import { PAGE_KINDS, pageCellText } from './pagecells.js';
 import { CATEGORY_ICON } from './findrules.js';
 import { paintCellColor } from './cellcolor.js';
@@ -81,10 +82,16 @@ export function createEditorGrid(host, on) {
       const pages = panel?.pages || [];
       const lost = (cell) => (cell.kind === 'goToPage' || isPip(panel, cell)) && goToState(pages, cell) === 'missing';
       host.replaceChildren();
-      host.style.gridTemplate = `repeat(${g.rows}, 1fr) / repeat(${g.cols}, 1fr)`;
-      host.style.aspectRatio = `${g.cols} / ${g.rows}`;
-      host.style.setProperty('--sode-cols', g.cols);
-      host.style.setProperty('--sode-rows', g.rows);
+      host.style.gridTemplate = `repeat(${g.rows}, minmax(0, 1fr)) / repeat(${g.cols}, minmax(0, 1fr))`;
+      const shape = shapeFactor(panel);
+      host.toggleAttribute('data-cell-shape', shape !== 1);
+      host.style.aspectRatio = `${g.cols * shape} / ${g.rows}`;
+      // On .sode-ed__fit too, which keeps the grid's room in one column (panels.css).
+      for (const n of [host, host.parentElement]) {
+        n.style.setProperty('--sode-cols', g.cols);
+        n.style.setProperty('--sode-rows', g.rows);
+        n.style.setProperty('--sode-shape', shape);
+      }
       host.dataset.readonly = readOnly ? '1' : '';
       const q = rectOf(g);
       const inSel = (r, c, rs = 1, cs = 1) => !!q && !(r + rs - 1 < q.r1 || r > q.r2 || c + cs - 1 < q.c1 || c > q.c2);

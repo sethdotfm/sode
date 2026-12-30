@@ -153,6 +153,9 @@ func panelHead(p map[string]any) map[string]any {
 	if mapOf(p["settings"])[panelMultiviewKey] == true {
 		o["multiview"] = true
 	}
+	if v := mapOf(p["settings"])[panelCellShapeKey]; v != nil && p["type"] != panelTypeGrid {
+		o["cellShape"] = v
+	}
 	return o
 }
 
@@ -699,11 +702,13 @@ const mcpMultiview = `settings.multiview true turns on Multiview, for a panel th
 var mcpSettings = map[string]any{"type": "object", "properties": map[string]any{
 	"mode":      map[string]any{"type": "string", "enum": panelModes[1:]},
 	"multiview": map[string]any{"type": "boolean", "description": "Multiview, off when left out"},
+	"cellShape": map[string]any{"type": "string", "enum": cellShapes, "description": "The shape of one square of a Buttons panel. A new panel is 16:9 when left out"},
 }}
 
 // mcpSetSettings has no mode, since null must stay possible there: a null removes a key.
 var mcpSetSettings = map[string]any{"type": "object", "properties": map[string]any{
 	"multiview": map[string]any{"type": []string{"boolean", "null"}, "description": "Multiview. false or null turns it off"},
+	"cellShape": map[string]any{"enum": []any{"16:9", "4:3", "square", nil}, "description": "The shape of one square of a Buttons panel. With null the cells are square, or 16:9 with Multiview on"},
 }}
 
 var mcpActs = map[string]any{"type": "string", "enum": []string{panelActsSession, panelActsAPI, panelActsBoth, panelActsPublic},

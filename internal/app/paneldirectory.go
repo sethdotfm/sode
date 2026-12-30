@@ -33,7 +33,7 @@ type directoryPanel struct {
 	// The picture of a Grid panel: how many names each edge holds. No count: the edge follows the router.
 	Sources      *directoryEdge `json:"sources,omitempty"`
 	Destinations *directoryEdge `json:"destinations,omitempty"`
-	// Only the settings that a panel chip reads.
+	// Only the settings that a panel chip or the picture reads.
 	Settings map[string]any `json:"settings"`
 }
 
@@ -124,7 +124,7 @@ func directoryEdgeOf(e *GridEdge) *directoryEdge {
 	return &directoryEdge{Count: &n}
 }
 
-// Settings are free-form, so only a value that a chip knows goes out. Keep in step with PANEL_CHIPS in
+// Settings are free-form, so only a value that a chip or the picture knows goes out. Keep in step with PANEL_CHIPS in
 // web/panelchips.js.
 func directorySettings(s map[string]any) map[string]any {
 	out := map[string]any{}
@@ -135,6 +135,14 @@ func directorySettings(s map[string]any) map[string]any {
 	}
 	if s[panelModeKey] == "instant" {
 		out[panelModeKey] = "instant"
+	}
+	// The picture asks web/cellshape.js, which needs these two. A Fixed destination ends Multiview, and the page is not
+	// told of one.
+	if v := s[panelCellShapeKey]; validCellShape(v) {
+		out[panelCellShapeKey] = v
+	}
+	if fixed, _ := fixedList(s[panelFixedKey]); s[panelMultiviewKey] == true && len(fixed) == 0 {
+		out[panelMultiviewKey] = true
 	}
 	return out
 }
