@@ -50,7 +50,8 @@ const (
 	panelMultiviewKey = "multiview"
 	// panelCellShapeKey is the shape of one grid square. web/cellshape.js says what a panel with none has.
 	panelCellShapeKey = "cellShape"
-	newCellShape      = "16:9"
+	// newCellShape: keep in step with NEW_SHAPE in web/cellshape.js.
+	newCellShape = "16:9"
 	// panelModeKey is the take flow. Keep in step with modeOptions in web/editorpanel.js.
 	panelModeKey = "mode"
 )
@@ -60,6 +61,30 @@ var panelModes = []string{"", "take", "takeOnly", "instant"}
 
 // cellShapes: keep in step with CELL_SHAPES in web/cellshape.js.
 var cellShapes = []string{"16:9", "4:3", "square"}
+
+// multiviewOn: keep in step with multiviewOn in web/multiviewrules.js.
+func multiviewOn(p Panel) bool {
+	fixed, _ := fixedList(p.Settings[panelFixedKey])
+	return p.Type != panelTypeGrid && p.Settings[panelMultiviewKey] == true && len(fixed) == 0
+}
+
+// pipsOf gives the pips that open a Page: a Destination cell whose Opens Page names an enabled Page.
+func pipsOf(p Panel) []map[string]any {
+	if !multiviewOn(p) {
+		return nil
+	}
+	open := map[string]bool{}
+	for _, g := range p.Pages {
+		open[g.ID] = g.Enabled
+	}
+	var out []map[string]any
+	for c := range allCells(p.Pages) {
+		if to, _ := c["page"].(string); c["kind"] == "destination" && open[to] {
+			out = append(out, c)
+		}
+	}
+	return out
+}
 
 func validCellShape(v any) bool {
 	s, isText := v.(string)

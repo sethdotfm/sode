@@ -89,8 +89,6 @@ func (a *App) artDefaultsFor(cl *apiCtx, keep func(ArtDefault) bool) []ArtDefaul
 func (a *App) panelArtDefaults(cl *apiCtx, p Panel) []ArtDefault {
 	cfg := a.r().cfg
 	shown := map[string]bool{}
-	pipRouters := map[string]bool{}
-	multiview := p.Settings[panelMultiviewKey] == true
 	uid := cfg.DefaultRouter().UID
 	// A cell or default with no router names the first router.
 	onRouter := func(d ArtDefault) ArtDefault {
@@ -107,8 +105,16 @@ func (a *App) panelArtDefaults(cl *apiCtx, p Panel) []ArtDefault {
 				d.ID = q.ID
 			}
 			shown[d.key()] = true
-			if to, _ := c["page"].(string); multiview && d.Kind == artKindDst && to != "" {
-				pipRouters[d.Router] = true
+		}
+	}
+	// A pip shows the artwork of its current source, which is any source of its router. That says more than the cells do, so
+	// it needs the scope of the names read. Hidden Rights limit both reads to the same sources (artDefaultVisible).
+	pipRouters := map[string]bool{}
+	if cl.has(config.ScopeNames) {
+		for _, c := range pipsOf(p) {
+			if d, ok := cellItem(c); ok {
+				uid := onRouter(d).Router
+				pipRouters[uid] = slices.ContainsFunc(cfg.Routers, func(rt config.Router) bool { return rt.UID == uid })
 			}
 		}
 	}
@@ -116,7 +122,6 @@ func (a *App) panelArtDefaults(cl *apiCtx, p Panel) []ArtDefault {
 	edges := map[string]*GridEdge{artKindSource: p.Sources, artKindDst: p.Destinations}
 	return a.artDefaultsFor(cl, func(d ArtDefault) bool {
 		d = onRouter(d)
-		// A pip shows the artwork of its current source, which is any source of its router.
 		if shown[d.key()] || d.Kind == artKindSource && pipRouters[d.Router] {
 			return true
 		}
