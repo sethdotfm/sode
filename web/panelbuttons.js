@@ -6,6 +6,7 @@ import {
   createState,
   pressDestination,
   pressSource,
+  sourceState,
   pressPreset,
   clear,
   dropFailed,
@@ -42,7 +43,7 @@ import { savedPage, savedMultiview, keepPage } from './pagekeep.js';
 import { placeOf } from './routerids.js';
 import { tiesOn, crossing, affectedLines } from './paneltierules.js';
 import { setTone } from './tones.js';
-import { guardNext } from './pressguard.js';
+import { guardNext, byKey } from './pressguard.js';
 
 // The status of a take across routers that waits for its second Take.
 const tieAskText = (plan) => `${affectedLines(plan).join('. ')}. Press Take again to send.`;
@@ -245,13 +246,17 @@ export function buttonsBody(ctx, first) {
     const nav = back || NAV_KINDS.includes(cell.kind);
     if (!ctx.ready() && !nav) return;
     ctx.touched();
-    if (back) return showNewPage(pressBack(st, panel));
+    // A double tap must not press what comes under the pointer: a pip after Back, a source after a pip.
+    if (back) {
+      guardNext();
+      return showNewPage(pressBack(st, panel));
+    }
     if (nav) return showNewPage(pressPage(st, cell, pagesOf(panel), wrapOf(panel)));
     // A failed mark goes on Clear even when the cell's router is down, so it cannot stay for good.
     if (cell.kind === 'clear') st = dropFailed(st);
     if (cellDown(cell, down)) return render();
     if (isPip(panel, cell)) {
-      guardNext(); // a double tap must not press the source that comes under the pointer
+      guardNext();
       return showNewPage(pressPip(st, cell, panel));
     }
     const now = Date.now();
@@ -266,7 +271,7 @@ export function buttonsBody(ctx, first) {
     else if (cell.kind === 'destination') st = pressDestination(st, cell);
     else if (cell.kind === 'source') {
       st = pressSource(st, cell, env, now);
-      if (st.mode === 'take' && st.staged.some((x) => x.src === cell.n)) guardNext(); // a double tap must not unstage it
+      if (st.mode === 'take' && sourceState(st, cell.n, env) === 'pending') guardNext(); // a double tap must not unstage it
     } else if (cell.kind === 'preset') st = pressPreset(st, cell, env, now, panel);
     else if (cell.kind === 'clear') st = clear(st, panel);
     else return;
@@ -283,14 +288,14 @@ export function buttonsBody(ctx, first) {
     clearTimeout(holdTimer);
     // The new Page's cells are new nodes, so a press by key would drop the focus to the top of the document. A held key
     // does nothing on the cell that gets it.
-    const byKey = grid.nodes.includes(document.activeElement) && globalThis.event?.detail === 0;
-    if (byKey) guardNext();
+    const keyed = grid.nodes.includes(document.activeElement) && byKey();
+    if (keyed) guardNext();
     st = next;
     notePage();
     cells = cellsOf(panel, st.page);
     grid = build();
     render();
-    if (byKey) focusOnPage();
+    if (keyed) focusOnPage();
   }
 
   // The pip that was open, else the first cell that takes a press.
