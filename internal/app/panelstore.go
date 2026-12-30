@@ -66,8 +66,8 @@ func validCellShape(v any) bool {
 	return isText && slices.Contains(cellShapes, s)
 }
 
-// newShape gives a new Buttons panel its Cell shape. Only a create asks: a copy, a Push, a restore and an import keep
-// a missing value, which reads as square.
+// newShape gives an assistant's new Buttons panel its Cell shape. The editor sends its own (newPanel in
+// web/editorrules.js). POST /panels adds none: a client that later puts the same body would reshape its panel.
 func newShape(settings map[string]any) map[string]any {
 	if _, set := settings[panelCellShapeKey]; set {
 		return settings

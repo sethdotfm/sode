@@ -351,6 +351,9 @@ func (x *mcpRun) toolCreatePanel(args map[string]any) (any, error) {
 		body["pages"] = []any{map[string]any{"cells": body["cells"]}}
 		delete(body, "cells")
 	}
+	if body["type"] != panelTypeGrid && (body["settings"] == nil || mapOf(body["settings"]) != nil) {
+		body["settings"] = newShape(mapOf(body["settings"]))
+	}
 	list, ok := body["pages"].([]any)
 	if body["pages"] != nil && !ok {
 		return nil, badArg("panel.pages is a list of {name, cells}.")

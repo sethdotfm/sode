@@ -152,7 +152,7 @@ func TestDirectorySaysOnlyWhatATileNeeds(t *testing.T) {
 	if got := keys(p); !slices.Equal(got, []string{"cols", "id", "name", "picture", "rows", "settings", "type"}) {
 		t.Errorf("fields %v", got)
 	}
-	if got := keys(p["settings"].(map[string]any)); !slices.Equal(got, []string{"cellShape", "kiosk", "mode", "wake"}) {
+	if got := keys(p["settings"].(map[string]any)); !slices.Equal(got, []string{"kiosk", "mode", "wake"}) {
 		t.Errorf("settings %v", got)
 	}
 	pic := p["picture"].([]any)
