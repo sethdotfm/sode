@@ -4,3 +4,4 @@
 - In the panel editor, Rename is now Rename in sidebar. It scrolls the Name field into view and selects the name.
 - In the panel editor and in the Live Editor of a Grid panel, the words of a refused save no longer move the buttons.
 - At a large Scale or in a narrow window, the bar of the Live Editor of a Grid panel is at the top again. The Levels and Find boxes have their full width.
+- In the panel editor, Mode is now one list, in place of Mode and Take button behavior. A Buttons panel has Instant, Take, Hold to Take and Press Take twice. A Grid panel has Instant, Take and Take + Confirm. A line under the list says what a press does. Undo takes a change of Mode back. A saved panel works as before.

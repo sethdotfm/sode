@@ -4,6 +4,7 @@ import { el } from './core.js';
 import { btn } from './formbits.js';
 import { question } from './modal.js';
 import { guardNext } from './pressguard.js';
+import { INSTANT_WORD } from './sidebarrules.js';
 
 let shown = null;
 
@@ -26,7 +27,7 @@ export function askNoTake(back) {
       'div',
       { class: 'bl-modal__body', id: 'ed-notake-body' },
       el('p', null, 'This panel has no Take button. Users can stage a route but cannot take it.'),
-      el('p', 'bl-hint sode__hint', 'Add a Take cell to a Page, or set Mode to Instant in the Panel tab.'),
+      el('p', 'bl-hint sode__hint', `Add a Take cell to a Page, or set Mode to ${INSTANT_WORD} in the Panel tab.`),
     ),
     foot: [cancel, btn('bl-btn--commit', 'Save anyway', answer(true), 'ed-notake-save')],
   }));

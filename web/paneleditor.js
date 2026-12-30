@@ -33,7 +33,7 @@ import { gridCommand } from './gridchords.js';
 import { createLive } from './editorlive.js';
 import { copyBlock, blockText, readBlock, pastePlan, applyPaste, pasteNote } from './gridclip.js';
 import { writeClip, createPasteReader } from './editorclip.js';
-import { emptyUndo, record, undo, redo, sameCells, pageSnap, samePages, restorePages, rekeySaved, edgeSnap, sameEdges } from './gridundo.js';
+import { emptyUndo, record, undo, redo, sameCells, pageSnap, samePages, restorePages, rekeySaved, edgeSnap, edgesBack, sameEdges } from './gridundo.js';
 import { compareCopies, editsOn, CHANGED, CHANGED_NOTE, BOTH_KEPT } from './editorchangedrules.js';
 import { askChanged } from './editorchanged.js';
 import { edgeChoices, edgeNote } from './gridedge.js';
@@ -170,8 +170,8 @@ export async function runEditor() {
     if (g !== was) changed();
     return dropped;
   };
-  // A Grid panel's list edit (editorgridlist.js): the same stack, with a snapshot of the two lists. The Panel tab and
-  // Follow the router go through setFields and make no step.
+  // A Grid panel's list edit (editorgridlist.js): the same stack, with a snapshot of the two lists. The Mode of the
+  // Panel tab is a step too; its other fields and Follow the router go through setFields and make none.
   function editEdges(patch, what) {
     const keys = Object.keys(patch);
     const before = edgeSnap(fields(), keys);
@@ -192,7 +192,7 @@ export async function runEditor() {
     if (top.grid.edges) {
       const s = (back ? undo : redo)(steps, edgeSnap(fields(), Object.keys(top.grid.edges)));
       steps = s.undo;
-      setFields(s.grid.edges);
+      setFields(edgesBack(s.grid, fields()));
       return tell(`${back ? 'Undid' : 'Redid'} ${s.what}.`);
     }
     const s = (back ? undo : redo)(steps, snap(!!top.grid.list));

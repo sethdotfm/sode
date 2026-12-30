@@ -24,7 +24,7 @@ func TestChromeGridPanelEditor(t *testing.T) {
 	b.eval(`document.getElementById('ed-set-type-grid').click(); true`)
 	b.waitFor("a Grid panel keeps the Artwork, Panel and Access tabs, and starts with no sources and no destinations", tabs+` === 'Artwork,Panel,Access' && !document.getElementById('ed-sources-empty').hidden && !document.getElementById('ed-destinations-empty').hidden && document.getElementById('ed-sources-acts').hidden && !document.querySelector('#ed-sources-list li')`)
 	shown := func(id string) string { return `!!document.getElementById('` + id + `')?.offsetParent` }
-	b.waitFor("the Buttons settings, the cells and Templates are hidden", `!`+shown("ed-rows")+` && !`+shown("ed-set-guard")+` && !`+shown("ed-set-multi")+` && !`+shown("ed-set-wrapPages")+` && !`+shown("ed-grid")+` && !`+shown("ed-pages")+` && !`+shown("ed-templates"))
+	b.waitFor("the Buttons settings, the cells and Templates are hidden", `!`+shown("ed-rows")+` && !`+shown("ed-set-multi")+` && !`+shown("ed-set-wrapPages")+` && !`+shown("ed-grid")+` && !`+shown("ed-pages")+` && !`+shown("ed-templates"))
 	b.waitFor("the Grid keeps Mode, levels and Kiosk mode", shown("ed-set-mode")+` && `+shown("ed-set-kiosk")+` && `+shown("ed-set-wake"))
 
 	b.waitFor("the Follow the router switches are in the Panel tab", `document.getElementById('panel-ed-panel').contains(document.getElementById('ed-sources-all')) && !document.getElementById('ed-sources-col').contains(document.getElementById('ed-sources-all'))`)

@@ -85,8 +85,15 @@ export const rekeySaved = (h, before, after) =>
 
 // A Grid panel's step: the lists an edit changed, as the panel stores them (members, hide, items with pins and
 // artwork). keys names them ('sources', 'destinations'). Only those go back, so an undo never undoes a Follow the
-// router switch on the other list. The Panel tab's fields are not steps, so they stay out.
-export const edgeSnap = (fields, keys = ['sources', 'destinations']) => ({ edges: Object.fromEntries(keys.map((k) => [k, fields[k]])) });
+// router switch on the other list. Of the Panel tab's fields only Mode is a step: key 'settings' is its two settings.
+const MODE_KEYS = ['mode', 'guard'];
+const pickMode = (settings, keep) => Object.fromEntries(Object.entries(settings || {}).filter(([k]) => MODE_KEYS.includes(k) === keep));
+export const edgeSnap = (fields, keys = ['sources', 'destinations']) => ({
+  edges: Object.fromEntries(keys.map((k) => [k, k === 'settings' ? pickMode(fields[k], true) : fields[k]])),
+});
+
+// The fields that put a step back. The other settings stay as they are now.
+export const edgesBack = ({ edges }, fields) => (edges.settings ? { ...edges, settings: { ...pickMode(fields.settings, false), ...edges.settings } } : edges);
 
 const edgeKey = (e) => JSON.stringify(canon(e ?? null));
 

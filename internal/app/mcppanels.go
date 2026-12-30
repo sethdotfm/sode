@@ -667,7 +667,7 @@ func cellSchema(more map[string]any) map[string]any {
 	return obj(props, "r", "c")
 }
 
-const mcpModes = `settings.mode "instant" routes on one press with no confirmation. "take" needs a Take press and a confirm. "takeOnly" has no confirm. `
+const mcpModes = `settings.mode "instant" routes on one press with no confirmation. "take" needs a Take press. On a Grid panel "take" also asks for a confirm, and "takeOnly" does not. On a Buttons panel with "take", settings.guard "hold" is Hold to Take and "double" is Press Take twice. `
 
 var mcpActs = map[string]any{"type": "string", "enum": []string{panelActsSession, panelActsAPI, panelActsBoth, panelActsPublic},
 	"description": "session: people sign in. public: anyone with the link. api and both: a key in the link. " +
