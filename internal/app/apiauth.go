@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -159,6 +160,7 @@ func (a *App) apiAuth(w http.ResponseWriter, r *http.Request) (*apiCtx, bool) {
 // and Sode marks it unverified. An instance with no panel is dropped.
 func (a *App) panelHeaders(r *http.Request, cl *apiCtx, k apiKey) {
 	instance := cleanDevice(r.Header.Get("X-Sode-Instance"))
+	instanceID := cleanInstanceID(r.Header.Get("X-Sode-Instance-Id"))
 	if cl.Panel != "" {
 		switch {
 		case instance != "":
@@ -167,14 +169,24 @@ func (a *App) panelHeaders(r *http.Request, cl *apiCtx, k apiKey) {
 		default:
 			instance = k.Name
 		}
-		cl.Actor.panel, cl.Actor.instance = cl.Panel, instance
+		cl.Actor.panel, cl.Actor.instance, cl.Actor.instanceID = cl.Panel, instance, instanceID
 		return
 	}
 	id := strings.TrimSpace(r.Header.Get("X-Sode-Panel"))
 	if _, ok := a.panels.Get(id); !ok || id == "" {
 		return
 	}
-	cl.Actor.panel, cl.Actor.instance, cl.Actor.panelSaid = id, instance, true
+	cl.Actor.panel, cl.Actor.instance, cl.Actor.instanceID, cl.Actor.panelSaid = id, instance, instanceID, true
+}
+
+// The page makes 32 hex digits (web/instanceid.js). An ID of another form counts as none.
+var instanceIDRe = regexp.MustCompile(`^[A-Za-z0-9_-]{16,64}$`)
+
+func cleanInstanceID(s string) string {
+	if s = strings.TrimSpace(s); instanceIDRe.MatchString(s) {
+		return s
+	}
+	return ""
 }
 
 // The owner is read live from the config, so a rights edit applies immediately. nil if the owner is gone: a request

@@ -28,7 +28,9 @@ func TestChromePanelUpdateNow(t *testing.T) {
 	signInOnPad(b)
 	b.waitFor("the panel", `document.querySelector('.sode-panel__cell--destination')?.textContent.includes('DSM1')`)
 	b.eval(`window.banners = 0; new MutationObserver(() => (window.banners += document.getElementById('panel-update').hidden ? 0 : 1)).observe(document.getElementById('panel-update'), { attributes: true }); true`)
-	title := func(s string) string { return fmt.Sprintf(`document.getElementById('panel-title').textContent === %q`, s) }
+	title := func(s string) string {
+		return fmt.Sprintf(`document.getElementById('panel-title').textContent === %q`, s)
+	}
 	save(id, "Second")
 	b.waitFor("the new copy", title("Second"))
 	if n := b.eval(`window.banners`); n != 0.0 {

@@ -295,7 +295,7 @@ func (a *App) planPhase(r *runtime, u *routerUnit, c *caller, req routeReq) (*wa
 	if c.apiCaller() {
 		setActor(e, c.apiCl.Actor)
 		e.Panel, e.Instance = a.panelNames(c.apiCl.Actor)
-		e.PanelID = c.apiCl.Actor.panel
+		e.PanelID, e.InstanceID = c.apiCl.Actor.panel, c.apiCl.Actor.instanceID
 	}
 	return w, e, nil
 }

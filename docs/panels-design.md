@@ -318,7 +318,7 @@ A panel page links to the manual only for a signed-in user, and never in kiosk m
   - `fontSize`: percent, 50 to 200, default 100.
   - `theme`: `light` or `dark`. When it is missing, the page uses the browser's setting. The old `backdrop` is ignored.
   - `wake`, `fullscreen` and `landscape`: true switches them on. Fullscreen is asked for on the first press, since a browser needs a touch. Landscape locks the screen turn after that fullscreen starts. Landscape alone also asks for fullscreen on a press, since Chrome locks the turn only there (`wantsFullscreen` in `panelfeel.js`). The editor says so beside both switches. iOS has neither the lock nor iPhone fullscreen. So a portrait page with landscape on is covered by a Turn your device message. The page's `apple-mobile-web-app-capable` meta makes a Home Screen copy open without Safari's bars.
-  - `askInstanceName`: default true. False never asks for a device name (see Monitoring).
+  - `askInstanceName`: a missing value counts as true, so a panel stored before keeps asking. The editor stores false in a new panel (`newPanel`). False never asks for a device name (see Monitoring).
   - `updateNow` (Apply updates immediately): default false. True applies a new copy with no countdown (Live update). `guardAll` (`pressguard.js`) then ignores each click for 400 ms, since a cell can come under a finger.
 - Cell fields:
   - `art`: `icon:<vendored icon name>`, `lib:<Icon library id>` or an artwork id.

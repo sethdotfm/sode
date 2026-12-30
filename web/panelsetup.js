@@ -3,6 +3,7 @@
 import { setupFailText, storedKeyName, withoutKey, withoutSetup } from './panelkeyrules.js';
 import { assignAddress } from './panelassignrules.js';
 import { instanceFrom } from './panellink.js';
+import { moveInstanceId } from './instanceid.js';
 import { writeStr } from './store.js';
 import { DEVICE_KEY } from './panelkeepalive.js';
 import { limitFetch, READ_LIMIT_MS } from './fetchlimit.js';
@@ -106,6 +107,8 @@ export function followAssign(msg) {
     }
   }
   // A name chosen after a clash: with no ?instance= to carry it, the stored device name does.
-  if (!instanceFrom(location.search)) writeStr(DEVICE_KEY, msg.instance);
+  const link = instanceFrom(location.search);
+  if (link) moveInstanceId(link, msg.instance);
+  else writeStr(DEVICE_KEY, msg.instance);
   location.replace(new URL(assignAddress(msg, location, stored).href, document.baseURI).href);
 }

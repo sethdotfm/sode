@@ -29,7 +29,9 @@ info:
     Sode records it beside the key name in the Communication Log, marked unverified. The key name is
     fixed when the key is made, so the key name is verified. A panel page also sends
     `X-Sode-Panel` (the panel id) and `X-Sode-Instance` (its instance name, 40 characters at
-    most). Its rows then name the panel's short name and the instance. With a user's key, the
+    most). It also sends `X-Sode-Instance-Id`, a random ID (16 to 64 letters, digits, `-` or `_`)
+    that only the Undo of that page uses. No answer ever has the ID.
+    Its rows then name the panel's short name and the instance. With a user's key, the
     panel is the page's word only, and Sode marks it unverified.
 
     Throttles. Each key has a rate limit per minute (the API settings default 600). Sode limits a keyless
@@ -2149,8 +2151,9 @@ paths:
       description: |
         Scope `take`, a caller who can use the panel. The caller is the instance: a panel key's
         instance, or `X-Sode-Panel` naming this panel and `X-Sode-Instance` with a user's key. The take
-        is the newest one in History from this panel (`panelId`) and instance, ignoring case, that no
-        undo has reversed. Sode looks among the newest 1000 entries. A take of several routes is one Group.
+        is the newest one in History from this panel (`panelId`) and instance that no undo has
+        reversed. The ID of `X-Sode-Instance-Id` names the instance. An entry or a caller with no ID
+        goes by the instance name, ignoring case. Sode looks among the newest 1000 entries. A take of several routes is one Group.
         `undo` is null when there is none. `allowed` is false, with the reason, when a route to restore
         is outside the caller's Rights.
       responses:
