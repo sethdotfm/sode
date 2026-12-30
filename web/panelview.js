@@ -239,18 +239,10 @@ function routeLines({ st, env, names }, cell) {
   const cur = currentOfDestination(st, env, cell);
   const under = env.protectedDsts.has(cell.n) ? 'Protected' : cur >= 0 ? names.source(cur) : '';
   const staged = pendingRoutes(st).find((x) => x.dst === cell.n);
-  const lines = [fitted(el('small', 'sode-panel__text', under))];
+  const lines = [el('small', 'sode-panel__text', under)];
   if (staged)
     lines.push(
-      fitted(
-        el(
-          'small',
-          'sode-panel__staged sode-panel__text',
-          el('span', 'sode-panel__arrow', '→ '),
-          el('span', 'sode-panel__stagedname', names.source(staged.src)),
-        ),
-        4,
-      ),
+      el('small', 'sode-panel__staged sode-panel__text', el('span', 'sode-panel__arrow', '→ '), el('span', 'sode-panel__stagedname', names.source(staged.src))),
     );
   return lines;
 }

@@ -721,31 +721,42 @@ body {
     display: none;
   }
 }
-/* A staged Destination in such a cell has one line each for its name, its present source and its staged source, so the
-   staged source is always whole. --sode-chars is panelview.js's. */
-:root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination:not(.sode-pip):has(> .sode-panel__staged) {
-  --sode-text-max: min(24cqh, 160cqi / var(--sode-chars, 1));
-  --sode-small-max: min(19cqh, 160cqi / var(--sode-chars, 1));
-}
+/* A staged Destination in such a cell has one line each for its name and its present source, so the staged source always
+   has room, on two lines if it needs them. --sode-chars is panelview.js's. */
 :root:not([data-layout="phone"])
   .sode-panel__grid[data-cell-shape]
   > .sode-panel__cell--destination:not(.sode-pip):has(> .sode-panel__staged)
-  :is(span.sode-panel__text, small:not(.sode-panel__staged), .sode-panel__stagedname) {
+  :is(span.sode-panel__text, small:not(.sode-panel__staged)) {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The arrow's room is on its own side only, so the name has more of a narrow cell. */
-:root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination:not(.sode-pip) > .sode-panel__staged {
-  margin-inline-start: 1.3em;
-  max-inline-size: calc(100% - 1.3em);
+:root:not([data-layout="phone"])
+  .sode-panel__grid[data-cell-shape]
+  > .sode-panel__cell--destination:not(.sode-pip):has(> .sode-panel__staged)
+  span.sode-panel__text {
+  --sode-text-max: min(24cqh, 160cqi / var(--sode-chars, 1));
 }
 /* A staged destination: the staged source under the present one, both the same size and centered. The arrow hangs at its
    left, out of the centering, and the width keeps the arrow's room on both sides. */
 .sode-panel__cell > .sode-panel__staged {
   max-inline-size: calc(100% - 2.6em);
   position: relative;
+}
+/* A low cell has one line for the staged source too. The arrow's room is on its own side only, so the name has more of
+   the line. It is after the rule above, which it changes. */
+@container (max-height: 7rem) {
+  :root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination:not(.sode-pip) > .sode-panel__staged {
+    margin-inline-start: 1.3em;
+    max-inline-size: calc(100% - 1.3em);
+  }
+  :root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination:not(.sode-pip) .sode-panel__stagedname {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 .sode-panel__arrow {
   align-items: center;
