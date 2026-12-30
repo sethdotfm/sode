@@ -5,11 +5,12 @@
 export const PRESS_GUARD_MS = 400;
 const NEAR_PX = 12;
 
-let last = null; // { until, x, y, key } of the press
+let last = null; // { until, x, y, key } of the press, or { until, all }
 
 // Pure (node-tested). Whether a click at the time now is a second press of p. The detail of a click by key is 0.
 export function blocksPress(p, click, now) {
   if (!p) return false;
+  if (p.all) return now < p.until;
   if (p.key) return click.detail === 0 && (p.held || now < p.until);
   return now < p.until && click.detail !== 0 && Math.hypot(click.x - p.x, click.y - p.y) <= NEAR_PX;
 }
@@ -19,6 +20,11 @@ export function guardNext(e = globalThis.event) {
   if (!e?.isTrusted) return;
   const key = e.detail === 0;
   last = { until: performance.now() + PRESS_GUARD_MS, x: e.clientX, y: e.clientY, key, held: key };
+}
+
+// What is under each pointer changed with no press (panellive.js), so no press counts for the same time.
+export function guardAll() {
+  last = { until: performance.now() + PRESS_GUARD_MS, all: true };
 }
 
 if (globalThis.document) {

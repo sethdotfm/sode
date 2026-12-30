@@ -69,6 +69,9 @@ func TestChromeRenameARunningPanelPageFromThePanelsPage(t *testing.T) {
 
 	page.waitFor("the header takes the new name", `document.getElementById('panel-instance').textContent.includes('Front desk')`)
 	page.waitFor("the address carries it", `new URLSearchParams(location.search).get('instance') === 'Front desk' && !location.hash.includes('key=')`)
+	if ids := page.eval(`Object.keys(JSON.parse(localStorage.getItem('sode-panel-instance-id'))).join()`); ids != "front desk" {
+		t.Fatalf("the instance ID is under %v", ids)
+	}
 	b.waitFor("the Open now list follows", `!!document.querySelector('#panels-open [data-rename-instance="Front desk"]') && !document.querySelector('#panels-open [data-rename-instance="Lobby"]')`)
 	if keys := apiSend(a, "GET", "/api/v1/panels/"+id+"/keys", ana, "").Body.String(); !strings.Contains(keys, `"name":"Front desk"`) {
 		t.Fatalf("keys: %s", keys)

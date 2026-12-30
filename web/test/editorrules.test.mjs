@@ -90,6 +90,13 @@ test('dirty means the name or the grid differs from what was loaded', () => {
   assert.equal(isDirty(null, 'New panel', createGrid()), false);
 });
 
+test('a new panel of each type does not ask for an instance name, and the save says so', () => {
+  for (const type of [undefined, 'grid']) assert.deepEqual(newPanel(type).settings, { askInstanceName: false });
+  assert.equal(saveBody(newPanel(), 'New', createGrid()).settings.askInstanceName, false);
+  assert.equal(isDirty(null, 'New panel', createGrid(), { settings: { askInstanceName: false } }), false);
+  assert.equal(isDirty(null, 'New panel', createGrid(), { settings: { askInstanceName: true } }), true);
+});
+
 test('a new Grid panel has no sources, no destinations and no Pages', () => {
   const p = newPanel('grid');
   assert.deepEqual([p.type, p.sources, p.destinations, p.pages, p.acts], ['grid', { members: [] }, { members: [] }, [], 'session']);

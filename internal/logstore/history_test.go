@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -235,5 +236,36 @@ func TestOldHistoryKeysStillLoad(t *testing.T) {
 	_ = json.Unmarshal([]byte(line), &want)
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("history entry keys changed:\n got %s\nwant %s", b, line)
+	}
+}
+
+// The file keeps the instance ID of a page, through a rewrite and a reopen. The entry as JSON never has it, since that
+// is what Sode sends.
+func TestHistoryKeepsTheInstanceIDInTheFileOnly(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "h.jsonl")
+	h, err := OpenHistory(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.Append(&Entry{Src: 1, InstanceID: "a1b2c3d4e5f60718"})
+	h.Append(&Entry{Src: 2})
+	if _, ok := h.Update(0, func(e *Entry) { e.OK = true }); !ok {
+		t.Fatal("no update")
+	}
+	for range 2 {
+		e, ok := h.Get(0)
+		if !ok || e.InstanceID != "a1b2c3d4e5f60718" || !e.OK || e.Src != 1 {
+			t.Fatalf("entry %+v", e)
+		}
+		if b, _ := json.Marshal(e); strings.Contains(string(b), e.InstanceID) {
+			t.Fatalf("the entry as JSON holds the ID: %s", b)
+		}
+		if h, err = OpenHistory(path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b, _ := os.ReadFile(path)
+	if n := strings.Count(string(b), `"instanceId"`); n != 1 {
+		t.Fatalf("%d lines have an ID, want 1: %s", n, b)
 	}
 }

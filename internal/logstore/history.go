@@ -1,6 +1,7 @@
 package logstore
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"time"
@@ -58,6 +59,9 @@ type Entry struct {
 	Panel    string `json:"panel,omitempty"`
 	PanelID  string `json:"panelId,omitempty"`
 	Instance string `json:"instance,omitempty"`
+	// InstanceID is the random ID of the page that made the take (panelundo.go). Whoever reads one can undo the takes of
+	// that page, so it has no JSON name here, and nothing that Sode sends has it. Only the file has it (fileEntry).
+	InstanceID string `json:"-"`
 	// Router is the router UID and RouterTitle its title when the entry was made. They keep
 	// the entry readable after a rename or a delete.
 	Router      string `json:"router,omitempty"`
@@ -87,6 +91,21 @@ type Entry struct {
 	// Who is the same for two entries whose hidden Client and BrowserOf are the same. Sode sets it only on the copy that
 	// a page gets with an address taken out (internal/app/historyaddr.go), never in the file.
 	Who string `json:"who,omitempty"`
+}
+
+// fileEntry is an Entry as the History file has it.
+type fileEntry struct {
+	Entry
+	InstanceID string `json:"instanceId,omitempty"`
+}
+
+func marshalFile(e Entry) ([]byte, error) { return json.Marshal(fileEntry{e, e.InstanceID}) }
+
+func unmarshalFile(b []byte) (Entry, error) {
+	var f fileEntry
+	err := json.Unmarshal(b, &f)
+	f.Entry.InstanceID = f.InstanceID
+	return f.Entry, err
 }
 
 // LogLine is the entry as one line of Sode's own log. off turns 0-based numbers into the router's display numbers.

@@ -72,13 +72,12 @@ export function keyTab({ panel, api }) {
   const nameIn = el('input', 'bl-input');
   nameIn.id = 'key-instance';
   nameIn.autocomplete = 'off';
-  nameIn.placeholder = 'Lobby tablet';
   nameIn.maxLength = INSTANCE_MAX;
   nameIn.addEventListener('input', () => {
     guard.cancel();
     paintTop();
   });
-  const nameBox = field('key-instance', 'Instance name', nameIn);
+  const nameBox = field('key-instance', 'Instance name', nameIn, 'A name for this instance, for example Lobby tablet.');
   const check1 = () => instanceCheck(nameIn.value, keys, max);
 
   function paintList() {
