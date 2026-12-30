@@ -163,7 +163,10 @@ export function namesFrom(reply) {
     return typeof p === 'function' ? p(cell) : p || '';
   };
   const routerName = (kind, n) => (kind === 'source' ? src : kind === 'destination' ? dst : new Map()).get(n) || '';
-  return { source, destination, of, off, num, routerName };
+  // A Source or Destination cell's ID, the number that people see (A.12). '' for a cell with no item, and before the first
+  // answer, since the prefix is not known yet.
+  const id = (cell) => (!none && NEEDS_NUMBER.includes(cell?.kind) && Number.isInteger(cell.n) ? num(cell.n) : '');
+  return { source, destination, of, off, num, id, routerName };
 }
 
 // namesFrom for the editor's cells, which hold router numbers and their router. reply is GET /names of every router
@@ -172,7 +175,7 @@ export function cellNamesFrom(reply, places) {
   const all = namesFrom(reply);
   if (!places?.many) return all;
   const on = (c) => (NEEDS_NUMBER.includes(c?.kind) && Number.isInteger(c.n) ? { ...c, n: places.id(c.router || '', c.n) } : c);
-  return { ...all, of: (c) => all.of(on(c)), routerName: (kind, n, router = '') => all.routerName(kind, places.id(router, n)) };
+  return { ...all, of: (c) => all.of(on(c)), id: (c) => all.id(on(c)), routerName: (kind, n, router = '') => all.routerName(kind, places.id(router, n)) };
 }
 
 // Keep in step with drawnCell in internal/app/paneldirectory.go.

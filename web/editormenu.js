@@ -79,13 +79,17 @@ const viewport = () => ({ left: 0, top: 0, right: document.documentElement.clien
 // Puts a page's own flyout (Find, Artwork) in its place again after it opened or changed.
 export const fitFlyout = (panel) => panel.parentElement?._fit?.();
 
-export function createSmartMenu(host, { onEscape, area = viewport, place = placeBox, box: readBox }) {
+// head is a node of fixed height over the items.
+export function createSmartMenu(host, { onEscape, head, area = viewport, place = placeBox, box: readBox }) {
   const root = el('ul', 'bl-menu sode-ed__menu');
   root.setAttribute('role', 'menu');
   root.hidden = true;
   // The box that is placed: all that floats beside the selection.
   const pop = el('div', 'sode-ed__pop', root);
   document.body.append(pop);
+
+  const top = head ? [el('li', 'sode-ed__head', head)] : [];
+  for (const li of top) li.setAttribute('role', 'none');
 
   let current = [];
   let spot = null; // the last placing: { sel, anchor, areas, side }
@@ -249,7 +253,7 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
       releaseAim();
       root.hidden = false;
       root.style.visibility = '';
-      root.replaceChildren(...items.map(item));
+      root.replaceChildren(...top, ...items.map(item));
       settle(box);
       if (focused >= 0) root.querySelectorAll('.bl-menu__item')[focused]?.focus();
     },

@@ -141,8 +141,10 @@ export const noRouter = (c) => LEVEL_KINDS.includes(c.kind) && !c.router && (Num
 const dropItem = (c, kind) => {
   const out = { ...c };
   for (const f of [...ITEM_FIELDS, ...(SHOW_KINDS.includes(kind) ? [] : COLOR_FIELDS)]) delete out[f];
-  if (!LEVEL_KINDS.includes(kind)) delete out.levels;
-  else if (c.levels && c.router) out.router = c.router;
+  if (!LEVEL_KINDS.includes(kind)) {
+    delete out.levels;
+    delete out.showId;
+  } else if (c.levels && c.router) out.router = c.router;
   return out;
 };
 

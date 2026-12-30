@@ -15,7 +15,21 @@ test('copy, cut and paste are in the chord table', () => {
 
 test('a copy holds the selected cells whole, relative to the selection, with every field', () => {
   const g = grid([
-    { r: 2, c: 2, rs: 1, cs: 2, kind: 'source', n: 5, caption: 'Cam 1', levels: [1, 2], art: 'icon:camera', artB: '2', fontSize: 120, hideText: true },
+    {
+      r: 2,
+      c: 2,
+      rs: 1,
+      cs: 2,
+      kind: 'source',
+      n: 5,
+      caption: 'Cam 1',
+      levels: [1, 2],
+      art: 'icon:camera',
+      artB: '2',
+      fontSize: 120,
+      hideText: true,
+      labelPos: 'top',
+    },
     { r: 3, c: 3, rs: 1, cs: 1, kind: 'take' },
     { r: 1, c: 8, rs: 1, cs: 1, kind: 'clear' },
   ]);
@@ -25,7 +39,21 @@ test('a copy holds the selected cells whole, relative to the selection, with eve
   assert.equal(b.panel, 'p-1');
   assert.deepEqual([b.rows, b.cols], [2, 3]);
   assert.deepEqual(b.cells, [
-    { r: 1, c: 1, rs: 1, cs: 2, kind: 'source', n: 5, caption: 'Cam 1', levels: [1, 2], art: 'icon:camera', artB: '2', fontSize: 120, hideText: true },
+    {
+      r: 1,
+      c: 1,
+      rs: 1,
+      cs: 2,
+      kind: 'source',
+      n: 5,
+      caption: 'Cam 1',
+      levels: [1, 2],
+      art: 'icon:camera',
+      artB: '2',
+      fontSize: 120,
+      hideText: true,
+      labelPos: 'top',
+    },
     { r: 2, c: 2, rs: 1, cs: 1, kind: 'take' },
   ]);
 });
@@ -290,7 +318,21 @@ test('a block with any cell field of the wrong shape is refused whole', () => {
 
 test('a block keeps every known cell field and drops unknown keys', () => {
   const cells = [
-    { r: 1, c: 1, rs: 1, cs: 1, kind: 'source', n: 0, caption: 'Cam 1', levels: [1, 2], art: 'icon:camera', artB: '2', fontSize: 120, hideText: true },
+    {
+      r: 1,
+      c: 1,
+      rs: 1,
+      cs: 1,
+      kind: 'source',
+      n: 0,
+      caption: 'Cam 1',
+      levels: [1, 2],
+      art: 'icon:camera',
+      artB: '2',
+      fontSize: 120,
+      hideText: true,
+      labelPos: 'top',
+    },
     { r: 1, c: 2, rs: 1, cs: 1, kind: 'goToPage', page: 'ab-1' },
     { r: 2, c: 1, rs: 1, cs: 1, kind: 'info', show: ['panel', 'page'] },
     { r: 2, c: 2, rs: 1, cs: 1, kind: 'preset', scope: 'me', name: 'Studio' },
