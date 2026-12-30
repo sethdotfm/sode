@@ -109,7 +109,7 @@ export function readBlock(text) {
 }
 
 // Where a paste lands and what it places, before anything changes. at is the selection's top left.
-// Across panels an uploaded image and a Go to Page target are dropped: each belongs to the panel copied from (ADR 0007). An unsaved panel has no images, and its Pages count as the same panel.
+// Across panels an uploaded image and the target of a Go to Page cell or a pip are dropped: each belongs to the panel copied from (ADR 0007). An unsaved panel has no images, and its Pages count as the same panel.
 // fixed: Destination cells are skipped. fits false: a placed cell runs past the edge (outside counts them), and the grid must not change.
 export function pastePlan(g, block, { panel = '', fixed = false } = {}) {
   const q = rectOf(g);
@@ -118,6 +118,7 @@ export function pastePlan(g, block, { panel = '', fixed = false } = {}) {
   const samePanel = block.panel === panel;
   let lostArt = 0;
   let lostTargets = 0;
+  let lostPips = 0;
   let skippedDests = 0;
   const placed = [];
   for (const cell of block.cells) {
@@ -131,14 +132,15 @@ export function pastePlan(g, block, { panel = '', fixed = false } = {}) {
       delete c.art;
       lostArt++;
     }
-    if (!samePanel && c.kind === 'goToPage' && c.page) {
+    if (!samePanel && c.page) {
+      if (c.kind === 'goToPage') lostTargets++;
+      if (c.kind === 'destination') lostPips++;
       delete c.page;
-      lostTargets++;
     }
     placed.push(c);
   }
   const outside = placed.filter((c) => c.r + c.rs - 1 > g.rows || c.c + c.cs - 1 > g.cols).length;
-  return { at, rows: block.rows, cols: block.cols, placed, fits: outside === 0, outside, lostArt, lostTargets, skippedDests };
+  return { at, rows: block.rows, cols: block.cols, placed, fits: outside === 0, outside, lostArt, lostTargets, lostPips, skippedDests };
 }
 
 // One paste as one new grid, so an undo step can wrap it. placed holds absolute cells inside the grid. A cell
@@ -163,6 +165,7 @@ export function pasteNote(plan) {
       `${plural(plan.lostArt, 'cell')} lost ${plan.lostArt === 1 ? 'its' : 'their'} uploaded image, since images stay with the panel they were added to.`,
     );
   if (plan.lostTargets) parts.push(`${plural(plan.lostTargets, 'Go to Page cell')} unassigned (the Page is on another panel).`);
+  if (plan.lostPips) parts.push(`${plural(plan.lostPips, 'Destination cell')} lost Opens Page (the Page is on another panel).`);
   if (plan.skippedDests) parts.push(`Skipped ${plural(plan.skippedDests, 'Destination cell')}: Fixed destination is on.`);
   return parts.join(' ');
 }

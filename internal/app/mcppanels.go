@@ -21,12 +21,12 @@ var mcpCellKinds = []string{mcpSource, mcpDestination, "take", "preset", "clear"
 	"goToPage", "nextPage", "previousPage", "backToMultiview"}
 
 // mcpCellKeys: keep in step with CELL_FIELDS in web/gridclip.js (TestCellKeysMatchTheClipboard).
-// toPage is this file's own: a Page number in place of the Page id that a Go to Page cell stores in `page`.
+// toPage is this file's own: a Page number in place of the Page id that a Go to Page cell or a pip stores in `page`.
 var mcpCellKeys = []string{"r", "c", "rs", "cs", "kind", "router", "n", "name", "levels", "caption", "scope", "id", "toPage", "show", "art", "artB",
 	"hideText", "fontSize", "color", "tone"}
 
-// mcpCellEcho are the keys of a sode_names row that a cell does not store.
-var mcpCellEcho = []string{"shown", "title"}
+// mcpCellEcho are the keys of a sode_names or sode_get_panel row that a cell does not store.
+var mcpCellEcho = []string{"shown", "title", "pageGone"}
 
 func decodeNumbers(b []byte) (map[string]any, error) {
 	d := json.NewDecoder(bytes.NewReader(b))
@@ -77,8 +77,12 @@ type mcpCell struct {
 	Levels  any    `json:"levels,omitempty"`
 	Art     bool   `json:"art,omitempty"`
 	ToPage  int    `json:"toPage,omitempty"`
-	Cleared bool   `json:"cleared,omitempty"`
+	// PageGone tells a greyed pip, or a Go to Page cell that lost its Page, from a cell that never had one.
+	PageGone bool `json:"pageGone,omitempty"`
+	Cleared  bool `json:"cleared,omitempty"`
 }
+
+func opensPage(kind string) bool { return kind == "goToPage" || kind == mcpDestination }
 
 func compactCell(cell map[string]any, pageIDs []string) mcpCell {
 	s, _ := squareOf(cell)
@@ -96,8 +100,9 @@ func compactCell(cell map[string]any, pageIDs []string) mcpCell {
 	if l, ok := cell["levels"].([]any); ok && len(l) > 0 {
 		o.Levels = l
 	}
-	if o.Kind == "goToPage" {
-		o.ToPage = slices.Index(pageIDs, textOf(cell["page"])) + 1
+	if id := textOf(cell["page"]); id != "" && opensPage(o.Kind) {
+		o.ToPage = slices.Index(pageIDs, id) + 1
+		o.PageGone = o.ToPage == 0
 	}
 	return o
 }
@@ -144,6 +149,9 @@ func panelHead(p map[string]any) map[string]any {
 	}
 	if m := mapOf(p["settings"])[panelModeKey]; m != nil {
 		o["mode"] = m
+	}
+	if mapOf(p["settings"])[panelMultiviewKey] == true {
+		o["multiview"] = true
 	}
 	return o
 }
@@ -260,11 +268,19 @@ func (x *mcpRun) cellPatch(in map[string]any, router, where string, pageIDs []st
 	if ls, isList := in["levels"].([]any); in["levels"] != nil && (!isList || !wholeList(ls)) {
 		return nil, badArg("%s: levels is a list of level numbers, such as [1, 2]. Send level from sode_tally, never label.", where)
 	}
+	if _, isID := in["page"].(string); !isID && (kind == mcpSource || kind == mcpDestination) {
+		delete(out, "page") // a Page number, where a pip stores a Page id
+	}
+	if v, sent := in["toPage"]; sent && opensPage(kind) {
+		id, err := pageIDAt(v, where, pageIDs)
+		if err != nil {
+			return nil, err
+		}
+		out["page"] = id
+	}
+	delete(out, "toPage")
 	switch kind {
 	case mcpSource, mcpDestination:
-		if _, isID := in["page"].(string); !isID {
-			delete(out, "page") // a Page number, where a pip stores a Page id
-		}
 		if in["n"] == nil && in["name"] == nil {
 			if in["router"] != nil {
 				return nil, badArg("%s: send name or n with router.", where)
@@ -292,21 +308,23 @@ func (x *mcpRun) cellPatch(in map[string]any, router, where string, pageIDs []st
 			return nil, err
 		}
 		out["id"], out["scope"] = p.ID, p.Scope
-	case "goToPage":
-		if in["toPage"] == nil {
-			break
-		}
-		n, ok := whole(in["toPage"])
-		if !ok || n < 1 || n > len(pageIDs) {
-			return nil, badArg("%s: toPage is a Page number from 1 to %d.", where, len(pageIDs))
-		}
-		if pageIDs[n-1] == "" {
-			return nil, badArg("%s: toPage is Page %d, and this call removes it.", where, n)
-		}
-		out["page"] = pageIDs[n-1]
 	}
-	delete(out, "toPage")
 	return out, nil
+}
+
+// pageIDAt is the Page id for a toPage. null gives nil, which removes the target.
+func pageIDAt(toPage any, where string, pageIDs []string) (any, error) {
+	if toPage == nil {
+		return nil, nil
+	}
+	n, ok := whole(toPage)
+	if !ok || n < 1 || n > len(pageIDs) {
+		return nil, badArg("%s: toPage is a Page number from 1 to %d.", where, len(pageIDs))
+	}
+	if pageIDs[n-1] == "" {
+		return nil, badArg("%s: toPage is Page %d, and this call removes it.", where, n)
+	}
+	return pageIDs[n-1], nil
 }
 
 func inGrid(s square, rows, cols int, where string) error {
@@ -664,13 +682,23 @@ func cellSchema(more map[string]any) map[string]any {
 		"caption": strArg("Text on the cell in place of the name"),
 		"levels":  arrArg(map[string]any{"type": "integer", "minimum": 1}, "level numbers, never labels"),
 		"scope":   strArg("For a preset: everyone or me"),
-		"toPage":  intArg(1, 2*panelPageMax, "For goToPage: the Page number"),
+		"toPage":  intArg(1, 2*panelPageMax, "For goToPage, and for a destination that is a pip: the Page number that a press opens. null removes it"),
 	}
 	maps.Copy(props, more)
 	return obj(props, "r", "c")
 }
 
 const mcpModes = `settings.mode "instant" routes on one press with no confirmation. "take" needs a Take press and a confirm. "takeOnly" has no confirm. `
+
+const mcpMultiview = `settings.multiview true turns on Multiview, for a panel that routes sources to the pips of a multiviewer. ` +
+	`A destination cell with toPage is then a pip: a press opens that Page of sources, and a source press there acts on the pip. ` +
+	`Many pips can open one Page. Put a backToMultiview cell on each Page of sources, and with mode "take" put a take cell on every Page. ` +
+	`Multiview does nothing on a panel with a Fixed destination (settings.fixedDests). `
+
+var mcpSettings = map[string]any{"type": "object", "properties": map[string]any{
+	"mode":      map[string]any{"type": "string", "enum": panelModes[1:]},
+	"multiview": map[string]any{"type": "boolean", "description": "Multiview, off when left out"},
+}}
 
 var mcpActs = map[string]any{"type": "string", "enum": []string{panelActsSession, panelActsAPI, panelActsBoth, panelActsPublic},
 	"description": "session: people sign in. public: anyone with the link. api and both: a key in the link. " +
@@ -686,7 +714,7 @@ var mcpPanelTools = []mcpTool{
 	{
 		Name: "sode_get_panel", Title: "One panel", scope: config.ScopePanels, Annotations: mcpReads,
 		Description: "One panel: its settings, its Pages, and the cells of one Page. A merged cell has rs and cs. " +
-			"art true means that the cell has artwork. For a Grid panel it gives the source and destination lists.",
+			"art true means that the cell has artwork. toPage is the Page that a goToPage cell or a pip opens, and pageGone means that this Page is no longer there. For a Grid panel it gives the source and destination lists.",
 		InputSchema: obj(map[string]any{"panel": panelArg, "page": intArg(1, panelPageMax, "Page number, 1 when left out"),
 			"from_row": intArg(1, panelRowsMax, "First row to show, for a Page that does not fit one answer")}, "panel"),
 		call: (*mcpRun).toolGetPanel,
@@ -695,13 +723,13 @@ var mcpPanelTools = []mcpTool{
 		Name: "sode_create_panel", Title: "Make a panel", scope: config.ScopePanelsManage, Annotations: mcpHints{},
 		Description: "Make a panel owned by this key's user. " +
 			`Each Page is {"name", "cells": [{"r", "c", "kind", "name"}]}. ` +
-			"A source or destination cell needs its exact name. When the name is on two items, send router and n too. " + mcpModes +
+			"A source or destination cell needs its exact name. When the name is on two items, send router and n too. " + mcpModes + mcpMultiview +
 			`acts "public" opens for anyone with the link and no sign-in, and needs the take scope.`,
 		InputSchema: obj(map[string]any{
 			"panel": obj(map[string]any{
 				"name": strArg("Panel name"), "slug": strArg("Short name for the link: lower case letters, digits and hyphens"), "acts": mcpActs,
 				"rows": intArg(1, panelRowsMax, "Rows, 4 when left out"), "cols": intArg(1, panelColsMax, "Columns, 8 when left out"),
-				"settings": map[string]any{"type": "object", "properties": map[string]any{"mode": map[string]any{"type": "string", "enum": panelModes[1:]}}},
+				"settings": mcpSettings,
 				"share":    map[string]any{"type": "object", "description": `{"mode": "me", "named" or "everyone", "users": [names]}`},
 				"pages": arrArg(obj(map[string]any{"name": strArg("Page name"), "enabled": map[string]any{"type": "boolean"},
 					"cells": arrArg(cellSchema(nil), "One for each square in use")}), "1 to 16 Pages"),
@@ -718,7 +746,7 @@ var mcpPanelTools = []mcpTool{
 			"Every Page number in one call is the number from before the call. On a panel of 3 Pages, the first added Page is 4, also when the call removes a Page. " +
 			"Before you remove a Page, tell the user which cells go with it. " +
 			"cells changes squares by page, r and c. A cell that keeps its kind keeps its artwork, caption and size. " +
-			"A cell with only r and c clears the square. " + mcpModes +
+			"A cell with only r and c clears the square. " + mcpModes + mcpMultiview +
 			"A smaller rows or cols removes the cells that do not fit. " +
 			"You can keep or narrow who can open a panel, never widen it: not with acts, share, hideFromDirectory or settings.kiosk. " +
 			"You cannot delete a panel. A person does these.",
@@ -727,7 +755,7 @@ var mcpPanelTools = []mcpTool{
 			"set": map[string]any{"type": "object", "properties": map[string]any{
 				"name": strArg("Panel name"), "slug": strArg("Short name for the link"), "acts": mcpActs,
 				"rows": intArg(1, panelRowsMax, "Rows"), "cols": intArg(1, panelColsMax, "Columns"),
-				"share": map[string]any{"type": "object"}, "settings": map[string]any{"type": "object"},
+				"share": map[string]any{"type": "object"}, "settings": mcpSettings,
 			}},
 			"pages": map[string]any{"type": "object", "properties": map[string]any{
 				"add":    arrArg(obj(map[string]any{"name": strArg("Page name")}), "New blank Pages, at the end"),

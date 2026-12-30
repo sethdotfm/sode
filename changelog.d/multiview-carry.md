@@ -1,0 +1,2 @@
+- Multiview goes with a panel through Save a copy, Push, checkpoints, Checkpoint sets, templates, export and import. Pips copied to another panel lose Opens Page, since the Page is on the first panel. The editor says how many.
+- AI assistants can make a Multiview panel. `sode_create_panel`, `sode_update_panel` and `sode_get_panel` have `settings.multiview`, and `toPage` on a destination cell for the Page that a pip opens. A `toPage` of null removes the target. When a call removes a Page, `pipsWithNoPage` lists the pips that opened it.
