@@ -51,12 +51,8 @@ func TestChromePanelWatchToast(t *testing.T) {
 	}
 	b.waitFor("online mark", `document.querySelector('[data-online]')?.textContent === 'All online'`)
 	b.waitFor("instance watch box", `!!document.querySelector('[data-watch-instance="Lobby tablet"]')`)
-	b.eval(`document.querySelector('[data-watch-instance="Lobby tablet"]').click()`)
-	for deadline := time.Now().Add(10 * time.Second); !a.mon.watchingInst(idOf(a, "Ana"), id, "Lobby tablet"); time.Sleep(50 * time.Millisecond) {
-		if time.Now().After(deadline) {
-			t.Fatal("the instance checkbox did not set the instance watch")
-		}
-	}
+	b.waitFor("the watch of the panel is for its instance too", `document.querySelector('[data-watch-instance="Lobby tablet"]').checked`)
+	watchInst(t, a, id, ana, "Lobby tablet", 204)
 
 	skew.Store(int64(time.Minute))
 	b.waitFor("lost toast", `/Wall panel is offline/.test(document.querySelector('[data-panel-toast="lost"]')?.textContent || '') && /Lobby tablet/.test(document.querySelector('[data-panel-toast="lost"]').textContent)`)
@@ -130,24 +126,19 @@ func TestChromePanelOutageBanner(t *testing.T) {
 	b.waitFor("pad closed", `!document.querySelector('.sode-lock__key[data-key="1"]')?.offsetParent`)
 	b.shot("banner")
 
-	b.eval(`document.querySelector('[data-panel-outage] [data-panel-alarm="menu"]').click()`)
-	b.waitFor("clear menu", `!!document.querySelector('[data-panel-alarm="clear"]') && /Stop notifying for this panel/.test(document.querySelector('[data-panel-alarm="stop"]').textContent)`)
-	b.shot("menu")
-	b.eval(`document.querySelector('[data-panel-alarm="clear"]').click()`)
+	b.eval(`document.querySelector('[data-panel-outage] [data-panel-alarm="clear"]').click()`)
 	b.waitFor("banner cleared", `!document.querySelector('[data-panel-outage]').textContent`)
 	if !a.mon.watching(idOf(a, "Ana"), id) {
-		t.Fatal("Clear alarm for now ended the watch")
+		t.Fatal("Clear for now ended the watch")
 	}
 
 	keepalive(a, id, ana, "Lobby tablet")
 	lose()
 	b.waitFor("banner again", `/Wall panel is offline/.test(document.querySelector('[data-panel-outage]')?.textContent || '')`)
-	b.eval(`document.querySelector('[data-panel-alarm="menu"]').click()`)
-	b.waitFor("stop button", `!!document.querySelector('[data-panel-alarm="stop"]')`)
-	b.eval(`document.querySelector('[data-panel-alarm="stop"]').click()`)
+	b.eval(`document.querySelector('[data-panel-alarm="panel"]').click()`)
 	b.waitFor("banner gone", `!document.querySelector('[data-panel-outage]').textContent`)
 	if a.mon.watching(idOf(a, "Ana"), id) {
-		t.Fatal("Stop monitoring kept the watch")
+		t.Fatal("Stop notifying for this panel kept the watch")
 	}
 	b.check()
 }

@@ -28,6 +28,7 @@ import { paintConn } from './connview.js';
 import { setOffline } from './windowstate.js';
 import { renderDegraded } from './degradedview.js';
 import { levelBar, allLevels, levelSource, levelsShown } from './levelview.js';
+import { roundLevels } from './levelcorners.js';
 import { levelBox } from './levelbox.js';
 import { levelRouterOf } from './levels.js';
 import { fedBy, bySource, currentlyNodes, pickEnd, fedThroughTies, endShow } from './routes.js';
@@ -66,7 +67,7 @@ import { combobox } from './widgets.js';
 import { desktopHistory } from './desktophistory.js';
 import { desktopKeys } from './desktopkeys.js';
 import { hideHistoryCentre } from './hidehistory.js';
-import { gridShown, toggleGrid, stagedCount, takeStaged, stagedPlan, dropStaged, takeRoutes, paintTake } from './gridpopup.js';
+import { gridShown, toggleGrid, gridRefuses, stagedCount, takeStaged, stagedPlan, dropStaged, takeRoutes, paintTake } from './gridpopup.js';
 import { takeWord } from './gridpanelphone.js';
 import { protectKey } from './protects.js';
 import { tieTake } from './tieflow.js';
@@ -450,6 +451,7 @@ function renderTally() {
       underHead(n ? `Sending to ${n}` : 'Sending'),
       n ? el('div', 'sode__under-list', ...fed, ...through) : el('div', 'bl-hint sode__hint', 'Not sending to any destination on these levels'),
     );
+    roundLevels(srcUnder);
   } else srcUnder.replaceChildren();
   const ds = allDsts();
   if (ds.length) {
@@ -465,6 +467,7 @@ function renderTally() {
       underHead(srcs.size ? `Receiving from ${srcs.size}` : 'Receiving', true),
       el('div', 'sode__under-list', ...ds.flatMap((d) => currentlyNodes(d, pickSrc, routeView() ? openConfirm : null))),
     );
+    roundLevels(dstUnder);
   } else dstUnder.replaceChildren();
 }
 
@@ -753,7 +756,7 @@ desktopKeys({
   patchNow,
   clearEverything,
   nothingToClear,
-  grid: { shown: gridShown, toggle: toggleGrid },
+  grid: { shown: gridShown, toggle: toggleGrid, refuses: gridRefuses },
 });
 
 $('dst-add').addEventListener('mousedown', (e) => e.preventDefault());

@@ -24,6 +24,7 @@ import {
 } from './core.js';
 import { defaultLevelsWord, allLevels, levelText, levelSource, oneLevel } from './levelview.js';
 import { levelBox } from './levelbox.js';
+import { roundLevels } from './levelcorners.js';
 import { levelRouterOf } from './levels.js';
 import { fedBy, fedThroughTies } from './routes.js';
 import { flipped } from './device.js';
@@ -533,6 +534,7 @@ function renderNow(typing) {
   }
   $('m-now').replaceChildren(...nodes);
   $('m-now').hidden = !nodes.length;
+  roundLevels($('m-now'));
 }
 
 const sheetFor = (plan) => {

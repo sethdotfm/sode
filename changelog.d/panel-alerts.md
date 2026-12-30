@@ -1,0 +1,7 @@
+- When Sode or the router is Offline, the Live Editor of a Grid panel shows **Back to the editor** on its Offline message.
+- An offline alert has the same words, color and buttons on the Sode page and on the Panels page. The buttons are Open panel, Clear for now, Stop notifying for this instance and Stop notifying for this panel. A button on one page takes the alert away on all of your pages.
+- **Stop notifying for this instance** also works when you watch the whole panel. The other instances still notify, and so does the panel when none is online. To undo it, turn on Notify me beside that instance on the Panels page.
+- The Notify me box of an instance is on when you watch its whole panel.
+- With more than one offline alert, the Sode page shows a row for each, with Clear all for now.
+- An instance that is offline while others of its panel are online now shows on the Sode page too, as a warning.
+- On a small phone at a large Scale, the list of open instances on the Panels page fits the screen.

@@ -836,17 +836,27 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__field[data-over] .sode-gridpanel__xp[data-n]::after {
   color: var(--bl-status-error);
 }
-/* A previewed name carries its crosspoint's number in the same look (gridpanelnodes.js pairNumbers). */
+/* A previewed name carries its crosspoint's number in the same look (gridpanelnodes.js pairNumbers). The number is clear
+   of the marks on the name's left edge: a picked destination in the Grid popup has two bars there, a source has one
+   (gridpopup.css). A source's name and router number start at the top, so its number is at the bottom, over the role
+   bar. */
 :is(.sode-gridpanel__src, .sode-gridpanel__dst)[data-n]::after {
   color: var(--bl-text-strong);
   content: attr(data-n);
   font-family: var(--bl-font-num);
   font-size: var(--bl-text-xs);
   font-weight: var(--bl-weight-bold);
-  inset: var(--bl-space-1) auto auto var(--bl-space-2);
+  inset: var(--bl-space-1) auto auto calc(var(--bl-rolebar-w) * var(--sode-edge-bars, 1) + var(--bl-space-2));
   letter-spacing: normal;
   line-height: 1;
   position: absolute;
+}
+.sode-gridpanel__dst[data-n] {
+  --sode-edge-bars: 2;
+}
+.sode-gridpanel__src[data-n]::after {
+  bottom: calc(var(--bl-rolebar-w) + var(--bl-space-2));
+  top: auto;
 }
 .sode-gridpanel__field[data-over] :is(.sode-gridpanel__src, .sode-gridpanel__dst)[data-n]::after {
   color: var(--bl-status-error);

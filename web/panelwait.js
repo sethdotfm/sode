@@ -4,6 +4,7 @@ import { offlineOf } from './panelrules.js';
 import { limitFetch, READ_LIMIT_MS } from './fetchlimit.js';
 import { setOffline } from './windowstate.js';
 import { fixLink, keptOffline } from './manuallink.js';
+import { guardAll } from './pressguard.js';
 
 const WAIT_MS = 2000;
 // The cover can come under a finger that taps the cells, so its link does nothing for longer than others.
@@ -20,6 +21,8 @@ function paintHelp(ui, o) {
 
 // o: offlineOf's words, or null for online. The kit's scrim covers the grid so nobody mistakes a stale grid for a working one.
 export function paintOffline(ui, o) {
+  // A press on the cover's button or link must not land on a crosspoint as the cover goes.
+  if (!o && !ui.offline.hidden) guardAll();
   ui.main.classList.toggle('sode-panels--offline', !!o);
   ui.offline.hidden = !o;
   if (o) ui.offlineDetail.textContent = o.detail;

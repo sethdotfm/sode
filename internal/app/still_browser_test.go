@@ -448,6 +448,7 @@ func TestChromeButtonsStayInPlaceMain(t *testing.T) {
 		}, "#preset-save", "#preset-save-go", `document.getElementById('preset-save-note').textContent !== ''`},
 		{"Save as preset, an existing preset", stillPresetSave, "#preset-save", "#preset-save-into", `true`},
 		{"Grid popup level pick", stillGrid, ".sode-gridpop__band", "#panel-lvl-pick > button:nth-child(3)", `document.getElementById('panel-lvl').value !== ''`},
+		{"Grid popup Capture status", stillGrid, ".sode-gridpop__band", ".sode-gridpop__capture", `document.querySelector('.sode-gridpop__capture').getAttribute('aria-pressed') === 'true'`},
 		{"Grid popup Select All", stillGrid, ".sode-gridpop__band", "#panel-lvl-all", `true`},
 		{"History three dots", func(p stillPage) { p.home(false) }, "#patch-view", "#history .sode__hist-more-btn", `!!document.querySelector('.sode-more__menu')`},
 		{"History level grid", func(p stillPage) { p.home(false) }, ".sode__boxes", "#history .sode__hist-bar .sode__bar-pick", `document.getElementById('lvl').value !== ''`},

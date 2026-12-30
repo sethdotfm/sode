@@ -2306,7 +2306,7 @@ paths:
         `bad_request`.
 
         Sode renames the instance's key (or pending setup link) of that name. It moves
-        per-instance watches to the new name. It sends `{"t":"rename","instance":"<new name>"}` as
+        per-instance watches to the new name, and the left-out names too. It sends `{"t":"rename","instance":"<new name>"}` as
         the stream's last line. The page then uses the name and rewrites its `?instance=` when its
         address has one. Then it reopens its stream under the new name. The old name leaves the list without a lost notice. Writes
         one `api` row `rename` naming the user, the old name, the new one and the address.
@@ -2408,7 +2408,7 @@ paths:
         device (compared ignoring case). The user then hears only about that device, as a lost or
         back notice that never calls the whole panel offline. A user can hold the panel watch and
         any number of instance watches at the same time. Sode does not need to have seen the
-        device yet.
+        device yet. For a device in `leftOutInstances`, it only takes the device out of that list.
       parameters:
         - { name: instance, in: query, required: false, schema: { type: string, maxLength: 40 }, description: "A device name. Blank is 400 `bad_request`" }
       responses:
@@ -2424,7 +2424,11 @@ paths:
       operationId: unwatchPanel
       tags: [panels]
       summary: Stop watching a panel
-      description: Scope `panels`. Same caller rules as watching. With `instance` it ends only that device's watch and leaves the panel watch. Not watching is a 204 too.
+      description: |
+        Scope `panels`. Same caller rules as watching. With `instance` it ends only that device's
+        watch and leaves the panel watch. While the user watches the whole panel, the device goes in
+        `leftOutInstances`. It then gives no notice of its own. The panel still gives one when no
+        device is left. The end of the panel watch empties that list. Not watching is a 204 too.
       parameters:
         - { name: instance, in: query, required: false, schema: { type: string, maxLength: 40 } }
       responses:
@@ -3232,13 +3236,15 @@ components:
             online: { type: boolean, description: "Output only. A device was heard in the last 45 seconds, on a list or a read" }
             watching: { type: boolean, description: Output only. The calling user watches the whole panel; never a list of watchers }
             watchingInstances: { type: array, items: { type: string }, description: Output only. The devices (lowercase) the calling user watches one by one }
+            leftOutInstances: { type: array, items: { type: string }, description: Output only. The devices (lowercase) that the calling user's watch of the whole panel leaves out }
             hiddenInstances: { type: array, items: { type: string }, description: "Output only. The devices (lowercase) the calling user hid on the panels page" }
             instancesOnline: { type: integer, description: Output only. How many of the caller's counted devices are online now }
             instancesKnown:
               type: integer
               description: |
-                Output only. The devices counted for the caller: those heard since Sode started and
-                those the caller watches one by one, less the ones the caller hid. The panels page
+                Output only. The devices counted for the caller. Those are the ones heard since Sode
+                started and the ones the caller watches one by one or left out. The ones the caller
+                hid do not count. The panels page
                 reads All online, Some online, All offline or Not open from this and `instancesOnline`
             instances:
               type: array

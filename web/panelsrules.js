@@ -243,15 +243,34 @@ export function panelStatus(p) {
   return { text: 'All offline', tone: '' };
 }
 
-// Every instance Sode knows, then the watched ones it has not heard from since it started. Hidden ones are left out. Names ignore case.
+// Every instance Sode knows, then the watched and left-out ones it has not heard from since it started. Hidden ones are left out. Names ignore case.
 export function shownInstances(p) {
   const hidden = new Set(p.hiddenInstances || []);
   const seen = new Set((p.instances || []).map((i) => i.device.toLowerCase()));
-  const gone = (p.watchingInstances || []).filter((d) => !seen.has(d)).map((d) => ({ device: d, online: false, seen: '' }));
+  const gone = [...(p.watchingInstances || []), ...(p.leftOutInstances || [])].filter((d) => !seen.has(d)).map((d) => ({ device: d, online: false, seen: '' }));
   return [...(p.instances || []), ...gone].filter((i) => !hidden.has(i.device.toLowerCase()));
 }
 
+// Whether the user gets a notice for this instance alone. A watch of the whole panel is for each instance that it does not
+// leave out.
+export function notifies(p, device) {
+  const has = (list) => (list || []).includes(device.toLowerCase());
+  return has(p.watchingInstances) || (!!p.watching && !has(p.leftOutInstances));
+}
+
+// The watch fields after a press on Notify me, as setWatchInst in internal/app/panelwatch.go does it. instance: '' for the
+// whole panel.
+export function afterWatch(p, instance, on) {
+  const { watching = false, watchingInstances: named = [], leftOutInstances: out = [] } = p;
+  if (!instance) return { watching: on, watchingInstances: named, leftOutInstances: on ? out : [] };
+  const name = instance.toLowerCase();
+  const less = (list) => list.filter((d) => d !== name);
+  if (on && out.includes(name)) return { watching, watchingInstances: named, leftOutInstances: less(out) };
+  if (on) return { watching, watchingInstances: [...less(named), name], leftOutInstances: out };
+  return { watching, watchingInstances: less(named), leftOutInstances: watching ? [...less(out), name] : out };
+}
+
 export function hiddenShown(p) {
-  const all = new Set([...(p.instances || []).map((i) => i.device.toLowerCase()), ...(p.watchingInstances || [])]);
+  const all = new Set([...(p.instances || []).map((i) => i.device.toLowerCase()), ...(p.watchingInstances || []), ...(p.leftOutInstances || [])]);
   return (p.hiddenInstances || []).filter((d) => all.has(d));
 }
