@@ -1,7 +1,7 @@
 // The server enforces the same rules. Keep in step with internal/app/rights.go.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createState, pressDestination, pressSource, pressPreset, armed, finishTake, resultShown, errorOf, RESULT_MS } from '../panelmodel.js';
+import { createState, pressDestination, pressSource, pressPreset, armed, finishTake, resultShown, RESULT_MS } from '../panelmodel.js';
 import { envFrom, namesFrom, errorText } from '../panelrules.js';
 
 const env = (over = {}) => ({ levels: [1, 2], tally: new Map(), protectedDsts: new Set(), ...over });
@@ -13,29 +13,29 @@ const press = (e, d, s, settings) =>
 test('a Destination outside the Rights refuses the Source press and never arms', () => {
   const e = rights({ dsts: [1] });
   const st = press(e, 0, 4);
-  assert.deepEqual(errorOf(st, T0), { code: 'outside-rights', what: 'destination', src: 4, dst: 0, quiet: false, at: T0 });
+  assert.deepEqual(st.error, { code: 'outside-rights', what: 'destination', src: 4, dst: 0, quiet: false });
   assert.equal(armed(st, e), false);
   assert.equal(st.staged.length, 0);
 });
 
 test('a Source outside the Rights is refused, and an empty list allows nothing', () => {
-  assert.equal(errorOf(press(rights({ sources: [3] }), 0, 4), T0).what, 'source');
-  assert.equal(errorOf(press(rights({ sources: [] }), 0, 4), T0).code, 'outside-rights');
+  assert.equal(press(rights({ sources: [3] }), 0, 4).error.what, 'source');
+  assert.equal(press(rights({ sources: [] }), 0, 4).error.code, 'outside-rights');
   assert.equal(press(rights({ sources: [4], dsts: [0] }), 0, 4).staged.length, 1);
 });
 
 test('hidden Visibility marks the refusal quiet', () => {
-  assert.equal(errorOf(press(rights({ dsts: [], visibility: 'hidden' }), 0, 4), T0).quiet, true);
+  assert.equal(press(rights({ dsts: [], visibility: 'hidden' }), 0, 4).error.quiet, true);
 });
 
 test('a Protected Destination is refused ahead of the Rights', () => {
   const st = press(env({ protectedDsts: new Set([0]), rights: { dsts: [] } }), 0, 4);
-  assert.equal(errorOf(st, T0).code, 'protected');
+  assert.equal(st.error.code, 'protected');
 });
 
 test('a take sends only the levels the Rights allow, and none left is no common level', () => {
   assert.deepEqual(press(rights({ levels: [2] }), 0, 4).staged[0].levels, [2]);
-  assert.equal(errorOf(press(rights({ levels: [3] }), 0, 4), T0).code, 'no-common-levels');
+  assert.equal(press(rights({ levels: [3] }), 0, 4).error.code, 'no-common-levels');
 });
 
 test('a Preset outside the Rights, or holding a route outside them, is refused whole', () => {
@@ -44,8 +44,8 @@ test('a Preset outside the Rights, or holding a route outside them, is refused w
   // Rights name presets by id; the page gets ids from the presets reply.
   const presetIds = new Map([['me:A', 'id-a']]);
   const run = (r) => pressPreset(createState(), cell, env({ presets, presetIds, rights: r }), T0);
-  assert.equal(errorOf(run({ presets: ['id-b'] }), T0).code, 'outside-rights');
-  assert.equal(errorOf(run({ dsts: [0] }), T0).dst, 1);
+  assert.equal(run({ presets: ['id-b'] }).error.code, 'outside-rights');
+  assert.equal(run({ dsts: [0] }).error.dst, 1);
   assert.equal(run({ dsts: [0] }).staged.length, 0);
   assert.equal(run({ presets: ['id-a'] }).staged.length, 2);
 });

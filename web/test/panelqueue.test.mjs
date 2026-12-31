@@ -14,7 +14,7 @@ import {
   applyTally,
   clear,
 } from '../panelmodel.js';
-import { sourceState, destinationState, currentSource, errorOf } from '../panelmodel.js';
+import { sourceState, destinationState, currentSource } from '../panelmodel.js';
 import { startQueued, expireQueue, QUEUE_MS } from '../panelqueue.js';
 import { errorText, presetKey, namesFrom } from '../panelrules.js';
 
@@ -105,7 +105,7 @@ test('nothing waits past a failure, a refusal, no answer, a lost link or a late 
     const r = startQueued(end, over.env ?? e, now, over.ready ?? true);
     assert.equal(r.started, null, what);
     assert.equal(r.state.queue.length, 0, what);
-    assert.match(errorText(errorOf(r.state, now), names), /last press was not sent/i, what);
+    assert.match(errorText(r.state.error, names), /last press was not sent/i, what);
     return r.state;
   };
   const failed = dropped('a failed route', finishTake(st, bad(2, 0), T0 + 100));
@@ -151,7 +151,7 @@ test('a refused press while a take is out ends only what waits for its destinati
 test('a Preset press waits too, and an Undo press while a take is out does nothing', () => {
   const e = env({ presets: new Map([[presetKey('everyone', 'News'), [{ src: 8, dsts: [0, 1] }]]]) });
   let st = pressPreset(flying(e), { kind: 'preset', scope: 'everyone', name: 'News' }, e, T0);
-  assert.equal(pressUndo(st, { id: 1, allowed: true, routes: [{ src: 5, dst: 0, levels: [1] }] }, e, T0), st);
+  assert.equal(pressUndo(st, { id: 1, allowed: true, routes: [{ src: 5, dst: 0, levels: [1] }] }, e), st);
   st = finishTake(st, ok([2, 0]), T0 + 100);
   assert.deepEqual(
     goes(st, e).started.routes.map((r) => [r.src, r.dst]),
@@ -165,7 +165,7 @@ test('a Preset press waits too, and an Undo press while a take is out does nothi
 test('a press while an undo is out keeps the undo and goes after it', () => {
   const e = env();
   const undo = { id: 9, allowed: true, routes: [{ src: 6, dst: 0, levels: [1, 2] }] };
-  const out = startInstant(pressUndo(createState({ mode: 'instant' }), undo, e, T0), e);
+  const out = startInstant(pressUndo(createState({ mode: 'instant' }), undo, e), e);
   assert.equal(out.undoId, 9);
   const st = pressSource(out.state, S(3), e, T0);
   assert.equal(st.undoId, 9);

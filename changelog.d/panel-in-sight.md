@@ -1,0 +1,5 @@
+- A Buttons panel names the destination that a source press changes when it is on a different Page, for example **Changing DSM1**.
+- Take on each Buttons panel shows how many routes it sends when there is more than one, or one that the Page does not show.
+- On a Buttons panel, a refusal or a take that failed stays in view until your next press. Before, it went away after 4 seconds.
+- **Press again** and **Hold to take** show on a Take cell with its own text or with artwork only.
+- A Buttons panel in Instant mode says that a press sends the route at once. A cell that is off says why, also on a touch screen.

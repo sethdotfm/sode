@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { levelsOn, putLevels } from '../routerlevels.js';
 import { allowed, planOutside } from '../rightsrules.js';
 import { rightsAllow, envFrom } from '../panelrules.js';
-import { createState, pressDestination, pressSource, errorOf } from '../panelmodel.js';
+import { createState, pressDestination, pressSource } from '../panelmodel.js';
 import { offeredLevels, boxFill } from '../gridpanellevels.js';
 import { setSetting } from '../sidebarrules.js';
 
@@ -43,7 +43,7 @@ test('a panel uses the Rights levels and the level subset of its router', () => 
   assert.deepEqual(press(env({ levels: { a: [2], b: [1] } })).staged[0].levels, [2]);
   assert.deepEqual(press(env({ levels: { b: [1] } })).staged[0].levels, [1, 2, 3]);
   assert.deepEqual(press(env(null), { levels: { a: [3], b: [1] } }).staged[0].levels, [3]);
-  assert.equal(errorOf(press(env({ levels: { a: [1] } }), { levels: { a: [3] } }), 1).code, 'no-common-levels');
+  assert.equal(press(env({ levels: { a: [1] } }), { levels: { a: [3] } }).error.code, 'no-common-levels');
 
   assert.deepEqual(
     offeredLevels(tally, { levels: { a: [1, 3], b: [2] } }).map((l) => l.level),
