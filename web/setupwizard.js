@@ -394,7 +394,8 @@ function render(focus) {
   check();
   const f = focus ? $(focus) : $('setup-body').querySelector('input:not([type="radio"])');
   if (f) {
-    f.focus();
+    // A redraw after a choice keeps its scroll place, so the choice stays under the pointer.
+    f.focus({ preventScroll: !!focus });
     if (focus && f.type === 'text') f.setSelectionRange(f.value.length, f.value.length);
   } else if (step === 'done') $('setup-open')?.focus();
 }
