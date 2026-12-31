@@ -1266,7 +1266,7 @@ body {
 .sode-ov__acts-row {
   display: grid;
   gap: var(--bl-space-3);
-  grid-template-columns: repeat(auto-fill, minmax(max(min(12.5rem, 100%), (100% - 2 * var(--bl-space-3)) / 3), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(min(10.5rem, 100%), (100% - 2 * var(--bl-space-3)) / 3), 1fr));
 }
 .sode-ov__acts .bl-btn {
   height: var(--sode-h-action);
