@@ -8,7 +8,11 @@ All tickets: the spec's Testing section applies, and a `changelog.d` fragment wh
 **T6. Belay Lab UI 0.2.5.** Blocked by: none. It goes first, and each other ticket waits for it.
 - [ ] The release files replace the vendor folder, `panels/` for reference too. No page looks different except by the kit's own changes (gold in place of lemon, darker overlay shadow), shown in pictures. Sode's scroll bars and scale stay as they are until run 2.
 
-**T1. A small editor popup that closes with one Escape.** Blocked by: T6.
+**T25. A panel never acts out of sight.** Blocked by: T6. Hard rules 1 to 4, 9 and 10, on each Buttons panel.
+- [ ] A check for each: a staged route on a different Page, a chosen destination on a different Page in Instant and in Take mode, a router that does not answer with a wait of 10 s, a caption on Take with Twice and with Hold.
+- [ ] Panels with destinations on one Page and sources on the next still work as today. No button moves when the line or the count comes.
+
+**T1. A small editor popup that closes with one Escape.** Blocked by: T25.
 - [ ] The parts, order, facts line and size limits of the spec, measured for 3, 4 and 5 items. No kit height is overridden. No divider in the popup.
 - [ ] A check for Escape from each focus place in LIST.md A5, with a real mouse press for the Type case. One press closes it and the grid has the focus. An open dialog keeps its Escape.
 - [ ] The facts line and the row of buttons do not move when the selection changes. The Live Editor's own popup gets the same treatment.
@@ -36,6 +40,10 @@ All tickets: the spec's Testing section applies, and a `changelog.d` fragment wh
 
 **T8. Heading cells.** Blocked by: T7.
 - [ ] A Heading in the editor, the live panel, copy, Push, templates, export and the API. Screen readers get a heading.
+
+**T26. No false signals.** Blocked by: T8. Hard rules 5 to 8 on Buttons panels, Home and the pickers, and the table of states, words, icons and colors.
+- [ ] The rust fill for viewed and staged goes on each Buttons panel. Viewed is a dashed neutral ring, since the solid white frame means "Showing here". Staged is the yellow state word.
+- [ ] The scans run in CI. A place that breaks a rule and is not in this ticket is in a list that run 2 empties.
 
 **T9. A held Enter is one press, and Offline blocks keys.** Blocked by: T5.
 - [ ] With Twice, a held Enter arms the Take and does not send it. The Offline cover blocks keys as it blocks the mouse.
@@ -92,7 +100,7 @@ Check first that each fault is still on the base. A fault that is gone is noted,
 
 ## Last, one after the other
 
-**T16. Docs replaces Manual in each place.** Blocked by: T1 to T15 and T18 to T24, merged or skipped. A mechanical rename, so it comes last.
+**T16. Docs replaces Manual in each place.** Blocked by: T1 to T15 and T18 to T26, merged or skipped. A mechanical rename, so it comes last.
 - [ ] UI text, docs, file names, folder, code names, tests, embed list, Pages workflow (its path filter too) and picture script.
 - [ ] `/docs/` works signed out, from GitHub Pages and from `file://`. `/manual/<page>#<anchor>` and the old Pages address go to the same place under `/docs/`.
 - [ ] A scan fails on `/manual`, "the manual", "user manual" and code names that start with `manual`. The adjective stays legal. CHANGELOG, `docs/research` and `docs/superpowers` stay.
