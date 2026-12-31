@@ -8,6 +8,7 @@
 
 - **T20:** the simulator command changed. Compose stops on a missing code before it looks at profiles, so a profile cannot set one. The command is now `docker compose --env-file sim.env --profile sim up --build`, and `sim.env` holds the test code.
 - **T20:** the Quickstart names `2.0.0-rc.2`, a release candidate. It is the first published image with the setup wizard, since there is no 2.0.0 release yet.
+- **T26:** the strip replaces your arrow line of 2026-12-23 on plain Buttons panels. The dashed line is new there too.
 
 ## The owner must test
 - **T10:** VoiceOver, a real phone and a real password manager.
@@ -41,6 +42,7 @@
 - **T7:** beside artwork the large text is a little smaller, so a long name leaves room for the artwork. In a cell lower than 4.5 rem the artwork goes and the words stay, but with Label at Hide the artwork stays. Back to Multiview with Label at Middle shows its artwork above the words. The smaller text and the 4.5 rem also apply to Source cells with Label at Top or Bottom.
 - **T9:** the Offline cover closes an open Confirm, since its Take could still be pressed over the cover. The staged routes stay. On all pages a held Enter on a button is one press, so a held Enter on a next-match arrow moves one step. Page buttons do not work under the Offline cover, and the design document said that they do.
 - **T8:** a Heading is a part of the Info cell (`show` has `heading`), and its text is the cell's own text. It is bold, muted, right-aligned and at heading level 2. It takes no Cell color. With no text the panel shows nothing there. Find has "Heading" as an entry, and Type does not. A template always keeps the text of a Heading. The cells of each panel are in reading order now, so Tab goes row by row on every panel.
+- **T26:** each Buttons panel says its states in words at the bottom of the cell ("Next" on yellow, "Protected", "Router down"). A dashed line is around the destination that a source press changes. "Protected" has no dashed look any more, since the two were almost the same. The check of a good take is in the lower corner. The Broken icon and "Panel updated" are gray. A color picker warns when a color looks like a status, and never refuses it.
 - **Lock:** no key of the page acts under the Lock now. So Alt+Shift+T no longer changes the theme there. Ctrl+, opened Settings behind the Lock before (`main` too).
 
 ## Faults that the run made and fixed
@@ -77,3 +79,4 @@
 - **T24:** `gearcheck connect` can put back a take that another person makes in the milliseconds between its last read and its connect. Its result says so.
 - **T22:** `.github/winkeys` is in a directory that `go vet ./...` and the tests do not see. Only its own workflow builds it.
 - **T8:** New Source Page and the ready layouts add no Headings. The small picture of a panel still draws a box for a Heading. An Info cell with many parts in a low cell cuts its last line. The run did not check if it did so before.
+- **T26:** `web/test/falsesignals.mjs` lists each place that still breaks a hard rule, with its reason. The main ones: "Staged" in orange on Home and on Grid panels, but "Next" in yellow on buttons (the owner decided the orange, so one word needs the owner). Take on a Grid panel stays on while its router is down. Match lists and preset chips have no mark for a router that is down.
