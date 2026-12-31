@@ -115,7 +115,8 @@
   min-height: 0;
 }
 
-.sode-lock__body {
+.sode-lock__body,
+.sode-lock__pinform {
   align-items: center;
   display: flex;
   flex-direction: column;
@@ -262,7 +263,7 @@
   [data-layout="phone"] .sode-lock__brand {
     display: none;
   }
-  [data-layout="phone"] :is(.sode-lock__main, .sode-lock__body) {
+  [data-layout="phone"] :is(.sode-lock__main, .sode-lock__body, .sode-lock__pinform) {
     gap: var(--bl-space-3);
   }
   [data-layout="phone"] .sode-lock__pad {
@@ -290,7 +291,7 @@
     min-width: 0;
   }
   /* The count is beside the dots. */
-  [data-layout="phone"] .sode-lock__body:not([hidden]) {
+  [data-layout="phone"] .sode-lock__pinform {
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
@@ -299,7 +300,7 @@
     grid-template-rows: repeat(5, 44px);
     min-height: 0;
   }
-  [data-layout="phone"] .sode-lock__body > :is(.sode-lock__namefield, .sode-lock__msg, .sode-lock__pad) {
+  [data-layout="phone"] .sode-lock__pinform > :is(.sode-lock__msg, .sode-lock__pad) {
     grid-column: 1 / -1;
   }
 }

@@ -44,6 +44,11 @@ func TestChromeSignInByNameThenPin(t *testing.T) {
 	signIn()
 	b.waitFor("the empty box has focus and lists every user", `document.activeElement?.id === 'lock-name' && `+listed+` === 'Ana,Bo,Dana'`)
 
+	// A user name in the PIN's form makes Chrome ask its leak service about the PIN, and its warning takes all input.
+	if got := b.eval(`[...document.getElementById('lock-pin').form.querySelectorAll('input')].map((i) => i.id).join(',')`); got != "lock-pin" {
+		t.Fatalf("inputs in the PIN's form: %v, want only the PIN", got)
+	}
+
 	// Fuzzy find, Enter picks, and the pad reads the PIN at Dana's own length.
 	typeName("da")
 	if got := b.eval(listed); got != "Dana" {
