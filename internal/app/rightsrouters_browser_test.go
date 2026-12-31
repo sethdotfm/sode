@@ -67,11 +67,15 @@ func TestChromeButtonsStayInPlaceRights(t *testing.T) {
 		t.Errorf("Bo's sources %q", got)
 	}
 	b.shot("rights-two-routers")
-	p.stillAct("All on router B", ".sode__users-dlg", setMode(ub, "all"), text(ub)+`.disabled`)
+	p.stillAct("All on router B", ".sode__users-dlg", setMode(ub, "all"), text(ub)+`.value === 'All sources'`)
 	later("#panel-rights", "no sources and all destinations")
-	p.stillAct("All on router A too", ".sode__users-dlg", setMode(ua, "all"), text(ua)+`.disabled`)
+	p.stillAct("All on router A too", ".sode__users-dlg", setMode(ua, "all"), text(ua)+`.value === 'All sources'`)
+	if got := evalText(b, `(() => { const i = `+text(ua)+`; return i.getAttribute('aria-disabled') + ',' + i.readOnly + ',' + i.dataset.sodeTip; })()`); got != "true,true,Choose Only these to name them" {
+		t.Errorf("Sources under All %q", got)
+	}
+	b.shot("C55-after")
 	later("#panel-rights", "all sources and all destinations")
-	p.stillAct("router A limited again", ".sode__users-dlg", setMode(ua, "only"), `!`+text(ua)+`.disabled`)
+	p.stillAct("router A limited again", ".sode__users-dlg", setMode(ua, "only"), `!`+text(ua)+`.readOnly`)
 	later("#panel-rights", "no sources and all destinations")
 	if got := evalText(b, text(ua)+`.value`); got != "1-3" {
 		t.Errorf("router A after a change of B: %q", got)
@@ -83,7 +87,7 @@ func TestChromeButtonsStayInPlaceRights(t *testing.T) {
 
 	open()
 	b.eval(setMode(ub, "only") + `; (() => { const f = ` + text(ub) + `; f.value = '5'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
-	p.stillAct("All on router A", ".sode__users-dlg", setMode(ua, "all"), text(ua)+`.disabled`)
+	p.stillAct("All on router A", ".sode__users-dlg", setMode(ua, "all"), text(ua)+`.value === 'All sources'`)
 	save()
 	r := boRights()
 	if !refsAre(r.Sources, 4) || (*r.Sources)[0].Router != ub || strings.Join(r.AllSourcesOn, ",") != ua {
