@@ -45,7 +45,7 @@
 - **T12** left the boxes of Home 1.3 px off center with Hide History on. T19's builder found it, and it is fixed on T19's branch.
 - **T11** made the setup dialog scroll when a choice out of view was selected. T20's builder found it, and it is fixed on T20's branch.
 - **T23:** a sign-out right after Settings opened left a read of the backups on its way, and it ended in an error in the browser's console. The sign-out ends the read now.
-- **T10:** with the name and the PIN in one form, Chrome asked Google's leaked password service about the PIN after a sign-in. This made up to six browser checks flaky, and a person could have lost the mouse and the keys right after a sign-in. `main` never had it. It is fixed on the Lock, and the checks start Chrome with its password services off.
+- **T10:** with the name and the PIN in one form, Chrome asked Google's leaked password service about the PIN after a sign-in. This made up to six browser checks flaky, and a person could have lost the mouse and the keys right after a sign-in. `main` never had it. It is fixed on the Lock, and the checks start Chrome with its password services off. Proof: in 186 runs with a network log, the check failed in the 3 runs in which Google answered (HTTP 200), and passed in the 173 with "quota used up" (HTTP 429) and in 10 with no logged answer.
 - **T9** found the same fault on a Grid panel in Take mode with no Confirm: a held Space staged a route and then sent it, again and again. A held key is one press there now.
 - Two checks did not fit the window and the speed of the CI machines: the panel editor's menu lay over the square that the check pressed (T1 made the menu smaller, so it goes to a new place), and a banner check counted one frame too many.
 
