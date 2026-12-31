@@ -37,7 +37,7 @@ func TestChromeGridPanelConfirmSettings(t *testing.T) {
 	if ms, _ := held.(float64); ms < 1400 {
 		t.Errorf("the confirm unlocked after %v ms, want the configured 1500", held)
 	}
-	if b.eval(`document.getElementById('confirm-body').textContent.includes('or Enter')`) != true {
+	if b.eval(`document.getElementById('confirm-prompt').textContent.includes('or Enter')`) != true {
 		t.Error("the prompt does not say Enter also confirms")
 	}
 	gridKey(b, "Enter")

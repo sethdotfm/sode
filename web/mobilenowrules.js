@@ -1,4 +1,4 @@
-// The words of the phone's Currently card and of the line over Go. Pure, no imports, so Node tests them.
+// The words of the phone's Currently card and of the line over Take. Pure, no imports, so Node tests them.
 
 // The sources of a split destination that show before the card counts the rest.
 export const NOW_ROWS = 3;
@@ -16,7 +16,7 @@ export function nowLine(rows) {
   return `Now ${rows.length} sources: ${rows.map((r) => `${r.text} on ${r.levels.replace(/^levels? /, '')}`).join(', ')}`;
 }
 
-// Why Go sends nothing, or what it leaves out: { off, text }. title: the words of planBlocked's block, '' for none.
+// Why Take sends nothing, or what it leaves out: { off, text }. title: the words of planBlocked's block, '' for none.
 // server: the Server link is up. down: the prefixes of the routers of the take with no link ('' for the only router).
 // holds: { label, text } of each destination that the server refuses. total: the destinations of the take.
 export function goStop({ title = '', server = true, down = [], holds = [], total = 0 }) {

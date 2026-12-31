@@ -195,7 +195,7 @@ func TestChromeLiveConfirm(t *testing.T) {
 	// Rights that stop the take now show in the Confirm, and Take stays off.
 	b.waitFor("the lockout ends", `!document.getElementById('confirm-ok').disabled`)
 	b.eval(stopRights)
-	b.waitFor("the words of the Rights", `document.getElementById('confirm-body').textContent.startsWith('Outside your Rights') && document.getElementById('confirm-body').textContent.endsWith('Esc to cancel.')`)
+	b.waitFor("the words of the Rights", `document.getElementById('confirm-body').textContent.startsWith('Outside your Rights') && document.getElementById('confirm-prompt').textContent.endsWith('Esc to cancel.')`)
 	b.eval(`new Promise((r) => setTimeout(() => r(true), 700))`)
 	b.shot("rights")
 	if !b.eval(`document.getElementById('confirm-ok').disabled`).(bool) {
@@ -206,7 +206,7 @@ func TestChromeLiveConfirm(t *testing.T) {
 	b.eval(`document.getElementById('confirm-ok').click(); true`)
 	b.waitFor("the next press takes", takeCount+` === 1`)
 
-	// The Confirm of an Undo has no table, and says it too. The route that comes back takes the words away.
+	// The Confirm of an Undo says it too. The route that comes back takes the words away.
 	b.waitFor("the route of the take", `window.__core.routerData('').tally.get(`+strconv.Itoa(dsm1)+`).get(1) !== 41`)
 	b.eval(`document.activeElement.blur(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })); true`)
 	b.waitFor("the Confirm of the Undo", `!document.getElementById('confirm').hidden && document.getElementById('confirm-title').textContent === 'Confirm undo'`)

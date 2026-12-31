@@ -4,9 +4,9 @@
    shadow. The root keeps bl-modal-backdrop only so key handlers that skip a backdrop (gridpanelrun.js, presetkeys.js)
    skip the Lock. Offline, lock.js adds the kit's bl-state-offline, the frame goes red and it says "Offline, locked". */
 
-/* One class (is-on) grows the frame and the blur, so the same transitions run backwards on the way out. The frame's way
-   out is 1.5 times as long (OUT_FACTOR in lockrules.js). The blur goes fast, since a person reads and uses the page from
-   the first frame. lockbrand.js reads --sode-lock-motion. */
+/* One class (is-on) grows the frame and the blur, so the same transitions run backwards on the way out. The way out
+   is 1.5 times as long (OUT_FACTOR in lockrules.js), about 1 s. The page takes each press and key from its first frame.
+   lockbrand.js reads --sode-lock-motion. */
 :root {
   --sode-lock-frame: 0.75rem;
   --sode-who-pad-y: var(--bl-space-3); /* the chip's bar under the Lock: the Lock keeps its row clear */
@@ -40,9 +40,9 @@
   padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
   position: fixed;
   transition:
-    background var(--bl-motion-drawer) var(--bl-ease),
-    backdrop-filter var(--bl-motion-drawer) var(--bl-ease),
-    -webkit-backdrop-filter var(--bl-motion-drawer) var(--bl-ease),
+    background var(--sode-lock-out) var(--bl-ease),
+    backdrop-filter var(--sode-lock-out) var(--bl-ease),
+    -webkit-backdrop-filter var(--sode-lock-out) var(--bl-ease),
     border-width var(--sode-lock-out) var(--bl-ease);
   z-index: var(--bl-z-toast);
 }

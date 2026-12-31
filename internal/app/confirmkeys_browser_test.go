@@ -58,8 +58,8 @@ func TestChromeConfirmTabs(t *testing.T) {
 			t.Fatalf("Tab, Tab, Tab, Tab, Shift+Tab went to %v, want %v", got, want)
 		}
 	}
-	if d := b.eval(`document.getElementById(document.getElementById('confirm-dialog').getAttribute('aria-describedby'))?.textContent.startsWith('Take Source 14 CAM 2')`); d != true {
-		t.Error("the dialog's description is not its question")
+	if d := b.eval(`(() => { const [q, key] = document.getElementById('confirm-dialog').getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).textContent); return q.startsWith('Take Source 14 CAM 2') && key.startsWith('Press '); })()`); d != true {
+		t.Error("the dialog's description is not its question and the key to press")
 	}
 	// A change of the router locks Take, so the dialog gets the focus of the button and the letter still answers.
 	b.eval(routerRoutes("DSM1", `() => 40`))

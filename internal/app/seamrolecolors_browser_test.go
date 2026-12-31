@@ -107,7 +107,7 @@ func TestChromeSeamRoleColors(t *testing.T) {
 		t.Error("the Confirm body draws a key cap, want the letter in the sentence and the cap on the button")
 	}
 	if got := b.eval(`(() => { const k = document.querySelector('#confirm-ok .sode__key')?.textContent;
-		return !!k && [...document.querySelectorAll('#confirm-body .sode__prompt strong')].some((s) => s.textContent === k); })()`); got != true {
+		return !!k && [...document.querySelectorAll('#confirm-prompt strong')].some((s) => s.textContent === k); })()`); got != true {
 		t.Error("the Confirm sentence does not name the button's letter in bold")
 	}
 	b.shot("confirm")

@@ -111,10 +111,10 @@ func TestChromeTiePickerConfirmBack(t *testing.T) {
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
 	b.waitFor("the tie confirm page names TIE 2", `document.getElementById('tieconfirm')?.hidden === false && document.getElementById('tiepick').hidden && document.getElementById('tieconfirm').textContent.includes('TIE 2')
 		&& document.getElementById('tieconfirm').textContent.includes('Protect after the take')`)
-	// The blank under the prompt is the body's padding and no more.
+	// The blank under the prompt is its padding and no more.
 	conf := b.eval(`(() => { const m = document.querySelector('#tieconfirm > .bl-modal'), r = m.getBoundingClientRect();
-		const body = m.querySelector('.sode-tieconfirm__body'), last = body.lastElementChild.getBoundingClientRect();
-		return Math.round(r.width) + 'x' + Math.round(r.height) + ' ' + (body.getBoundingClientRect().bottom - last.bottom < 48 ? 'fits' : 'blank'); })()`).(string)
+		const foot = m.querySelector('.bl-modal__footer'), last = m.querySelector('.sode__prompt').getBoundingClientRect();
+		return Math.round(r.width) + 'x' + Math.round(r.height) + ' ' + (foot.getBoundingClientRect().top - last.bottom < 48 ? 'fits' : 'blank'); })()`).(string)
 	var pw, ph, cw, ch int
 	var fits string
 	fmt.Sscanf(pickSize.(string), "%dx%d", &pw, &ph)

@@ -217,7 +217,7 @@ function keepPlace(redraw) {
   if (now !== undefined && now !== was) window.scrollBy({ top: now - was, behavior: 'instant' });
 }
 
-const dialogOpen = () => [...document.querySelectorAll('[role="dialog"]')].some((d) => d.getClientRects().length);
+const dialogOpen = () => [...document.querySelectorAll('[role="dialog"]')].some((d) => d.getClientRects().length && !d.closest('.sode-lock:not(.is-on)'));
 // A redraw now would lose a click, or the button that a dialog gives the focus back to.
 const busy = () => pressing() || dialogOpen();
 

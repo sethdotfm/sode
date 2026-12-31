@@ -22,11 +22,11 @@ import {
   LINK_DOWN,
 } from './core.js';
 import { protectedText, refusedGroups } from './protectrules.js';
-import { protectSummary, sendProtect, holdsAt, holdBadge } from './protects.js';
+import { protectSummary, sendProtect, holdsAt } from './protects.js';
 import { tieHeld } from './tieheld.js';
 import { levelText, levelsPhrase, oneLevel, levelBar, parseLevels, levelLabel } from './levelview.js';
 import { allowed, planOutside } from './rightsrules.js';
-import { bySource, srcRow, routeRow } from './routes.js';
+import { bySource } from './routes.js';
 import { fmtClock, pref } from './device.js';
 import { failureGroups } from './history.js';
 import { isOpenFailure } from './resolved.js';
@@ -35,7 +35,7 @@ import { showResult, setResult } from './banner.js';
 import { writeJSON, writeStr } from './store.js';
 import { onMyRights } from './editorrights.js';
 import { nextAfter, nextAdd } from './boxlist.js';
-import { strong, destPart, takeQuestion, planItemHead } from './confirmtext.js';
+import { strong, destPart, takeQuestion } from './confirmtext.js';
 import { noteSent, noteOwn, ownTakes, entryKey } from './stepback.js';
 import { confirmed } from './undone.js';
 import { whoseText } from './whosechange.js';
@@ -255,6 +255,9 @@ export const VERBS = {
   unprotect: { word: 'free protect', ask: 'free the Protect on', busy: 'Freeing…', resets: false },
 };
 export const planVerb = (plan) => VERBS[plan.verb].word;
+// How many routes the plan sends, as the head line of its preview counts them. 0 for a plan that is no take.
+export const planTakes = (plan, prot = new Map()) =>
+  planVerb(plan) === 'take' ? plan.items.filter((i) => refusedGroups(i.groups, prot.get(i)).length < i.groups.length).length : 0;
 export const planEmpty = (plan) => !plan.protect && !plan.items.some((i) => i.groups.length);
 
 function routeText(t, already = []) {
@@ -437,9 +440,10 @@ export function planBlocked(plan) {
   const down = notLinked(plan);
   if (down != null) {
     // With two or more routers the text names the router, the first one too.
-    const named = S.routers.length > 1 && S.ws && S.wsState === 'up';
-    const text = named ? `Sode is not connected to Router ${routerData(down).prefix}.` : 'Sode is not connected to the router.';
-    return { block: { kind: 'error', title: 'Not connected', text, topic: 'fixNotSent' }, prot };
+    const server = !!S.ws && S.wsState === 'up';
+    const router = S.routers.length > 1 ? `Router ${routerData(down).prefix}` : 'the router';
+    const text = server ? `Sode is not connected to ${router}.` : 'This browser is not connected to Sode.';
+    return { block: { kind: 'error', title: 'Not connected', text, topic: 'fixNotSent', server }, prot };
   }
   if (plan.protect) return { block: null, prot };
   const outside = outsideOf(plan);
@@ -482,6 +486,12 @@ export function planBlocked(plan) {
     },
     prot,
   };
+}
+
+// showBlocked says why a take did not start.
+export function showBlocked(block, plan) {
+  const kept = block.server === false && plan.verb === 'patch' ? ' The boxes keep the route.' : '';
+  return showResult(block.kind, block.title, `${block.text} Nothing was sent.${kept}`, null, block.topic);
 }
 
 // notLinked gives the router of the plan that has no link ('' when the page has no socket), or null when every one has.
@@ -564,31 +574,18 @@ export function undoNotes(item) {
 
 const levelsOf = (groups) => [...new Set(groups.flatMap((g) => g.levels))].sort((a, b) => a - b);
 
-function itemSummary(item, boxed, prot, since) {
-  const all = levelsOf(item.groups);
-  const uid = routerOfItem(item.dst);
-  const before = bySource(item.dst.n, all, uid).map((r) => srcRow(r.levels, tallyText(r.src, uid), null, null, uid));
-  return [
-    ...item.groups.map((g) => routeRow(g.levels, labelNode(g.src), labelNode(item.dst), uid)),
-    item.via ? el('div', 'sode__route', el('span', 'bl-badge', `Via ${item.via}`)) : null,
-    ...(since ? changedSince(item) : []).map((r) =>
-      el(
-        'div',
-        'sode__route',
-        levelBar(r.levels, uid),
-        el('span', tone('warn', 'badge'), 'Changed since'),
-        `now ${tallyText(r.src, uid)}; undo will replace it`,
-      ),
-    ),
-    alreadyThere(item) ? el('div', 'sode__route', el('span', 'bl-badge', 'Already there')) : null,
-    prot ? el('div', 'sode__route', levelBar(levelsOf(refusedGroups(item.groups, prot)), uid), ...prot.holds.map(holdBadge), 'will be refused') : null,
-    ...undoNotes(item).map((t) => el('div', 'bl-text-muted sode__hist-note', t)),
-    ...(!before.length
-      ? []
-      : boxed
-        ? [el('div', 'sode__plan-before', el('div', 'bl-label sode__label', 'Replacing'), ...before)]
-        : [el('div', 'bl-label sode__label', 'Replacing'), ...before]),
-  ].filter(Boolean);
+// What an undo says besides its table: the levels that a different take changed since, and the levels that it leaves.
+function undoWords(plan) {
+  const who = (item) => (plan.items.length > 1 ? `${item.dst.label}: ` : '');
+  // Restore goes back past newer changes on purpose; other undos warn.
+  const since = (item) =>
+    (plan.at ? [] : changedSince(item)).map((r) => {
+      const uid = routerOfItem(item.dst);
+      const text = `${who(item)}now ${tallyText(r.src, uid)}; undo will replace it`;
+      return el('div', 'sode__route', levelBar(r.levels, uid), el('span', tone('warn', 'badge'), 'Changed since'), text);
+    });
+  const left = (item) => undoNotes(item).map((t) => el('div', 'bl-text-muted sode__hist-note', `${who(item)}${t}`));
+  return { since: plan.items.flatMap(since), left: plan.items.flatMap(left) };
 }
 
 // What a destination of router uid has now on levels, as a preview route's now. With tie true, a source through a tie
@@ -668,40 +665,20 @@ export const planRoutes = (plan, prot) => (plan.protect ? [] : takePreview(plan,
 export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) {
   if (plan.protect) return protectSummary(plan);
   const title = plan.title ? el('div', 'bl-label sode__label', plan.title) : null;
-  // A take shows the preview table, which lists what it leaves out; an undo keeps its own items and notes.
-  if (plan.verb !== 'undo')
-    return [rightsNote(plan), title, planQuestion(plan), ...previewNodes(takePreview(plan, prot), PREVIEW_DRAW), extraBox(plan, spaceHint)].filter(Boolean);
-  // Restore goes back past newer changes on purpose; other undos warn.
-  const since = !plan.at;
-  const undone = plan.items.map((i) => i.undo).filter(Boolean);
-  const whoseWords = whoseText(undone, { own: ownTakes(), me: profileName(), users: S.userNames, keyOf: entryKey });
-  const whose = whoseWords ? el('div', 'bl-text-strong', whoseWords) : null;
-  const head = [
+  const table = previewNodes(takePreview(plan, prot), PREVIEW_DRAW);
+  const said = plan.verb === 'undo' ? undoWords(plan) : { since: [], left: [] };
+  const undone = plan.verb === 'undo' ? plan.items.map((i) => i.undo).filter(Boolean) : [];
+  const whose = undone.length && whoseText(undone, { own: ownTakes(), me: profileName(), users: S.userNames, keyOf: entryKey });
+  return [
     rightsNote(plan),
     title,
-    plan.warnings?.length
-      ? el(
-          'div',
-          tone('warn', 'alert'),
-          el('div', null, el('div', 'bl-alert__title', `${plan.warnings.length} left out`), ...plan.warnings.map((l) => el('div', null, l))),
-        )
-      : null,
-  ];
-  if (plan.items.length === 1)
-    return [...head, planQuestion(plan), whose, ...itemSummary(plan.items[0], false, prot.get(plan.items[0]), since), extraBox(plan, spaceHint)].filter(
-      Boolean,
-    );
-  return [
-    ...head,
     planQuestion(plan),
-    whose,
-    ...plan.items.map((i, n) => planItemBox(i, `${n + 1}/${plan.items.length}`, prot.get(i), since)),
+    whose ? el('div', 'bl-text-strong', whose) : null,
+    ...said.since,
+    ...table,
+    ...said.left,
     extraBox(plan, spaceHint),
   ].filter(Boolean);
-}
-
-function planItemBox(item, count, prot, since) {
-  return el('section', 'sode-role sode-role--dst sode__plan-item', planItemHead(count, item.dst), ...itemSummary(item, true, prot, since));
 }
 
 function extraBox(plan, spaceHint) {
@@ -855,7 +832,8 @@ export function lastButton(k, name, value, bar = null) {
     'button',
     `bl-btn sode-chip sode-chip--sm${LAST_ROLE[k]} sode__last${name === 'Next' ? ' sode__next' : ''}`,
     el('span', 'sode__tag', name),
-    el('span', 'sode__last-text', ...(value || [])),
+    // The name gives way first, so a narrow chip keeps the number and the count ("+2").
+    el('span', 'sode__last-text', ...(value || []).filter(Boolean).map((v, i) => el('span', i ? 'sode__last-more' : 'sode__last-name', v))),
   );
   if (value && bar && !oneLevel(bar.uid)) {
     const row = levelBar(bar.levels, bar.uid);
@@ -877,10 +855,7 @@ export function lastChip(t, state) {
   const uid = routerOfItem(t.dsts[0]);
   return {
     src: t.src && !sameEnd(state.src, t.src) && [labelNode(t.src)],
-    dst: !t.dsts.every((d) => state.dsts.some((x) => sameEnd(x, d))) && [
-      labelNode(t.dsts[t.dsts.length - 1]),
-      t.dsts.length > 1 ? ` +${t.dsts.length - 1}` : '',
-    ],
+    dst: !t.dsts.every((d) => state.dsts.some((x) => sameEnd(x, d))) && [labelNode(t.dsts[t.dsts.length - 1]), t.dsts.length > 1 && ` +${t.dsts.length - 1}`],
     lvl: t.levels.length > 0 && !sameList(state.levels, t.levels) && !sameList(t.levels, parseLevels('', false, uid) || []) && [levelText(t.levels, uid)],
     lvlBar: t.levels.length > 0 ? { levels: t.levels, uid } : null,
   };

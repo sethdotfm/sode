@@ -1,6 +1,6 @@
 // Routing views: who feeds a destination and what a source feeds.
 
-import { el, S, routerData, routerOfItem, tallyText, endSrcLabel, viaByRouter, setTip } from './core.js';
+import { el, S, routerData, routerOfItem, tallyText, endSrcLabel, viaByRouter, setTip, icon } from './core.js';
 import { protectNodes } from './protects.js';
 import { levelBar, allLevels } from './levelview.js';
 import { viaGroups, originText, fedThrough } from './viarules.js';
@@ -47,10 +47,6 @@ export function viaRow(levels, via, onPick = null, uid = '') {
 export const srcRow = (levels, srcText, src = null, onPick = null, uid = '', bar = levelBar) =>
   el('div', 'sode__route', bar(levels, uid), srcEnd(src, srcText, onPick));
 
-export function routeRow(levels, srcText, dstText, uid = '') {
-  return el('div', 'sode__route', levelBar(levels, uid), endShow('src', srcText), el('span', 'sode__arrow', '→'), endShow('dst', dstText));
-}
-
 // The ends of a route: the Sode chip of its role (sodeparts.css), a role bar and no fill (O3). An end that a press uses
 // is also the kit's button, for its hover and focus. The label goes in bl-truncate, so a long name ends in an ellipsis.
 const CHIP = { src: 'sode-chip--src', dst: 'sode-chip--dst' };
@@ -74,6 +70,19 @@ export const prefixOf = (uid) => (S.routers.length > 1 ? routerData(uid).prefix 
 export const downNote = (uid) =>
   isDown(uid) ? el('div', 'bl-text-strong', `${prefixOf(uid) ? `Router ${prefixOf(uid)}` : 'The router'} is down. You cannot patch it now.`) : null;
 
+// The badge of a heading whose routes are the last ones that the page read: the Server link or that router is down.
+export const lastKnown = (uid) => (S.wsState !== 'up' || isDown(uid) ? el('span', 'bl-badge', 'Last known') : null);
+
+// The heading of the routes under a patch box. up points at the box that the routes feed.
+export function underHead(text, up, uid) {
+  const arrow = icon(up ? 'arrow-up' : 'arrow-down', false);
+  arrow.classList.add('sode__down-arrow');
+  return el('div', 'sode__under-head', arrow, el('span', 'bl-label sode__label', text), lastKnown(uid));
+}
+
+// "Currently on 2 destinations": the heading of what a source feeds, on the desktop and on the phone.
+export const onWords = (n) => (n ? `Currently on ${n} ${n === 1 ? 'destination' : 'destinations'}` : 'Currently on no destination');
+
 // confirm: the route view of one destination with no source offers Protect or Free Protect through it. onPick gets the
 // source number and the router of dst.
 export function currentlyNodes(dst, onPick, confirm = null) {
@@ -87,7 +96,7 @@ export function currentlyNodes(dst, onPick, confirm = null) {
   const nodes = protectNodes(dst, confirm);
   const isHold = (n) => n.classList.contains('sode__hold');
   return [
-    el('div', 'bl-label sode__label', `Currently on ${dst.label}`),
+    underHead(`Currently on ${dst.label}`, true, uid),
     ...[downNote(uid)].filter(Boolean),
     ...nodes.filter(isHold),
     ...rows,

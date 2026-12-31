@@ -254,6 +254,7 @@ function withNodes(fn) {
     const e = {
       kids: [],
       on: {},
+      textContent: '',
       dataset: {},
       style: { setProperty() {}, removeProperty() {} },
       setAttribute() {},

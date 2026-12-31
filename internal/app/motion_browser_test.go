@@ -112,14 +112,14 @@ func TestChromeInputWaitsForNoMotion(t *testing.T) {
 		func() { b.eval(`import('./device.js').then((m) => { m.setPref('theme', 'light'); return true; })`) })
 	few("a press after a change of the theme", n)
 
-	// Chrome's own smooth scroll took 1.4 s here, and 1.5 s in the Grid.
-	const slow = 900
+	// A scroll to a place takes 1 s, so that a person can follow it (GLIDE_MS in web/glide.js). A slow machine adds to it.
+	const quick, slow = 800, 1800
 	b.eval(`window.lastTopic = [...document.querySelectorAll('.sode__toc-topic')].filter((n) => n.offsetParent).at(-1); true`)
 	_, ms := b.motion("the last topic of Settings", `window.pressed`, `(() => { const n = document.querySelector('.sode__topic[data-topic="' + lastTopic.dataset.topic + '"]'); return n.getBoundingClientRect().top <= parseFloat(getComputedStyle(n).scrollMarginTop) + 1; })()`, func() {
 		b.eval(`window.pressed = true; lastTopic.click(); true`)
 	})
-	if ms > slow {
-		t.Errorf("the last topic of Settings: %.0f ms, want less than %d", ms, slow)
+	if ms < quick || ms > slow {
+		t.Errorf("the last topic of Settings: %.0f ms, want %d to %d", ms, quick, slow)
 	}
 
 	b.open(srv.URL + "/panels/" + grid)
@@ -129,8 +129,8 @@ func TestChromeInputWaitsForNoMotion(t *testing.T) {
 	_, ms = b.motion("a far name in the Grid", gridFindBox("srcs")+`.value === 'src 2400'`, `!!document.querySelector('.sode-gridpanel__src[data-hit]')`, func() {
 		b.call("Input.insertText", map[string]any{"text": "src 2400"})
 	})
-	if ms > slow {
-		t.Errorf("a far name in the Grid: %.0f ms, want less than %d", ms, slow)
+	if ms < quick || ms > slow {
+		t.Errorf("a far name in the Grid: %.0f ms, want %d to %d", ms, quick, slow)
 	}
 	b.check()
 }

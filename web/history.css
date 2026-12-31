@@ -218,7 +218,7 @@
   grid-column: -2;
   justify-self: end;
 }
-/* Room for "Take 128" (One Take, desktop.js), so Take and Clear do not move as the count changes. */
+/* Room for "Take 999" (One Take, desktop.js), so Take and Clear do not move as the count changes. */
 .bl-btn.sode__patch {
   min-width: 8rem;
   white-space: nowrap;
@@ -447,8 +447,13 @@
   gap: var(--bl-space-2);
   min-width: 0;
   overflow-x: auto;
-  /* Room for the scroll bar under the chips, and as much over them, so they keep the centre line of the buttons. */
-  padding-block: var(--bl-space-1);
+  /* Room for the whole focus ring of a chip (3px, and 2px from the chip): the run cuts what is outside it. The margin
+     takes it back, but for the room of the scroll bar under the chips and as much over them. */
+  --sode-ring: 5px;
+  margin-block: calc(var(--bl-space-1) - var(--sode-ring));
+  margin-inline: calc(var(--sode-ring) * -1);
+  padding: var(--sode-ring);
+  scroll-padding-inline: var(--sode-ring);
 }
 .sode__sets > :not(.sode__sets-run),
 .sode__sets .sode__set {
@@ -958,6 +963,10 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
 /* As wide as Confirm delete, its other label. */
 .sode-presets__delete {
   min-width: 9.5rem;
+}
+/* Room for "Take 999". */
+.sode-presets__take {
+  min-width: 6.5rem;
 }
 @media (max-width: 599.98px) {
   .sode-presets__body {
