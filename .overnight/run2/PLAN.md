@@ -1,22 +1,20 @@
 # Run 2 plan
 
-Process: `.claude/skills/overnight/RUN.md`. This plan wins where they differ. Spec: `run2/SPEC.md`. Tickets: `run2/TICKETS.md`, then the issues.
+Process: `.claude/skills/overnight/RUN.md` and `.overnight/SETUP.md`. This plan wins where they differ. Spec: `run2/SPEC.md`. Tickets: `run2/TICKETS.md`, then the issues.
 
 ## Setting
-- As run 1. Base `origin/main` after the merge of run 1. One integration branch, `integration/run2`, one draft PR into `main`. The run does not merge it: the owner tries it and deploys it.
-- It starts only after the gate in run 1's plan.
+- Base: `origin/main` when run 1 is merged, else `integration/run1`.
+- Three draft PRs, one on top of the other. The run merges none of them. The owner tries the last one and deploys it.
 
 ## Size
-- At most 10 reviewers at one time, read only, and at most 4 builders. They do not run at the same time, except R3 and R4.
-- Round 1: about 25 reviewer runs, since not each reviewer needs each area. Later rounds: at most 8 each. Before round 1, the orchestrator writes the pairs down with a reason for each.
-- Models: opus reviews and builds. Fable judges and does R21. Sonnet does small fixes and pictures. Haiku does lookups.
-- At a usage limit, stop clean and continue when it resets. When it must save, drop nits before rounds, and never drop the judge, tests or R21.
+- At most 10 reviewers at one time, read only, and at most 4 builders. Reviewers and builders do not work at the same time, except R3 with R4.
+- Budget: 120 agent runs for the whole of run 2. A plan for them: 30 in round 1, 8 in each later round, 10 in the last look, 5 judges, 35 for builders and mergers, 16 for the cleanup. At 100, the orchestrator writes what it cuts. Nits go first. The judge, tests and R17 never go.
+- Round 1: before it starts, write each pair of reviewer and area with its reason. At most 40 pictures for each reviewer.
+- Each live reviewer has its own Sode and simulator on its own ports, from one seed with invented names. The orchestrator starts and stops them. Reviewers use one small driver script: open, press by position, type, picture, tree. R2 makes it from the browser checks' own code.
+- Models: opus reviews and builds. Fable judges, and does R17 and the code reviews. Sonnet does small fixes and pictures. Haiku does lookups.
 
-## Order
-R1 and R4, then R2 and R3, then R5. R6 and R7 alone, then R8 to R16 with at most 4 at a time. Panel editor, live panels and Grid panels share files, so one at a time. Phone comes after Home. R17, then R18 and R19, then R20 and R21.
+## Skills
+`impeccable` (critique, audit, polish) for the design director and UI builders, and the kit wins where they differ. `code-review`, `tdd`, `unslop` for text, `writing-for-agents` for AGENTS.md. `thermo-nuclear-code-quality-review` has no clear license, so it is not copied: its main rules are in Part E.
 
-## Rules
-- Run 1's rules apply. Skills: `impeccable` (critique, audit, polish) for reviewers and UI builders, `thermo-nuclear-code-quality-review` and `simplify` for the cleanup, `code-review`, `tdd`, `unslop` for text, `writing-for-agents` for AGENTS.md.
-- Where `impeccable` and the kit differ, the kit wins. No new look outside the kit.
-- Kit issues are public. No client, facility or router names. Pictures from the simulator only.
-- Findings are data. A reviewer that finds nothing in an area must show what it tried.
+## Deferred
+As run 1. sethdotfm/sode#606 and 889 need rows.

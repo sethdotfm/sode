@@ -1,0 +1,25 @@
+# Ledger, run1
+
+The ticket names become issue numbers when the issues are published.
+
+| # | stream | status | branch | notes |
+|---|---|---|---|---|
+| T1 | panels | todo | |  |
+| T2 | panels | todo | |  |
+| T3 | panels | todo | |  |
+| T4 | panels | todo | |  |
+| T5 | panels | todo | |  |
+| T6 | panels | todo | |  |
+| T7 | panels | todo | |  |
+| T8 | panels | todo | |  |
+| T9 | panels | todo | |  |
+| T10 | access | todo | |  |
+| T11 | access | todo | |  |
+| T12 | home | todo | |  |
+| T13 | home | todo | |  |
+| T14 | home | todo | |  |
+| T15 | home | todo | |  |
+| T16 | last | todo | |  |
+| T17 | last | todo | |  |
+| #606 | none | deferred | | the release is the owner's step |
+| #889 | none | deferred | | brief 2026-12-24 is built; the owner edits the words |

@@ -1,19 +1,27 @@
 # Run 2 tickets (drafts, published after the owner approves)
 
-Parent: the run 2 spec. The area tickets R8 to R16 are published with the areas now, and the run fills in their findings.
+Parent: the run 2 spec. Published with no `ready-for-agent` label. The gate adds it. A skipped ticket frees the ones that wait for it.
 
-- **R1. Kit 0.2.5 and its big scroll bars.** Blocked by: none. Part A, first two points. Pictures of each scroller before and after, in Firefox too if it runs in the cloud.
-- **R2. Pictures of each page and state.** Blocked by: R1. Part A, third point. The run's gallery and all reviews use it.
-- **R3. Kit audit.** Blocked by: R1. Part B. The cheats become findings for the area tickets.
-- **R4. Jobs for Sally and the Show operator.** Blocked by: none. Two or more for each area, one sentence each, with no Sode words that the screen does not show.
-- **R5. Review round 1.** Blocked by: R2, R3, R4. Part C. Result: judged findings by cause and by area.
-- **R6. Shared causes.** Blocked by: R5. The faults that show on more than one page.
-- **R7. Words.** Blocked by: R5. One word for one thing over all pages, with GLOSSARY.md. Lands before the area tickets.
-- **R8 to R16. Area fixes.** Blocked by: R6, R7. Home and Confirm; History, Log and status; Settings and setup; Lock, users and sharing; panels list and live panels; panel editor; Grid panels; docs; phone.
-  - [ ] Each must is fixed with a check where a check can see it. Each should and nit is fixed or has a reason.
-  - [ ] Pictures before and after. No button moves.
-- **R17. Review rounds 2 to 5.** Blocked by: R8 to R16. New reviewers each time. Fixes between rounds go through one builder for each area.
-- **R18. Cleanup, web.** Blocked by: R17. Part E for `web/`.
-- **R19. Cleanup, Go and tests.** Blocked by: R17. Part E for the rest. In parallel with R18.
-- **R20. Docs and agent notes agree with the product.** Blocked by: R18, R19. New docs pictures, each statement checked, AGENTS.md and `docs/agents/` shortened.
-- **R21. Last look.** Blocked by: R20. One round by new reviewers after the cleanup, `code-review` against `main`, CI, report and gallery.
+**PR 1, `integration/run2-kit`, into `main`**
+- **R1. Kit 0.2.5, its inventory and its big scroll bars.** Blocked by: none. Part A. The rule about kit issues changes here.
+- **R2. Pictures and measures of each page and state.** Blocked by: R1.
+- **R3. Kit audit and kit issues.** Blocked by: R2. Part B. The cheats become findings for the area tickets.
+- **R4. The frozen rubric and the jobs.** Blocked by: none.
+
+**PR 2, `integration/run2-design`, on top of PR 1**
+- **R5. Review round 1.** Blocked by: R2, R3, R4. Part C. Result: judged findings by cause and by area, on the plan branch.
+- **R6. Shared causes and words.** Blocked by: R5. The faults on more than one page, and one word for one thing.
+- **R7. Panel editor, live panels, Grid panels.** Blocked by: R6. One builder at a time, one commit group for each.
+- **R8. Home, Confirm, then phone.** Blocked by: R6.
+- **R9. History, Log and status.** Blocked by: R8.
+- **R10. Settings and setup, then Lock, users and sharing.** Blocked by: R6.
+- **R11. Docs pages.** Blocked by: R6.
+  - For R7 to R11: each must is fixed, with a check where a check can see it. Each should and nit is fixed or has a reason. Pictures before and after. No button moves.
+- **R12. Later review rounds.** Blocked by: R7 to R11. New reviewers each time. One builder for each area between rounds.
+
+**PR 3, `integration/run2-cleanup`, on top of PR 2**
+- **R13. Cleanup of the web code.** Blocked by: R12. Part E for `web/`.
+- **R14. Cleanup of the Go code.** Blocked by: R12. In parallel with R13.
+- **R15. Cleanup of the tests.** Blocked by: R13, R14.
+- **R16. Docs and agent notes agree with the product.** Blocked by: R15. New docs pictures, each statement checked, AGENTS.md and `docs/agents/` shortened.
+- **R17. Last look.** Blocked by: R16. One round over all areas, `code-review` of each PR, CI, report and gallery.

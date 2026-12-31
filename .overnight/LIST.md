@@ -11,7 +11,7 @@ Checked on main at a6c84f82 with a scratch Sode on a simulator, at 1440 x 900.
   - The keys go on working. They stay in the shortcut list and in `aria-keyshortcuts`.
   - Code: `editorcliprow.js`, and `chord` and `keys` in `editormenu.js`.
 - [ ] **A3. ID, Name and Type on one line.** The block is 107 px high and keeps room for four rows, so an empty square shows a large gap.
-  - Proposed: `A.561 MV08 PIP01, Destination` on one line that ends in an ellipsis. Several cells show the count and the type.
+  - Proposed: `A.61 MV 3 PIP 1, Destination` on one line that ends in an ellipsis. Several cells show the count and the type.
   - Keep one fixed height, so the items under it do not move. Code: `editorfacts.js`, `cellfacts.js`.
 - [ ] **A4. Cut, Copy, Paste and Delete are too large.** They are in a second box that is wider than the menu.
   - Proposed: one row of icon buttons inside the menu, each with a tooltip and an accessible name.
@@ -25,7 +25,7 @@ Checked on main at a6c84f82 with a scratch Sode on a simulator, at 1440 x 900.
   | After a pick in Type, when the menu is drawn again | Never |
   | Nothing on the page has the focus | Never |
 
-  - Causes: `editormenu.js` listens on the list and not on the row of buttons. Its Escape only moves the focus to the grid. The redraw after a pick drops the focus, so no part gets the key.
+  - Causes: `editormenu.js` listens on the list, and the row of buttons is outside it. A mouse press there gives the focus back to the grid, so that row fails with Tab only. Escape in the list only moves the focus to the grid. A redraw keeps the focus by position, and loses it when the list of items changes, as after a pick in Type.
   - Change: one Escape closes the popup from each of these places and puts the focus on the grid. An open dialog or select keeps its own Escape.
   - Test: a browser check with one case for each row of the table, and one that picks with a real mouse press.
 

@@ -1,74 +1,75 @@
 # Run 1 tickets (drafts, published after the owner approves)
 
 Parent: the run 1 spec. Label: `ready-for-agent`. Each ticket is one branch and one merge into `integration/run1`.
-All tickets: the spec's Testing section applies, and a `changelog.d` fragment when a person can see the change.
+All tickets: the spec's Testing section applies, and a `changelog.d` fragment when a person can see the change. "Blocked by" is about code. A skipped ticket frees the ones that wait for it.
 
-## T1. Docs replaces Manual in each place
-Blocked by: none. Everything else is blocked by T1, since it touches files in each area.
-- [ ] No UI text, doc, code name, file name, folder or test says "manual" for the help pages. A scan in the vocabulary tests fails on a new one. History files (CHANGELOG, `docs/research`, `docs/superpowers`) stay.
-- [ ] `/docs/` works signed out, from GitHub Pages and from `file://`. `/manual/<page>#<anchor>` and the old Pages address go to the same place under `/docs/`.
-- [ ] GLOSSARY.md has Docs and Manual as the spec says. The build, Pages workflow, embed list and picture script use the new folder.
-- [ ] Search in the docs finds "manual" and leads to the front page, for people who type the old word.
+## Stream 1: panels (one builder at a time, since the editor and the live page share files)
 
-## T2. A small editor popup that closes with one Escape
-Blocked by: T1.
-- [ ] Facts on one line, clip buttons as one row of icon buttons with accessible names and tooltips, no key text. Sizes within the spec's limits, measured in a check.
-- [ ] A check for Escape from each focus place in LIST.md A5, with a real mouse press for the Type case. One press closes it and the grid has the focus.
-- [ ] Items do not move when the selection changes from empty to one cell to many cells of the same count of items.
-- [ ] The Live Editor's own popup gets the same treatment.
+**T1. A small editor popup that closes with one Escape.** Blocked by: none.
+- [ ] The parts, order, facts line and size limits of the spec, measured for 3, 4 and 5 items. No kit height is overridden.
+- [ ] A check for Escape from each focus place in LIST.md A5, with a real mouse press for the Type case. One press closes it and the grid has the focus. An open dialog keeps its Escape.
+- [ ] The facts line and the row of buttons do not move when the selection changes. The Live Editor's own popup gets the same treatment.
 
-## T3. Multiview works with no ready layout
-Blocked by: T2 (same menu).
-- [ ] From a panel that already has Destination cells: switch on, select cells, New Source Page, add sources, back, save, open, change a window. A browser check does it with no ready layout, and one more does it on a panel that was never saved.
-- [ ] Opens Page in the popup for one and many cells, New Source Page as one undo step, off at 16 Pages with its reason.
-- [ ] The next-step line, the mark on cells that open no Page, and Page targets before the first save.
-- [ ] A ready layout shrinks the grid only when no Page loses a cell.
+**T2. Opens Page and New Source Page in the popup.** Blocked by: T1.
+- [ ] One and many cells, one undo step, off at 16 Pages with its reason, and Page 1 as a target before the first save.
+- [ ] A browser check goes from the switch to a changed window with no ready layout.
 
-## T4. The picker says what to do and which window changes
-Blocked by: T1.
-- [ ] The top line on both kinds of Page, the word "window", and Now and Next.
-- [ ] The map on Back to Multiview, and its low and phone forms.
-- [ ] Screen readers get the same information in the same words.
-- [ ] No cell moves when the line, the map or a state changes.
+**T3. The editor shows the next step for Multiview.** Blocked by: T2.
+- [ ] The line under the switch, and the mark on Destination cells that open no Page. No control moves when either comes or goes.
+- [ ] A ready layout shrinks the grid only when no Page loses a cell, and says so before Apply.
 
-## T5. Picker states, color and artwork
-Blocked by: T4 (same files).
-- [ ] After a confirmed change in Take and in Instant mode, a return to the Multiview Page shows no viewed mark and no rust tint. The check fails on the base.
-- [ ] Waiting, done, failed and protected are clear in gray pictures. Contrast is measured in both themes.
-- [ ] Artwork never overlaps words: a geometry check over each Cell shape, artwork kind and Label position, on pips, Source cells and Back to Multiview.
-- [ ] The source's Cell color shows on its window.
+**T4. The picker says what to do.** Blocked by: T3.
+- [ ] The line on both kinds of Page, "window" in the words that a producer sees, and "Next". Kiosk and phone too. Status and banner take its place, and no cell moves.
+- [ ] Screen readers get the same words. The line is not read again at each tally.
 
-## T6. A held Enter is one press
-Blocked by: T5 (same press code).
-- [ ] With Twice, a held Enter arms the Take and does not send it, on Buttons panels, Grid panels and Home where the guard exists.
-- [ ] The Offline cover blocks keys as it blocks the mouse. The design document agrees.
+**T5. Back to Multiview ends the change.** Blocked by: T4.
+- [ ] Back clears the viewed pip. The check fails on the base in Instant mode and in Take mode after a take.
+- [ ] After Back, a source press stages nothing and says why. The focus is on the window that was changed. Live update and reload work as before.
+- [ ] States are clear in gray pictures and cannot be taken for a failure.
 
-## T7. A real PIN field
-Blocked by: T1.
+**T6. The map on Back to Multiview.** Blocked by: T5.
+- [ ] As the spec says, with several Multiview Pages, merged cells, the smallest size, and a screen reader. One `ALLOW` entry, owner approved, with its reason.
+
+**T7. Artwork beside words and not behind them.** Blocked by: T6.
+- [ ] A geometry check: on pips and Back to Multiview, artwork and words never overlap, in each Cell shape, for icon, glyph, tall, wide and clear-edged images, and a long name.
+
+**T8. Cell color on Source cells.** Blocked by: T7.
+- [ ] The strip on the Source cell and on its windows. Copy, Push, templates, export and the API carry it. It is clear beside each state in both themes.
+
+**T9. A held Enter is one press, and Offline blocks keys.** Blocked by: T5.
+- [ ] With Twice, a held Enter arms the Take and does not send it. The Offline cover blocks keys as it blocks the mouse.
+
+## Stream 2: access and setup
+
+**T10. A real PIN field.** Blocked by: none.
 - [ ] All that sethdotfm/sode#1071 says for the PIN, on Home, Settings, Log and panel pages. It sends one time for typing, paste and a fill event.
-- [ ] The field is found by its label. The error is announced and tied to the field. The look differs only in the focus mark.
-- [ ] A phone does not open its own keyboard over the on-screen keys.
-- [ ] A VoiceOver test is left for the owner and named in the report.
+- [ ] The field is found by its label. The error is announced and tied to the field. The look differs only in the focus mark. A phone does not open its own keyboard over the on-screen keys.
+- [ ] VoiceOver is left for the owner and named in the report.
 
-## T8. Home: level buttons, Router button and `A.`
-Blocked by: T1.
-- [ ] The three findings as sethdotfm/sode#1071 says, with the spec's answers. The key for the Router button works on Mac and Windows layouts and is in the shortcut list.
-- [ ] The Grid Find boxes and the phone list one router in the same way.
+**T11. Setup and tie lines.** Blocked by: T10.
+- [ ] A press on Router salvo moves nothing in the setup dialog. The Add next tooltip does not cover the message.
+- [ ] sethdotfm/sode#919 is fixed or shown to be quiet over the last 20 runs.
 
-## T9. History loads for as long as the person scrolls
-Blocked by: T8 (same page and styles).
-- [ ] As sethdotfm/sode#1071 says, on Home, the phone's Recent list and the Communication Log.
-- [ ] A History Group across two routers shows a levels bar for each one.
+## Stream 3: Home
 
-## T10. Setup, tie lines and small leftovers
-Blocked by: T7 (setup uses the PIN code).
-- [ ] A press on Router salvo moves nothing in the setup dialog.
-- [ ] The Add next tooltip does not cover the message.
-- [ ] An open Confirm on a Grid panel follows the tally.
-- [ ] sethdotfm/sode#919 is fixed or shown to be quiet.
+**T12. The level buttons.** Blocked by: none. "All levels" and "No levels" as sethdotfm/sode#1071 says, in each place that has them.
 
-## T11. Cold test
-Blocked by: T2 to T10. Not a build ticket.
-- [ ] Three new agents get a browser, a URL and one sentence each. They get no spec, no docs and no code. **Builder:** "Make a panel that lets Doug change the eight windows of multiviewer MV 8. Do not use a ready layout." **Producer:** "Put camera 5 in the big window." **Sally**, who has never seen a router: "Someone gave you this tablet. Put the replay picture in the top right box."
-- [ ] Each one writes down each wait, wrong press and word that they did not know, with a picture. More than one wrong press on the way is a must-fix.
-- [ ] Fixes go through one implementer, and new agents repeat the test. It passes when all three finish with no must-fix.
+**T13. The Router button and its key.** Blocked by: T12. As sethdotfm/sode#1071 says. The key works on Mac and Windows layouts and is in the shortcut list.
+
+**T14. `A.` lists one router.** Blocked by: T13. As sethdotfm/sode#1071 says, also in the Grid Find boxes and on the phone. Enter right after `A.` picks nothing.
+
+**T15. History loads for as long as the person scrolls.** Blocked by: T14. As sethdotfm/sode#1071 says, on Home, the phone's Recent list and the Communication Log. A History Group across two routers shows a levels bar for each one.
+
+## Last, one after the other
+
+**T16. Docs replaces Manual in each place.** Blocked by: T1 to T15, merged or skipped. A mechanical rename, so it comes last.
+- [ ] UI text, docs, file names, folder, code names, tests, embed list, Pages workflow (its path filter too) and picture script.
+- [ ] `/docs/` works signed out, from GitHub Pages and from `file://`. `/manual/<page>#<anchor>` and the old Pages address go to the same place under `/docs/`.
+- [ ] A scan fails on `/manual`, "the manual", "user manual" and code names that start with `manual`. The adjective stays legal. CHANGELOG, `docs/research` and `docs/superpowers` stay.
+- [ ] GLOSSARY.md has Docs, Manual and window as the spec says. The docs search finds the front page for "manual".
+
+**T17. Cold test.** Blocked by: T16.
+- [ ] A seed makes a simulator with invented names (cameras, replay, graphics, an eight-window multiviewer), and a finished panel for the last two jobs.
+- [ ] Three new agents get a browser, an address and one sentence each. They get no spec, no docs and no code. **Builder:** "Make a panel that lets a producer change the eight windows of multiviewer MV 3. Do not use a ready layout." **Producer:** "Put camera 5 in the big window." **Sally**, who has never seen a router: "Someone gave you this tablet. Put the replay picture in the top right box."
+- [ ] Before each press the agent writes what it expects. A press with a different result is a wrong press. A missed click is not. More than one wrong press in a job is a must-fix.
+- [ ] One builder fixes, and new agents repeat the test. The limit is three rounds. After that the ticket is `skipped`, the report says why in its first line, and the PR stays a draft.
