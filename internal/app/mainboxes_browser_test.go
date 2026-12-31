@@ -265,7 +265,7 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 	b.waitFor("the router buttons show", `!document.getElementById('dst-router').hidden && !!document.getElementById('dst-router').offsetParent`)
 	lined("two routers, Last showing")
 
-	// Each router button is at the left side of its own box, directly under it, on the line of Show all. In a
+	// The text of each router button starts at the left edge of its own box. The button is directly under it, on the line of Show all. In a
 	// narrow window Show all is one line lower, so the two never meet. The Levels box names no router.
 	for _, k := range []string{"src", "dst"} {
 		b.waitFor("Show all "+k+" shown", `(() => { const t = document.getElementById('`+k+`'); t.blur(); t.focus(); return !!document.querySelector('#`+k+`-all button').offsetParent; })()`)
@@ -274,7 +274,8 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 			const btn = r('#` + k + `-router'), input = r('#` + k + `'), box = r('.sode__box--` + k + `'), all = r('#` + k + `-all button');
 			const bad = [];
 			if (btn.top < input.bottom - 0.5) bad.push('top ' + btn.top + ' is above the input bottom ' + input.bottom);
-			if (Math.abs(btn.left - box.left) > 0.5) bad.push('left ' + btn.left + ', box left ' + box.left);
+			const text = r('#` + k + `-router .sode__allword').left;
+			if (Math.abs(text - box.left) > 0.5) bad.push('text left ' + text + ', box left ' + box.left);
 			if (btn.top > input.bottom + btn.height / 2) bad.push('top ' + btn.top + ' is not just under the input bottom ' + input.bottom);
 			if (Math.abs(btn.top - all.top) > 0.5 || btn.right > all.left) bad.push(btn.left + '-' + btn.right + ' at ' + btn.top + ' is not beside Show all ' + all.left + ' at ' + all.top);
 			if (document.querySelector('.sode__box--` + k + ` > .sode__box-head #` + k + `-router')) bad.push('it is in the box head');

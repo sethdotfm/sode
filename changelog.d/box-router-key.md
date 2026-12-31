@@ -1,0 +1,1 @@
+- With two or more routers, Alt+r (Option+r on a Mac) in the Source or Destination box changes the router of that box. With three or more it opens the list of the routers. The Router button starts at the left edge of its box and keeps its width when the router changes.

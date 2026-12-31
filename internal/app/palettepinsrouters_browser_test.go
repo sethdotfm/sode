@@ -73,7 +73,7 @@ func TestChromePalettePinsSecondRouter(t *testing.T) {
 	waitRouterRead(t, a, ana, uids[1], "Stage Mon")
 
 	b.open(srv.URL + "/")
-	b.waitFor("two routers: each box shows its default router", `document.getElementById('src-router')?.textContent === 'Router A' && !document.getElementById('dst-router').hidden`)
+	b.waitFor("two routers: each box shows its default router", `document.getElementById('src-router')?.innerText === 'Router A' && !document.getElementById('dst-router').hidden`)
 	b.waitFor("names of router B", `(() => { const t = document.getElementById('src'); t.value = 'B12'; t.dispatchEvent(new Event('input', { bubbles: true }));
 		return (document.getElementById('src-opt-0')?.textContent || '').replace(/\s/g, '') === 'B.12StageCam'; })()`)
 	b.eval(`(() => { const t = document.getElementById('src'); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); t.blur(); return true; })()`)

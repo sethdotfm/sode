@@ -68,7 +68,7 @@ func TestChromeBoxIDChip(t *testing.T) {
 	// The one-letter edit.
 	key("End", 35)
 	key("Backspace", 8)
-	b.waitFor("the edit drops the pick", `document.getElementById('src-id').hidden && document.getElementById('src').value === 'Camera ' && document.getElementById('src-router').textContent === 'Router B'`)
+	b.waitFor("the edit drops the pick", `document.getElementById('src-id').hidden && document.getElementById('src').value === 'Camera ' && document.getElementById('src-router').innerText === 'Router B'`)
 	text("B")
 	b.waitFor("Camera B of the same router is first", first+`.includes('B.13') && `+first+`.includes('Camera B')`)
 	b.shot("edit")
