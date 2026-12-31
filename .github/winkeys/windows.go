@@ -151,7 +151,7 @@ func useGerman() error {
 	id, _ := syscall.UTF16PtrFromString(german)
 	hkl, _, err := loadKeyboardLayout.Call(uintptr(unsafe.Pointer(id)), 0)
 	if hkl == 0 {
-		return fmt.Errorf("Windows does not load the German layout: %w", err)
+		return fmt.Errorf("the German layout does not load: %w", err)
 	}
 	h := browserWindow()
 	thread, _, _ := getWindowThreadProcessID.Call(h, 0)
