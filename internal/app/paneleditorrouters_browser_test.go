@@ -34,7 +34,9 @@ func TestChromeEditorTwoRoutersSave(t *testing.T) {
 	b.eval(`window.sq = (r, c) => document.querySelector('.sode-ed__sq[data-r="' + r + '"][data-c="' + c + '"]');
 		window.mid = (n) => { const r = n.getBoundingClientRect(); return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; };
 		window.ptr = (el, type, at) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, ...at }));
+		// The menu of the last selection can lie over the square, so Escape closes it first, as a person does.
 		window.pick = (r, c, c2 = c) => {
+			document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 			ptr(sq(r, c), 'pointerdown', mid(sq(r, c)));
 			ptr(sq(r, c2), 'pointermove', mid(sq(r, c2)));
 			ptr(document, 'pointerup', mid(sq(r, c2)));

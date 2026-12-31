@@ -1,7 +1,7 @@
 // A press on a History row's button right after the rows moved is a press on the row that was there before. So for a second
 // such a press does nothing. A row that is newly at the end of the list moves none.
 //
-// While a person aims at a row, the rows hold still: new ones wait. So on a busy router a press still works. Only a move
+// While a person aims at a row, the rows hold still: new ones wait, but not older ones at the end. So on a busy router a press still works. Only a move
 // after the person aimed stops it.
 
 export const ROWS_MOVED_MS = 1000;
@@ -20,6 +20,16 @@ export const rowsMoved = (was, now) => (was.length ? was : now).flatMap((x, i) =
 export const rowMark = (r) => (r.f ? `f${r.f.group}:${r.f.entries.map((e) => e.id).join()}:${r.f.followers?.length || 0}` : `e${r.e.id}`);
 
 const rowKey = (r) => (r.f ? `f${r.f.group}` : `e${r.e.id}`);
+const marked = (r) => ({ key: rowKey(r), mark: rowMark(r) });
+
+// The rows that next has after the last row of shown. A load adds them at the end, so they move no row and a hold lets
+// them in. A list of the same length had no load. Pure (node-tested).
+export function olderRows(shown, next) {
+  if (next.length <= shown.length) return [];
+  const have = new Set(shown.map(rowKey));
+  const last = next.findLastIndex((r) => have.has(rowKey(r)));
+  return last < 0 ? [] : next.slice(last + 1);
+}
 
 // Whether a press on the row of this key was for another row. Pure (node-tested). moves: { at, height, keys } of each
 // redraw that moved a row, with the height of the list before it. A row that changes in its place and gets no taller
@@ -142,9 +152,14 @@ export function rowGuard(list, { draw, isOpen = () => false }) {
     rows(next) {
       if (from && shown.length) {
         waits = true;
+        const older = olderRows(shown, next);
+        if (older.length) {
+          shown = [...shown, ...older];
+          was = [...was, ...older.map(marked)];
+        }
         return shown;
       }
-      const marks = next.map((r) => ({ key: rowKey(r), mark: rowMark(r) }));
+      const marks = next.map(marked);
       const keys = rowsMoved(was, marks);
       const at = now();
       moves = moves.filter((m) => at - m.at < ROWS_MOVED_MS);

@@ -105,6 +105,6 @@ on('access', () => {
 });
 
 // The scheduled backups (internal/app/schedbackup.go).
-export const getBackups = async () => (await call('api/backups')).json();
+export const getBackups = async (signal) => (await call('api/backups', { signal })).json();
 // go: the button's words in the PIN recheck.
 export const fetchBackup = (name, go) => rechecked(() => call(`api/backups/${encodeURIComponent(name)}`), null, 'A backup with PIN hashes', go);

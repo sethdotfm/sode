@@ -18,7 +18,8 @@ import (
 var updatePins = flag.Bool("update-pins", false, "write the router shape pins in testdata/pin as the new want")
 
 // pinVolatile: keys whose values change from run to run or from release to release.
-var pinVolatile = map[string]bool{"version": true, "uptimeSeconds": true, "at": true, "savedAt": true, "protectAt": true, "since": true}
+var pinVolatile = map[string]bool{"version": true, "uptimeSeconds": true, "at": true, "savedAt": true, "protectAt": true, "since": true,
+	"memoryLiveBytes": true, "memoryHeldBytes": true, "logBytes": true}
 
 // pinJSON writes b indented with the volatile values blanked, then compares it with testdata/pin/name. -update-pins
 // writes it.

@@ -4,8 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/http/httptest"
+	goruntime "runtime"
 	"strings"
 	"testing"
+
+	"github.com/sethdotfm/sode/internal/config"
 )
 
 // healthTwoRouters: an API client and two routers, A and B, each with a fake router whose link is up.
@@ -138,6 +142,43 @@ func TestWholeState(t *testing.T) {
 	} {
 		if got := wholeState(c.links); got != c.want {
 			t.Errorf("%v: %s, want %s", c.links, got, c.want)
+		}
+	}
+}
+
+// The memory and the size of the Communication Log are for a caller that can read the log, as the address of a router is.
+func TestStatusGivesMemoryAndLogSize(t *testing.T) {
+	a, _, _, _, _ := healthTwoRouters(t)
+	goruntime.GC() // live is 0 before the first one
+	size := func(withLog bool) map[string]any {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		scopes := []string{config.ScopeStatus}
+		if withLog {
+			scopes = append(scopes, config.ScopeLog)
+		}
+		a.apiStatus(rec, httptest.NewRequest(http.MethodGet, "/api/v1/status", nil), &apiCtx{Scopes: scopes})
+		var m map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &m); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	m := size(true)
+	live, _ := m["memoryLiveBytes"].(float64)
+	held, _ := m["memoryHeldBytes"].(float64)
+	if live <= 0 || held < live {
+		t.Errorf("memory live %v, held %v", m["memoryLiveBytes"], m["memoryHeldBytes"])
+	}
+	for _, k := range []string{"logBytes", "logLost"} {
+		if _, ok := m[k]; !ok {
+			t.Errorf("no %s: %v", k, m)
+		}
+	}
+	m = size(false)
+	for _, k := range []string{"memoryLiveBytes", "memoryHeldBytes", "logBytes", "logLost"} {
+		if _, ok := m[k]; ok {
+			t.Errorf("%s without the log scope", k)
 		}
 	}
 }

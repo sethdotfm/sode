@@ -16,9 +16,10 @@ var (
 )
 
 const (
+	// A router that stops answering is dropped after probeIdle + probeTick + sendTries × ackTimeout, 5.25 s.
 	ackTimeout  = time.Second
-	probeIdle   = 10 * time.Second // send the probe after this long without rx
-	probeTick   = time.Second      // how often the writer looks at probeIdle
+	probeIdle   = 2 * time.Second        // send the probe after this long without rx
+	probeTick   = 250 * time.Millisecond // how often the writer looks at probeIdle
 	sendTries   = 3
 	minBackoff  = time.Second
 	maxBackoff  = 10 * time.Second
@@ -116,6 +117,7 @@ type Client struct {
 var (
 	errNoRouter = errors.New("no router configured")
 	errRetarget = errors.New("reconnecting with new settings")
+	ErrSilent   = errors.New("no reply from router")
 )
 
 func NewClient(addr string, probe []byte) *Client {
@@ -271,13 +273,12 @@ func (c *Client) session(ctx context.Context, addr string) (err error) {
 	}()
 
 	q = make(chan out, 4096)
-	acks := make(chan bool, 1)
-	rx := newLastRx()
+	l := &link{conn: conn, acks: make(chan bool, 1), rx: newLastRx()}
 
 	errc := make(chan error, 2)
-	go func() { errc <- c.reader(conn, acks, rx) }()
+	go func() { errc <- c.reader(conn, l.acks, l.rx) }()
 	wdone = make(chan struct{})
-	go func() { errc <- c.writer(sctx, conn, q, acks, rx); close(wdone) }()
+	go func() { errc <- c.writer(sctx, q, l); close(wdone) }()
 
 	wait := func(ch <-chan struct{}) error {
 		select {
@@ -295,7 +296,7 @@ func (c *Client) session(ctx context.Context, addr string) (err error) {
 
 	// Up only after the router answers (a hung router accepts TCP); before that Send says ErrDown.
 	if _, probe := c.target(); probe != nil {
-		if err := wait(rx.heard); err != nil {
+		if err := wait(l.rx.heard); err != nil {
 			return err
 		}
 	}
@@ -391,24 +392,21 @@ func (c *Client) reader(conn net.Conn, acks chan bool, rx *lastRx) error {
 	}
 }
 
-// A probe with no reply at all (router off, cable pulled, hung) drops the connection; one unanswered
-// message only costs a probe.
-func (c *Client) writer(ctx context.Context, conn net.Conn, q chan out, acks chan bool, rx *lastRx) error {
+// link is what the writer of one session keeps.
+type link struct {
+	conn net.Conn
+	acks chan bool
+	rx   *lastRx
+	// silent: writes in a row that the router said nothing after. The link drops at sendTries, whatever the messages
+	// were, so a take on a frozen router waits no longer than the probe does.
+	silent int
+}
+
+func (c *Client) writer(ctx context.Context, q chan out, l *link) error {
 	tick := time.NewTicker(c.probeTick)
 	defer tick.Stop()
-	check := func() error {
-		_, probe := c.target()
-		if probe == nil {
-			return nil
-		}
-		heard, err := c.transmit(ctx, conn, out{msg: probe, why: Why{Reason: ReasonKeepalive}}, acks, rx)
-		if err == nil && !heard {
-			err = errors.New("no reply from router")
-		}
-		return err
-	}
 	// The first probe, sent at once: the session waits for its reply.
-	if err := check(); err != nil {
+	if err := c.check(ctx, l); err != nil {
 		return err
 	}
 	for {
@@ -420,18 +418,12 @@ func (c *Client) writer(ctx context.Context, conn net.Conn, q chan out, acks cha
 				c.tx(TxEvent{Msg: m.msg, Why: m.why, At: m.at, Result: TxDropped})
 				return ctx.Err()
 			}
-			heard, err := c.transmit(ctx, conn, m, acks, rx)
-			if err != nil {
+			if err := c.transmit(ctx, l, m); err != nil {
 				return err
 			}
-			if !heard {
-				if err := check(); err != nil {
-					return err
-				}
-			}
 		case <-tick.C:
-			if rx.idle() > c.probeIdle {
-				if err := check(); err != nil {
+			if l.rx.idle() > c.probeIdle {
+				if err := c.check(ctx, l); err != nil {
 					return err
 				}
 			}
@@ -439,40 +431,76 @@ func (c *Client) writer(ctx context.Context, conn net.Conn, q chan out, acks cha
 	}
 }
 
-func (c *Client) transmit(ctx context.Context, conn net.Conn, o out, acks chan bool, rx *lastRx) (heard bool, err error) {
-	m := o.msg
-	frame := Encode(m)
-	sent := rx.now()
-	e := TxEvent{Msg: m, Why: o.why, At: time.Now(), Result: TxNoAck}
+// check sends the probe until the router says something. A router that says nothing (off, cable pulled, hung) ends
+// the session.
+func (c *Client) check(ctx context.Context, l *link) error {
+	_, probe := c.target()
+	if probe == nil {
+		return nil
+	}
+	e := TxEvent{Msg: probe, Why: Why{Reason: ReasonKeepalive}, At: time.Now(), Result: TxNoAck}
 	defer func() { c.tx(e) }()
-	for try := 1; try <= sendTries; try++ {
-		select {
-		case <-acks:
-		default:
-		}
-		e.Tries = try
-		wrote := time.Now()
-		if err := c.write(conn, frame); err != nil {
-			e.Result, e.Err = TxWrite, err.Error()
-			return false, err
-		}
-		select {
-		case ok := <-acks:
-			if ok {
-				e.Result = TxAck
-				e.Ack = time.Since(wrote)
-				return true, nil
-			}
-			e.Result = TxNak
-			c.logf("NAK for cmd 0x%02X (try %d/%d)", m[0], try, sendTries)
-		case <-time.After(c.ackTimeout):
-			e.Result = TxNoAck
-			c.logf("no ACK for cmd 0x%02X (try %d/%d)", m[0], try, sendTries)
-		case <-ctx.Done():
-			e.Result = TxNoAck
-			return false, ctx.Err()
+	for l.silent < sendTries {
+		if _, err := c.try(ctx, l, &e); err != nil || l.silent == 0 {
+			return err
 		}
 	}
-	c.logf("gave up on cmd 0x%02X after %d tries", m[0], sendTries)
-	return rx.since(sent), nil
+	return ErrSilent
+}
+
+// transmit sends o until the router ACKs it, sendTries times at most. The last write that can be silent is the
+// probe's: the router can ignore one command and be well.
+func (c *Client) transmit(ctx context.Context, l *link, o out) (err error) {
+	e := TxEvent{Msg: o.msg, Why: o.why, At: o.at, Result: TxDropped}
+	defer func() { c.tx(e) }()
+	for range sendTries {
+		if l.silent >= sendTries-1 {
+			if err := c.check(ctx, l); err != nil {
+				return err
+			}
+		}
+		if e.Tries == 0 {
+			e.At = time.Now()
+		}
+		if done, err := c.try(ctx, l, &e); done || err != nil {
+			return err
+		}
+	}
+	c.logf("gave up on cmd 0x%02X after %d tries", o.msg[0], sendTries)
+	return nil
+}
+
+// try writes the message of e one time and waits for its ACK. done: the router ACKed it.
+func (c *Client) try(ctx context.Context, l *link, e *TxEvent) (done bool, err error) {
+	select {
+	case <-l.acks:
+	default:
+	}
+	e.Tries++
+	sent, wrote := l.rx.now(), time.Now()
+	if err := c.write(l.conn, Encode(e.Msg)); err != nil {
+		e.Result, e.Err = TxWrite, err.Error()
+		return false, err
+	}
+	select {
+	case ok := <-l.acks:
+		l.silent = 0
+		if ok {
+			e.Result, e.Ack = TxAck, time.Since(wrote)
+			return true, nil
+		}
+		e.Result = TxNak
+		c.logf("NAK for cmd 0x%02X (try %d/%d)", e.Msg[0], e.Tries, sendTries)
+	case <-time.After(c.ackTimeout):
+		e.Result = TxNoAck
+		l.silent++
+		if l.rx.since(sent) {
+			l.silent = 0
+		}
+		c.logf("no ACK for cmd 0x%02X (try %d/%d)", e.Msg[0], e.Tries, sendTries)
+	case <-ctx.Done():
+		e.Result = TxNoAck
+		return false, ctx.Err()
+	}
+	return false, nil
 }

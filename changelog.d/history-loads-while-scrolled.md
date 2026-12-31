@@ -1,0 +1,2 @@
+- History and the Communication Log now load older rows for as long as you scroll past the end. Slow wheel clicks and a pointer on a row do not stop the load. The new rows come in with a short motion.
+- A History Group across two routers now shows a levels bar for each router, with the router's prefix.

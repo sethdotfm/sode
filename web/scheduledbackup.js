@@ -15,6 +15,7 @@ const acts = [$('backup-download'), $('backup-restore')];
 let admin = false;
 let got = null; // { at, files } of the server
 let busy = false;
+let reading = new AbortController(); // ends with the sign-in: a read that is still on its way then gets a 401
 
 function setNote(text, error = false) {
   note.replaceChildren(el('div', error ? tone('refused', 'note') : 'bl-hint sode__hint', text));
@@ -35,9 +36,11 @@ function paint() {
 export async function loadBackups() {
   paint();
   if (!isOpen() || !admin || S.notSaved) return;
+  const { signal } = reading;
   try {
-    got = await getBackups();
+    got = await getBackups(signal);
   } catch (e) {
+    if (signal.aborted) return;
     return setNote(e.message, true);
   }
   const was = pick.value;
@@ -73,6 +76,10 @@ acts[1].addEventListener('click', () => {
 on('access', (m) => {
   const was = admin;
   admin = m.role === 'administrator' && !m.locked;
+  if (was && !admin) {
+    reading.abort();
+    reading = new AbortController();
+  }
   if (admin && !was) loadBackups();
 });
 on('backupStatus', loadBackups);

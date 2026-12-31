@@ -1,4 +1,8 @@
 {
+  "logBytes": "*",
+  "logLost": 0,
+  "memoryHeldBytes": "*",
+  "memoryLiveBytes": "*",
   "routers": [
     {
       "address": "10.0.0.50:8910",
