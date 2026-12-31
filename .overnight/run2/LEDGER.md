@@ -9,7 +9,7 @@ Spec: #1113. The notes column starts with the ticket name.
 | #1116 | kit | deferred |  | R3 |
 | #1117 | kit | todo |  | R4 |
 | #1118 | design | todo |  | R5 |
-| #1119 | design | todo |  | R6 |
+| #1119 | design | running | work/1119 | R6 |
 | #1120 | design | todo |  | R7 |
 | #1121 | design | todo |  | R8 |
 | #1122 | design | todo |  | R9 |
