@@ -241,7 +241,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
       }
     };
     confirming = c;
-    confirmBox.replaceChildren(el('p', null, libDeleteText(ic.name, uses)), el('div', 'sode__prompt', 'Press', keyEl, 'to confirm', ok, cancel));
+    confirmBox.replaceChildren(el('p', null, libDeleteText(ic.name, uses)), el('div', 'sode__prompt', 'Press', keyEl, 'to delete.', ok, cancel));
     confirmBox.hidden = false;
     confirmBox.focus();
   }

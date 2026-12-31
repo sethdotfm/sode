@@ -93,7 +93,7 @@ export function keyConfirm({
     $('confirm-body').replaceChildren(
       ...nodes,
       ...[now && note.node(routes(plan, prot), words)].filter(Boolean),
-      el('div', 'sode__prompt', ...(off ? [[stopText(plan, prot), 'Esc to cancel.'].filter(Boolean).join(' ')] : prompt(keyEl, plan))),
+      el('div', 'sode__prompt', ...(off ? [[stopText(plan, prot), 'Press Esc to cancel.'].filter(Boolean).join(' ')] : prompt(keyEl, plan))),
     );
     onOpen?.($('confirm-body'));
     $('confirm-ok').replaceChildren(`${verb[0].toUpperCase()}${verb.slice(1)} `, cap);

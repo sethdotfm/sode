@@ -38,7 +38,7 @@ export function confirmBox(root) {
       ok.disabled = false;
     }, lockoutMs(S.cfg));
     cur = c;
-    node.replaceChildren(el('p', null, text), el('div', 'sode__prompt', 'Press', keyEl, 'to confirm', ok, cancel));
+    node.replaceChildren(el('p', null, text), el('div', 'sode__prompt', 'Press', keyEl, `to ${verb[0].toLowerCase()}${verb.slice(1)}.`, ok, cancel));
     node.hidden = false;
     node.focus();
     return answer;

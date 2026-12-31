@@ -7,3 +7,7 @@ const web = fileURLToPath(new URL('../', import.meta.url));
 const scan = (re) => readdirSync(web).filter((f) => f.endsWith('.js') && re.test(readFileSync(web + f, 'utf8')));
 
 test('a take that worked has one word: taken', () => assert.deepEqual(scan(/['"`]Success/), []));
+
+test('each Confirm has the one key sentence, with the verb of its button (confirmtext.js)', () => {
+  assert.deepEqual(scan(/to confirm, Esc|'to confirm'|(?<!Press )Esc to cancel|'Esc cancels/), []);
+});

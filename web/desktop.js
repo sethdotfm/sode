@@ -80,6 +80,7 @@ import { guardNext } from './pressguard.js';
 import { picksNow, endNow, sayGone } from './picknow.js';
 import { askWhileStaged } from './leaveguard.js';
 import { giveFocus } from './dialogkeys.js';
+import { keySentence } from './confirmtext.js';
 
 let dsts = [];
 askWhileStaged(() => layout() !== 'phone' && dsts.length > 0);
@@ -547,7 +548,7 @@ const confirm = keyConfirm({
   stopText: stopWords,
   enter: () => !!S.cfg?.confirmEnter,
   spaceHint: true,
-  prompt: (key) => ['Press ', key, S.cfg.confirmEnter ? ' or Enter' : '', ' to confirm, Esc to cancel.'],
+  prompt: (key, plan) => keySentence(key, plan.verb === 'unprotect' ? 'free' : planVerb(plan), S.cfg.confirmEnter),
   onTake: (p, viaKeys) => {
     // A One Take of the staged routes with the boxes' route (gridpopup.js) clears the boxes as a patch does.
     if (sendTakes(p) && (VERBS[p.verb].resets || p.resets)) clearAll();

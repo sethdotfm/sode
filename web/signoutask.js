@@ -8,6 +8,7 @@ import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
 import { isLetter } from './keys.js';
 import { focusBox } from './dialogkeys.js';
+import { keySentence } from './confirmtext.js';
 
 let dlg = null;
 let cur = null; // { key, lock, go }
@@ -57,7 +58,7 @@ export function askSignOut({ user, stepped }, run) {
   parts.text.textContent = stepped
     ? `This tab stops acting as ${user} and goes back to the sign-in from before the Step in.`
     : `This signs out ${user} in every tab that shares this sign-in.`;
-  parts.prompt.replaceChildren('Press ', keyEl, S.cfg?.confirmEnter ? ' or Enter' : '', ' to confirm, Esc to cancel.');
+  parts.prompt.replaceChildren(...keySentence(keyEl, verb.toLowerCase(), S.cfg?.confirmEnter));
   parts.ok.textContent = `${verb} (${key.toUpperCase()})`;
   parts.ok.disabled = true;
   cur?.lock.cancel();

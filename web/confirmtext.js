@@ -4,6 +4,9 @@ import { el, labelNode } from './core.js';
 
 export const strong = (t) => el('strong', null, t);
 
+// The key sentence of each Confirm. verb is the word on its button. enter: Enter answers too.
+export const keySentence = (key, verb, enter) => ['Press ', key, enter ? ' or Enter' : '', ` to ${verb}. Press Esc to cancel.`];
+
 // The most destinations the question names one by one.
 export const NAMED = 8;
 
