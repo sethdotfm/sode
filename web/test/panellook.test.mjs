@@ -127,16 +127,13 @@ test('the pulse runs on a panel grid with a pulsing cell, never on the root', ()
   assert.doesNotMatch(css, /:root\s*\{[^}]*animation/);
   const rule = /\.sode-panel__grid:has\(([^)]*)\)\s*\{[^}]*animation:\s*sode-panel-pulse[^;]*infinite/.exec(css);
   assert.ok(rule, 'the animation is on .sode-panel__grid:has(...)');
-  for (const state of ['[data-s="staged"]', '[data-s="pending"]', '.sode-panel__take--armed']) assert.ok(rule[1].includes(state), `${state} starts the pulse`);
+  assert.equal(rule[1], '.sode-panel__take--armed', 'only an armed Take pulses');
 });
 
-test('with reduced motion the pulse stops and the state is still carried by static rings', () => {
+test('with reduced motion the pulse stops and an armed Take still has its static ring', () => {
   const reduced = /@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*?\}\s*\}/.exec(css)[0];
   assert.match(reduced, /animation:\s*none/);
-  for (const sel of ['[data-s="staged"]', '[data-s="pending"]', '--armed']) {
-    const rule = new RegExp(`${sel.replace(/[[\]"\\-]/g, '\\$&')}[^{]*\\{[^}]*box-shadow: inset`).test(css);
-    assert.equal(rule, true, `${sel} has a ring`);
-  }
+  assert.match(css, /\.sode-panel__take--armed \{[^}]*box-shadow: inset/, 'an armed Take has a ring');
 });
 
 test('fullscreen is a stored switch, and hide text only counts with artwork', async () => {

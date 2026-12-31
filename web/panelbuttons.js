@@ -350,6 +350,7 @@ export function buttonsBody(ctx, first) {
       const from = [tally, prot, presets, panel.rights, tiesOn(panel)];
       if (from.some((x, i) => x !== envOf[i])) env = envFrom(...from);
       envOf = from;
+      env.down = down;
       st = applyTally(st, env);
       // Each ask walks History, so none runs on a timer; it is possible that History moved while Sode was out of reach.
       if (undoMoved(was, env, undoNext) || first) askUndo();

@@ -45,7 +45,7 @@ test('no kit chip; its remove button only in a sode-chip, in CHIP_REMOVE', () =>
 
 // A crosspoint fill shows identity, and identity is a fill only on panel pages (O3).
 const XPT = {
-  'panelview.js': { n: 3, why: 'the source, destination and Protect looks of a Buttons panel cell (a panel page keeps its color)' },
+  'panelview.js': { n: 2, why: 'the source and destination looks of a Buttons panel cell (a panel page keeps its color)' },
   'editorview.js': { n: 2, why: "the panel editor's picture of a source and a destination cell" },
   'tiepicker.js': { n: 1, why: "the Tie line picker's held row (the kit's locked look); the chosen row has no fill (O3)" },
 };

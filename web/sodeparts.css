@@ -255,7 +255,7 @@ button.sode-level:disabled {
   border-color: var(--bl-text-muted);
   box-shadow: none;
 }
-.sode-tile > * {
+.sode-panel__cell > * {
   --sode-fs: calc(var(--panel-fs, 1) * var(--cell-fs, 1));
 }
 .sode-tile__main {
@@ -277,15 +277,17 @@ button.sode-level:disabled {
   font-weight: var(--bl-weight-normal);
   line-height: 1.25;
 }
-.sode-tile__state {
+.sode-tile > .sode-tile__state {
   color: var(--bl-text-muted);
+}
+.sode-tile__state {
   font-size: max(var(--bl-text-2xs), min(8.6cqi * var(--sode-fs), 15cqh * var(--sode-fs), 160cqi / var(--sode-chars), 19cqh, 11cqi));
   line-height: 1.1;
 }
 .sode-tile:disabled :is(.sode-tile__main, .sode-tile__name, .sode-tile__state) {
   color: inherit;
 }
-.sode-tile[data-state="next"] > .sode-tile__state {
+.sode-panel__cell[data-state="next"] > .sode-tile__state {
   background-color: var(--bl-commit-fill);
   color: var(--bl-text-on-commit);
 }
@@ -301,12 +303,13 @@ button.sode-level:disabled {
   border-color: var(--bl-status-error);
   box-shadow: inset 0 0 0 var(--bl-state-border-w) var(--bl-status-error);
 }
-.sode-tile[data-state="failed"] > .sode-tile__state {
+.sode-panel__cell[data-state="failed"] > .sode-tile__state {
   background-color: var(--bl-status-error);
   color: var(--bl-text-on-accent);
 }
-/* The Destination cell that a source press changes, where it opens no Page. Dashed, so it is not Showing here. */
-.sode-tile[data-v="1"]:not(.sode-pip, :focus-visible) {
+/* The Destination cell that a source press changes, where it opens no Page. Dashed, so it is not Showing here. This, Next
+   and the failure strip are one look for each Buttons panel (paneltile.js). */
+.sode-panel__cell[data-v="1"]:not(.sode-pip, :focus-visible) {
   outline: var(--bl-state-border-w) dashed var(--bl-text-muted);
   outline-offset: calc(var(--bl-state-border-w) * -2);
 }

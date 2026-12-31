@@ -24,24 +24,24 @@
   --bl-text-on-commit: var(--sode-take-ink);
 }
 
-/* The words on an idle Source or Destination square (panel page and editor) take the ink of their fill: the kit's
+/* The words on a Source or Destination square (panel page and editor) take the ink of their fill: the kit's
    crosspoint ink is for its own muted colors. A button of a Multiview Page or a Source Page (sode-tile) has no role color:
    its color is its state. */
-:root[data-sode-source] :is(.sode-panel__cell--source[data-s="idle"]:not(.sode-tile), .sode-ed__sq--source) {
+:root[data-sode-source] :is(.sode-panel__cell--source:not([data-s="current"], .sode-tile), .sode-ed__sq--source) {
   color: var(--sode-source-ink);
 }
-:root[data-sode-destination] :is(.sode-panel__cell--destination[data-s="idle"]:not(:disabled, .sode-tile), .sode-ed__sq--destination) {
+:root[data-sode-destination] :is(.sode-panel__cell--destination:not(:disabled, .sode-tile), .sode-ed__sq--destination) {
   color: var(--sode-destination-ink);
 }
 
-/* Preset is an identity color with no kit token: an idle Preset square fills with it, as a Source square fills with its
-   color. A staged preset keeps the staged look (panels.css), and a Preset square with no preset (disabled) keeps the
+/* Preset is an identity color with no kit token: a Preset square fills with it, as a Source square fills with its
+   color, and its strip says when it is staged. A Preset square with no preset (disabled) keeps the
    kit's disabled look. */
-:root[data-sode-preset] :is(.sode-panel__cell--preset[data-s="idle"]:not(:disabled, .sode-tile), .sode-ed__sq--preset) {
+:root[data-sode-preset] :is(.sode-panel__cell--preset:not(:disabled, .sode-tile), .sode-ed__sq--preset) {
   background-color: var(--sode-preset-c);
   color: var(--sode-preset-ink);
 }
-:root[data-sode-preset] :is(.sode-panel__cell--preset[data-s="idle"]:not(.sode-tile), .sode-ed__sq--preset):is(:hover, :active):not(:disabled) {
+:root[data-sode-preset] :is(.sode-panel__cell--preset:not(.sode-tile), .sode-ed__sq--preset):is(:hover, :active):not(:disabled) {
   background-color: var(--sode-preset-hover);
 }
 /* A preset chip carries the Preset color as its role strip (sodeparts.css, The role strip). */

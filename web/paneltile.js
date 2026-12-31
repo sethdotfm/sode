@@ -1,11 +1,13 @@
-// The words and the one state of a button on a Multiview Page and a Source Page (sode-tile, ADR 0015). Pure but for its nodes:
-// panelview.js puts them in the button. A state has its own strip at the bottom, whose room is always there.
+// The one state of a Source, Destination, Preset or Undo cell, and the strip at its bottom that says it. The room of the strip
+// is always there, so no word moves when a state comes or goes. A button on a Multiview Page and a Source Page also has
+// its words from here (sode-tile, ADR 0015). Pure but for its nodes: panelview.js puts them in the button.
 import { el, icon } from './core.js';
 import { sourceState, presetState, currentOfDestination, pendingRoutes, resultShown, isSending, undoState } from './panelmodel.js';
 import { cellDown } from './panelrules.js';
 import { isPip, pageRole } from './multiviewrules.js';
 import { NAV_KINDS, navText } from './panelnav.js';
 import { pipFace, pipLabel, lower } from './pipface.js';
+import { PANEL_STATES } from './statewords.js';
 
 const STRIP_KINDS = ['source', 'destination', 'preset', 'undo'];
 const PLAIN_KINDS = ['clear', ...NAV_KINDS];
@@ -23,28 +25,32 @@ const tileIcon = (id) => {
   return i;
 };
 
-const RESULT_ICON = { connected: 'check', already: 'equal' };
-const waits = (sending, name = '') => ({ s: sending ? 'sending' : 'next', text: (sending ? 'Sending' : 'Next') + name });
+// text adds to the word of the state, or stands for it.
+const mark = (s, text = PANEL_STATES[s].word) => ({ s, icon: PANEL_STATES[s].icon, text });
+const waits = (sending, name = '') => {
+  const s = sending ? 'sending' : 'next';
+  return mark(s, PANEL_STATES[s].word + name);
+};
 
 // The first that applies is the one that shows: what stops the button, then what waits, then what is.
 function destinationMark(cell, ctx, colon) {
   const { st, env, names, now } = ctx;
   const result = resultShown(st, cell.n, now);
-  if (result?.result === 'failed') return { s: 'failed', icon: 'x', text: result.text };
+  if (result?.result === 'failed') return mark('failed', result.text);
   const x = pendingRoutes(st).find((r) => r.dst === cell.n);
   if (x) return waits(isSending(st, x), `${colon} ${names.source(x.src)}`);
-  if (env.protectedDsts.has(cell.n)) return { s: 'held', text: 'Protected' };
-  return result && { s: 'done', icon: RESULT_ICON[result.result], text: result.text, label: result.word };
+  if (env.protectedDsts.has(cell.n)) return mark('held');
+  return result && { ...mark(result.result, result.text), s: 'done', label: result.word };
 }
 
-function markOf(cell, ctx) {
+export function markOf(cell, ctx) {
   const { st, env, down, panel } = ctx;
-  if (cellDown(cell, down)) return { s: 'down', icon: 'server-off', text: 'Router down' };
+  if (cellDown(cell, down)) return mark('down');
   if (cell.kind === 'destination') return destinationMark(cell, ctx, isPip(panel, cell) ? ':' : '');
   if (cell.kind === 'source') {
     const s = sourceState(st, cell.n, env);
     // The last answer of a router that is down is no confirmation.
-    if (s === 'current') return cellDown({ kind: 'destination', n: st.view.dst }, down) ? null : { s: 'here', text: 'Showing here' };
+    if (s === 'current') return cellDown({ kind: 'destination', n: st.view.dst }, down) ? null : mark('here');
     return s === 'pending' ? waits(pendingRoutes(st).some((x) => x.dst === st.view?.dst && x.src === cell.n && isSending(st, x))) : null;
   }
   const staged = cell.kind === 'preset' ? presetState(st, cell, env) : undoState(st);
@@ -63,12 +69,19 @@ function line(cls, text, ...kids) {
 const small = (text) => line('sode-tile__name bl-truncate bl-text-muted', text);
 const large = (text, cls = 'bl-clamp-2') => line('sode-tile__main', text, el('span', `sode-tile__cut ${cls}`, text));
 
-function strip(mark) {
-  if (!mark) return el('span', 'sode-tile__state');
-  const i = mark.icon && tileIcon(mark.icon);
-  if (i && mark.s === 'down') i.classList.add('bl-icon--error');
-  const n = line('sode-tile__state', mark.text, ...(i ? [i] : []), ...(mark.text ? [el('span', 'bl-clamp-2 sode-tile__say', mark.text)] : []));
-  return n;
+export function strip(m) {
+  if (!m) return el('span', 'sode-tile__state');
+  const i = m.icon && tileIcon(m.icon);
+  if (i && m.s === 'down') i.classList.add('bl-icon--error');
+  return line('sode-tile__state', m.text, ...(i ? [i] : []), ...(m.text ? [el('span', 'bl-clamp-2 sode-tile__say', m.text)] : []));
+}
+
+// The state of a cell that has the kit's crosspoint look. Its green fill is the mark of the current source, and the mark in
+// its corner has the icon of a good Result.
+export function plainMark(cell, ctx) {
+  const m = markOf(cell, ctx);
+  if (m?.s === 'here') return null;
+  return m?.s === 'done' ? m.text && { ...m, icon: '' } : m;
 }
 
 const ariaOf = (...parts) => parts.filter(Boolean).join(', ');
@@ -82,16 +95,16 @@ export function tileOf(cell, ctx, status = '') {
     return one(names.of(cell), line('sode-tile__main sode-tile__back', text, tileIcon('arrow-left'), el('span', 'bl-clamp-2 sode-tile__cut', text)));
   }
   if (PLAIN_KINDS.includes(cell.kind)) return one(NAV_KINDS.includes(cell.kind) ? navText(cell, ctx.pages) : names.of(cell));
-  const mark = markOf(cell, ctx);
+  const m = markOf(cell, ctx);
   const id = cell.showId === true ? names.id(cell) : '';
   const name = names.of(cell);
-  const says = mark && lower(mark.label || mark.text);
+  const says = m && lower(m.label || m.text);
   let words;
-  let label = ariaOf(id ? `${id} ${name}` : name, mark && (mark.s === 'next' || mark.s === 'here' ? mark.text : says), lower(status));
+  let label = ariaOf(id ? `${id} ${name}` : name, m && (m.s === 'next' || m.s === 'here' ? m.text : says), lower(status));
   if (isPip(panel, cell)) {
     const f = pipFace(cell, ctx);
     words = [small(f.id ? `${f.id} ${f.name}` : f.name), large(f.source)];
-    label = pipLabel(f, { state: mark?.s === 'next' ? mark.text : says, status });
+    label = pipLabel(f, { state: m?.s === 'next' ? m.text : says, status });
   } else if (cell.kind === 'destination') {
     const src = currentOfDestination(st, env, cell);
     const source = src >= 0 ? names.source(src) : '';
@@ -100,5 +113,5 @@ export function tileOf(cell, ctx, status = '') {
   } else {
     words = [...(id ? [small(id)] : []), large(name)];
   }
-  return { state: mark?.s || '', kids: [el('span', 'sode-tile__words', ...words), strip(mark)], label };
+  return { state: m?.s || '', kids: [el('span', 'sode-tile__words', ...words), strip(m)], label };
 }

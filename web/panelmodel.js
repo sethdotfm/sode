@@ -1,10 +1,11 @@
 // A panel's state model: view, stage, arm and Take. No DOM, no clock and no network (test/panelmodel.test.mjs). Every
 // function returns a new state. env is the router's answer: { levels, tally: Map(dst -> Map(level -> src)), protectedDsts,
-// presets, rights }. The plan is panel-wide, so a Page change leaves the view and staged alone.
+// presets, rights, down: the places of the routers that are down }. The plan is panel-wide, so a Page change leaves the view and staged alone.
 import { presetKey, presetName, rightsAllow, fixedDestsOf, envAt } from './panelrules.js';
 import { navTarget, landingPage } from './panelnav.js';
 import { pagesOf } from './panelpages.js';
-import { multiviewOn, pipTarget, backTarget, pageRole, openingPage } from './multiviewrules.js';
+import { multiviewOn, pipOf, pipTarget, backTarget, pageRole, openingPage } from './multiviewrules.js';
+import { PANEL_STATES } from './statewords.js';
 import { levelsOn } from './routerlevels.js';
 import { acrossRouters, placeOf } from './routerids.js';
 
@@ -299,7 +300,24 @@ export const valid = (st, env, x) => !env.protectedDsts.has(x.dst) && x.levels.l
 
 const ready = (st, env) => !st.busy && st.staged.length > 0 && st.staged.every((x) => valid(st, env, x));
 
-export const armed = (st, env) => st.mode === 'take' && ready(st, env);
+const downDst = (env, x) => !!env.down?.has(placeOf(x.dst));
+
+// Take goes while one staged route or more can reach its router.
+export const armed = (st, env) => st.mode === 'take' && ready(st, env) && !st.staged.every((x) => downDst(env, x));
+
+export const BUSY = 'Sode waits for the answer to the last take.';
+
+// Why Take is off, '' while it is on.
+export function takeWhy(st, env, panel) {
+  if (armed(st, env)) return '';
+  if (st.busy) return BUSY;
+  if (st.mode !== 'take') return 'Not used in Instant mode: a press sends the route at once.';
+  if (!st.staged.length) return 'Nothing to take: no route is staged.';
+  const held = st.staged.find((x) => env.protectedDsts?.has(x.dst));
+  if (held) return panel && pipOf(panel, held.dst) ? 'A window with a staged source is protected.' : 'A staged destination is protected.';
+  if (!st.staged.every((x) => downDst(env, x))) return 'A staged route has no levels.';
+  return st.staged.length > 1 ? 'The router of each staged destination is down.' : 'The router of the staged destination is down.';
+}
 
 // ties: the tie lines that a preset stores for the route. bare (paneltierules.js) takes them off before the send.
 export const plan = (st) => st.staged.map((x) => ({ src: x.src, dst: x.dst, levels: x.levels, ...(x.ties ? { ties: x.ties } : {}) }));
@@ -451,15 +469,13 @@ export function resultOf(st, dst, now) {
   return r && now - r.at < RESULT_MS && !st.staged.some((x) => x.dst === dst) ? r.result : null;
 }
 
-const RESULT_WORD = { connected: 'Connected', already: 'Already', failed: 'Failed' };
-
 // What a destination shows after a take: the icon's result and word, and the text only when the panel turned it on.
 // A failure always has its text. It adds the first part of the server's reason, if any. The rest lists each level and
 // does not fit a cell.
 export function resultShown(st, dst, now) {
   const result = resultOf(st, dst, now);
   if (!result) return null;
-  const word = RESULT_WORD[result];
+  const { word } = PANEL_STATES[result];
   if (result === 'failed') {
     const why = st.results[dst].error.split(/[:;]/)[0].trim();
     return { result, word, text: why ? `${word}: ${why}` : word };
