@@ -167,7 +167,15 @@ test('the review counts what each category does', () => {
     { cat: 'routers', text: '1 updated' },
     { cat: 'users', text: '1 kept' },
     { cat: 'presets', text: '2 added, 1 Broken' },
-    { cat: 'panels', text: 'Not imported: the router names are not read yet' },
+    { cat: 'panels', text: 'Not imported, since the router names are not read yet' },
+  ]);
+});
+
+test('an item that stays out says why', () => {
+  const why = 'its key is not in the file';
+  const items = [{ key: 'a', kept: why }, { key: 'b', kept: why }, { key: 'c', refused: 'it is not valid' }, { key: 'd' }];
+  assert.deepEqual(reviewCounts({ categories: { apiClients: { items } } }), [
+    { cat: 'apiClients', text: `1 added, 2 kept, since ${why}, 1 not imported, since it is not valid` },
   ]);
 });
 

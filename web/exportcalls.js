@@ -93,9 +93,14 @@ export async function saveFile(res) {
 
 export async function downloadBackup(around = null) {
   const got = await downloadZip(backupBody(browserValues()), 'api/export', around);
-  writeStr(LAST_BACKUP, new Date().toISOString());
+  noteBackup(new Date().toISOString());
   return got;
 }
+
+// at: when the server made the file. An older file than the last one does not take its place.
+export const noteBackup = (at) => {
+  if (at && !(Date.parse(lastBackup()) > Date.parse(at))) writeStr(LAST_BACKUP, at);
+};
 
 export const lastBackup = () => readStr(LAST_BACKUP);
 
