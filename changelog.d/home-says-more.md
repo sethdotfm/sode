@@ -9,3 +9,5 @@
 - On the phone, the button that starts a take is Take, with the number of routes, and no longer Go. The button that empties the boxes is Clear, and no longer Cancel.
 - In the History of the phone, the person who made a take has a line of their own.
 - The Presets dialog's Add routes uses one word, route, and gives the total. On the desktop, an empty box that stops Add has the reason under it, and Enter in Source goes to Destination.
+- In a narrow window, Last and Next cut the name of the destination and keep the number and the count, for example "+2". The tip has the full text.
+- The focus ring of a preset on Home shows on all sides.

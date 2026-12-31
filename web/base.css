@@ -1773,12 +1773,20 @@
 /* The kit's button line is as high as its text, so the cut for the ellipsis would cut the tops and tails of the letters.
    Padding in the cut, taken back by the margin, keeps them whole. */
 .sode__last-text {
+  display: flex;
+  min-width: 0;
+}
+.sode__last-name {
   margin-block: calc(var(--bl-space-1) * -1);
   min-width: 0;
   overflow: hidden;
   padding-block: var(--bl-space-1);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.sode__last-more {
+  flex: none;
+  white-space: pre;
 }
 /* The Last chip of Levels: the levels' color bar along the bottom edge, one mark for each level. A level that is off is
    blank. It takes no room from the text, and the chip keeps the one width of all Last and Next chips. */

@@ -832,7 +832,8 @@ export function lastButton(k, name, value, bar = null) {
     'button',
     `bl-btn sode-chip sode-chip--sm${LAST_ROLE[k]} sode__last${name === 'Next' ? ' sode__next' : ''}`,
     el('span', 'sode__tag', name),
-    el('span', 'sode__last-text', ...(value || [])),
+    // The name gives way first, so a narrow chip keeps the number and the count ("+2").
+    el('span', 'sode__last-text', ...(value || []).filter(Boolean).map((v, i) => el('span', i ? 'sode__last-more' : 'sode__last-name', v))),
   );
   if (value && bar && !oneLevel(bar.uid)) {
     const row = levelBar(bar.levels, bar.uid);
@@ -854,10 +855,7 @@ export function lastChip(t, state) {
   const uid = routerOfItem(t.dsts[0]);
   return {
     src: t.src && !sameEnd(state.src, t.src) && [labelNode(t.src)],
-    dst: !t.dsts.every((d) => state.dsts.some((x) => sameEnd(x, d))) && [
-      labelNode(t.dsts[t.dsts.length - 1]),
-      t.dsts.length > 1 ? ` +${t.dsts.length - 1}` : '',
-    ],
+    dst: !t.dsts.every((d) => state.dsts.some((x) => sameEnd(x, d))) && [labelNode(t.dsts[t.dsts.length - 1]), t.dsts.length > 1 && ` +${t.dsts.length - 1}`],
     lvl: t.levels.length > 0 && !sameList(state.levels, t.levels) && !sameList(t.levels, parseLevels('', false, uid) || []) && [levelText(t.levels, uid)],
     lvlBar: t.levels.length > 0 ? { levels: t.levels, uid } : null,
   };

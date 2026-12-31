@@ -242,3 +242,37 @@ func TestChromePhoneTakeAndClear(t *testing.T) {
 	}
 	b.check()
 }
+
+// In a narrow window, Last and Next cut the name and keep the number and the count, and the tip has it all. The strip of
+// the presets shows the whole focus ring of a preset.
+func TestChromeChipsKeepTheCount(t *testing.T) {
+	b, a := presetsDialogApp(t)
+	_ = a
+	b.eval(`localStorage.setItem('sode-last-take', JSON.stringify({ src: [10, ''], dsts: [[60, ''], [61, ''], [62, '']], levels: [1, 2] })); true`)
+	b.call("Page.reload", nil)
+	sizeTo(b, 1024, 768)
+	chip := `document.getElementById('last-dst')`
+	b.waitFor("the Last chip", `!!`+chip+`?.querySelector('.sode__last-more')`)
+	if got := evalText(b, `(() => {
+		const c = `+chip+`, m = c.querySelector('.sode__last-more').getBoundingClientRect(), r = c.getBoundingClientRect(), n = c.querySelector('.sode__last-name').getBoundingClientRect(), bad = [];
+		if (!c.textContent.endsWith(' +2')) bad.push('the text is ' + c.textContent);
+		if (m.width < 8 || m.right > r.right || m.left < n.right - 0.5) bad.push('the count is cut or covered');
+		if (n.width < 16) bad.push('the number has ' + n.width + ' px');
+		if (!/^Last destination: 63 .+ \+2 \(/.test(c.dataset.sodeTip)) bad.push('the tip is ' + c.dataset.sodeTip);
+		return bad.join(', ');
+	})()`); got != "" {
+		t.Error(got)
+	}
+	b.shot("chips")
+	b.waitFor("the presets", `!!document.querySelector('#patch-view .sode__presets .sode__sets-run .sode__set')`)
+	b.eval(`document.querySelector('#patch-view .sode__presets .sode__sets-run .sode__set').focus({ focusVisible: true }); document.activeElement.scrollIntoView({ block: 'center' }); true`)
+	b.shot("ring")
+	if got := evalText(b, `(() => {
+		const c = document.activeElement, r = c.getBoundingClientRect(), p = c.closest('.sode__sets-run').getBoundingClientRect(), s = getComputedStyle(c);
+		const ring = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset);
+		return ring >= 4 && r.left - p.left >= ring && r.top - p.top >= ring && p.bottom - r.bottom >= ring ? '' : 'a ring of ' + ring + ' px has ' + [r.left - p.left, r.top - p.top, p.bottom - r.bottom].join(', ');
+	})()`); got != "" {
+		t.Error(got)
+	}
+	b.check()
+}
