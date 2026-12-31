@@ -34,7 +34,7 @@ import { gridCommand } from './gridchords.js';
 import { createLive } from './editorlive.js';
 import { copyBlock, blockText, readBlock, pastePlan, applyPaste, pasteNote } from './gridclip.js';
 import { writeClip, createPasteReader } from './editorclip.js';
-import { emptyUndo, record, undo, redo, sameCells, pageSnap, samePages, restorePages, rekeySaved, edgeSnap, edgesBack, sameEdges } from './gridundo.js';
+import { emptyUndo, record, undo, redo, sameCells, pageSnap, samePages, restorePages, edgeSnap, edgesBack, sameEdges } from './gridundo.js';
 import { compareCopies, editsOn, CHANGED, CHANGED_NOTE, BOTH_KEPT } from './editorchangedrules.js';
 import { askChanged } from './editorchanged.js';
 import { edgeChoices, edgeNote } from './gridedge.js';
@@ -70,10 +70,11 @@ export async function runEditor() {
   let g = createGrid();
   let loaded = null; // the stored panel being edited; null for a new one
   // The panel's Pages. g is the focused Page (focus, its id), so that entry's cells here are stale: livePages() has
-  // them fresh. open is the ids of the Pages shown side by side. Only an unsaved Page 1 has id ''.
-  let pages = pagesOf(newPanel());
-  let focus = '';
-  let open = [''];
+  // them fresh. open is the ids of the Pages shown side by side. blank is what a new panel starts as.
+  let blank = newPanel();
+  let pages = blank.pages;
+  let focus = pages[0].id;
+  let open = [focus];
   let list = [];
   let names = namesFrom(NO_NAMES);
   let routerNames = {}; // GET /names as read, for the Grid panel's list tabs
@@ -91,7 +92,7 @@ export async function runEditor() {
   const paintWatchers = []; // (grid, selection box) after every repaint, for things that sit over the squares
   const readOnly = () => !!loaded && !loaded.canEdit;
   const fields = () => ({
-    settings: edits.settings ?? (loaded || newPanel()).settings ?? {},
+    settings: edits.settings ?? (loaded || blank).settings ?? {},
     acts: edits.acts ?? loaded?.acts ?? newPanelActs(S.cfg),
     slug: edits.slug ?? loaded?.slug ?? '',
     clientRights: edits.clientRights,
@@ -142,7 +143,7 @@ export async function runEditor() {
   };
 
   const nameBox = $('ed-name');
-  const dirty = () => isDirty(loaded, nameBox.value, firstGrid(), edits, livePages());
+  const dirty = () => isDirty(loaded || blank, nameBox.value, firstGrid(), edits, livePages());
 
   // Every cell edit, on any Page, passes here, so this is where undo records (gridundo.js): one stack for the
   // panel. what names the step on the status line. join makes a run of edits one step. list marks a step that
@@ -186,7 +187,7 @@ export async function runEditor() {
   };
 
   // Not through edit, which would record the step back. Cells go back by Page id, so Page names, order and
-  // deletions stay as they are; the focused Page stays focused while it exists. A list step puts both lists back.
+  // deletions stay as they are, and so does the focused Page. A list step puts the list back and opens the Page that was open.
   function step(back) {
     const top = (back ? steps.past : steps.future).at(-1);
     if (!top) return tell(back ? 'Nothing to undo.' : 'Nothing to redo.');
@@ -198,7 +199,7 @@ export async function runEditor() {
     }
     const s = (back ? undo : redo)(steps, snap(!!top.grid.list));
     steps = s.undo;
-    ({ pages, focus, open } = settle({ pages: restorePages(livePages(), s.grid), focus, open }));
+    ({ pages, focus, open } = settle({ pages: restorePages(livePages(), s.grid), focus: s.grid.list ? s.grid.focus : focus, open }));
     g = createGrid({ rows: s.grid.rows, cols: s.grid.cols });
     showFocused();
     if (s.grid.focus === focus && s.grid.sel) g = { ...g, sel: s.grid.sel };
@@ -530,15 +531,17 @@ export async function runEditor() {
     shows++;
     live.stop();
     loaded = edgesIn(panel, places);
+    if (!panel) blank = newPanel();
+    const base = panel || blank;
     edits = {};
     art?.revoke();
     art = panel ? createArt(sessionFetch, panel.id) : null;
     held = [];
     steps = emptyUndo();
-    const first = pagesOf(panel || newPanel());
+    const first = pagesOf(base);
     ({ pages, focus, open } = settle({ pages: first, focus: first[0].id, open: [] }));
-    g = holdOrPutBack(createGrid(pageView(panel || newPanel()))).shown;
-    nameBox.value = (panel || newPanel()).name;
+    g = holdOrPutBack(createGrid(pageView(base))).shown;
+    nameBox.value = base.name;
     toldRev = 0;
     // The new copy is on screen, so an earlier refusal is over.
     saveState.busy = false;
@@ -690,7 +693,7 @@ export async function runEditor() {
         if (!(await routersKnown())) throw new Error(UNKNOWN_ROUTER);
         if (shows !== mine) return notSaved('');
         body = JSON.stringify(
-          saveBody(loaded || { ...newPanel(), acts: fields().acts }, sentName, firstGrid(), sentEdits, sentPages, places.many ? places : routerData('').uid),
+          saveBody(loaded || { ...blank, acts: fields().acts }, sentName, firstGrid(), sentEdits, sentPages, places.many ? places : routerData('').uid),
         );
         stored = await send().catch(async (e) => {
           if (made || (e.status !== 0 && !(e.status >= 500))) throw e;
@@ -715,16 +718,8 @@ export async function runEditor() {
       return '';
     }
     loaded = edgesIn(stored, places);
-    // Pages edited during the save stay as they are now; the rest take the stored copy. The first save gives an
-    // unsaved Page 1 its id.
-    const after = pagesAfterSave(sentPages, livePages(), pagesOf(stored));
-    const rekey = (id) => after.ids[id] ?? id;
-    ({ pages, focus, open } = settle({ pages: after.pages, focus: rekey(focus), open: open.map(rekey) }));
-    steps = rekeySaved(
-      steps,
-      sentPages.map((p) => p.id),
-      sentPages.map((p) => rekey(p.id)),
-    );
+    // Pages edited during the save stay as they are now; the rest take the stored copy.
+    ({ pages, focus, open } = settle({ pages: pagesAfterSave(sentPages, livePages(), pagesOf(stored)), focus, open }));
     // The server fills router references (internal/app/panelrefs.go). A focused Page not edited during the save takes
     // them, or it reads as Unsaved changes.
     if (pagesOf(stored).includes(pages[fi()])) {
@@ -924,16 +919,16 @@ export async function runEditor() {
     setGrid,
     // The Page list with every Page's cells as they stand.
     pages: livePages,
-    // The id of the focused Page, '' for an unsaved Page 1.
+    // The id of the focused Page.
     focus: () => focus,
-    // A template apply: the whole Page list and Page 1's grid at once, one undo step that brings the old list back.
-    replacePages(list, first) {
+    // The whole Page list and the size at once, one undo step that brings the old list back. It opens the Page show.
+    replacePages(list, { what, rows, cols, show = list[0].id }) {
       edit(
-        'template',
+        what,
         () => {
-          ({ pages, focus, open } = settle({ pages: list, focus: list[0].id, open: [] }));
-          held = [];
-          g = holdOrPutBack(first).shown;
+          ({ pages, focus, open } = settle({ pages: list, focus: show, open: [] }));
+          g = createGrid({ rows, cols });
+          showFocused();
         },
         { list: true },
       );

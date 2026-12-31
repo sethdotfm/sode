@@ -48,7 +48,7 @@ const cellsKey = (g) =>
 export const sameCells = (a, b) => a.rows === b.rows && a.cols === b.cols && (a.cells === b.cells || cellsKey(a) === cellsKey(b));
 
 // Every Page's cells by Page id, so an undo never brings back a Page name, order, enable or deletion (those are not
-// undo steps). list: a template apply, which replaced the Page list itself, so its undo puts the whole list back.
+// undo steps). list: a step that changed the Page list itself (a template, New Source Page), so its undo puts the whole list back.
 // extra rides along for the editor (focus and selection).
 export const pageSnap = (pages, rows, cols, { list = false, ...extra } = {}) => ({
   ...extra,
@@ -67,21 +67,6 @@ export function samePages(a, b) {
 
 // pages with a step's cells put back by id. A Page added since keeps its cells and one deleted since stays deleted.
 export const restorePages = (pages, snap) => snap.list || pages.map((p) => (p.id in snap.cells ? { ...p, cells: snap.cells[p.id] } : p));
-
-// An unsaved Page 1 has id '' until the first save gives it one.
-export function rekeyUndo(h, from, to) {
-  const fix = (s) => {
-    if (!(from in s.grid.cells)) return s;
-    const { [from]: cells, ...rest } = s.grid.cells;
-    const list = s.grid.list?.map((p) => (p.id === from ? { ...p, id: to } : p));
-    return { ...s, grid: { ...s.grid, cells: { ...rest, [to]: cells }, ...(list ? { list } : {}), ...(s.grid.focus === from ? { focus: to } : {}) } };
-  };
-  return { past: h.past.map(fix), future: h.future.map(fix) };
-}
-
-// before and after are the Page ids in list order around a save; any Page that had id '' follows its new one.
-export const rekeySaved = (h, before, after) =>
-  before.reduce((acc, id, i) => (id === '' && after[i] && after[i] !== id ? rekeyUndo(acc, id, after[i]) : acc), h);
 
 // A Grid panel's step: the lists an edit changed, as the panel stores them (members, hide, items with pins and
 // artwork). keys names them ('sources', 'destinations'). Only those go back, so an undo never undoes a Follow the

@@ -50,6 +50,7 @@ test('a new panel is 4x8, acts as the signed-in user, is shared with nobody and 
   const p = newPanel();
   assert.deepEqual([p.rows, p.cols, p.pages[0].cells, p.acts, p.share.mode], [4, 8, [], 'session', 'me']);
   assert.ok(p.name);
+  assert.match(p.pages[0].id, /^[0-9a-f]{8}$/, 'a cell can open Page 1 before the first save');
 });
 
 test('the save body keeps every field the editor does not own and swaps in the name and the grid', () => {
@@ -83,15 +84,15 @@ test('dirty means the name or the grid differs from what was loaded', () => {
   assert.equal(isDirty(reordered, 'A', g), false);
   assert.equal(isDirty(loaded, 'B', g), true);
   assert.equal(isDirty(loaded, 'A', merge(select(select(g, 1, 1), 2, 2, true))), true);
-  assert.equal(isDirty(null, 'New panel', createGrid()), false);
+  assert.equal(isDirty(newPanel(), 'New panel', createGrid()), false);
 });
 
 test('a new panel of each type does not ask for an instance name, and the save says so', () => {
   for (const type of [undefined, 'grid']) assert.equal(newPanel(type).settings.askInstanceName, false);
   assert.equal(saveBody(newPanel(), 'New', createGrid()).settings.askInstanceName, false);
   const { settings } = newPanel();
-  assert.equal(isDirty(null, 'New panel', createGrid(), { settings: { ...settings, askInstanceName: false } }), false);
-  assert.equal(isDirty(null, 'New panel', createGrid(), { settings: { ...settings, askInstanceName: true } }), true);
+  assert.equal(isDirty(newPanel(), 'New panel', createGrid(), { settings: { ...settings, askInstanceName: false } }), false);
+  assert.equal(isDirty(newPanel(), 'New panel', createGrid(), { settings: { ...settings, askInstanceName: true } }), true);
 });
 
 test('a new Grid panel has no sources, no destinations and no Pages', () => {
@@ -154,8 +155,8 @@ test('a Grid panel is dirty on a type or edge change, and not on an empty items 
   assert.equal(isDirty(loaded, 'Wall', g, {}), false);
   assert.equal(isDirty(loaded, 'Wall', g, { sources: { members: 'all', items: {}, hide: [] } }), false);
   assert.equal(isDirty(loaded, 'Wall', g, { sources: { members: 'all', items: { 2: { pinned: true } } } }), true);
-  assert.equal(isDirty(null, 'New panel', createGrid(), { type: 'grid' }), true);
-  assert.equal(isDirty(null, 'New panel', createGrid(), { type: 'buttons' }), false);
+  assert.equal(isDirty(newPanel(), 'New panel', createGrid(), { type: 'grid' }), true);
+  assert.equal(isDirty(newPanel(), 'New panel', createGrid(), { type: 'buttons' }), false);
   // A read carries the client's Rights; only an edit of them is a change.
   assert.equal(isDirty({ ...loaded, clientRights: { levels: [1] } }, 'Wall', g, {}), false);
   // A Grid panel made from a new panel: the editor's Buttons grid is still the new panel's 4 by 8.

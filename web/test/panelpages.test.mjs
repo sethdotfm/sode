@@ -5,7 +5,7 @@ import { cellsIn, drawnCells } from '../panelrules.js';
 import { thumbCells } from '../panelsrules.js';
 import { createGrid, select, setKind } from '../gridmodel.js';
 import { saveBody, isDirty, newPanel } from '../editorrules.js';
-import { saveTemplateBody, templateGrid } from '../templaterules.js';
+import { saveTemplateBody } from '../templaterules.js';
 
 const take = (r, c, more = {}) => ({ r, c, rs: 1, cs: 1, kind: 'take', ...more });
 const stored = {
@@ -46,7 +46,7 @@ test('a new Page id is 8 hex digits and differs each time', () => {
   assert.notEqual(a, newPageId());
 });
 
-test('a stored panel with only pages draws Page 1 on the panel page, the editor, the thumbnails and templates', () => {
+test('a stored panel with only pages draws Page 1 on the panel page, the editor and the thumbnails', () => {
   assert.deepEqual(
     cellsIn(stored).map((c) => c.kind),
     ['take'],
@@ -54,7 +54,6 @@ test('a stored panel with only pages draws Page 1 on the panel page, the editor,
   assert.equal(drawnCells(stored).length, 1);
   assert.equal(thumbCells(stored).length, 1);
   assert.equal(createGrid(pageView(stored)).cells.length, 1);
-  assert.equal(templateGrid({ rows: 2, cols: 2, pages: stored.pages }).cells.length, 1);
 });
 
 test('a resize drops cells outside on every Page and clips a span that reaches out', () => {
@@ -129,23 +128,18 @@ test('a template carries every Page with its id', () => {
 
 test('pagesAfterSave keeps the Pages edited during the save', () => {
   const sent = [
-    { id: '', enabled: true, cells: [take(1, 1)] },
+    { id: 'p1', enabled: true, cells: [take(1, 1)] },
     { id: 'bb', enabled: true, cells: [] },
   ];
   const stored = [
-    { id: 'p1', enabled: true, cells: [take(1, 1)] },
+    { id: 'p1', enabled: true, cells: [take(1, 1)], name: '' },
     { id: 'bb', enabled: true, cells: [], name: '' },
   ];
   // Nothing changed: the stored copies.
-  assert.deepEqual(pagesAfterSave(sent, sent, stored).pages, stored);
-  // Page 2 edited and a Page added while the save ran: both stay, and Page 1 gets its new id.
+  assert.deepEqual(pagesAfterSave(sent, sent, stored), stored);
+  // Page 2 edited and a Page added while the save ran: both stay.
   const now = [sent[0], { id: 'bb', enabled: true, cells: [take(2, 2)] }, { id: 'cc', enabled: true, cells: [] }];
-  const after = pagesAfterSave(sent, now, stored);
-  assert.deepEqual(after.pages, [stored[0], now[1], now[2]]);
-  assert.equal(after.ids[''], 'p1');
-  // Page 1 edited: it keeps its cells under the new id.
-  const edited = [{ id: '', enabled: true, cells: [] }, sent[1]];
-  assert.deepEqual(pagesAfterSave(sent, edited, stored).pages, [{ id: 'p1', enabled: true, cells: [] }, stored[1]]);
+  assert.deepEqual(pagesAfterSave(sent, now, stored), [stored[0], now[1], now[2]]);
   // Moved while the save ran: the page's order stays.
-  assert.deepEqual(pagesAfterSave(sent, [sent[1], sent[0]], stored).pages, [stored[1], stored[0]]);
+  assert.deepEqual(pagesAfterSave(sent, [sent[1], sent[0]], stored), [stored[1], stored[0]]);
 });

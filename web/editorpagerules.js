@@ -9,6 +9,21 @@ export const OPEN_MAX = 4;
 
 export const addPage = (pages, id = newPageId()) => (pages.length >= PAGE_MAX ? pages : [...pages, { id, enabled: true, cells: [] }]);
 
+// The panel's Pages with a new one that has the way back and, with take, a Take cell. The cells `at` of the Page `from` open it.
+// The two are at opposite ends, so the sources go between them.
+export function addSourcePage(pages, from, at, { rows, cols, take }, id = newPageId()) {
+  const added = addPage(pages, id);
+  if (added === pages) return pages;
+  const cell = (r, c, kind) => ({ r, c, rs: 1, cs: 1, kind });
+  const cells = [cell(1, 1, 'backToMultiview')];
+  if (take && rows * cols > 1) cells.push(cell(rows, cols, 'take'));
+  const opens = (c) => at.some((x) => x.r === c.r && x.c === c.c);
+  return added.map((p) => {
+    if (p.id === id) return { ...p, cells };
+    return p.id === from ? { ...p, cells: p.cells.map((c) => (opens(c) ? { ...c, page: id } : c)) } : p;
+  });
+}
+
 // to out of range (Move up on the first Page, Move down on the last) changes nothing.
 export const movePage = moveItem;
 

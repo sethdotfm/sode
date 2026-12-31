@@ -60,13 +60,13 @@ function openLayouts(ed, back) {
 
   const pageSel = el('select', { class: 'bl-select', id: 'ed-layout-page' }, opt('', 'None'));
   const others = targetChoices(pages).filter((_, i) => i !== at);
-  pageSel.append(...others.map((x) => Object.assign(opt(x.value, x.text), { disabled: x.disabled })));
+  pageSel.append(...others.map((x) => opt(x.value, x.text)));
   const pageField = labeled('ed-layout-page', 'All pips open', el('span', 'bl-select-wrap', pageSel));
   pageField.append(
     el(
       'span',
       'bl-hint sode__hint',
-      others.length ? 'Choose the Page with the sources.' : 'This panel has no other Page yet. Set Opens Page later in the Cell tab.',
+      others.length ? 'Choose the Page with the sources.' : 'This panel has no other Page yet. Choose Opens Page later in the menu beside the cells.',
     ),
   );
 

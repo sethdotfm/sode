@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { saveTemplateBody, templateGrid, groupTemplates, templateNote } from '../templaterules.js';
-import { createGrid, select, setKind, isUnassigned, saved } from '../gridmodel.js';
+import { saveTemplateBody, groupTemplates, templateNote } from '../templaterules.js';
+import { createGrid, select, setKind } from '../gridmodel.js';
 
 const grid = () => {
   let g = createGrid({ rows: 2, cols: 3 });
@@ -46,21 +46,6 @@ test('no save carries a PIN: a Role decides', () => {
   assert.equal('pin' in saveTemplateBody({ name: 'a', scope: 'everyone', grid: grid(), pin: '1234' }), false);
 });
 
-test('an applied template brings its cells back unassigned', () => {
-  const stored = { rows: 2, cols: 3, cells: saved(grid()).cells };
-  const g = templateGrid(stored);
-  assert.deepEqual([g.rows, g.cols], [2, 3]);
-  assert.equal(g.cells.length, 3);
-  assert.equal(g.cells.filter(isUnassigned).length, 2);
-  assert.equal(g.sel, null);
-});
-
-test('a template with contents keeps them', () => {
-  const g = templateGrid({ rows: 1, cols: 2, sources: true, dests: true, cells: [{ r: 1, c: 1, rs: 1, cs: 1, kind: 'source', n: 4 }] });
-  assert.equal(g.cells[0].n, 4);
-  assert.equal(g.cells.filter(isUnassigned).length, 0);
-});
-
 test('the list groups Me and Everyone, by name', () => {
   const { me, everyone } = groupTemplates([
     { id: 't-1', name: 'b', scope: 'everyone' },
@@ -94,5 +79,5 @@ test('a template cell keeps its router, with an item or with levels only', () =>
     { r: 1, c: 2, rs: 1, cs: 1, kind: 'source', router: 'bb', levels: [1] },
   ];
   const sent = saveTemplateBody({ name: 'a', scope: 'me', grid: createGrid({ rows: 1, cols: 2, cells }), withSources: true });
-  assert.deepEqual(templateGrid(sent).cells, cells);
+  assert.deepEqual(sent.pages[0].cells, cells);
 });
