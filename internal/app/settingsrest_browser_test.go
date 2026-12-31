@@ -143,6 +143,20 @@ func TestChromeSettingsRest(t *testing.T) {
 	if got := text(`(() => { const s = document.getElementById('my-default-theme'); return [s.textContent, s.classList.contains('bl-btn--outline'), s.classList.contains('bl-btn--sm'), s.dataset.sodeTip].join('|'); })()`); got != "Save for me|false|false|Save as my default in every browser" {
 		t.Errorf("Save button %q", got)
 	}
+	// Each setting works, so its label has the full text color, and each button names its setting.
+	if got := text(`(() => {
+		const s = document.querySelector('[data-section="this-browser"]');
+		const probe = s.appendChild(document.createElement('span'));
+		probe.style.color = 'var(--bl-text)';
+		const want = getComputedStyle(probe).color;
+		probe.remove();
+		const dim = [...s.querySelectorAll('.sode__prefgrid label')].filter((l) => getComputedStyle(l).color !== want).length;
+		const names = [...s.querySelectorAll('.sode__my-default')].map((x) => x.getAttribute('aria-label'));
+		return [dim, new Set(names).size === names.length, names.slice(0, 2).join()].join('|');
+	})()`); got != "0|true|Save for me: Theme,Clear mine: Theme" {
+		t.Errorf("dim labels, different names, first names: %q", got)
+	}
+	b.shot("C24-after")
 	b.eval(`document.getElementById('my-default-theme').click(); true`)
 	b.waitFor("Clear mine on", `!document.getElementById('my-default-clear-theme').disabled`)
 	b.shot("this-browser")

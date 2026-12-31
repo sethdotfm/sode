@@ -1823,10 +1823,11 @@
 }
 
 .sode__my-defaults {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
   gap: var(--bl-space-2);
+}
+/* Under its own field. */
+[data-layout="phone"] .sode__prefgrid:has(.sode__my-defaults) {
+  grid-template-columns: minmax(0, 1fr);
 }
 .sode__my-default {
   align-self: flex-start;
@@ -2062,7 +2063,7 @@
   /* A subgrid takes its own gap, and .sode__field's 4px would replace the grid's. */
   column-gap: var(--bl-space-5);
   display: grid;
-  grid-column: 1 / -1;
+  grid-column: 1 / span 2;
   grid-template-columns: subgrid;
 }
 /* A narrow column (320 px at Scale 150) has no room for three columns: label, select and buttons stack. A container
@@ -2072,6 +2073,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   :root:not([data-layout="phone"]) .sode__prefgrid > .sode__field {
+    grid-column: 1;
     row-gap: var(--bl-space-2);
   }
   /* The section tabs wrap to more rows in place of a sideways scroll, so the search and tabs leave the top as the page
