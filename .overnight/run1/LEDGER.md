@@ -1,34 +1,34 @@
 # Ledger, run1
 
-The ticket names become issue numbers when the issues are published.
+Spec: #1086. The notes column starts with the ticket name.
 
 | # | stream | status | branch | notes |
 |---|---|---|---|---|
-| T6 | first | todo | | |
-| T25 | panels | todo | | |
-| T1 | panels | todo | |  |
-| T2 | panels | todo | |  |
-| T3 | panels | todo | |  |
-| T4 | panels | todo | |  |
-| T5 | panels | todo | |  |
-| T7 | panels | todo | |  |
-| T8 | panels | todo | |  |
-| T26 | panels | todo | | |
-| T9 | panels | todo | |  |
-| T10 | access | todo | |  |
-| T11 | access | todo | |  |
-| T12 | home | todo | |  |
-| T13 | home | todo | |  |
-| T14 | home | todo | |  |
-| T15 | home | todo | |  |
-| T18 | trust | todo | | |
-| T19 | trust | todo | | |
-| T20 | trust | todo | | |
-| T21 | trust | todo | | |
-| T22 | access | todo | | |
-| T23 | trust | todo | | |
-| T24 | trust | todo | | |
-| T16 | last | todo | |  |
-| T17 | last | todo | |  |
+| #1087 | first | todo |  | T6 |
+| #1088 | panels | todo |  | T25 |
+| #1089 | panels | todo |  | T1 |
+| #1090 | panels | todo |  | T2 |
+| #1091 | panels | todo |  | T3 |
+| #1092 | panels | todo |  | T4 |
+| #1093 | panels | todo |  | T5 |
+| #1094 | panels | todo |  | T7 |
+| #1095 | panels | todo |  | T8 |
+| #1096 | panels | todo |  | T26 |
+| #1097 | panels | todo |  | T9 |
+| #1098 | access | todo |  | T10 |
+| #1099 | access | todo |  | T11 |
+| #1100 | home | todo |  | T12 |
+| #1101 | home | todo |  | T13 |
+| #1102 | home | todo |  | T14 |
+| #1103 | home | todo |  | T15 |
+| #1104 | trust | todo |  | T18 |
+| #1105 | trust | todo |  | T19 |
+| #1106 | trust | todo |  | T20 |
+| #1107 | trust | todo |  | T21 |
+| #1108 | access | todo |  | T22 |
+| #1109 | trust | todo |  | T23 |
+| #1110 | trust | todo |  | T24 |
+| #1111 | last | todo |  | T16 |
+| #1112 | last | todo |  | T17 |
 | #606 | none | deferred | | the release is the owner's step |
 | #889 | none | deferred | | brief 2026-12-24 is built; the owner edits the words |

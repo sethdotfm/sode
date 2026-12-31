@@ -12,7 +12,7 @@ The plan branch is `overnight/next-list`. It holds `.overnight/` and is never me
 7. Check out the base or the integration branch. Continue from the ledger.
 
 8. Your goal: `python3 -I .claude/skills/overnight/check.py --stop` exits 0 for this run, and the steps after it in this file are done. Do not end your turn before that, unless a usage limit stops you. After the gate of run 1, go on with run 2 in the same session.
-9. Before any ticket, replace each `T<n>`, `R<n>` or `P<n>` in LEDGER.md with its issue number as `#<n>`. `check.py` does not see rows that start with T, R or P, so with one left it can pass with nothing built.
+9. The rows in LEDGER.md have the issue numbers. The ticket name is at the start of the notes. Read the issue and the ticket text.
 
 ## One session at a time
 - At take-over, start a background loop that pushes the time in STATE.md every 10 minutes for 2 hours. Start it again at each ledger change. The loop stops when STATE.md names a different session. Keep your session id in `.scratch/overnight/SESSION`.
