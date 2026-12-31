@@ -90,10 +90,7 @@ const stillTol = 0.5
 // still. When the press closes root, only the place under the pointer counts.
 func (b *tab) stillErr(root, press, until string) []string {
 	b.t.Helper()
-	b.eval(fmt.Sprintf(`document.querySelector(%q)?.scrollIntoView({ block: 'nearest', behavior: 'instant' }); true`, press))
-	pointAt(b, press)
-	b.stillBoxes(press)
-	xy := b.eval(fmt.Sprintf(`(() => { const r = document.querySelector(%q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`, press)).([]any)
+	xy := b.stillInWindow(press)
 	b.stillStart(root, press)
 	send := func(kind string, buttons int) {
 		b.call("Input.dispatchMouseEvent", map[string]any{"type": kind, "x": xy[0], "y": xy[1], "button": "left", "buttons": buttons, "clickCount": 1})
@@ -104,6 +101,23 @@ func (b *tab) stillErr(root, press, until string) []string {
 	send("mouseReleased", 0)
 	b.waitFor("the answer to the press on "+press, until)
 	return b.stillStop(fmt.Sprintf(`window.__still.under(%v, %v)`, xy[0], xy[1]))
+}
+
+// stillInWindow points at the control and gives its middle. A page that still lays itself out after a resize can move the
+// control out of the window after the scroll, and a press there reaches nothing. So it scrolls again until the place holds.
+func (b *tab) stillInWindow(press string) []any {
+	b.t.Helper()
+	for range 5 {
+		b.eval(fmt.Sprintf(`document.querySelector(%q)?.scrollIntoView({ block: 'nearest', behavior: 'instant' }); true`, press))
+		pointAt(b, press)
+		b.stillBoxes(press)
+		at := b.eval(fmt.Sprintf(`(() => { const r = document.querySelector(%q).getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return [x, y, x >= 0 && y >= 0 && x < innerWidth && y < innerHeight]; })()`, press)).([]any)
+		if at[2] == true {
+			return at[:2]
+		}
+	}
+	b.t.Fatalf("buttons stay in place: %s does not stay in the window", press)
+	return nil
 }
 
 func (b *tab) stillStart(root, press string) {
