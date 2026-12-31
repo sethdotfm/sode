@@ -17,6 +17,13 @@ export const takeLevels = (x) => {
   return got.length ? got : x.levels;
 };
 
+// The undo rows of a mark: "#8", "#8, #9" or "#8–#12".
+export const byWords = ({ by }) => (by.length > 2 ? `#${by[0]}–#${by.at(-1)}` : by.map((id) => `#${id}`).join(', '));
+
+// Why Undo is off on a row, '' when it is on. A stacked row keeps its Undo: the undo of its newest change marks it too,
+// and the changes before that one can still go back.
+export const undoneWhy = (x) => (x.undone?.state === 'undone' && !x.chain ? `Already undone by ${byWords(x.undone)}` : '');
+
 // The mark of one History entry (markFor), on its takeLevels.
 export const takeMark = (x, index) => markFor([x.id], takeLevels(x), index);
 
@@ -77,7 +84,7 @@ export function markFor(ids, levels, index) {
 export function groupMark(entries) {
   const n = entries.length;
   const whole = entries.filter((e) => e.undone?.state === 'undone').length;
-  if (n && whole === n) return { state: 'undone', text: UNDONE };
+  if (n && whole === n) return { state: 'undone', text: UNDONE, by: [...new Set(entries.flatMap((e) => e.undone.by))].sort((a, b) => a - b) };
   if (whole) return { state: 'some', text: `${whole} of ${n} undone` };
   if (entries.some((e) => e.undone)) return { state: 'partly', text: PARTLY };
   return null;

@@ -34,12 +34,15 @@ const A_BROWSER = 'a browser';
 // An IPv4 or an IPv6 address, as the server gives it in client.
 const ADDRESS = /^(\d+\.){3}\d+$|^[\da-f]*:[\da-f]*:[\da-f:.]*(%.+)?$/i;
 
+const isAddr = (s) => s === A_BROWSER || ADDRESS.test(s || '');
+
 // makerOf: the user who made the entry, else Guest for a person who was not signed in, else ''. With no users nobody can
 // sign in, so there is no Guest to tell apart.
 function makerOf(e, users) {
   const user = actorUser(e.actor?.kind === 'user' ? e.actor.name : e.client, users);
   if (user || !users?.length) return user;
-  const guest = e.actor ? e.actor.kind === 'guest' : e.client === A_BROWSER || ADDRESS.test(e.client || '');
+  // A panel page with no user has the key of the panel (a client).
+  const guest = e.actor ? e.actor.kind === 'guest' || !!(e.panel && e.actor.kind === 'client') : isAddr(e.client);
   return guest ? 'Guest' : '';
 }
 
@@ -52,7 +55,8 @@ export function byText(x, users) {
   const name = shared((e) => makerOf(e, users));
   const of = name ? shared((e) => e.browserOf || '') : '';
   const panel = shared((e) => e.panel || '');
-  const instance = panel ? shared((e) => e.instance || '') : '';
+  // A Public panel's page has its address as the instance (panelHeaders in apiauth.go), which is no name to show.
+  const instance = panel ? shared((e) => (isAddr(e.instance) ? '' : e.instance || '')) : '';
   const where = panel ? `on panel ${panel}${instance ? `, instance ${instance}` : ''}` : '';
   const step = of && (of === A_BROWSER ? ' (stepped in)' : ` (browser of ${of})`);
   return [name && `by ${name}${step}`, where].filter(Boolean).join(' ');

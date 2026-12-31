@@ -145,14 +145,14 @@ func (a *App) monNotify(ev monEvent) {
 		return
 	}
 	a.mon.unclear(ev.panel, ev.device)
-	why, note := "panelLost", fmt.Sprintf("%s: missed its keepalive for %ds", panelTag(p, ev.device), ev.secs)
+	why, result, note := "panelLost", "lost", fmt.Sprintf("%s: missed its keepalive for %ds", panelTag(p, ev.device), ev.secs)
 	if ev.state == "back" {
-		why, note = "panelBack", fmt.Sprintf("%s: is back after %ds", panelTag(p, ev.device), ev.secs)
+		why, result, note = "panelBack", "ok", fmt.Sprintf("%s: is back after %ds", panelTag(p, ev.device), ev.secs)
 	}
 	if ev.offline && ev.state == "lost" {
 		note += "; no device is online"
 	}
-	a.apiEvent(sodeActor, why, "ok", note, nil)
+	a.apiEvent(sodeActor, why, result, note, nil)
 	// [0] is for the pages of an Administrator, [1] for the others.
 	notice := func(offline bool) (forms [2][]byte) {
 		for i, device := range []string{ev.device, instAlias(ev.device)} {

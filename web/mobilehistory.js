@@ -7,26 +7,14 @@ import { levelWords } from './mobilenow.js';
 import { filterCount, activeStack } from './filterstore.js';
 import { viaWordMark } from './viaview.js';
 import { fmtTime } from './device.js';
-import {
-  searchActive,
-  entryNote,
-  undoneBadge,
-  historyPager,
-  statusNode,
-  failedClass,
-  groupBars,
-  setFoot,
-  stackBefore,
-  routeNote,
-  followNames,
-} from './history.js';
+import { searchActive, entryNote, historyPager, statusNode, failedClass, groupBars, setFoot, stackBefore, routeNote, followNames } from './history.js';
 import { layout } from './layout.js';
 import { endShow } from './routes.js';
 import { emptyNote } from './searchbox.js';
 import { findNow } from './historyfinder.js';
 import { paintFound, showFound } from './historyfound.js';
 import { stickTools } from './historystick.js';
-import { rowView, disclosureAria, followersHead } from './historyrows.js';
+import { rowView, groupShowWords, followersHead } from './historyrows.js';
 import { picking, isPicked, pickBox, bindPick, pickBar } from './historypick.js';
 import { rowGuard } from './rowguard.js';
 import { phoneUndo } from './phoneundo.js';
@@ -70,7 +58,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
   const openFollowers = new Set();
   const openEntries = new Set();
 
-  const undoBtn = (plan, label, text = 'Undo') => commitLook(undoButton(plan, label, sheetFor, { text, cls: 'bl-btn bl-btn--commit sode-m__undo' }), true);
+  const undoBtn = ({ plan, label, text, why }) => commitLook(undoButton(plan, label, sheetFor, { text, why, cls: 'bl-btn bl-btn--commit sode-m__undo' }), true);
   const redoBtn = (plan, label) => commitLook(againButton(plan, label, sheetFor, { cls: 'bl-btn bl-btn--commit sode-m__redo' }), true);
 
   // The first line of a card: when, the levels in words, the status and the button that opens the card.
@@ -88,14 +76,14 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     el(
       'div',
       'sode-m__recent-acts',
-      undoButton(acts.undo.plan, acts.undo.label, sheetFor, { text: acts.undo.text, cls: 'bl-btn' }),
+      undoButton(acts.undo.plan, acts.undo.label, sheetFor, { text: acts.undo.text, why: acts.undo.why, cls: 'bl-btn' }),
       againButton(acts.again.plan, acts.again.label, sheetFor, { cls: 'bl-btn' }),
       ...putBackButtons(acts.putBack, sheetFor, 'bl-btn'),
     );
   function historyRow(e) {
     const view = rowView({ e });
     const acts = view.actions(e);
-    const undo = undoBtn(acts.undo.plan, acts.undo.label, acts.undo.text);
+    const undo = undoBtn(acts.undo);
     const status = statusNode({ e });
     const retry = redoBtn(acts.again.plan, acts.again.label);
     const open = openEntries.has(e.id) && !picking();
@@ -132,7 +120,6 @@ export function mobileHistory({ sheetFor, pickSrc }) {
         ...(e.chain ? [el('span', 'bl-text-muted sode__hist-note', stackBefore(e).text), ' to '] : []),
         ...routeNodes(view.route(e), !open),
         clamp(entryNote(e), !open),
-        undoneBadge(e.undone),
       ),
       // A failed tie take that changed a tie line: Put back must not wait for a tap.
       ...(picking() || open ? [] : putBackButtons(acts.putBack, sheetFor)),
@@ -157,13 +144,15 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     const kidsId = `m-folder-${f.group}`;
     const view = rowView({ f });
     const acts = view.actions(f);
-    const undo = undoBtn(acts.undo.plan, acts.undo.label, acts.undo.text);
+    const undo = undoBtn(acts.undo);
     const retry = redoBtn(acts.again.plan, acts.again.label);
-    const disc = disclosure(open, `${f.shown.length}`, kidsId, () => {
+    // The card has room for "3 routes" only; its name says Show or Hide too.
+    const show = groupShowWords(open, f, view.noun);
+    const disc = disclosure(open, show.replace(/^\S+ /, ''), kidsId, () => {
       toggle(openGroups, f.group);
       renderHistory();
     });
-    disc.setAttribute('aria-label', disclosureAria(open, f.shown.length, view.noun));
+    disc.setAttribute('aria-label', show);
     const title = routeNodes(view.route(f), !open);
     const bars = groupBars(f);
     const many = bars.length > 1;
@@ -176,7 +165,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
       'div',
       'bl-panel sode-m__recent-face' + failedClass({ f }),
       topLine(f.entries[0].time, words.join(', '), byLabel(f), statusNode({ f }), `f${f.group}`, disc),
-      el('div', 'sode-m__recent-route', ...title, undoneBadge(f.undone)),
+      el('div', 'sode-m__recent-route', ...title),
       ...(picking() || open ? [] : putBackButtons(acts.putBack, sheetFor)),
       open && !picking() ? el('div', 'sode-m__detail', grid, actionRow(acts)) : null,
     );

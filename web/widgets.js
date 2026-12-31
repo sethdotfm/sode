@@ -3,7 +3,7 @@
 import { byText } from './lockrules.js';
 import { byAssistant } from './assistantrules.js';
 import { aiBadge } from './aibadge.js';
-import { el, S, needsLink, numText, srcItem, dstItem, tallyText, chevron, icon, routerData, setTip } from './core.js';
+import { el, S, needsLink, numText, srcItem, dstItem, tallyText, chevron, icon, routerData, setTip, setOff } from './core.js';
 import { viaMark } from './viaview.js';
 import { listStep, addClick, pickOrAdd, keyLabel } from './keys.js';
 import { levelBar, levelText } from './levelview.js';
@@ -353,18 +353,17 @@ export function clickToToggle(row, toggle, skip) {
 
 const UNDO_TIP = 'Restore the Before source';
 export const UNDO_TIP_ALL = 'Restore the Before sources';
-export function undoButton(plan, label, onClick, { text = 'Undo', cls = 'bl-btn bl-btn--sm', tip = UNDO_TIP } = {}) {
+export function undoButton(plan, label, onClick, { text = 'Undo', cls = 'bl-btn bl-btn--sm', tip = UNDO_TIP, why = '' } = {}) {
   const b = el('button', cls, icon('undo-2'), text);
   b.type = 'button';
-  if (planEmpty(plan)) {
+  setTip(b, tip, 'end');
+  if (why) setOff(b, why);
+  else if (planEmpty(plan)) {
     b.disabled = true;
     setTip(b, 'Nothing to undo', 'end');
-  } else {
-    setTip(b, tip, 'end');
-    needsLink(b);
-  }
+  } else needsLink(b);
   b.setAttribute('aria-label', label);
-  b.addEventListener('click', () => onClick(plan));
+  b.addEventListener('click', () => !why && onClick(plan));
   return b;
 }
 

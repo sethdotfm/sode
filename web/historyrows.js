@@ -4,10 +4,11 @@
 import { S, srcItem, dstItem, routerOfItem } from './core.js';
 import { hopsVia, alsoNote } from './viarules.js';
 import { undoPlan, againPlan, groupUndoPlan, lastTake, nextTake, usedNext } from './plans.js';
-import { groupPartial, groupIds, groupRowEntries } from './history.js';
+import { groupPartial, groupIds, groupRowEntries, statusSaysUndone, undoneNote } from './history.js';
+import { undoneWhy } from './undone.js';
 import { UNDO_TIP_ALL } from './widgets.js';
 import { PROTECT_ENTRY, PROTECT_GROUP } from './protects.js';
-import { protectGroup } from './protectrules.js';
+import { protectGroup, dstShown } from './protectrules.js';
 
 const noun = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const againWord = (again) => (again.verb === 'retry' ? 'Retry' : 'Redo');
@@ -68,7 +69,8 @@ export function putBacks(entries, hist = S.hist) {
 // - disc(e, before) and detail(e, dst, before) (entries): the closed disclosure's word and the open detail's heading;
 //   before is beforeGroups(e).
 // - noun (Groups): what the disclosure counts.
-// - actions(x): undo {plan, label, text, tip}, again {plan, label} and putBack (a list, see putBacks). tip is undefined unless the row has its own
+// - actions(x): undo {plan, label, text, tip}, again {plan, label} and putBack (a list, see putBacks). why: the reason that Undo is
+//   off, or ''. tip is undefined unless the row has its own
 //   wording (the buttons then use their default).
 // - empty(x): what Undo says when there is nothing to undo.
 const TAKE = {
@@ -96,7 +98,7 @@ const TAKE = {
       : { plan: undoPlan(e), label: `Undo ${src.label} to ${dst.label}`, text: 'Undo', tip: undefined };
     // The row of a tie take of one destination holds its hop entries (hopEntries, history.js buildRows).
     const putBack = e.tieSolo ? putBacks([...e.hopEntries, e]) : [];
-    return { undo, again: { plan: again, label: `${againWord(again)} ${src.label} to ${dst.label}` }, putBack };
+    return { undo: { ...undo, why: undoneWhy(e) }, again: { plan: again, label: `${againWord(again)} ${src.label} to ${dst.label}` }, putBack };
   },
   empty: (e) => `Nothing was routed before #${e.id}.`,
 };
@@ -119,6 +121,7 @@ const GROUP = {
       preset && `Preset: ${preset}`,
       kind,
       groupPartial(f) && `${f.shown.length} of ${groupRowEntries(f).length} shown`,
+      f.undone && (undoneNote(f.undone) || (!statusSaysUndone({ f }) && f.undone.text.toLowerCase())),
       nFollow && `+${nFollow} External follow ${nFollow === 1 ? 'entry' : 'entries'}`,
       ...asked.map(partialNote),
       ...asked.map(alsoOf),
@@ -128,12 +131,12 @@ const GROUP = {
       lead: null,
       src: srcs.size === 1 ? srcShown(es[0]) : `${srcs.size} sources`,
       via: srcs.size === 1 && vias.size === 1 ? [...vias][0] : '',
-      dst: dsts.size === 1 ? [...dsts.values()][0] : `${dsts.size} destinations`,
+      dst: dstShown([...dsts.values()]),
       many: dsts.size > 1 ? [...dsts.values()] : null,
       notes: notes.filter(Boolean),
     };
   },
-  noun: 'takes',
+  noun: 'route',
   actions(f) {
     const again = againPlan({ f });
     return {
@@ -142,6 +145,7 @@ const GROUP = {
         label: `Undo all ${noun(f.entries.length, 'route')} of ${groupIds(f)}`,
         text: groupPartial(f) ? `Undo all ${f.entries.length}` : 'Undo all',
         tip: UNDO_TIP_ALL,
+        why: undoneWhy(f),
       },
       again: { plan: again, label: `${againWord(again)} ${noun(again.items.length, 'route')} of ${groupIds(f)}` },
       putBack: putBacks(f.entries),
@@ -158,14 +162,16 @@ export function rowView(row) {
 
 export const rowActions = (row) => rowView(row).actions(row.f || row.e);
 
-// Aria label of a Group's disclosure: "Show the 3 takes", "Hide the 2 followers".
-export const disclosureAria = (open, n, what) => `${open ? 'Hide' : 'Show'} the ${n} ${what}`;
+// What a disclosure does: "Show 3 routes", "Hide 4 changes".
+export const showWords = (open, n, what) => `${open ? 'Hide' : 'Show'} ${n} ${what}`;
+// The same for a Group ({f}) and the noun of its descriptor.
+export const groupShowWords = (open, f, one) => showWords(open, f.shown.length, f.shown.length === 1 ? one : `${one}s`);
 
 // The External follow header of a Group: the disclosure's count text, aria label, and the id of its kids.
 export function followersHead(f, open, idPrefix) {
   return {
     count: `${f.followers.length}`,
-    aria: disclosureAria(open, f.followers.length, 'External follow entries'),
+    aria: showWords(open, f.followers.length, 'External follow entries'),
     kidsId: `${idPrefix}-followers-${f.group}`,
   };
 }

@@ -23,6 +23,25 @@ func openAt(t *testing.T, path string, c *clock) *Uptime {
 	return u
 }
 
+// The time that the first connect takes is not a drop. A first try that fails was down from the start.
+func TestUptimeCountsFromTheFirstConnect(t *testing.T) {
+	for _, up := range []bool{true, false} {
+		c := &clock{time.Date(2026, 10, 29, 12, 0, 0, 0, time.UTC)}
+		u := openAt(t, "", c)
+		start := c.t
+		c.add(20 * time.Second)
+		u.State(up)
+		want := UptimeTrans{ms(start), StateDown}
+		if up {
+			want = UptimeTrans{ms(c.t), StateUp}
+		}
+		c.add(time.Hour)
+		if r := u.Range(ms(start)-1, ms(c.t), 60_000); r.Start != "" || len(r.Trans) != 1 || r.Trans[0] != want {
+			t.Fatalf("up %v: %+v, want only %+v", up, r, want)
+		}
+	}
+}
+
 func TestUptimeRangeSlotsAndCurrentMinute(t *testing.T) {
 	c := &clock{time.Date(2026, 10, 29, 12, 0, 0, 0, time.UTC)}
 	u := openAt(t, "", c)
@@ -37,7 +56,7 @@ func TestUptimeRangeSlotsAndCurrentMinute(t *testing.T) {
 	u.State(false)
 
 	r := u.Range(ms(start), ms(start.Add(time.Hour)), 15*60_000)
-	if r.Start != StateDown {
+	if r.Start != "" {
 		t.Fatalf("start = %q", r.Start)
 	}
 	if len(r.Trans) != 2 || r.Trans[0].S != StateUp || r.Trans[1].S != StateDown {
@@ -70,10 +89,10 @@ func TestUptimeReopenAfterCrashIsDownFromLastAlive(t *testing.T) {
 	for _, tr := range v.trans {
 		states = append(states, tr.S)
 	}
-	if got := strings.Join(states, ","); got != "down,up,off,down" {
+	if got := strings.Join(states, ","); got != "up,off" {
 		t.Fatalf("states = %s", got)
 	}
-	if off := v.trans[2]; off.T != ms(time.Date(2026, 10, 29, 12, 4, 0, 0, time.UTC)) {
+	if off := v.trans[1]; off.T != ms(time.Date(2026, 10, 29, 12, 4, 0, 0, time.UTC)) {
 		t.Fatalf("off at %v, want the alive stamp", time.UnixMilli(off.T).UTC())
 	}
 	if len(v.mins) != 1 || v.mins[0].Bad != 1 {
@@ -90,7 +109,7 @@ func TestUptimeCleanStopIsNotCutShort(t *testing.T) {
 	u.flush()
 	c.add(time.Hour)
 	v := openAt(t, path, c)
-	if n := len(v.trans); n != 3 || v.trans[1].S != StateOff || v.trans[1].T != ms(c.t.Add(-time.Hour)) {
+	if n := len(v.trans); n != 1 || v.trans[0].S != StateOff || v.trans[0].T != ms(c.t.Add(-time.Hour)) {
 		t.Fatalf("trans = %+v", v.trans)
 	}
 }
@@ -110,7 +129,7 @@ func TestUptimePrunesOldLinesKeepingTheStateBefore(t *testing.T) {
 	if len(u.mins) != 0 {
 		t.Fatalf("old minute kept: %+v", u.mins)
 	}
-	if len(u.trans) != 3 || u.trans[0].S != StateUp {
+	if len(u.trans) != 2 || u.trans[0].S != StateUp {
 		t.Fatalf("trans = %+v", u.trans)
 	}
 	b, _ := os.ReadFile(path)
@@ -152,7 +171,7 @@ func TestUptimeFailedFlushIsWrittenLater(t *testing.T) {
 	u.flush()
 	os.Rename(dir+"-away", dir)
 	u.flush() // nothing new, and still something to write
-	want := `{"t":1793275200000,"s":"down"}` + "\n" + `{"t":1793275260000,"s":"up"}` + "\n" + `{"m":29887921,"bad":1}` + "\n"
+	want := `{"t":1793275260000,"s":"up"}` + "\n" + `{"m":29887921,"bad":1}` + "\n"
 	if got := readFile(t, path); got != want {
 		t.Fatalf("file\n got %s\nwant %s", got, want)
 	}
@@ -174,7 +193,7 @@ func TestUptimeUnreadableFileMovesAside(t *testing.T) {
 	}
 	u.State(true)
 	u.flush()
-	if n := strings.Count(readFile(t, path), "\n"); n != 2 {
+	if n := strings.Count(readFile(t, path), "\n"); n != 1 {
 		t.Fatalf("%d lines", n)
 	}
 	if m, _ := filepath.Glob(path + ".bad-*"); len(m) != 1 {
@@ -197,7 +216,7 @@ func TestUptimeFailedRenameKeepsItsFile(t *testing.T) {
 	c.add(time.Minute)
 	u.State(false)
 	u.flush()
-	if n := strings.Count(readFile(t, ownPath(path, "old")), "\n"); n != 3 {
-		t.Fatalf("%d lines in the file of the old UID, want 3", n)
+	if n := strings.Count(readFile(t, ownPath(path, "old")), "\n"); n != 2 {
+		t.Fatalf("%d lines in the file of the old UID, want 2", n)
 	}
 }
