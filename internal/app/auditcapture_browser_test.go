@@ -21,13 +21,17 @@ import (
 )
 
 // Audit capture: PNGs of every page and state for a UI design review (audit/rubric.md). Each state also gets its
-// accessibility tree and Tab order in .a11y/NNN.json. It runs only with SODE_AUDIT_DIR set: the browser shards skip
+// accessibility tree and Tab order in .a11y/NNN.json, and the measures of what a person sees in .a11y/NNN.measures
+// (auditMeasure). It runs only with SODE_AUDIT_DIR set: the browser shards skip
 // it, and the audit-shots job in ci.yml runs it on pushes. Each group has its own browser, simulators and number block.
 // A group that stops early renumbers nothing, and the index still lists what it reached. TestChromeAuditCompare (below) compares two such directories.
 //
 // Two runs on the same code must give the same files. auditInit seeds Math.random (the churning letter) and stops
 // animations, transitions and the caret. Its norm puts fixed clock times, dates, ages, ports and keys in the shown
 // text during each capture.
+
+// The desktop window of the capture.
+const auditW, auditH = 1440, 900
 
 type auditRow struct{ File, Page, State, View, Theme, How, Errs, A11y string }
 
@@ -70,6 +74,8 @@ type audit struct {
 	keep  string
 	ports map[string]string
 	ids   map[string]string
+	// theme is the script that sets a theme. The Docs have no device.js, so their group replaces it.
+	theme func(th string) string
 	nSim  int
 	nSrv  int
 }
@@ -87,10 +93,11 @@ func auditDir(t *testing.T) string {
 
 func runAudit(t *testing.T, dir string, block int, group string, fn func(au *audit)) {
 	t.Run(group, func(st *testing.T) {
-		au := &audit{t: st, dir: dir, frag: auditFrag{Block: block, Group: group}, ports: map[string]string{"1": "1"}, ids: map[string]string{}}
+		au := &audit{t: st, dir: dir, frag: auditFrag{Block: block, Group: group}, ports: map[string]string{"1": "1"}, ids: map[string]string{}, theme: auditTheme}
 		old, _ := filepath.Glob(filepath.Join(dir, fmt.Sprintf("%d??-*.png", block/100)))
 		a11y, _ := filepath.Glob(filepath.Join(dir, ".a11y", fmt.Sprintf("%d??.json", block/100)))
-		for _, f := range append(old, a11y...) {
+		measures, _ := filepath.Glob(filepath.Join(dir, ".a11y", fmt.Sprintf("%d??.measures", block/100)))
+		for _, f := range append(append(old, a11y...), measures...) {
 			_ = os.Remove(f)
 		}
 		defer au.save()
@@ -168,6 +175,7 @@ const auditInit = `(() => {
 		[/(?<![\w.])\d+ (h|min|s)( \d+ (min|s))?(?= ago\b)/g, '1 min'],
 		[/\b(in|last|held) \d+(?:\.\d+)? ms\b/g, '$1 1 ms'],
 		[/\b\d+(?:\.\d+)?%(?= up| of the time)/g, '99.9%'],
+		[/\b\d+(?= in the log\b)/g, '100'],
 	];
 	const fix = (s) => rules.reduce((x, [re, to]) => x.replace(re, to), s);
 	A.text = (s) => fix(String(s || '').replace(/\s+/g, ' ').trim());
@@ -336,7 +344,13 @@ func (au *audit) start(mouse bool) {
 	au.b.call("Emulation.setLocaleOverride", map[string]any{"locale": "en-US"})
 	au.b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": auditInit})
 	au.b.call("Accessibility.enable", nil)
-	au.size(1920, 1080, false)
+	au.desk()
+}
+
+func (au *audit) desk() { au.size(auditW, auditH, false) }
+
+func auditTheme(th string) string {
+	return `import('./device.js').then((m) => { m.setPref('theme', '` + th + `'); return true; })`
 }
 
 func (au *audit) size(w, h int, phone bool) {
@@ -383,6 +397,12 @@ func (au *audit) js(expr string) any {
 		au.miss("script failed: " + firstLine(exc))
 	}
 	return v
+}
+
+// unfocus is for a state where a box gets or loses the focus at a time that changes from run to run.
+func (au *audit) unfocus() {
+	au.sleep(300)
+	au.js(`document.activeElement?.blur(); true`)
 }
 
 func (au *audit) sleep(ms int) { time.Sleep(time.Duration(ms) * time.Millisecond) }
@@ -454,22 +474,24 @@ func (au *audit) shoot(page, state, how string, full bool, themes []string) {
 	view := fmt.Sprintf("%dx%d", au.w, au.h)
 	st := &auditState{Key: page + "|" + state + "|" + view}
 	first := len(au.frag.Rows)
-	for i, th := range themes {
-		au.js(`import('./device.js').then((m) => { m.setPref('theme', '` + th + `'); return true; })`)
+	measures := map[string]any{}
+	for _, th := range themes {
+		au.js(au.theme(th))
 		au.wait("theme "+th, `document.documentElement.dataset.theme === '`+th+`'`)
 		au.js(auditSettle)
 		au.js(`window.__audit?.norm(` + string(norm) + `)`)
 		if f := au.capture(page, state, how, th, clip); f != "" {
 			st.Shots = append(st.Shots, f)
 		}
-		if i == 0 {
+		measures[th] = au.js(auditMeasure)
+		if st.Tree == nil {
 			st.Tree = au.axTree()
 			au.fixTree(st.Tree)
 		}
 		au.js(`window.__audit?.restore()`)
 	}
 	if themes[len(themes)-1] != "light" {
-		au.js(`import('./device.js').then((m) => { m.setPref('theme', 'light'); return true; })`)
+		au.js(au.theme("light"))
 		au.wait("theme light", `document.documentElement.dataset.theme === 'light'`)
 		au.js(auditSettle)
 	}
@@ -482,6 +504,10 @@ func (au *audit) shoot(page, state, how string, full bool, themes []string) {
 	if err := os.WriteFile(filepath.Join(au.dir, ".a11y", num+".json"), data, 0o644); err != nil {
 		au.miss("write a11y: " + err.Error())
 		return
+	}
+	m, _ := json.MarshalIndent(measures, "", " ")
+	if err := os.WriteFile(filepath.Join(au.dir, ".a11y", num+".measures"), m, 0o644); err != nil {
+		au.miss("write measures: " + err.Error())
 	}
 	for i := first; i < len(au.frag.Rows); i++ {
 		au.frag.Rows[i].A11y = ".a11y/" + num + ".json"
@@ -800,6 +826,7 @@ func TestChromeAuditCapture(t *testing.T) {
 	runAudit(t, dir, 700, "panelrun", auditPanelRun)
 	runAudit(t, dir, 800, "phone", auditPhone)
 	runAudit(t, dir, 900, "approval", auditApproval)
+	runAuditMore(t, dir)
 }
 
 // auditMainReady is the main page with its router's names and every level pick.
@@ -940,6 +967,7 @@ func auditMain(au *audit) {
 	au.js(`document.activeElement?.blur(); true`)
 
 	au.last = "tooltip"
+	au.unfocus()
 	if au.wait("Clear is on", `!!document.querySelector('#flip[data-sode-tip]') || !!document.querySelector('#patch-view [data-sode-tip]:not([disabled])')`) {
 		hoverAt(au.b, `(document.querySelector('#flip[data-sode-tip]') || document.querySelector('#patch-view [data-sode-tip]:not([disabled])'))`)
 		if au.wait("a tip", `(() => { const t = document.querySelector('body > .sode__tip'); return !!t && !t.hidden && t.getBoundingClientRect().width > 0; })()`) {
@@ -989,7 +1017,7 @@ func auditMain(au *audit) {
 	au.size(3840, 2160, false)
 	au.park()
 	au.snap("main", "idle-history-rows", "3840x2160 window", "light")
-	au.size(1920, 1080, false)
+	au.desk()
 	au.pref("density", "3")
 	if au.wait("Density 3", `document.documentElement.dataset.density === '3'`) {
 		au.snap("main", "idle-density-3", "This browser's Density 3", "light")
@@ -1252,7 +1280,7 @@ func auditSettings(au *audit) {
 	au.js(look)
 	au.park()
 	au.snap("settings", "section-everyone-defaults", "3840x2160 window", "light")
-	au.size(1920, 1080, false)
+	au.desk()
 	au.pref("density", "3")
 	if au.wait("Density 3", `document.documentElement.dataset.density === '3'`) {
 		au.js(look)
@@ -1288,6 +1316,7 @@ func auditPages(au *audit) {
 		typeIn("setup-pin", "2468")
 		typeIn("setup-pin2", "2469")
 		au.sleep(300)
+		au.unfocus()
 		au.snap("wizard", "step-1-pins-differ", "name, then two PINs that differ")
 		typeIn("setup-pin2", "2468")
 		next := `document.getElementById('setup-next')`
@@ -1504,7 +1533,7 @@ func auditPanels(au *audit) {
 	au.size(3840, 2160, false)
 	au.park()
 	au.snap("panels", "list", "3840x2160 window", "light")
-	au.size(1920, 1080, false)
+	au.desk()
 	au.pref("density", "3")
 	if au.wait("Density 3", `document.documentElement.dataset.density === '3'`) {
 		au.snap("panels", "list-density-3", "This browser's Density 3", "light")
@@ -1581,6 +1610,7 @@ func auditEditor(au *audit) {
 				au.js(`document.getElementById('ed-lib-open').click(); true`)
 				if au.wait("the Icon library", `document.getElementById('ed-lib-dialog')?.hidden === false`) {
 					au.sleep(300)
+					au.unfocus()
 					au.snap("editor", "buttons-icon-library", "Choose icon, then the Icon library button")
 					au.js(`document.getElementById('ed-lib-close').click(); true`)
 					au.wait("the Icon library closes", `document.getElementById('ed-lib-dialog').hidden`)
@@ -1703,7 +1733,7 @@ func auditPanelRun(au *audit) {
 			au.size(3840, 2160, false)
 			au.park()
 			au.snap("panel-grid", "routed", "3840x2160 window", "light")
-			au.size(1920, 1080, false)
+			au.desk()
 			au.pref("density", "3")
 			if au.wait("Density 3", `document.documentElement.dataset.density === '3'`) {
 				au.snap("panel-grid", "routed-density-3", "This browser's Density 3", "light")
@@ -1857,6 +1887,7 @@ func auditApproval(au *audit) {
 	bo.signIn("Bo", "567890")
 	asked(t, bo.askSave(7, map[string]any{"hiddenDsts": "Studio B"}))
 	if au.wait("approver card", `!!document.querySelector('[data-approval-card]')?.offsetParent`) {
+		au.unfocus()
 		au.snap("settings", "approval-approver-card", "another user (Bo) asks for a save")
 		// The unsaved edit makes the first Home key warn and the second discard it. A navigation would stop on
 		// the page's beforeunload prompt instead.
@@ -1902,6 +1933,7 @@ func writeAuditIndex(t *testing.T, dir string) {
 	fmt.Fprintf(&sb, "# Audit screenshots\n\nMade by `TestChromeAuditCapture` (internal/app/auditcapture_browser_test.go) against swp08sim. %d PNGs. "+
 		"Clock times, dates, ages, ports and keys in the shown text are fixed values, so two runs match. "+
 		"Each state's accessibility tree and Tab order is in the A11y file; `TestChromeAuditCompare` compares two runs. "+
+		"Beside it, the .measures file has the box, font and colors of each visible control and text, for each theme. "+
 		"Page errors are in [errors.md](errors.md), since they change from run to run.\n\n", n)
 	sb.WriteString("| File | Page | State | Viewport | Theme | How reached | A11y |\n|---|---|---|---|---|---|---|\n")
 	cell := func(s string) string { return strings.ReplaceAll(strings.ReplaceAll(s, "|", "\\|"), "\n", " ") }
