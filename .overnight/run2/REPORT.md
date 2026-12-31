@@ -9,6 +9,7 @@
 - Models: Sonnet and Opus, with Fable for the key review only.
 
 ## The owner must confirm
+- Home and phone (R8): while you type, the phone's "Currently on" card is at the top. Esc clears a text with no match in one press. The phone's "Protected" badge is on a second line, and a History row there can be 112 px high (100 before). The Undo Confirm shows the same table as a take.
 - Lock: the number pad comes with the frame, not after it. A change of theme has no fade.
 - After a sign-out the sign-in has the last name again, as the docs say.
 - C51 is not built: the Find/Filter switch keeps the look of 2026-11-21.
