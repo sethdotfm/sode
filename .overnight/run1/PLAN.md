@@ -10,9 +10,9 @@ Process: `.claude/skills/overnight/RUN.md`. This plan wins where they differ. Sp
 | Stream | Tickets in order |
 |---|---|
 | panels | T6 first, alone. Then T1 to T5 and T7 to T9, one at a time |
-| access and setup | T10, T11 |
+| access and setup | T10, T11, T22 |
 | home | T12 to T15 |
-| trust | T18, T19, T20 |
+| trust | T18, T19, T21, T20, T23, T24 |
 | last | T16, T17, `code-review`, CI, gate |
 
 RUN.md's phases 1 and 2 are one here: there are no stream branches and no `integration/overnight`. Each builder merges `integration/run1` into its branch before it reports.
@@ -27,8 +27,7 @@ RUN.md's phases 1 and 2 are one here: there are no stream branches and no `integ
 2. REPORT.md: before and after pictures of the popup and the picker, choices made, and what is left.
 3. The gate in SETUP.md.
 
-## Deferred, with reasons
-- 606: the release is the owner's step. 889: brief 2026-12-24 is built, and the owner edits the words. Both have the label, so both have a `deferred` row. 1026: needs a real Windows keyboard. 989: its parts are built, except 1026.
-- 884, 788: need the real router. 887: comes after v2. 907: its findings go to run 2, R15.
-- A frozen idle router shows as connected for about 14 s: the probe time needs a test on the real router, with 884. Failover and a scheduled backup: new features, for the owner.
-- 894, 924, 925: package moves that touch almost each file. The owner left them out of both runs.
+## Not here
+- 606: the v2 release is the owner's step. 889: brief 2026-12-24 is built, and run 2 (R16) edits the words. Both have the label, so both have a `deferred` row.
+- 884 and 788: T24 makes the tools. The runs on real gear need the owner's yes each time, from a machine that reaches it.
+- 907: run 2, R15. 887, 894, 924, 925 and the standby: run 3.

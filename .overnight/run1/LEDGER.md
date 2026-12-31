@@ -22,6 +22,10 @@ The ticket names become issue numbers when the issues are published.
 | T18 | trust | todo | | |
 | T19 | trust | todo | | |
 | T20 | trust | todo | | |
+| T21 | trust | todo | | |
+| T22 | access | todo | | |
+| T23 | trust | todo | | |
+| T24 | trust | todo | | |
 | T16 | last | todo | |  |
 | T17 | last | todo | |  |
 | #606 | none | deferred | | the release is the owner's step |

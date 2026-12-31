@@ -28,14 +28,14 @@ All tickets: the spec's Testing section applies, and a `changelog.d` fragment wh
 **T5. Back to Multiview ends the change.** Blocked by: T4.
 - [ ] Back clears the viewed pip. The check fails on the base in Instant mode and in Take mode after a take.
 - [ ] After Back, a source press stages nothing and says why. The focus is on the window that was changed. Live update and reload work as before.
-- [ ] The tiles, badges and white frame are as in the approved picture, at each Cell shape, in kiosk and on a phone. No word moves when a badge comes or goes.
+- [ ] The buttons, state words and white frame are as in the approved picture, at each Cell shape, with two lines of text at most by default, in kiosk and on a phone. No word moves when a badge comes or goes.
 - [ ] States are clear in gray pictures and cannot be taken for a failure.
 
 **T7. Artwork beside words and not behind them.** Blocked by: T5.
 - [ ] A geometry check: on pips and Back to Multiview, artwork and words never overlap, in each Cell shape, for icon, glyph, tall, wide and clear-edged images, and a long name.
 
-**T8. Cell color on Source cells.** Blocked by: T7. The owner's yes to the picture approves the `ALLOW` entry. The strip reads `--sode-cell-c`. The Role color of a Source cell stays.
-- [ ] The strip on the Source cell and on its windows. Copy, Push, templates, export and the API carry it. It is clear beside each state in both themes.
+**T8. Heading cells.** Blocked by: T7.
+- [ ] A Heading in the editor, the live panel, copy, Push, templates, export and the API. Screen readers get a heading. New Source Page can make rows with headings.
 
 **T9. A held Enter is one press, and Offline blocks keys.** Blocked by: T5.
 - [ ] With Twice, a held Enter arms the Take and does not send it. The Offline cover blocks keys as it blocks the mouse.
@@ -78,9 +78,21 @@ Check first that each fault is still on the base. A fault that is gone is noted,
 - [ ] The Quickstart in the README and the docs names a version that has what they describe, and needs a setup code that the installer picks. With none set, compose stops and says so. No usable code is in the file. Compose uses `${SODE_SETUP_CODE:?Set SODE_SETUP_CODE}`. The `sim` profile and CI set a test code, and the command in AGENTS.md still works.
 - [ ] The wizard warns about a PIN of one repeated digit or a simple run, and still accepts it. The step for the Access preset says in one sentence who can make takes with no sign-in.
 
+## Stream 5: gear (the owner asked for these on 2026-12-30)
+
+**T21. See a frozen router in 6 s.** Blocked by: T19.
+- [ ] A simulator that stops answering shows as not answering in 6 s or less, idle or in a take. A slow but healthy one does not flap in a run of 10 minutes.
+
+**T22. Windows keyboard check.** Blocked by: T6. Closes sethdotfm/sode#1026 and then 989, if each step passes. A step that a hosted machine cannot do is named for the owner.
+
+**T23. Scheduled backup.** Blocked by: T20.
+- [ ] As the spec says. A restore of a scheduled file on a new install gives the same panels, presets, users and settings. A full disk or a stop in the middle leaves the last good file.
+
+**T24. Test kit for real gear.** Blocked by: T21. As the spec says. The report names the two commands for the owner.
+
 ## Last, one after the other
 
-**T16. Docs replaces Manual in each place.** Blocked by: T1 to T15 and T18 to T20, merged or skipped. A mechanical rename, so it comes last.
+**T16. Docs replaces Manual in each place.** Blocked by: T1 to T15 and T18 to T24, merged or skipped. A mechanical rename, so it comes last.
 - [ ] UI text, docs, file names, folder, code names, tests, embed list, Pages workflow (its path filter too) and picture script.
 - [ ] `/docs/` works signed out, from GitHub Pages and from `file://`. `/manual/<page>#<anchor>` and the old Pages address go to the same place under `/docs/`.
 - [ ] A scan fails on `/manual`, "the manual", "user manual" and code names that start with `manual`. The adjective stays legal. CHANGELOG, `docs/research` and `docs/superpowers` stay.

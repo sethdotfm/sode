@@ -28,7 +28,7 @@ Fix each cause. Make the popup small. Make Multiview work from the switch to the
 11. As a producer, I want to see on the Source Page which window of the multiviewer I am changing, so that I do not change the wrong one.
 12. As a producer, I want the word Next on a source that waits, so that I do not take it for the one that shows now.
 13. As a producer, I want a finished change to look finished, so that I do not think that it failed.
-14. As a producer, I want cameras, replay and graphics to look different when the builder gives them colors, so that I find a source fast.
+14. As a producer, I want cameras, replay and graphics under their own headings, so that I find a source fast.
 15. As a producer, I want artwork and words that never cover each other, so that I can read both.
 16. As a color-blind producer, I want each state in words or shape too, so that color is never the only sign.
 17. As a person with a screen reader, I want a real PIN field, so that I can sign in.
@@ -67,16 +67,18 @@ Fix each cause. Make the popup small. Make Multiview work from the switch to the
 - A ready layout can make the grid smaller, only when no cell on any Page is lost. The dialog says the new size before Apply.
 
 ### The picker
-The approved picture is `.overnight/picker.png`. It shows the kit's rules for control panels (Belay Lab UI 0.2.5, `panels/SPEC.md`) on the Multiview Pages.
-- **Tiles.** Each cell on a Multiview Page and a Source Page is a name area with four rounded corners over a badge strip at the bottom. The strip always has its place, so the words never move. The kit has no public classes for this, so it is a Sode-owned part that reads kit tokens. The owner's yes to the picture approves its `ALLOW` entries, and it gets a KIT-FEEDBACK.md entry.
-- **Badges.** Nothing on a normal cell. `NEXT CAM 5` on a window and `NEXT` on a source that wait, with the yellow fill. `ACTIVE` with a white frame on the source that the router confirms. `PROTECTED`. `EXIT` on Back to Multiview, with the dim exit icon behind the name of the window. `SENDING` and `NO REPLY` as the kit says. Green is not used.
-- Where the kit's draft and an owner decision differ, the owner decision wins: the source is the largest text, cells keep their artwork, the Take modes stay, and the panel follows the theme of the viewer.
+This screen is for a producer (`.overnight/AUDIENCE.md`). The approved picture is `.overnight/picker.png`. It uses the kit's rules for control panels (Belay Lab UI 0.2.5, `panels/SPEC.md`) in a simpler form.
+- **Buttons.** A window has its name in small text and its source in large text. A source has its name only. The room for a state is at the bottom of each button, always kept and not drawn when it is empty, so the words never move.
+- **State words.** "Next: CAM 5" on a window and "Next" on a source that wait, on the yellow fill. "On now" with a white frame on the source that the router confirms. "Protected" in gray. Sending and failure as today, in the same place. Green is not used.
+- **Back and Take.** Back to Multiview shows an arrow and "Back". Its full name stays for screen readers and in the editor. Take shows "Take", and a number only when two or more routes wait.
+- **Defaults.** New Multiview Pages and Source Pages show no ID and no artwork. A builder can turn them on. Panels that exist keep what they have.
+- The kit has no public classes for this, so it is a Sode-owned part that reads kit tokens. The owner's yes to the picture approves its `ALLOW` entries. It gets a KIT-FEEDBACK.md entry, also for the differences: "On now" for ACTIVE, "Back" for EXIT, and an empty strip that is not drawn.
 - **One line says what to do.** It is in the row over the grid (`#panels-note`). On a Multiview Page: "Choose a window to change." On a Source Page: "Choose a source for <window>." The row always has its room on a panel with Multiview on, in kiosk and on a phone too. A status or the update banner takes its place while it shows.
 - **The current source stays the largest text, with no word before it** (owner, 2026-12-30). On plain Destination cells a staged source reads "Next CAM 5" in place of an arrow.
 - **Back to Multiview clears the viewed pip in the model.** Then no hidden window is the target of a source press. The return of the focus, a live update and a reload use the saved place and the trail. So no eye, white ring or rust tint is on a Multiview Page, except on windows with a staged source. Only Back clears the view. After Back to a Page that also holds Source cells, a source press is refused as `no-destination`.
 - **States.** Next (staged), done, failed and protected each have a word or a shape, not only a color. No tint on a window can be taken for the failure red in the light or dark theme. Show the two side by side in a picture. A new color needs a token of the kit.
 - **Artwork on pips and Back to Multiview never lies behind words.** It has its own row above the words, centered on the same axis. Nothing overlaps. The exit icon of the kit is the one exception. In a low cell the artwork goes first. Images keep their shape and are not cut. Other cells keep their watermark, which run 2 reviews.
-- **Color groups.** A Source cell can have a Cell color, from the choices that display cells have now. It shows as a strip on the Source cell and on each window that has this source. With no Cell color there is no strip. The strip never takes the place of a state.
+- **Headings.** A new display cell, Heading, holds a short text of the builder, such as Cameras, Replay or Graphics. It has no button look. New Source Page puts sources in rows with a heading when the builder has chosen groups. There is no color strip.
 
 ### Known findings
 - The PIN field, the setup dialog, Add next, the level buttons, the Router button, `A.` and History follow the text in sethdotfm/sode#1071.
@@ -92,6 +94,12 @@ The approved picture is `.overnight/picker.png`. It shows the kit's rules for co
 - A refusal is in view with no scroll. The banner of a take that failed in part names the levels that changed. After sign-out, the composer is empty.
 - The Quickstart names a version that has the setup wizard. The compose file has no usable code in it: the installer must set one, and compose stops with a message if it is not set. The simulator profile and CI set a test code. The wizard warns about a simple PIN and accepts it.
 
+### Trust, second part
+- **Frozen router.** Sode asks a quiet router after 3 s in place of 10 s, and says that it does not answer within 6 s. A take in that time gets a clear failure. The Ultrix check is in the test kit for real gear.
+- **Scheduled backup.** Sode writes the same file as "Back up everything" each night into its data folder and keeps the last 14. Settings has on or off, how many, the time of the last good one, a download and a restore with the checks of today. On by default. A failed backup shows in status. It has the same secrets as the data folder and never leaves it.
+- **Windows keyboard.** The steps of sethdotfm/sode#1026 run on a hosted Windows machine with real Chrome, Edge and Firefox windows, and keys sent through the operating system.
+- **Test kit for real gear.** One command does the read-only part of sethdotfm/sode#884 for a given time: memory, reconnects, late answers, log size and uptime, with a report. A second one does the openGear step of sethdotfm/sode#788 on one destination that the person names, and asks before it sends. The runs test both on the simulator only.
+
 ## Testing
 
 - Test what a person sees and does. Use the seams that exist: Node tests for rules modules, Go tests for the server, `TestChrome*` for the page. No new seam.
@@ -104,4 +112,4 @@ The approved picture is `.overnight/picker.png`. It shows the kit's rules for co
 
 - The kit's big scroll bars and Scale Auto, the review of each page and the code cleanup (run 2).
 - The multiviewer's own layout, live video on the panel, and a source to many windows in one press.
-- sethdotfm/sode#606, 788, 884, 887, 889, 894, 907, 924, 925, 989 and 1026. The plan gives the reasons.
+- sethdotfm/sode#606. Runs 2 and 3 do 887, 889, 894, 907, 924 and 925.

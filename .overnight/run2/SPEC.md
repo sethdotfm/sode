@@ -10,7 +10,7 @@ The owner can deploy the result without finding a sloppy screen. Run 2 looks at 
 1. Reviewers can change layout, words, sizes and steps on any page.
 2. A bad feature can go. The removal needs a written reason, what replaces it, what stored data does, and a line in the changelog and the report. A take safeguard, a security control and an accessibility aid can never go. When in doubt, keep it and list it in the report.
 3. Buttons never move. Take safety, Protect and Rights stay as strong as they are.
-4. Kit first. A part that the kit has is used. A part that it lacks is an issue on `belaylab/ui`. A cheat is fixed. Looks that the owner approved by name stay: the Lock before the refresh, the large composer, `sode-chip` and `sode-level`, Role colors, Cell colors, the rounded level block, Sode's own tip, the churning letter, and the color strip of run 1.
+4. Kit first. A part that the kit has is used. A part that it lacks is an issue on `belaylab/ui`. A cheat is fixed. Looks that the owner approved by name stay: the Lock before the refresh, the large composer, `sode-chip` and `sode-level`, Role colors, Cell colors, the rounded level block, Sode's own tip, the churning letter, and the producer buttons of run 1.
 5. The cleanup covers the whole repo and changes no behavior. It comes after the design work.
 6. A large token bill is fine. A massive one is not. Usage limits set the pace.
 
@@ -41,6 +41,7 @@ The reviewers look for what is wrong and never for praise. They did not build wh
 | Breaker | a running Sode, bad data | long names, no names, 2690 sources, no router, slow link, offline, no Rights, narrow window |
 
 - **Areas:** Home and Confirm; History, Log and status; Settings and setup; Lock, users and sharing; panels list and live panels; panel editor; Grid panels; docs; phone.
+- **Each screen is judged for its group** (`.overnight/AUDIENCE.md`). Sally reviews producer screens as her own, and the other screens only for words and errors. A producer screen with engineer detail on its first view is a must. An engineer screen that hides an exact value is a must too.
 - **The rubric is frozen before round 1.** `audit/rubric.md` has rule ids for the look. Extend it with rules for words, flow, errors, states and access, and with Sode's own rules. A later round cannot add or soften a rule.
 - **Jobs are frozen too.** Two or more for each area for Sally and the operator, one sentence each, with the number of steps that a good design needs.
 - **A finding** has a picture name and a box, what is wrong in one sentence, who it hurts, a rule id or a failed job, a measured value where there is one, a severity and a proposed fix. "Feels off" is not a finding.
@@ -69,4 +70,4 @@ The reviewers look for what is wrong and never for praise. They did not build wh
 - One page for the owner first: is it ready to deploy, what changed most, what was removed and why, what to try by hand. Then the gallery with before and after for each page.
 
 ## Out of scope
-A real router, the production server, a release or tag, new features that no finding needs, and sethdotfm/sode#894, 924 and 925.
+A real router, the production server, a release or tag, and new features that no finding needs. Package moves are in run 3.
