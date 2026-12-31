@@ -166,12 +166,12 @@ func TestChromeManualOnLock(t *testing.T) {
 	b.eval(`window.sodeClicks = 0; ` + link + `.addEventListener('click', (e) => { e.preventDefault(); window.sodeClicks++; }); ` + link + `.focus(); true`)
 	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyDown", "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13, "text": "\r"})
 	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyUp", "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13})
-	b.waitFor("Enter presses the link, and the two digits stay", `window.sodeClicks === 1 && document.querySelector('.sode-lock__dots').textContent === '●●' && document.activeElement === document.querySelector('.sode-lock')`)
+	b.waitFor("Enter presses the link, and the two digits stay", `window.sodeClicks === 1 && document.querySelector('.sode-lock__dots').textContent === '●●' && document.activeElement?.id === 'lock-pin'`)
 	x, y := touchAt(b, link)
 	for _, kind := range []string{"mousePressed", "mouseReleased"} {
 		b.call("Input.dispatchMouseEvent", map[string]any{"type": kind, "x": x, "y": y, "button": "left", "clickCount": 1})
 	}
-	b.waitFor("a click gives the focus back, so the next Enter is for the PIN", `window.sodeClicks === 2 && document.activeElement === document.querySelector('.sode-lock')`)
+	b.waitFor("a click gives the focus back, so the next Enter is for the PIN", `window.sodeClicks === 2 && document.activeElement?.id === 'lock-pin'`)
 	b.eval(catchOpen)
 	f1(b)
 	if got := b.eval(`window.sodeOpened`); got != "" {

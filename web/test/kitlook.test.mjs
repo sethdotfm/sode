@@ -483,9 +483,9 @@ export const ALLOW = [
     file: /^lock\.css$/,
     sel: /sode-lock|:root$/,
     prop: /^(--sode-lock-(motion|out)|-webkit-backdrop-filter|backdrop-filter|background|border(-color|-width)?|color|font-(size|weight)|letter-spacing|opacity|transition(-delay|-duration)?|animation)$/,
-    max: 40,
-    why: 'owner 2026-12-21: the pre-refresh Lock. A frosted overlay whose frame (the list cursor\'s override blue) and blur grow in, red offline, its pad fading in after; the chip slides with the frame. A large spaced "Sode", a tall Name box and large digits on the kit\'s keys',
-    ref: 'ADR 0014 addendum 2026-12-21; KIT-FEEDBACK.md: The Lock is not a dialog',
+    max: 45,
+    why: 'owner 2026-12-21: the pre-refresh Lock. A frosted overlay whose frame (the list cursor\'s override blue) and blur grow in, red offline, its pad fading in after; the chip slides with the frame. A large spaced "Sode", a tall Name box and large digits on the kit\'s keys. A real PIN field, transparent over the dots (5 of the 45), waits for the owner to confirm it',
+    ref: 'ADR 0014 addenda 2026-12-21 and 2026-12-31; KIT-FEEDBACK.md: The Lock is not a dialog',
   },
   {
     name: 'Motion restored',
