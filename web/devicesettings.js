@@ -30,6 +30,7 @@ export function initDeviceSettings({ form, reindex }) {
     const mk = (id, label, tip, findLabel) => {
       const b = el('button', 'bl-btn sode__my-default', label);
       b.type = 'button';
+      b.setAttribute('aria-label', `${label}: ${what}`);
       setTip(b, tip);
       // The id lets a Palette row press it.
       b.id = id;
@@ -78,9 +79,9 @@ export function initDeviceSettings({ form, reindex }) {
         clear,
       ),
     );
-    const row = el('div', 'sode__my-defaults');
-    row.append(save, clear, note);
-    select.closest('.sode__field').append(row);
+    const row = el('div', 'bl-toolbar__group sode__my-defaults', save, clear, note);
+    // Beside the field and not in it: the kit dims the label of a field that holds a disabled button.
+    select.closest('.sode__field').after(row);
     mb = { save, clear, note, row };
     myButtons.set(name, mb);
     reindex();

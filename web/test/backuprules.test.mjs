@@ -38,6 +38,7 @@ test('Last backup says when, or never', () => {
   assert.equal(lastBackupText(null, now), 'Last backup: never in this browser');
   assert.equal(lastBackupText('2026-11-18T09:00:00Z', now), 'Last backup: 3 hours ago in this browser');
   assert.equal(lastBackupText('not a time', now), 'Last backup: never in this browser');
+  assert.equal(lastBackupText(null, now, '2026-11-18T09:00:00Z'), 'Last backup: never in this browser. Last Scheduled backup: 3 hours ago');
 });
 
 test('the scheduled backup line gives the last good one, and a failure with what comes next', () => {

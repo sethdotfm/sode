@@ -53,7 +53,7 @@ type SavedField struct {
 	Note      string            `json:"note,omitempty"`
 }
 
-// ImportCount is one category of an import: no values, only counts.
+// ImportCount is one category of an import: no values, only counts and the reasons for what it left out.
 type ImportCount struct {
 	Category string `json:"category"`
 	Added    int    `json:"added,omitempty"`
@@ -62,6 +62,27 @@ type ImportCount struct {
 	Removed  int    `json:"removed,omitempty"`
 	Broken   int    `json:"broken,omitempty"`
 	Refused  bool   `json:"refused,omitempty"`
+	// Why the category is refused.
+	Why  string       `json:"why,omitempty"`
+	Left []ImportLeft `json:"left,omitempty"`
+}
+
+// ImportLeft is the items of a category that an import left out for one reason. Kept: the live items stay.
+type ImportLeft struct {
+	Count int    `json:"count"`
+	Kept  bool   `json:"kept,omitempty"`
+	Why   string `json:"why,omitempty"`
+}
+
+// Leave counts one item that the import left out.
+func (n *ImportCount) Leave(kept bool, why string) {
+	for i, l := range n.Left {
+		if l.Kept == kept && l.Why == why {
+			n.Left[i].Count++
+			return
+		}
+	}
+	n.Left = append(n.Left, ImportLeft{Count: 1, Kept: kept, Why: why})
 }
 
 type ImportSave struct {

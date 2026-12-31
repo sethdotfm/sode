@@ -1,7 +1,7 @@
 // Settings form fields: fill from S.cfg, read back for the one Save, check before save, and the live notes and
 // previews beside the fields. settingssave.js wraps the form as formSource, a save source of the one Save.
 
-import { $, el, S, routerData, labelText, setTip } from './core.js';
+import { $, el, S, on, routerData, labelText, setTip } from './core.js';
 import { colorPicker } from './formbits.js';
 import { isTypedHex, toHex } from './hexcolor.js';
 import { statusWarning } from './statuscolor.js';
@@ -27,6 +27,10 @@ const rgbHex = (css) =>
     .slice(0, 3)
     .map((c) => Number(c).toString(16).padStart(2, '0'))
     .join('');
+
+on('hello', () => {
+  $('cfg-locks-why').hidden = S.users.some((u) => u.len > 0);
+});
 
 function fillHiddenRouters() {
   const { opts, hidden } = hiddenRouterChoice(S.cfg.hiddenDstsRouter || '', S.routers, routerName);

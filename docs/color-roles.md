@@ -124,6 +124,7 @@ Every button is a Belay Lab UI button as it is (ADR 0014, "Kit wins everywhere",
   - `web/editortemplates.js`: Confirm delete of a template (the armed Delete).
   - `web/panelkeytab.js`: Rotate, Revoke or Replace a panel's key.
   - `web/panelslist.js`: the armed Delete of a panel (Press again to delete).
+  - `web/importtab.js`: Replace and restore, which replaces what the backup holds.
   - `web/keyview.js`: Confirm revoke of an API key.
   - `web/myclients.js`: Confirm remove of one of My API clients (it deletes the client and its keys at once).
   - `web/presetdialog.js`: Delete a preset in the Presets dialog (the armed Delete, Confirm delete).

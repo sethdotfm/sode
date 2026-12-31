@@ -35,11 +35,15 @@ import {
   protectOf,
   protectHint,
   whoTakes,
+  pinsDiffer,
+  NO_ANSWER_ASK,
+  LEVELS_HINT,
 } from './setupwizardrules.js';
-import { pinWarning } from './pinwarning.js';
+import { pinWarning, differNote } from './pinwarning.js';
 import { PROTECT_MAX } from './routerdetailrules.js';
 import { readTab, writeTab } from './store.js';
 import { setTone } from './tones.js';
+import { guardNext, afterPress } from './pressguard.js';
 
 const root = document.documentElement;
 let d = null; // the answers; null while the wizard is closed
@@ -48,6 +52,8 @@ let reached = 0;
 let finished = false;
 let finishing = false; // Finish sent, no answer yet: its hello comes first
 let seq = 0;
+let asked = ''; // the address that Next asked about: no answer from it
+let stepsAnswer = false; // answers() as the steps show it
 let sentRouter = ''; // the address the server tries now
 let routerTimer = 0;
 let sheetPresets = []; // the hello's presets, kept: the hello after Finish has none
@@ -85,7 +91,8 @@ function footNote(text, kind = '') {
   setTone(n, kind === '' ? 'error' : 'info', 'text');
 }
 const showProblem = () => {
-  const text = stepProblem(d, at, max());
+  const differ = STEPS[at][0] === 'welcome' && pinsDiffer(d.pin, d.pin2, max());
+  const text = differ ? '' : stepProblem(d, at, max());
   footNote(text, text && !problemIsMistake(d, at, max()) ? 'hint' : '');
 };
 const hint = (key, ...more) => [...more, envHint(filled, key)].filter(Boolean).join(' ');
@@ -153,13 +160,15 @@ const slot = (on, node) => (showSlot(node, on), node);
 const row3 = (...kids) => el('div', { class: 'sode-setup__row sode-setup__row--3' }, ...kids);
 const strong = (text) => el('span', { class: 'bl-text-strong' }, text);
 
+const liveLine = () => routerLine(d.router, routerData('').link, routerData('').srcs.length, routerData('').dsts.length);
+// Run setup again connects on Save, so it asks nothing.
+const answers = () => !!d.again || !!liveLine()?.ok;
+
 function statusLine() {
   // Run setup again moves no link before the save, so only the live address has a state.
-  const line =
-    d.again && d.router.trim() !== (S.routers[0]?.address || '')
-      ? { ok: false, text: 'Connects on Save' }
-      : routerLine(d.router, routerData('').link, routerData('').srcs.length, routerData('').dsts.length);
-  if (!line) return [];
+  const line = d.again && d.router.trim() !== (S.routers[0]?.address || '') ? { ok: false, text: 'Connects on Save' } : liveLine();
+  // The room of the line, so the answer moves no field.
+  if (!line) return [slot(false, statusText('idle', '\u00a0'))];
   return [statusText(line.ok ? 'ok' : 'warn', el('span', null, line.text))];
 }
 
@@ -208,7 +217,7 @@ function whoLine() {
 }
 
 function doneText() {
-  const linked = !!routerLine(d.router, routerData('').link, routerData('').srcs.length, routerData('').dsts.length)?.ok;
+  const linked = !!liveLine()?.ok;
   return doneParts(d.name.trim(), d.router.trim(), presetName(), linked).map((p) => {
     if (typeof p === 'string') return p;
     if (p.br) return el('br');
@@ -238,16 +247,14 @@ const VIEW = {
   // Run setup again has no Add a first user, so it starts at the Router step.
   welcome: () => {
     const pin = field('setup-pin', 'PIN', d.pin, { type: 'password', inputmode: 'numeric', placeholder: `4 to ${max()} digits` });
+    const pin2 = field('setup-pin2', 'Repeat PIN', d.pin2, { type: 'password', inputmode: 'numeric' });
+    pin2.append(differNote('setup-pin2-err', pin.querySelector('input'), pin2.querySelector('input'), max()));
     return [
       'Set up Sode',
       section(
         'Add a first user',
         'This user will be the administrator.',
-        row3(
-          field('setup-name', 'Name', d.name, { maxlength: '24' }),
-          pin,
-          field('setup-pin2', 'Repeat PIN', d.pin2, { type: 'password', inputmode: 'numeric' }),
-        ),
+        row3(field('setup-name', 'Name', d.name, { maxlength: '24' }), pin, pin2),
         pinWarning('setup-pin-simple', pin.querySelector('input')),
       ),
     ];
@@ -259,7 +266,7 @@ const VIEW = {
     section(
       'Levels and numbers',
       '',
-      row(field('setup-levels', 'Levels', d.levels, { type: 'number', min: '1', max: '256' }, hint('levels')), el('div')),
+      row(field('setup-levels', 'Levels', d.levels, { type: 'number', min: '1', max: '256' }, hint('levels', LEVELS_HINT)), el('div')),
       row(choice('levelNumbering', 'Level numbering', numberingChoices(d.levels), hint('levelNumbering')), levelGuide() || el('div')),
       choice(
         'numberOffset',
@@ -335,11 +342,12 @@ const first = () => (d?.again ? 1 : 0);
 const last = () => (d?.again ? DONE - 1 : DONE);
 
 function renderSteps() {
+  stepsAnswer = answers();
   const list = [];
   STEPS.forEach(([, name], i) => {
     if (i < first() || i > last()) return;
     const now = i === at;
-    const done = chipDone(i, at, reached);
+    const done = chipDone(i, at, reached, answers());
     const go = chipGoes(i, at, reached, finished);
     // The kit's breadcrumbs show the steps in order. A step you can go back to is a ghost button. The step you are on
     // is strong text with aria-current, and a later step is muted text. The open number sits in a plain kit badge. A
@@ -372,9 +380,10 @@ const KEYS = {
 // The Docs link of the wizard's header, by step.
 const HELP = { router: 'routers', access: 'locks', done: 'take' };
 const help = docsLink('setup', 'setup');
-$('setup-title').after(help);
+// After the header and not in it: the kit writes a panel's header in capitals.
+$('setup-title').parentElement.after(help);
 const waitHelp = docsLink('setup', 'setup');
-$('setup-wait-title').after(waitHelp);
+$('setup-wait-title').parentElement.after(waitHelp);
 
 function render(focus) {
   leaveRestore();
@@ -425,8 +434,13 @@ function tryRouter() {
 }
 
 function paintRouter() {
-  const box = d && $('setup-router-status');
-  if (box) box.replaceChildren(...statusLine());
+  if (!d) return;
+  $('setup-router-status')?.replaceChildren(...statusLine());
+  if (answers() !== stepsAnswer) afterPress(() => d && renderSteps());
+  if (asked && answers()) {
+    asked = '';
+    if (!finishing) showProblem();
+  }
 }
 
 function paintDone() {
@@ -493,9 +507,14 @@ $('setup-back').addEventListener('click', () => {
   else go(Math.max(first(), at - 1));
 });
 
-$('setup-next').addEventListener('click', () => {
+$('setup-next').addEventListener('click', (e) => {
   if (restorePage()) return restorePage().next();
   if (stepProblem(d, at, max())) return;
+  if (STEPS[at][0] === 'router' && !answers() && asked !== d.router.trim()) {
+    asked = d.router.trim();
+    footNote(NO_ANSWER_ASK, 'hint');
+    return guardNext(e);
+  }
   if (STEPS[at][0] !== 'access') {
     at++;
     reached = Math.max(reached, at);

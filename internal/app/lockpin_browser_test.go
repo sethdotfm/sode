@@ -73,14 +73,17 @@ func TestChromeLockPinField(t *testing.T) {
 		t.Errorf("the count in its live region is %v", got)
 	}
 
-	// A wrong PIN. The words stay tied to the field after the dots line is empty again, until the next digit.
+	// A wrong PIN. The words stay until the next digit.
 	b.typePin("999")
-	const said = `(` + lockPin + `.getAttribute('aria-describedby') || '').split(' ').map((id) => document.getElementById(id)).filter((n) => n.matches('[role="alert"]')).map((n) => n.textContent).join()`
-	b.waitFor("the refusal is announced and tied to the field", said+` === 'Incorrect' && `+lockPin+`.getAttribute('aria-invalid') === 'true'`)
+	const said = `document.getElementById('lock-pin-msg').textContent`
+	b.waitFor("the refusal is announced and tied to the field", said+` === 'Wrong PIN.' && `+lockPin+`.getAttribute('aria-describedby').includes('lock-pin-msg') && `+lockPin+`.getAttribute('aria-invalid') === 'true'`)
 	b.oneTry("a wrong PIN")
-	b.waitFor("the dots line is empty again", `!document.querySelector('.sode-lock__dots').classList.contains('is-text')`)
-	if got := b.eval(said); got != "Incorrect" {
-		t.Errorf("after the words left the dots line, the field's error is %v", got)
+	realKey(b, "Enter", "Enter", 13)
+	if n := b.eval(`window.__tries`); n != float64(0) {
+		t.Errorf("Enter on the empty field sent the PIN %v times", n)
+	}
+	if got := b.eval(said + ` + '|' + document.getElementById('lock-pin-msg').classList.contains('bl-note--error')`); got != "Wrong PIN.|true" {
+		t.Errorf("after Enter on the empty field, the error is %v", got)
 	}
 	b.typePin("1")
 	b.waitFor("the next digit ends the error", said+` === '' && `+lockPin+`.getAttribute('aria-invalid') === 'false'`)
@@ -136,7 +139,7 @@ func TestChromeLockPinField(t *testing.T) {
 		signOut()
 		lockPinPage(b, srv.URL+p[1])
 		fill("9999")
-		b.waitFor("a wrong fill is refused", said+` === 'Incorrect'`)
+		b.waitFor("a wrong fill is refused", said+` === 'Wrong PIN.'`)
 		b.oneTry("a wrong fill on " + p[0])
 		if b.eval(`document.getElementById('lock-name-list').hidden`) != true {
 			t.Errorf("a fill on %s leaves the name list open over the pad", p[0])

@@ -120,22 +120,7 @@ export function brandFrames(dir, fly, t) {
 // The Lock's way out is this many times its way in (lock.css --sode-lock-out).
 export const OUT_FACTOR = 1.5;
 
-export const WRONG_MS = 1000;
 export const WELCOME_MS = 600;
-
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-
-// Plain wrong PIN: "Incorrect" for WRONG_MS, then the dots. A wait ("try again in 30 seconds") is the `note`
-// under the field. A long wait in the field would wrap and move the pad. "Too many wrong PINs" stays in
-// the field until the next key (ms 0), and so does any other refusal. Always text, never color alone.
-export function wrongFeedback(err) {
-  const e = String(err || '').trim();
-  const m = /^wrong pin(?:[;.]\s*(.*))?$/i.exec(e);
-  const many = /^too many wrong pins(?:[;.]\s*(.*))?$/i.exec(e);
-  if (many) return { text: 'Too many wrong PINs', ms: 0, note: many[1] ? cap(many[1]) : '' };
-  if (!e || m) return { text: 'Incorrect', ms: WRONG_MS, note: m?.[1] ? cap(m[1]) : '' };
-  return { text: cap(e), ms: 0, note: '' };
-}
 
 export const dots = (pin) => '●'.repeat(pin.length);
 
@@ -273,24 +258,25 @@ export const prefillName = (s, last, users) => (asksName(s) && last ? users?.fin
 // The pad gets the keys when the box already holds a name.
 export const focusName = (s, name) => asksName(s) && !name.trim();
 
-// What the pad does in a view: one entry for Step in, one for every other pad (the Lock's and a sign-in's). lock.js
+// What the pad does in a view: one entry for the Lock, one for a sign-in that a person asked for, one for Step in. lock.js
 // reads these and has no mode checks of its own. send: the message kind lock.js sends. go: the word on the last key.
 // note: the line under the site name ('' = none). label and offLabel: the overlay's name, online and offline. offline:
 // the offline line. users: the names the box lists. prefill: the name the box starts with. pickSends: a pick sends at once (a user with no PIN).
 // lapses: the pad can stop being offered while it shows, so a hello or a layout change looks again (stepInKept).
+const LOCK_PAD = Object.freeze({
+  send: 'signIn',
+  go: 'Sign in',
+  note: '',
+  label: 'Locked',
+  offLabel: 'Offline, locked',
+  offline: 'Offline, locked',
+  users: (s, users) => users,
+  prefill: prefillName,
+  pickSends: sendsOnPick,
+  lapses: false,
+});
 const PADS = Object.freeze({
-  signIn: Object.freeze({
-    send: 'signIn',
-    go: 'Sign in',
-    note: '',
-    label: 'Locked',
-    offLabel: 'Offline, locked',
-    offline: 'Offline, locked',
-    users: (s, users) => users,
-    prefill: prefillName,
-    pickSends: sendsOnPick,
-    lapses: false,
-  }),
+  signIn: Object.freeze({ ...LOCK_PAD, label: 'Sign in', offLabel: 'Sign in, offline', offline: 'Offline' }),
   stepIn: Object.freeze({
     send: 'stepIn',
     go: 'Step in',
@@ -304,7 +290,7 @@ const PADS = Object.freeze({
     lapses: true,
   }),
 });
-export const padOf = (v) => (v.mode === MODE.STEP_IN ? PADS.stepIn : PADS.signIn);
+export const padOf = (v) => PADS[v.mode] || LOCK_PAD;
 
 // The lockState that ends a Step in pad: this tab was not stepped in before it and is now.
 export const stepInWon = (v, wasStepped, stepped) => v.mode === MODE.STEP_IN && !wasStepped && stepped;
