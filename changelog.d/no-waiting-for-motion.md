@@ -1,0 +1,4 @@
+- Nothing waits for an animation. After your PIN, the page takes the next press and key at once. Before, the keys waited almost two seconds.
+- When the Lock or the sign-in closes, the Lock menu is in its place at once. It does not slide over the Palette, Settings and Docs buttons.
+- A jump to a far place takes about a quarter of a second, in Settings, in History and in Find of a Grid panel. It took up to 1.5 seconds. The last part still glides, so you see the direction.
+- The number pad of the Lock shows at once. A change of the theme has no fade, and a press during it is not lost.
