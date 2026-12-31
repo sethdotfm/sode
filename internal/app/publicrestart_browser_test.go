@@ -100,6 +100,11 @@ func TestChromePublicPagesThroughRestartAndSave(t *testing.T) {
 	// work puts other sources on each destination, sees both pages follow, then takes on each page.
 	work := func(when string) {
 		t.Helper()
+		defer func() {
+			if t.Failed() {
+				t.Logf("%s: the page said %v", when, page.eval(`JSON.stringify({row: document.getElementById('panel-status')?.textContent, note: document.getElementById('panels-note')?.textContent, offline: !document.getElementById('panel-offline')?.hidden, cells: [...document.querySelectorAll('.sode-panel__cell')].map((n) => [n.textContent, n.disabled, n.dataset.s, n.dataset.v].join('|'))})`))
+			}
+		}()
 		apiTake(ua, 3, 20)
 		apiTake(ub, 3, 21)
 		apiTake(ub, 4, 22)
@@ -133,6 +138,9 @@ func TestChromePublicPagesThroughRestartAndSave(t *testing.T) {
 		page.eval(cell(1, 3) + `.click(); true`)
 		routerTallyHas(t, a, ana, ua, 5, 14)
 		routerTallyHas(t, a, ana, ub, 4, 11)
+		// A take with no answer stays staged, so a restart must not come before the answers.
+		page.waitFor(when+": the page has the answer to its last take", cell(1, 3)+`.disabled && `+cell(1, 4)+`.dataset.s === 'idle' && `+cell(2, 1)+`.dataset.s !== 'staged'`)
+		kiosk.waitFor(when+": the kiosk has the answer to its take", cell(1, 2)+`.dataset.s === 'current'`)
 	}
 
 	for _, b := range []*tab{page, kiosk} {

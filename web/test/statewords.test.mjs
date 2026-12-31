@@ -101,6 +101,12 @@ const AMBER = /bl-btn--commit|bl-[a-z]+(__bar)?--warn\b|tone\('warn'|sode-(chip|
 
 test('yellow on a panel page is Take or what waits for it, and nothing is orange', () => {
   const jobs = new Set();
+  // A line of markup with no comments.
+  const noComment = (text) =>
+    text
+      .split('<!--')
+      .map((part, i) => (i ? part.split('-->').slice(1).join('-->') : part))
+      .join('');
   const isTake = (file, text) => {
     const job = TAKE.find((e) => e.file === file && e.has.test(text));
     if (job) jobs.add(job);
@@ -108,7 +114,7 @@ test('yellow on a panel page is Take or what waits for it, and nothing is orange
   };
   const bad = [...scripts, 'panel.html']
     .flatMap(lines)
-    .filter(({ text }) => AMBER.test(text.replace(/<!--.*?-->/g, '')))
+    .filter(({ text }) => AMBER.test(noComment(text)))
     .filter(({ text, at }) => !isTake(at.split(':')[0], text) && !later(at.split(':')[0], text))
     .map((x) => `${x.at} ${x.text}`);
   for (const file of ['panels.css', 'gridpanel.css', 'sodeparts.css'])
