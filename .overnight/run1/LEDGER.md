@@ -4,7 +4,7 @@ Spec: #1086. The notes column starts with the ticket name.
 
 | # | stream | status | branch | notes |
 |---|---|---|---|---|
-| #1087 | first | todo |  | T6 |
+| #1087 | first | running | work/1087 | T6 |
 | #1088 | panels | todo |  | T25 |
 | #1089 | panels | todo |  | T1 |
 | #1090 | panels | todo |  | T2 |
