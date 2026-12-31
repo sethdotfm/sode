@@ -1,1 +1,3 @@
 - Take gives the number of routes when it sends more than one. Home, the Confirm, the Presets dialog and the slider on a phone all do.
+- With no Server link, Take says that nothing was sent and that the boxes keep the route. The routes under the boxes have the badge Last known until the link is back.
+- The routes of a source and of a destination have the same heading, for example "Currently on 2 destinations". It takes the place of Sending to, Feeding and Receiving from.

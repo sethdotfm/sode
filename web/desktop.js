@@ -32,7 +32,7 @@ import { levelBar, allLevels, levelSource, levelsShown } from './levelview.js';
 import { roundLevels } from './levelcorners.js';
 import { levelBox } from './levelbox.js';
 import { levelRouterOf } from './levels.js';
-import { fedBy, bySource, currentlyNodes, pickEnd, fedThroughTies, endShow } from './routes.js';
+import { fedBy, currentlyNodes, underHead, onWords, pickEnd, fedThroughTies, endShow } from './routes.js';
 import { viaMark } from './viaview.js';
 import { scrollTopPref, flipped, setFlip } from './device.js';
 import {
@@ -40,6 +40,7 @@ import {
   showResult,
   patchPlan,
   planBlocked,
+  showBlocked,
   planNow,
   planStopped,
   stopWords,
@@ -413,13 +414,6 @@ function useLast(k, next = false) {
   } else stay();
 }
 
-// Both lists show at the same time, on their own row (the flip swaps them).
-function underHead(text, up) {
-  const arrow = icon(up ? 'arrow-up' : 'arrow-down', false);
-  arrow.classList.add('sode__down-arrow');
-  return el('div', 'sode__under-head', arrow, el('span', 'bl-label sode__label', text));
-}
-
 // on: the levels of d that have the source. `via`: the Via row of a destination that a tie line feeds.
 function sendingRow(d, on, uid, via = null) {
   const pick = pickEnd('dst', dstLabel(d, uid), 'Add as a destination', () => {
@@ -469,25 +463,14 @@ function renderTally() {
     const through = fedThroughTies(sel.src).map((f) => sendingRow(f.dst, f.levels, f.router, f.row));
     const n = fed.length + through.length;
     srcUnder.replaceChildren(
-      underHead(n ? `Sending to ${n}` : 'Sending'),
-      n ? el('div', 'sode__under-list', ...fed, ...through) : el('div', 'bl-hint sode__hint', 'Not sending to any destination on these levels'),
+      underHead(onWords(n), false, uid),
+      n ? el('div', 'sode__under-list', ...fed, ...through) : el('div', 'bl-hint sode__hint', 'No destination has it on these levels'),
     );
     roundLevels(srcUnder);
   } else srcUnder.replaceChildren();
   const ds = allDsts();
   if (ds.length) {
-    // One source number on two routers is two sources.
-    const srcs = new Set(
-      ds.flatMap((d) =>
-        bySource(d.n, allLevels(), d.router)
-          .filter((r) => (r.via ? r.via.origin : r.src != null && r.src >= 0))
-          .map((r) => (r.via ? `${routerOfItem(r.via.origin)}.${r.via.origin.n}` : `${routerOfItem(d)}.${r.src}`)),
-      ),
-    );
-    dstUnder.replaceChildren(
-      underHead(srcs.size ? `Receiving from ${srcs.size}` : 'Receiving', true),
-      el('div', 'sode__under-list', ...ds.flatMap((d) => currentlyNodes(d, pickSrc, routeView() ? openConfirm : null))),
-    );
+    dstUnder.replaceChildren(...ds.flatMap((d) => currentlyNodes(d, pickSrc, routeView() ? openConfirm : null)));
     roundLevels(dstUnder);
   } else dstUnder.replaceChildren();
 }
@@ -680,7 +663,7 @@ function openConfirm(plan) {
   // The Undo of a tie take asks the server first (tieundo.js); it comes back here with the plan to confirm.
   if (guardTieUndo(plan, openConfirm)) return;
   const { block, prot, tie } = planBlocked(plan);
-  if (block) return showResult(block.kind, block.title, block.text, null, block.topic);
+  if (block) return showBlocked(block, plan);
   if (tie) {
     const back = document.activeElement;
     // The pickers come first. In a take of tie routes only, the last picker sends: a send clears the boxes as a patch

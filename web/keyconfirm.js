@@ -9,9 +9,9 @@ import { isLetter } from './keys.js';
 import { focusBox, settleFocus, trapTab } from './dialogkeys.js';
 import { NO_TAKE, onRouterChange, drawnAs, pinFoot, unpin, redrawBody, changeNote } from './confirmlive.js';
 
-// verb(plan) is the word for the title and button; count(plan, prot) is how many routes a take sends; summary(plan, { prot, spaceHint }) the body nodes; prompt(key, plan)
-// the foot's nodes. spaceHint: the
-// undo's follows box says Space ticks it. enter(): Enter also confirms. cfg(): settings with confirmLockoutMs, else
+// verb(plan) is the word for the title and button. count(plan, prot) is how many routes a take sends. summary(plan,
+// { prot, spaceHint }) gives the body nodes, prompt(key, plan) the foot's. spaceHint: the undo's follows box says Space
+// ticks it. enter(): Enter also confirms. cfg(): settings with confirmLockoutMs, else
 // S.cfg. viaKeys: answered from the keyboard. refocus: a close puts focus back where it was. onOpen(body) runs after the
 // body is drawn. now(plan), if given, reads the names of the plan again and gives its prot of now. With it the open
 // confirm shows each change of the router (confirmlive.js). polled: the page polls and has no router events, so it calls

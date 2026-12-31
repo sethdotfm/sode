@@ -530,6 +530,7 @@ function renderNow(typing) {
   } else if (M.sel.src && !said) {
     nodes.push(
       feeding(feedList(M.sel.src), {
+        uid: routerOfItem(M.sel.src),
         open: M.feedOpen,
         onToggle: () => {
           M.feedOpen = !M.feedOpen;

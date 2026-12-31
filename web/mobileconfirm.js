@@ -4,7 +4,7 @@ import { $, el } from './core.js';
 import {
   planVerb,
   planTakes,
-  showResult,
+  showBlocked,
   planBlocked,
   planNow,
   planStopped,
@@ -33,7 +33,7 @@ export function mobileConfirm(reset) {
   function openSheet(plan) {
     if (guardTieUndo(plan, openSheet)) return;
     const { block, prot, tie } = planBlocked(plan);
-    if (block) return showResult(block.kind, block.title, block.text, null, block.topic);
+    if (block) return showBlocked(block, plan);
     if (tie) return tieTake(plan, prot, { onSent: (p) => VERBS[p.verb].resets && reset(), confirm: showSheet });
     showSheet(plan);
   }

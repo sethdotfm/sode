@@ -7,7 +7,7 @@ import { el, S, needsLink, numText, srcItem, dstItem, tallyText, chevron, icon, 
 import { viaMark } from './viaview.js';
 import { listStep, addClick, pickOrAdd, keyLabel } from './keys.js';
 import { levelBar, levelText } from './levelview.js';
-import { srcRow, srcEnd, endShow, endButton } from './routes.js';
+import { srcRow, srcEnd, endShow, endButton, onWords, lastKnown } from './routes.js';
 import { fmtClock } from './device.js';
 import { windowAround, growEdge } from './listwindow.js';
 import { beforeGroups, failureGroups, stackBefore } from './history.js';
@@ -612,8 +612,8 @@ export function pullToLoad(scroller, box, pager, when) {
 
 // First two as chips, all when open, toggle for the rest. onPick(d) uses one as the destination.
 // fed: destination items. One that a tie line feeds has `via` (its Via row) and shows the Via mark.
-export function feeding(fed, { open, onToggle, onPick, hold = 'mousedown', empty = 'Not feeding any destination' }) {
-  if (!fed.length) return el('div', 'bl-hint sode__hint', empty);
+// uid: the router of the source.
+export function feeding(fed, { open, onToggle, onPick, hold = 'mousedown', uid = '' }) {
   const chip = (d) => {
     const c = el('button', 'bl-btn sode-chip sode-chip--dst', el('span', 'bl-truncate', d.label), ...(d.via ? [' ', viaMark(d.via)] : []));
     c.type = 'button';
@@ -623,7 +623,12 @@ export function feeding(fed, { open, onToggle, onPick, hold = 'mousedown', empty
     return c;
   };
   const shown = open ? fed : fed.slice(0, 2);
-  const out = el('div', 'sode__feed', el('span', 'bl-label sode__label', `Feeding ${fed.length}`), el('div', 'sode__chips', ...shown.map(chip)));
+  const out = el(
+    'div',
+    'sode__feed',
+    el('div', 'sode__under-head', el('span', 'bl-label sode__label', onWords(fed.length)), lastKnown(uid)),
+    fed.length ? el('div', 'sode__chips', ...shown.map(chip)) : null,
+  );
   if (fed.length > 2) {
     const more = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', open ? 'Show less' : `and ${fed.length - 2} others`);
     more.type = 'button';

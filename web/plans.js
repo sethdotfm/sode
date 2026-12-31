@@ -440,9 +440,10 @@ export function planBlocked(plan) {
   const down = notLinked(plan);
   if (down != null) {
     // With two or more routers the text names the router, the first one too.
-    const named = S.routers.length > 1 && S.ws && S.wsState === 'up';
-    const text = named ? `Sode is not connected to Router ${routerData(down).prefix}.` : 'Sode is not connected to the router.';
-    return { block: { kind: 'error', title: 'Not connected', text, topic: 'fixNotSent' }, prot };
+    const server = !!S.ws && S.wsState === 'up';
+    const router = S.routers.length > 1 ? `Router ${routerData(down).prefix}` : 'the router';
+    const text = server ? `Sode is not connected to ${router}.` : 'This browser is not connected to Sode.';
+    return { block: { kind: 'error', title: 'Not connected', text, topic: 'fixNotSent', server }, prot };
   }
   if (plan.protect) return { block: null, prot };
   const outside = outsideOf(plan);
@@ -485,6 +486,12 @@ export function planBlocked(plan) {
     },
     prot,
   };
+}
+
+// showBlocked says why a take did not start.
+export function showBlocked(block, plan) {
+  const kept = block.server === false && plan.verb === 'patch' ? ' The boxes keep the route.' : '';
+  return showResult(block.kind, block.title, `${block.text} Nothing was sent.${kept}`, null, block.topic);
 }
 
 // notLinked gives the router of the plan that has no link ('' when the page has no socket), or null when every one has.

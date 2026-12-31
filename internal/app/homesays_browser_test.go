@@ -74,3 +74,31 @@ func TestChromePhoneSliderCountsRoutes(t *testing.T) {
 	}
 	b.check()
 }
+
+// With the Server link down, Enter says that nothing was sent and names the link that is down. Each block of routes says
+// that they are the last known ones, until the link is back. The same words head the routes on both sides.
+func TestChromeHomeSaysServerLinkDown(t *testing.T) {
+	b := startBrowser(t)
+	a := simApp(t, startSim(t))
+	srv := seamServer(t, a)
+	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
+	stillPage{tab: b, url: srv.URL}.home(false)
+	popTyped(b, "src", simSrcName)
+	popTyped(b, "dst", "DSM 1")
+	heads := func(root string) string {
+		return `[...document.querySelectorAll('` + root + ` .sode__under-head')].map((n) => [...n.querySelectorAll('span')].map((x) => x.textContent).join(' / ')).join('|')`
+	}
+	b.waitFor("one heading on each side", heads("#src-under")+` === 'Currently on 1 destination' && `+heads("#dst-under")+` === 'Currently on 3 DSM1'`)
+	b.eval(loadCore)
+	// The next sockets do not open until the page has its own WebSocket back.
+	b.eval(`(() => { window.__ws = WebSocket; window.WebSocket = class { close() {} }; const { ws } = window.__core.S; ws.onmessage = null; ws.onclose(); return true; })()`)
+	b.waitFor("the routes are the last known ones", heads("#src-under")+` === 'Currently on 1 destination / Last known' && `+heads("#dst-under")+` === 'Currently on 3 DSM1 / Last known'`)
+	b.eval(`document.getElementById('lvl').focus(); true`)
+	realKey(b, "Enter", "Enter", 13)
+	b.waitFor("nothing was sent", `document.getElementById('result').textContent.includes('This browser is not connected to Sode. Nothing was sent. The boxes keep the route.')`)
+	b.shot("down")
+	b.waitFor("the page tries again", `!!window.__core.S.ws`)
+	b.eval(`window.WebSocket = window.__ws; window.__core.S.ws.onclose(); true`)
+	b.waitFor("the link is back", heads("#dst-under")+` === 'Currently on 3 DSM1'`)
+	b.check()
+}

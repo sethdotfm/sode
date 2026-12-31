@@ -82,8 +82,8 @@ export function withBoxRoute(routes, { src, dsts, levels }) {
   return out;
 }
 
-// How many routes the main page's Take would send with every link up (desktop.js): the staged routes, with the boxes'
-// route when they hold one (withBoxRoute).
+// How many routes the main page's Take would send with every link up (desktop.js). They are the staged routes, with the
+// boxes' route when they hold one (withBoxRoute).
 export const takeCount = (routes, box) => (box ? withBoxRoute(routes, box).length : routes.length);
 
 const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;

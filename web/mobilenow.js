@@ -2,7 +2,7 @@
 // over Go, which says before the press why the take stops (docs/agents/web-layout.md, Phone main page).
 import { el, S, routerOfItem, tallyText, endSrcLabel } from './core.js';
 import { allLevels, levelsPhrase } from './levelview.js';
-import { bySource, endShow, isDown, prefixOf, downNote } from './routes.js';
+import { bySource, endShow, isDown, prefixOf, downNote, lastKnown } from './routes.js';
 import { originText, viaText } from './viarules.js';
 import { viaMark } from './viaview.js';
 import { planBlocked } from './plans.js';
@@ -39,6 +39,7 @@ export function nowCard(dst, { more = 0, confirm = null, open = false, onToggle 
       el('span', null, 'Currently on '),
       el('span', 'sode-m__now-name', `${dst.label}${more ? ` (+${more} more)` : ''}`),
     ),
+    lastKnown(uid),
     confirm && protectButton(dst, confirm, 'bl-btn'),
   );
   const out = el('div', 'sode-m__now-card', head, ...rows.map((g) => sourceRow(g, uid)));
