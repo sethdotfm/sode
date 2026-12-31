@@ -122,6 +122,11 @@ func TestChromeButtonsStayInPlacePanels(t *testing.T) {
 		}, ".bl-modal:has(#tpl-save)", "#tpl-save", `!!document.querySelector('.sode-tpl__row')`},
 		{"Editor, the Label selector", stillCell(4, 7, 7, ""), "main", `#ed-cell-label [data-choice="label:top"]`, `document.querySelector('#ed-cell-label [data-choice="label:top"]').getAttribute('aria-pressed') === 'true'`},
 		{"Editor, the Label selector of the Artwork flyout", stillCell(4, 7, 7, "Artwork"), "body", `.sode-arttool [data-choice="label:top"]`, `flyAt() === fly && document.querySelector('#ed-cell-label [data-choice="label:top"]').getAttribute('aria-pressed') === 'true'`},
+		{"Editor, the first letter of a cell's text", func(p stillPage) {
+			stillCell(1, 1, 1, "")(p)
+			p.wait("#ed-cell-caption")
+			p.eval(`document.querySelector('.sode__field:has(> #ed-cell-caption) > label').addEventListener('click', (e) => { e.preventDefault(); const i = document.getElementById('ed-cell-caption'); i.value = 'Q'; i.dispatchEvent(new Event('input', { bubbles: true })); }); true`)
+		}, "#ed-side", ".sode__field:has(> #ed-cell-caption) > label", `document.querySelector('#ed-grid .is-sel')?.textContent.includes('Q') && !document.getElementById('ed-save').disabled`},
 		{"Editor, Show ID", stillCell(1, 1, 1, ""), "main", "label:has(> #ed-cell-showid)", `document.getElementById('ed-cell-showid').checked`},
 		{"Editor, Multi-select", stillCell(1, 1, 2, "Multi-select"), "body", `.sode-ed__menu [data-still=item] .bl-menu__sub li:nth-child(4) .bl-menu__item`, `[...document.querySelectorAll('.sode-ed__sub [aria-current]')].some((x) => x.textContent.includes('Down, then across'))`},
 		{"Editor, Sources follow the router", func(p stillPage) { p.editor(p.grid) }, "main", "label:has(> #ed-sources-all)", `!document.getElementById('ed-sources-all').checked`},
