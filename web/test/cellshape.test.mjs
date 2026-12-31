@@ -45,7 +45,7 @@ test('the factor is width over height', () => {
 test('a new Buttons panel is 16:9, a new Grid panel stores no shape, and a new panel is not dirty', () => {
   const grid = createGrid();
   assert.equal(saveBody(newPanel(), 'New', grid).settings.cellShape, '16:9');
-  assert.equal(isDirty(null, 'New panel', grid), false);
+  assert.equal(isDirty(newPanel(), 'New panel', grid), false);
   const settings = { ...newPanel().settings, theme: 'dark' };
   const wall = saveBody(newPanel(), 'Wall', grid, { type: 'grid', settings });
   assert.deepEqual(wall.settings, { askInstanceName: false, theme: 'dark' });

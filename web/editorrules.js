@@ -2,6 +2,7 @@
 import { KINDS } from './panelrules.js';
 import { saved, createGrid, DEFAULT_ROWS, DEFAULT_COLS } from './gridmodel.js';
 import { pagesOf, pageView, storedPages } from './panelpages.js';
+import { addPage } from './editorpagerules.js';
 import { chord, modChord } from './keys.js';
 import { nameMismatch } from './panellook.js';
 import { NEW_SHAPE } from './cellshape.js';
@@ -50,7 +51,7 @@ export function groupPanels(list) {
 // The server reads a missing askInstanceName as on, for the panels stored before, so a new panel stores it as off.
 const NEW_SETTINGS = { askInstanceName: false };
 
-// The server gives the Page its id on the first save. A Grid panel has no size and no Pages, and starts with no
+// Page 1 has its id from the start, so a cell can open it before the first save. A Grid panel has no size and no Pages, and starts with no
 // sources and no destinations, as a Buttons panel starts with no buttons.
 export const newPanel = (type) =>
   isGridPanel({ type })
@@ -70,7 +71,7 @@ export const newPanel = (type) =>
         share: { mode: 'me' },
         rows: DEFAULT_ROWS,
         cols: DEFAULT_COLS,
-        pages: [{ id: '', enabled: true, cells: [] }],
+        pages: addPage([]),
         settings: { ...NEW_SETTINGS, cellShape: NEW_SHAPE },
       };
 
@@ -93,7 +94,7 @@ export const edgeKey = (e) => {
 // stored, whichever Page has focus. pages is the Page list with every Page's edits, and the server refuses a body
 // with both pages and cells. own is the first router's UID, which a Grid edge's number with no router of its own is on
 // (gridedgerefs.js edgeOut).
-export function saveBody(loaded, name, grid, fields = {}, pages = pagesOf(loaded || newPanel()), own = '') {
+export function saveBody(loaded, name, grid, fields = {}, pages = pagesOf(loaded), own = '') {
   const rest = { ...loaded };
   delete rest.canEdit;
   delete rest.clientRights;
@@ -156,9 +157,8 @@ const shape = (name, g, f, pages) =>
     !!f.hideFromDirectory,
   ]);
 
-// A field not edited counts as what was loaded. clientRights has no loaded side here: any edit is a change.
-export function isDirty(loaded, name, grid, fields = {}, pages = pagesOf(loaded || newPanel())) {
-  const base = loaded || newPanel();
+// base is the loaded panel, or the blank one of a new panel. A field not edited counts as what it has. clientRights has no loaded side here: any edit is a change.
+export function isDirty(base, name, grid, fields = {}, pages = pagesOf(base)) {
   const was = shape(base.name, createGrid(pageView(base)), { ...base, clientRights: undefined }, pagesOf(base));
   const now = shape(name, grid, { ...base, ...Object.fromEntries(OWN_FIELDS.map((k) => [k, fields[k] ?? base[k]])), clientRights: fields.clientRights }, pages);
   return was !== now;

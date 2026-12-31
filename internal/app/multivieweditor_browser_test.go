@@ -98,7 +98,8 @@ func TestChromeButtonsStayInPlaceMultiviewEditor(t *testing.T) {
 		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": w, "height": 900, "deviceScaleFactor": 1, "mobile": false})
 		// Escape: the smart menu of a selection can cover the sidebar.
 		b.eval(`key('Escape', 'Escape'); $id('tab-ed-panel').click(); true`)
-		b.eval(`new Promise((r) => setTimeout(() => r(true), 300))`)
+		// The resize can come later than the answer to the call, and a press before it misses the switch.
+		b.waitFor(fmt.Sprint(w, " px"), fmt.Sprintf(`innerWidth === %d`, w))
 		what := fmt.Sprintf("%d wide, ", w)
 		b.pressHoldsStill(what+"Multiview on", "main", "label:has(> #ed-set-multiview)", `lines().length === 1`)
 		b.eval(`scrollTo(0, 1e6); true`)

@@ -1,0 +1,2 @@
+- **New Source Page.** In the panel editor, the menu beside Destination cells has Opens Page while Multiview is on, for one or many cells. New Source Page adds a Page with Back to Multiview and, in Take mode, Take. The selected cells open it, and the editor shows it. One undo takes it away. So a Multiview panel needs no ready layout.
+- In the panel editor, a cell can open Page 1 of a new panel before the first save.

@@ -109,11 +109,10 @@ test('a live update keeps a Destination viewed on another Page', () => {
 });
 
 test('the editor lists every Page by number and name, and warns about a target that is gone, off or empty', () => {
-  const list = [P('a', { name: 'Cams' }), P('b', { enabled: false }), P('', {})];
+  const list = [P('a', { name: 'Cams' }), P('b', { enabled: false })];
   assert.deepEqual(targetChoices(list), [
-    { value: 'a', text: 'Page 1, Cams', disabled: false },
-    { value: 'b', text: 'Page 2 (disabled)', disabled: false },
-    { value: '', text: 'Page 3 (save the panel first)', disabled: true },
+    { value: 'a', text: 'Page 1, Cams' },
+    { value: 'b', text: 'Page 2 (disabled)' },
   ]);
   const three = [P('a'), P('b'), P('c', { enabled: false })];
   assert.match(targetWarning(three, go('gone'), []), /deleted/);
