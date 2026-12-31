@@ -4,6 +4,7 @@ import { el, setTip } from './core.js';
 import { colorPicker } from './formbits.js';
 import { SHOW_KINDS } from './panelrules.js';
 import { colorPatch } from './cellcolor.js';
+import { isHeading } from './pagecells.js';
 import { isHex, toHex } from './hexcolor.js';
 
 // patch(fields, join, kinds) changes the selected cells of those kinds.
@@ -29,9 +30,10 @@ export function createColorField({ ed, patch }) {
   const toneLabel = el('label', 'bl-check', tone, el('span', 'bl-check__label', 'Saturated'));
   setTip(toneLabel, 'Off: a light tint of the color. On: the color fills the cell.');
   const row = el('div', 'sode-side__colorrow', clear, toneLabel);
+  const label = Object.assign(el('label', null, 'Color'), { htmlFor: input.id });
   // The row is outside the bl-field. The kit dims a field's label while a control in it is disabled, and the switch is
   // disabled until there is a color.
-  const box = el('div', 'bl-field sode__field', Object.assign(el('label', null, 'Color'), { htmlFor: input.id }), picker.node, note);
+  const box = el('div', 'bl-field sode__field', label, picker.node, note);
   const node = el('div', 'sode__field', box, row);
   node.id = 'ed-cell-color-field';
   let toneNow = 'muted';
@@ -40,7 +42,7 @@ export function createColorField({ ed, patch }) {
   function send({ color, tone: t = toneNow }) {
     toneNow = t;
     tone.disabled = ed.readOnly() || !toHex(input.value);
-    patch((x) => colorPatch({ color: color ?? x.color ?? '', tone: t }), 'color', SHOW_KINDS);
+    patch((x) => !isHeading(x) && colorPatch({ color: color ?? x.color ?? '', tone: t }), 'color', SHOW_KINDS);
   }
 
   input.addEventListener('input', () => {
@@ -61,7 +63,10 @@ export function createColorField({ ed, patch }) {
     update(cs, fresh) {
       node.hidden = !cs.length || !cs.every((x) => SHOW_KINDS.includes(x.kind));
       if (node.hidden) return;
-      const colors = new Set(cs.map((x) => (isHex(x.color) ? x.color.toLowerCase() : '')));
+      const none = cs.every(isHeading);
+      label.textContent = none ? 'Color, not for a heading' : 'Color';
+      const off = ed.readOnly() || none;
+      const colors = new Set((none ? [] : cs).map((x) => (isHex(x.color) ? x.color.toLowerCase() : '')));
       const color = colors.size === 1 ? [...colors][0] : '';
       if (fresh || input !== document.activeElement) {
         input.value = color;
@@ -69,10 +74,10 @@ export function createColorField({ ed, patch }) {
         note.textContent = '';
       }
       input.placeholder = colors.size > 1 ? 'Several values' : 'No color';
-      toneNow = cs.every((x) => x.tone === 'solid') ? 'solid' : 'muted';
+      toneNow = !none && cs.every((x) => x.tone === 'solid') ? 'solid' : 'muted';
       tone.checked = toneNow === 'solid';
-      for (const n of [input, picker.button, clear]) n.disabled = ed.readOnly();
-      tone.disabled = ed.readOnly() || !color;
+      for (const n of [input, picker.button, clear]) n.disabled = off;
+      tone.disabled = off || !color;
     },
   };
 }

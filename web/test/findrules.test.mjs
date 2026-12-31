@@ -25,7 +25,7 @@ const presets = {
 
 test('every Source, Destination, Preset, Take, Clear, Undo, Current, Panel Name, Instance Name and Page cell kind is searchable, with the number a person sees', () => {
   const all = findEntries(names, presets, null);
-  assert.equal(all.length, 18);
+  assert.equal(all.length, 19);
   assert.deepEqual(
     rankFind(all, 'take')
       .map((e) => e.category)
@@ -43,7 +43,7 @@ test('every Source, Destination, Preset, Take, Clear, Undo, Current, Panel Name,
 test('Read-only rights grey what is outside them and Hidden removes it', () => {
   const rights = { sources: [0], dsts: [1], presets: ['m1'] };
   const grey = findEntries(names, presets, rights);
-  assert.equal(grey.length, 18);
+  assert.equal(grey.length, 19);
   assert.deepEqual(
     grey.filter((e) => e.off).map((e) => e.label),
     ['Camera 2', 'Graphics', 'Monitor A', 'Show open'],
@@ -63,6 +63,7 @@ test('Read-only rights grey what is outside them and Hidden removes it', () => {
       'Instance Name',
       'Page Name',
       'Info',
+      'Heading',
       'Go to Page',
       'Next Page',
       'Previous Page',
@@ -133,6 +134,7 @@ test('chips narrow to categories, and with no text results come in number order 
       'Instance Name',
       'Page Name',
       'Info',
+      'Heading',
       'Go to Page',
       'Next Page',
       'Previous Page',

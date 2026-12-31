@@ -1577,9 +1577,20 @@ body {
 .sode-ed__sq .sode-ed__text {
   white-space: pre-line;
 }
+/* A Heading ends at the cells of its row, which are at its right. It is after .sode-ed__sq, which it changes. */
+.sode-heading {
+  align-items: flex-end;
+  display: flex;
+  justify-content: safe center;
+  text-align: end;
+}
 /* Room for an ID and a name in a low square: 8 columns in a 1280 px window. */
 .sode-ed__grid[data-cell-shape] > .sode-ed__sq {
   padding: var(--bl-space-1);
+}
+/* Clear of the ring of a selected square. */
+.sode-ed__grid > .sode-ed__sq.sode-heading {
+  padding-inline-end: var(--bl-space-3);
 }
 
 /* The smart menu, which editormenu.js places beside the selection. One width, so no name and no item moves the buttons. */

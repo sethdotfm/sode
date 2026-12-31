@@ -196,7 +196,13 @@ func checkCellLook(pages []PanelPage) error {
 
 // cellShowParts is what a Page Name or Info cell's `show` can name; keep in step with SHOW_PARTS in web/pagecells.js.
 // No `show` field is the kind's default, and an empty list shows nothing.
-var cellShowParts = map[string][]string{"pageName": {"number", "name"}, "info": {"panel", "number", "page", "instance"}}
+var cellShowParts = map[string][]string{"pageName": {"number", "name"}, "info": {"heading", "panel", "number", "page", "instance"}}
+
+// isHeading: an Info cell that shows its caption as a heading; keep in step with isHeading in web/pagecells.js.
+func isHeading(c map[string]any) bool {
+	show, _ := c["show"].([]any)
+	return c["kind"] == "info" && slices.Contains(show, any("heading"))
+}
 
 func checkShowParts(pages []PanelPage) error {
 	for c := range allCells(pages) {

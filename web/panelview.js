@@ -3,7 +3,7 @@ import { el, icon, commitLook, whyTip } from './core.js';
 import { artOf, artBOf, artBBadge, cellScale, labelOf } from './panellook.js';
 import { paintCellColor } from './cellcolor.js';
 import { currentLabel, nameCellText, presetKey, presetName, SHOW_KINDS, cellDown } from './panelrules.js';
-import { PAGE_KINDS, pageCellText } from './pagecells.js';
+import { PAGE_KINDS, pageCellText, isHeading } from './pagecells.js';
 import { cellStatus, STATUS_TEXT } from './brokenrules.js';
 import {
   sourceState,
@@ -140,6 +140,13 @@ const CELL_CLASS = {
   ...Object.fromEntries(SHOW_KINDS.map((k) => [k, 'bl-panel'])),
 };
 
+// A Heading has no box: muted words beside the cells that they name (.sode-heading in panels.css).
+export const HEADING_CLASS = 'sode-heading bl-text-strong bl-text-muted';
+function cellClass(cell, tile) {
+  if (tile) return 'bl-btn sode-tile';
+  return isHeading(cell) ? HEADING_CLASS : CELL_CLASS[cell.kind] || 'bl-btn';
+}
+
 // hold is { down(cell), cancel() } for a Take cell with a hold guard: pointer or Enter and Space start it, and a leave ends it.
 // art is createArt's answer, for cells with uploaded artwork. page is the id of the Page of the cells.
 export function buildGrid(host, panel, page, cells, onPress, hold, art) {
@@ -161,10 +168,7 @@ export function buildGrid(host, panel, page, cells, onPress, hold, art) {
     // A label cell shows text and a press does nothing, so it is a kit panel, not a button.
     const label = SHOW_KINDS.includes(cell.kind);
     const tile = isTile(panel, page, cell);
-    const b = el(
-      label ? 'div' : 'button',
-      `sode-panel__cell sode-panel__cell--${cell.kind} ${isPip(panel, cell) ? 'sode-pip ' : ''}${tile ? 'bl-btn sode-tile' : CELL_CLASS[cell.kind] || 'bl-btn'}`,
-    );
+    const b = el(label ? 'div' : 'button', `sode-panel__cell sode-panel__cell--${cell.kind} ${isPip(panel, cell) ? 'sode-pip ' : ''}${cellClass(cell, tile)}`);
     b._tile = tile;
     if (!label) b.type = 'button';
     if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));
@@ -356,8 +360,10 @@ function paintName(b, cell, ctx) {
 
 function paintPageCell(b, cell, ctx) {
   const t = pageCellText(cell, { ...ctx, page: ctx.st.page });
-  const cap = t.caption ? [el('small', 'sode-panel__text', t.caption)] : [];
-  fill(b, ...cap, ...t.lines.map((l) => el('span', 'sode-panel__text', l)));
+  const top = t.caption ? [el('small', 'sode-panel__text', t.caption)] : [];
+  // Under the page's title, which is level 1.
+  if (t.heading) top.push(el('span', { class: 'sode-panel__text', role: 'heading', 'aria-level': '2' }, t.heading));
+  fill(b, ...top, ...t.lines.map((l) => el('span', 'sode-panel__text', l)));
 }
 
 // Greyed and unpressable when the press would go nowhere: a disabled or deleted target, or an end without wrap.

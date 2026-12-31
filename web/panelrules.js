@@ -219,9 +219,10 @@ export function fixedDestsOf(panel) {
   return ok ? list : [];
 }
 
+// The cells of a Page in reading order, so the keyboard and a screen reader meet a heading before its row.
 // Fixed destinations leave the Destination cells out of the page; they stay stored, so the editor keeps using cellsIn.
 export const drawnCells = (panel, i = 0) => {
-  const cells = cellsIn(panel, i);
+  const cells = cellsIn(panel, i).sort((a, b) => a.r - b.r || a.c - b.c);
   return fixedDestsOf(panel).length ? cells.filter((c) => c.kind !== 'destination') : cells;
 };
 
