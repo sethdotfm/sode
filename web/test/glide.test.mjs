@@ -40,7 +40,22 @@ test('a long way starts near the place and ends on it, and done runs one time', 
   assert.deepEqual([done, gliding(b), hands.size, frames.length], [1, false, 0, 0]);
 });
 
-test('a second scroll before the end goes to its place at once', () => {
+test('a second scroll before the end goes on from where the first one is', (t) => {
+  const b = box();
+  let now = 5000;
+  t.mock.method(performance, 'now', () => now);
+  let first = 0;
+  glide(b, () => b.scrollTo({ top: 300 }), { done: () => first++ });
+  tick(GLIDE_MS / 4);
+  const at = b.scrollTop;
+  now += GLIDE_MS / 4;
+  glide(b, () => b.scrollTo({ top: 600 }));
+  assert.deepEqual([b.scrollTop, gliding(b)], [at, true]);
+  tick(GLIDE_MS);
+  assert.deepEqual([b.scrollTop, first, gliding(b), frames.length], [600, 0, false, 0]);
+});
+
+test('the scrolls of a held key go to their place at once', () => {
   const b = box();
   glide(b, () => b.scrollTo({ top: 300 }));
   assert.equal(b.scrollTop, 0);

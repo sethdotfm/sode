@@ -1,18 +1,23 @@
-// The one scroll to a place (docs/agents/web-layout.md, Motion). Not the browser's own smooth scroll: that takes longer for
-// a longer way (1.4 s down Settings), and a second scroll does not end it.
+// The one scroll to a place (docs/agents/web-layout.md, Motion). It takes the same time for each way, so a person can follow
+// it with the eyes. No press and no key waits for it.
 const CALM = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false }; // (no matchMedia in the Node tests)
-export const GLIDE_MS = 240;
-// px: a longer way starts this near the place, so the direction still shows.
-export const NEAR = 480;
+// The owner's target. A faster one does not show where the page went.
+export const GLIDE_MS = 1000;
+// In px. A longer way starts this near the place, so the direction still shows.
+export const NEAR = 960;
+const REPEAT_MS = 150; // scrolls that come faster than this are a held key
 const running = new Map(); // scroller to its stop
+const began = new WeakMap(); // scroller to the time of its last glide
 
 export const gliding = (scroller) => running.has(scroller);
 
 // place() scrolls to the place in one step. done() runs one time, when the scroll is there or a person stops it. A scroll
-// that comes before the last one ended goes to its place at once, so a key that repeats waits for nothing.
+// that comes before the last one ended starts from where that one is. One of a held key goes to its place at once.
 export function glide(scroller, place, { now = false, done = () => {} } = {}) {
-  const busy = running.get(scroller);
-  busy?.();
+  running.get(scroller)?.();
+  const start = performance.now();
+  const held = start - (began.get(scroller) ?? -Infinity) < REPEAT_MS;
+  began.set(scroller, start);
   const at = () => ({ left: scroller.scrollLeft, top: scroller.scrollTop });
   const put = (left, top) => scroller.scrollTo({ left, top, behavior: 'instant' });
   const from = at();
@@ -21,7 +26,7 @@ export function glide(scroller, place, { now = false, done = () => {} } = {}) {
   const dx = to.left - from.left;
   const dy = to.top - from.top;
   const far = Math.hypot(dx, dy);
-  if (now || busy || CALM.matches || document.hidden || far < 1) return done();
+  if (now || held || CALM.matches || document.hidden || far < 1) return done();
   const part = Math.min(1, NEAR / far);
   let last = to;
   const step = (left) => {

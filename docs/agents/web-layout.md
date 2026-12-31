@@ -89,7 +89,7 @@ main.js wires modules then calls connect(). core.js is state/socket/bus (S, WebS
 - Motion (owner, 2026-12-31; the audit is docs/research/motion-2026-12-31.md):
   - Keep a motion only when it tells a person something: where the page went, what came or went, that a thing works or waits.
   - Never wait for it. A press or a key works from the first frame, with the control in its last place. A part that fades out is closed: `modalOpen` and `MODAL_OPEN` (modal.js) skip it.
-  - A scroll to a place uses `glide` or `glideTo` (glide.js), never `behavior: 'smooth'`. It takes 240 ms and starts at most 480 px from the place. A second one goes at once, and a press stops it. `:root` has the kit's smooth scroll, so a `scrollTo` on the page needs `behavior: 'instant'`.
+  - A scroll to a place uses `glide` or `glideTo` (glide.js), never `behavior: 'smooth'`. It takes 1 s, the owner's target for a motion that shows a place ("Too fast and it breaks the point"), and starts at most 960 px from the place. A second one goes on from where the first one is. The repeats of a held key go at once, and a press stops it. `:root` has the kit's smooth scroll, so a `scrollTo` on the page needs `behavior: 'instant'`.
   - `bl-enter` is for a row or a card that arrives by itself, not for a thing that the person opened. Nothing moves for ever on a healthy page. Safety times (lockout, hold, `guardNext`) are not a motion.
   - `TestChromeInputWaitsForNoMotion` holds the worst cases.
 - Popup motion: the Grid popup opens and closes with no motion (owner's call). The Palette closes with `fadeOut` (modal.js) over `--sode-motion-out`. Keys and focus go at once, and the node hides when the fade ends. A modal's `shown()` is false while it fades. Both durations are 0 under reduced motion.
