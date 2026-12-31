@@ -6,7 +6,7 @@ import { question } from './modal.js';
 import { createGrid, sizeText, plural } from './gridmodel.js';
 import { sameCells } from './gridundo.js';
 import { LAYOUTS, layoutPlan, shrinkPlan, usedSize, fillPips, layoutCells, pipsText } from './multiviewlayouts.js';
-import { multiviewOn, inTakeMode } from './multiviewrules.js';
+import { multiviewOn, inTakeMode, holdsPip } from './multiviewrules.js';
 import { shapeFactor } from './cellshape.js';
 import { targetChoices } from './panelnav.js';
 import { createDestPick, destEntries, cellEntry } from './editordest.js';
@@ -183,7 +183,10 @@ function openLayouts(ed, back) {
       return ed.status('No layout applied: the panel changed.');
     }
     q.close(true);
-    ed.setGrid(createGrid({ rows: plan.rows, cols: plan.cols, cells: layoutCells(plan, dests, page) }), { what: 'ready layout' });
+    ed.setGrid(createGrid({ rows: plan.rows, cols: plan.cols, cells: layoutCells(plan, dests, page) }), {
+      what: 'ready layout',
+      page: holdsPip(now) ? {} : { defaultArt: false },
+    });
     ed.status(`Page ${at + 1} has the ${layout.name} layout.${resized() ? ` The panel is now ${sizeText(plan.rows, plan.cols)}.` : ''}`);
   }
 

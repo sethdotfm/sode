@@ -38,11 +38,16 @@ func edSquare(r, c int) string {
 // pickSquare clears the selection first, so the menu does not lie over the square.
 func pickSquare(b *tab, r, c int) {
 	b.t.Helper()
-	if b.eval(`!!document.querySelector('#ed-grid .is-sel')`) == true {
+	// The smart menu can open late, and the first Escape then only closes it.
+	for range 3 {
+		if b.eval(`!!document.querySelector('#ed-grid .is-sel')`) != true {
+			break
+		}
 		b.eval(`document.getElementById('ed-grid').focus(); true`)
 		realKey(b, "Escape", "Escape", 27)
-		b.waitFor("no selection", `!document.querySelector('#ed-grid .is-sel')`)
+		b.eval(`new Promise((ok) => setTimeout(() => ok(true), 50))`)
 	}
+	b.waitFor("no selection", `!document.querySelector('#ed-grid .is-sel')`)
 	realClick(b, edSquare(r, c))
 }
 

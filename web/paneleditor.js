@@ -39,7 +39,7 @@ import { compareCopies, editsOn, CHANGED, CHANGED_NOTE, BOTH_KEPT } from './edit
 import { askChanged } from './editorchanged.js';
 import { edgeChoices, edgeNote } from './gridedge.js';
 import { askPasteEdge } from './editorpasteedge.js';
-import { pagesAfterSave, pagesOf, pageView, fitPages } from './panelpages.js';
+import { pagesAfterSave, pagesOf, pageView, fitPages, defaultsOn } from './panelpages.js';
 import { addPage, movePage, renamePage, enablePage, deletePage, copyPage, openClick, settle } from './editorpagerules.js';
 import { createPageBar } from './editorpagebar.js';
 import { createPageView } from './editorpageview.js';
@@ -157,11 +157,13 @@ export async function runEditor() {
     return out;
   }
   // An edit of the focused Page. Returns how many held cells it dropped.
-  const setGrid = (next, { what = 'edit', join } = {}) => {
+  // page: a patch of the Page itself, in the same step.
+  const setGrid = (next, { what = 'edit', join, page } = {}) => {
     const was = g;
     const dropped = edit(
       what,
       () => {
+        if (page) pages = pages.map((p) => (p.id === focus ? { ...p, ...page } : p));
         const { shown, dropped } = holdOrPutBack(next);
         sayDropped(dropped);
         g = shown;
@@ -169,7 +171,7 @@ export async function runEditor() {
       },
       { join },
     );
-    if (g !== was) changed();
+    if (g !== was || page) changed();
     return dropped;
   };
   // A Grid panel's list edit (editorgridlist.js): the same stack, with a snapshot of the two lists. The Mode of the
@@ -956,7 +958,8 @@ export async function runEditor() {
     // The sidebar's panel fields. onFields runs when the panel loads, saves or a field changes.
     fields,
     art: () => art,
-    defaults: () => defaults,
+    defaults: () => defaultsOn(pages[fi()], defaults),
+    allDefaults: () => defaults,
     loadDefaults,
     setFields,
     // A Grid panel's list edit, one undo step named what.

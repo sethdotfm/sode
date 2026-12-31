@@ -48,3 +48,24 @@ The owner's words, through the planning session: "The home page main level chips
 - This is for the main page: the level picks, the level strips under the boxes, and the same two parts on the phone. Other pages keep square corners.
 - `web/levelcorners.js` finds the squares at the outside of the block, since a block wraps in a narrow window. With an odd number of levels, the tall first square has both left corners. When the last row is not full, the row over it also ends in a round corner.
 - The kit has no part for this. It rounds a full control, or the two ends of a button group with one row. The kitlook ALLOW entry is "Level block corners".
+
+## Addendum (2026-12-30): the Multiview picker buttons
+
+`sode-tile` is a third Sode-owned part. It is each button of a Multiview Page and a Source Page but Take. The owner approved the picture of it on 2026-12-30.
+
+What the picture and the run 1 spec give:
+
+- The kit's button fill with a thin rim. A window has its name small and its source large. A source has its name only.
+- A strip at the bottom for one state. Its room is always there, and an empty strip draws nothing.
+- "Next: CAM 5" on a window and "Next" on a source, on the yellow fill of Take. "Showing here" with a white frame. "Protected" in gray. "Back" with an arrow.
+
+Choices of the overnight run, not confirmed by the owner:
+
+- The frame reads `--bl-text-strong`. It is white in the dark theme and black in the light theme, where white does not show.
+- "Sending" in gray while a take is out. "Router down" with its icon in the strip. A good Result as an icon in the strip for 5 seconds.
+- A failure is a red strip with an x and a red frame.
+- A plain Destination cell that is viewed has a dashed gray ring.
+- Clear, Undo, a Preset and the Page cells on these Pages have the same look.
+- On a phone the strip has room for two lines.
+
+The part reads only `--bl-*` tokens. Its kitlook ALLOW entry is "Multiview picker buttons". The panel spec of the kit (`panels/SPEC.md`) is a draft for keys with a tile and a badge. The differences are in KIT-FEEDBACK.md, so that the kit can take the part.

@@ -244,3 +244,69 @@ button.sode-level:disabled {
   color: var(--bl-text-disabled);
   cursor: not-allowed;
 }
+
+/* ---- sode-tile: a button of the Multiview picker (ADR 0015 addendum, 2026-12-30) -------------------------------------
+   Every button of a Multiview Page and a Source Page but Take: the kit's button fill with the resting rim of the chip, a
+   small name, one large text and a strip at the bottom for one state (paneltile.js). Next has the fill of Take, since
+   it waits for Take. Showing here is a frame in the strongest text color. A strip with no fill has muted words, and an
+   empty one draws nothing. The sizes follow the cell (cqi, cqh) and the Text size and Font size settings; a long text is
+   smaller, so more of it shows. The places and the room are in panels.css. */
+.sode-tile {
+  border-color: var(--bl-text-muted);
+  box-shadow: none;
+}
+.sode-tile > * {
+  --sode-fs: calc(var(--panel-fs, 1) * var(--cell-fs, 1));
+}
+.sode-tile__main {
+  color: var(--bl-text-strong);
+  font-size: max(
+    var(--bl-text-2xs),
+    min(
+      13cqi * var(--sode-fs),
+      23cqh * var(--sode-fs),
+      250cqi / var(--sode-chars),
+      145cqi / var(--sode-word),
+      max(23cqh, min(42cqh, 145cqi / var(--sode-chars)))
+    )
+  );
+  line-height: 1.12;
+}
+.sode-tile__name {
+  font-size: max(var(--bl-text-2xs), min(7.7cqi * var(--sode-fs), 14cqh * var(--sode-fs), 160cqi / var(--sode-chars), 15cqh));
+  font-weight: var(--bl-weight-normal);
+  line-height: 1.25;
+}
+.sode-tile__state {
+  color: var(--bl-text-muted);
+  font-size: max(var(--bl-text-2xs), min(8.6cqi * var(--sode-fs), 15cqh * var(--sode-fs), 160cqi / var(--sode-chars), 19cqh, 11cqi));
+  line-height: 1.1;
+}
+.sode-tile:disabled :is(.sode-tile__main, .sode-tile__name, .sode-tile__state) {
+  color: inherit;
+}
+.sode-tile[data-state="next"] > .sode-tile__state {
+  background-color: var(--bl-commit-fill);
+  color: var(--bl-text-on-commit);
+}
+.sode-tile[data-state="here"] {
+  border-color: var(--bl-text-strong);
+  box-shadow: inset 0 0 0 var(--bl-state-border-w) var(--bl-text-strong);
+}
+.sode-tile[data-state="here"] > .sode-tile__state {
+  background-color: var(--bl-text-strong);
+  color: var(--bl-surface-base);
+}
+.sode-tile[data-state="failed"] {
+  border-color: var(--bl-status-error);
+  box-shadow: inset 0 0 0 var(--bl-state-border-w) var(--bl-status-error);
+}
+.sode-tile[data-state="failed"] > .sode-tile__state {
+  background-color: var(--bl-status-error);
+  color: var(--bl-text-on-accent);
+}
+/* The Destination cell that a source press changes, where it opens no Page. Dashed, so it is not Showing here. */
+.sode-tile[data-v="1"]:not(.sode-pip, :focus-visible) {
+  outline: var(--bl-state-border-w) dashed var(--bl-text-muted);
+  outline-offset: calc(var(--bl-state-border-w) * -2);
+}

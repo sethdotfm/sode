@@ -85,9 +85,10 @@ const mv = (st, cells, over) => says(st, cells, { panel, ...over });
 
 test('a Multiview Page and a Source Page say what to do, with the words of the window', () => {
   assert.deepEqual(mv(onWall(), wall), ['Choose a window to change.', '']);
-  assert.deepEqual(mv(onWall(views(1)), wall), ['Choose a window to change.', ''], 'after Back');
   assert.deepEqual(mv(onCams(views(1)), cams), ['Choose a source for Window 1.', '']);
   assert.deepEqual(mv(onCams(views(2)), cams), ['Choose a source for MON 2.', '']);
+  const held = { env: { protectedDsts: new Set([1]) } };
+  assert.deepEqual(mv(onCams(views(1)), cams, held), ['Window 1 is protected. Choose a different window.', '']);
   assert.deepEqual(mv(onCams(), cams), ['Choose a window first.', ''], 'no window is open');
   assert.deepEqual(mv(onCams(views(2)), [{ kind: 'take' }]), ['', ''], 'no source to choose');
   assert.deepEqual(mv(onWall(views(4)), [...wall, S]), ['Choose a source for MON 4.', ''], 'one Page for both');

@@ -179,7 +179,7 @@ test('landscape locks the turn once fullscreen starts, and a refused lock change
 test('hidden text stays readable by screen readers, on the panel page and in the editor square', () => {
   assert.match(
     css,
-    /\.sode-panel__cell\[data-hide-text\] \.sode-panel__text,\s*\.sode-ed__sq\[data-hide-text\] \.sode-ed__text \{[^}]*inline-size: 1px;[^}]*inset-inline-start: -100vw;[^}]*overflow: hidden;/,
+    /\.sode-panel__cell\[data-hide-text\] :is\(\.sode-panel__text, \.sode-tile__main\),\s*\.sode-ed__sq\[data-hide-text\] \.sode-ed__text \{[^}]*inline-size: 1px;[^}]*inset-inline-start: -100vw;[^}]*overflow: hidden;/,
   );
 });
 

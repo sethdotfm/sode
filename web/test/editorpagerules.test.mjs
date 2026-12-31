@@ -49,12 +49,24 @@ test('New Source Page adds a Page that the cells open, with Back to Multiview an
   assert.equal(next[0], pages[0]);
   assert.deepEqual(next[1], { ...pages[1], cells: [pip(1, 1, 'new'), pip(1, 2, 'new'), pip(1, 3)] });
   const back = { r: 1, c: 1, rs: 1, cs: 1, kind: 'backToMultiview' };
-  assert.deepEqual(next[2], { id: 'new', enabled: true, cells: [back, { r: 4, c: 8, rs: 1, cs: 1, kind: 'take' }] });
+  assert.deepEqual(next[2], { id: 'new', enabled: true, cells: [back, { r: 4, c: 8, rs: 1, cs: 1, kind: 'take' }], defaultArt: false });
   assert.deepEqual(addSourcePage(pages, 'm', at, { ...size, take: false }, 'new')[2].cells, [back]);
   // The way back comes before Take when there is one square.
   assert.deepEqual(addSourcePage(pages, 'm', at, { rows: 1, cols: 1, take: true }, 'new')[2].cells, [back]);
   const full = Array.from({ length: PAGE_MAX }, (_, i) => ({ id: `p${i}`, enabled: true, cells: [] }));
   assert.equal(addSourcePage(full, 'p0', [], size, 'new'), full);
+  // A Page with its first pips is a new Multiview Page, so it shows no Default artwork too. One that had pips keeps its choice.
+  const plain = [{ id: 'm', enabled: true, cells: [pip(1, 1)] }];
+  assert.equal(addSourcePage(plain, 'm', plain[0].cells, size, 'new')[0].defaultArt, false);
+});
+
+test('undo of a ready layout gives the Page its Default artwork back', () => {
+  const before = [{ id: 'm', enabled: true, cells: [src(1, 1, 1)] }];
+  const after = [{ ...before[0], defaultArt: false }];
+  const snap = pageSnap(before, 4, 8);
+  assert.equal(samePages(snap, pageSnap(after, 4, 8)), false);
+  assert.equal(restorePages(after, snap)[0].defaultArt, undefined);
+  assert.equal(restorePages(before, pageSnap(after, 4, 8))[0].defaultArt, false);
 });
 
 test('Add Page appends an enabled empty Page with a new id and stops at 16', () => {

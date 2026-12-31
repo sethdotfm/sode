@@ -256,7 +256,7 @@ export const ALLOW = [
   {
     name: 'Buttons panel cell fills',
     file: /^panels\.css$/,
-    sel: /^\.sode-panel__cell\[data-s=/,
+    sel: /^\.sode-panel__cell:where\(:not\(\.sode-tile\)\)\[data-s=/,
     prop: /^(background-color|box-shadow|color|opacity)$/,
     max: 9,
     why: 'The viewed destination, the routed source and a staged route on a Buttons panel (docs/color-roles.md, Panels). A panel keeps its color (O3)',
@@ -274,7 +274,7 @@ export const ALLOW = [
   {
     name: 'Buttons panel rings',
     file: /^panels\.css$/,
-    sel: /^\.sode-panel__cell\[data-(v|result)=/,
+    sel: /^\.sode-panel__cell:where\(:not\(\.sode-tile\)\)\[data-(v|result)=/,
     prop: /^(box-shadow|outline(-offset)?)$/,
     max: 5,
     why: "The ring on the destination that a panel's sources show, and the Result ring after a take. The kit has no ring for a cell",
@@ -405,6 +405,15 @@ export const ALLOW = [
     max: 1,
     why: "The bright resting edge of the three boxes. Focus and the valid and invalid edges stay the kit's",
     ref: 'KIT-FEEDBACK.md: Control edge and outline button are too dim',
+  },
+  {
+    name: 'Multiview picker buttons',
+    file: /^sodeparts\.css$/,
+    sel: /^\.sode-tile/,
+    prop: /^(--sode-fs|background-color|border-color|box-shadow|color|font-size|font-weight|line-height|outline|outline-offset)$/,
+    max: 25,
+    why: 'sode-tile, the buttons of a Multiview Page and a Source Page: a small name, one large text and a strip for one state. The yellow Next, the white frame and Showing here, the gray Protected, the text sizes and the rim are in the picture that the owner approved on 2026-12-30. The red failure strip, the gray Sending, the frame in the strongest text color of each theme and the dashed ring of a viewed Destination cell are choices of the overnight run, not confirmed by the owner',
+    ref: 'ADR 0015 addendum 2026-12-30, The Multiview picker buttons; KIT-FEEDBACK.md: No button with a state strip for a panel',
   },
   {
     name: 'Level swatch',

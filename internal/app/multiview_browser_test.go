@@ -42,7 +42,8 @@ func TestChromeMultiviewPanel(t *testing.T) {
 	signInOnPad(b)
 	b.waitFor("the lock screen goes", `!document.querySelector('.sode-lock.is-on')`)
 	b.eval(`window.cell = (r, c) => [...document.querySelectorAll('.sode-panel__cell')].find((x) => x.style.gridRowStart === String(r) && x.style.gridColumnStart === String(c));
-		window.at = () => localStorage.getItem('sode-panel-page-` + id + `'); true`)
+		window.at = () => localStorage.getItem('sode-panel-page-` + id + `');
+		window.line = () => document.getElementById('panel-status').textContent; true`)
 	press := func(r, c int) { b.eval(fmt.Sprintf(`cell(%d, %d).click(); true`, r, c)) }
 	is := func(what, expr string) {
 		t.Helper()
@@ -60,14 +61,14 @@ func TestChromeMultiviewPanel(t *testing.T) {
 	b.shot("multiview-page")
 
 	pressTwice(b, ".sode-panel__cell--destination", 150*time.Millisecond)
-	is("the pip opened its Source Page", `at() === 'cams' && cell(1, 3).textContent.includes('DSM1')`)
+	is("the pip opened its Source Page", `at() === 'cams' && line() === 'Choose a source for DSM1.'`)
 	b.eval(`new Promise((ok) => setTimeout(() => ok(true), 600))`)
 	if s := b.eval(`cell(1, 1).dataset.s`); s == "pending" {
 		t.Error("the second press of a double tap on the pip staged the source under it")
 	}
 	b.stillPressAt(".sode-panel__cell--source")
 	is("a press after the guard stages it, on the same Page", `at() === 'cams' && cell(1, 1).dataset.s === 'pending' && !cell(1, 4).disabled`)
-	is("Back to Multiview names the pip and its staged source", `cell(1, 3).textContent.includes('DSM1') && cell(1, 3).textContent.includes('→ Zoom 1')`)
+	is("the source says Next, and Back to Multiview says Back", `cell(1, 1).dataset.state === 'next' && cell(1, 1).textContent.endsWith('Next') && cell(1, 3).textContent === 'Back' && cell(1, 3).getAttribute('aria-label') === 'Back to Multiview'`)
 	b.shot("source-page")
 	press(1, 3)
 	is("Back shows the pip staged", `at() === 'm1' && cell(1, 1).dataset.s === 'staged'`)
@@ -80,7 +81,7 @@ func TestChromeMultiviewPanel(t *testing.T) {
 	press(2, 1)
 	press(1, 1)
 	press(1, 1)
-	is("the other multiview opened the shared Source Page", `at() === 'cams' && !cell(1, 3).textContent.includes('DSM1')`)
+	is("the other multiview opened the shared Source Page", `at() === 'cams' && line().startsWith('Choose a source for') && !line().includes('DSM1')`)
 	press(1, 3)
 	is("Back returns to the multiview of the pip that was pressed", `at() === 'm2'`)
 
@@ -200,7 +201,7 @@ func TestChromeMultiviewFromTheEditor(t *testing.T) {
 	live := `document.querySelector('#ed-live-view .sode-panel__cell--`
 	b.waitFor("the Live Editor runs the Multiview Page", live+`destination')?.textContent.includes('DSM1')`)
 	b.eval(live + `destination').click(); true`)
-	b.waitFor("its pip opens the Source Page", live+`backToMultiview')?.textContent.includes('DSM1')`)
+	b.waitFor("its pip opens the Source Page", live+`backToMultiview')?.textContent === 'Back'`)
 	b.shot("live-editor")
 	b.eval(live + `backToMultiview').click(); true`)
 	b.waitFor("and Back returns", `!!`+live+`destination')`)

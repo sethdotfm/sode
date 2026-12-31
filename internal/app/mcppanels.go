@@ -377,7 +377,7 @@ func (x *mcpRun) toolCreatePanel(args map[string]any) (any, error) {
 		if g == nil {
 			return nil, badArg("%s must be {name, cells}.", where)
 		}
-		if err := onlyKeys(where, g, "id", "name", "enabled", "cells"); err != nil {
+		if err := onlyKeys(where, g, "id", "name", "enabled", "defaultArt", "cells"); err != nil {
 			return nil, err
 		}
 		if ids[i] = textOf(g["id"]); ids[i] == "" {
@@ -754,7 +754,8 @@ var mcpPanelTools = []mcpTool{
 				"settings": mcpSettings,
 				"share":    map[string]any{"type": "object", "description": `{"mode": "me", "named" or "everyone", "users": [names]}`},
 				"pages": arrArg(obj(map[string]any{"name": strArg("Page name"), "enabled": map[string]any{"type": "boolean"},
-					"cells": arrArg(cellSchema(nil), "One for each square in use")}), "1 to 16 Pages"),
+					"defaultArt": map[string]any{"type": "boolean", "description": "false: the Page shows no Default artwork"},
+					"cells":      arrArg(cellSchema(nil), "One for each square in use")}), "1 to 16 Pages"),
 			}, "name"),
 			"router": strArg("Router UID for every cell that has no router of its own"),
 		}, "panel"),

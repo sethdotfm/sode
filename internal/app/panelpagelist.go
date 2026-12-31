@@ -32,6 +32,8 @@ type PanelPage struct {
 	Name    string           `yaml:"name,omitempty" json:"name,omitempty"`
 	Enabled bool             `yaml:"enabled" json:"enabled"`
 	Cells   []map[string]any `yaml:"cells" json:"cells"`
+	// False: the Page draws no Default artwork. Absent, and never true, is on (checkPages).
+	DefaultArt *bool `yaml:"defaultArt,omitempty" json:"defaultArt,omitempty"`
 }
 
 type pagePlain PanelPage // no methods, so the hooks below do not recurse
@@ -110,6 +112,9 @@ func checkPages(pages []PanelPage, rows, cols int) ([]PanelPage, error) {
 		}
 		out[i].Name = cleanText(name, panelPageNameMax)
 		out[i].Cells = fitCells(g.Cells, rows, cols)
+		if g.DefaultArt != nil && *g.DefaultArt {
+			out[i].DefaultArt = nil
+		}
 	}
 	// The panel page falls back to Page 1 when none is enabled (web/panelnav.js), so a reload would land on a dead
 	// Page.

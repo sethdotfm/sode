@@ -100,6 +100,13 @@ The five looks that it needs are a choice of the overnight run, and the owner ha
 
 `web/vendor/belay-ui/` holds the files of the 0.2.5 release as they are. The warn and commit yellow is gold, and the overlay shadow is darker in the dark theme. Two new parts of the kit are not in use yet: the big scroll bar (`js/bigscroll.js`) and Scale Auto. Sode keeps `web/bigscroll.js` and its fixed Scale steps. `panels/` is a draft for control panels and is there for reference. Sode embeds only the kit's `css/`, `fonts/`, `icons/`, `js/` and license files, so a browser gets none of the kit's docs.
 
+## Addendum (2026-12-30): no green on the Multiview picker
+
+- Green is not used on a Multiview Page and a Source Page (run 1 spec, 2026-12-30). The owner approved the picture of these Pages on 2026-12-30. The current source there has a frame in the strongest text color and the words "Showing here". This is for the source that the router confirms.
+- Other panels keep green for the current source and for a good Result.
+- The orange of a viewed or staged destination and the Role colors of Source, Destination and Preset are not on these buttons either. The Take color is: "Next" has the fill of Take. The Role colors are a choice of the overnight run, not confirmed by the owner.
+- ADR 0015 has the part (`sode-tile`).
+
 ## What does not change
 
 - The dark cockpit: a normal, healthy state shows no color.

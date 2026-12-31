@@ -27,7 +27,8 @@ import { NAV_KINDS, navTarget, navText, offPage } from './panelnav.js';
 import { pagesOf } from './panelpages.js';
 import { shapeFactor } from './cellshape.js';
 import { multiviewOn, isPip, pipOf, pipTarget, backTarget } from './multiviewrules.js';
-import { pipFace, pipLabel, backLabel, pipArt } from './pipface.js';
+import { pipFace, pipArt } from './pipface.js';
+import { isTile, tileOf } from './paneltile.js';
 
 const RESULT_ICON = { connected: 'check', already: 'equal', failed: 'x' };
 
@@ -114,21 +115,21 @@ function statusIcon(status) {
 function paintDown(b, cell, down) {
   const on = cellDown(cell, down);
   if (on === !!b._down) return;
-  if (on) {
+  if (b._tile) b._down = on;
+  else if (on) {
     b._down = icon('server-off');
     b._down.classList.add('bl-icon--error', 'sode-panel__status-mark', 'sode-panel__status-mark--down');
     b._down.removeAttribute('aria-hidden');
     b._down.setAttribute('role', 'img');
     b._down.setAttribute('aria-label', 'Router down');
     b.append(b._down);
-    b.setAttribute('aria-disabled', 'true');
-    whyTip(b, 'The router of this cell is down.');
   } else {
     b._down.remove();
     b._down = null;
-    b.removeAttribute('aria-disabled');
-    whyTip(b, '');
   }
+  if (on) b.setAttribute('aria-disabled', 'true');
+  else b.removeAttribute('aria-disabled');
+  whyTip(b, on ? 'The router of this cell is down.' : '');
 }
 
 // The kit part of each kind; a kind not named is a plain bl-btn.
@@ -140,8 +141,8 @@ const CELL_CLASS = {
 };
 
 // hold is { down(cell), cancel() } for a Take cell with a hold guard: pointer or Enter and Space start it, and a leave ends it.
-// art is createArt's answer, for cells with uploaded artwork.
-export function buildGrid(host, panel, cells, onPress, hold, art) {
+// art is createArt's answer, for cells with uploaded artwork. page is the id of the Page of the cells.
+export function buildGrid(host, panel, page, cells, onPress, hold, art) {
   host.replaceChildren();
   // --sode-cell-min is 0 but on a phone (panels.css), where the cells keep a width that holds a word.
   host.style.gridTemplate = `repeat(${panel.rows}, minmax(var(--sode-row-min, auto), 1fr)) / repeat(${panel.cols}, minmax(var(--sode-cell-min, 0px), 1fr))`;
@@ -159,10 +160,12 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
   const nodes = cells.map((cell) => {
     // A label cell shows text and a press does nothing, so it is a kit panel, not a button.
     const label = SHOW_KINDS.includes(cell.kind);
+    const tile = isTile(panel, page, cell);
     const b = el(
       label ? 'div' : 'button',
-      `sode-panel__cell sode-panel__cell--${cell.kind} ${isPip(panel, cell) ? 'sode-pip ' : ''}${CELL_CLASS[cell.kind] || 'bl-btn'}`,
+      `sode-panel__cell sode-panel__cell--${cell.kind} ${isPip(panel, cell) ? 'sode-pip ' : ''}${tile ? 'bl-btn sode-tile' : CELL_CLASS[cell.kind] || 'bl-btn'}`,
     );
+    b._tile = tile;
     if (!label) b.type = 'button';
     if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));
     paintCellColor(b, cell);
@@ -171,7 +174,7 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
     if (b._art) b.append(b._art);
     b._status = statusIcon(cellStatus(panel, cell));
     if (b._status) b.append(b._status);
-    if (cell.kind === 'source' || cell.kind === 'destination') b.append((b._mark = markIcon()));
+    if (!tile && (cell.kind === 'source' || cell.kind === 'destination')) b.append((b._mark = markIcon()));
     const step = cell.kind === 'take' && panel.settings?.mode !== 'instant' && ['hold', 'double'].includes(panel.settings?.guard);
     if (!pip) paintLabel(b, cell, showsId(cell) || step);
     b.style.gridArea = `${cell.r} / ${cell.c} / span ${cell.rs} / span ${cell.cs}`;
@@ -226,11 +229,13 @@ const idParts = (cell, names) => {
   return id ? [el('small', 'bl-num sode-panel__id', id), ' '] : [];
 };
 
-function paintSource(b, cell, { st, env, names }) {
+function paintSource(b, cell, ctx) {
+  const { st, env, names } = ctx;
   const s = sourceState(st, cell.n, env);
   b.dataset.s = s;
   if (s === 'current') b.setAttribute('aria-current', 'true');
   else b.removeAttribute('aria-current');
+  if (b._tile) return fillTile(b, cell, ctx);
   const id = idParts(cell, names);
   const name = el('span', 'sode-panel__text', names.of(cell));
   fill(b, id.length ? el('span', 'sode-panel__withid', ...id, name) : name);
@@ -284,49 +289,12 @@ function paintPipArt(b, cell, src, { panel, defaults, uidOf, art }) {
   b.toggleAttribute('data-hide-text', !!drawn && textHidden(drawn));
 }
 
-const stateIcon = (id, label) => {
-  const i = icon(id);
-  i.removeAttribute('aria-hidden');
-  i.setAttribute('role', 'img');
-  i.setAttribute('aria-label', label);
-  return i;
-};
-
-const pipLine = (cls, ...kids) => {
-  const icons = kids.filter((k) => typeof k === 'object');
-  for (const i of icons) i.classList.add('sode-pip__icon');
-  return fitted(el('small', `sode-pip__line bl-truncate ${cls}`.trim(), ...kids), 2 * icons.length);
-};
-const stagedLine = (f, cls = '') => pipLine(cls, '→ ', f.staged);
-
-// Name small at the top, source large under it (owner, docs/panels-design.md, Multiview). Hide text hides the source's
-// words only (sode-panel__text), since the artwork names nothing else.
-function paintPip(b, cell, ctx) {
-  const f = pipFace(cell, ctx);
-  const failed = f.result?.result === 'failed';
-  paintResult(b, failed ? null : f.result);
-  b.dataset.result = f.result?.result || '';
-  paintPipArt(b, cell, f.src, ctx);
-  const states = [];
-  if (f.staged) states.push(stagedLine(f));
-  if (failed) states.push(pipLine('', icon(RESULT_ICON.failed), ' ', f.result.text));
-  if (f.held) states.push(pipLine('', stateIcon('lock', 'Protected'), ' Protected'));
-  if (f.result?.text && !failed) states.push(pipLine('', f.result.text));
-  // A low cell has room for one of them (panels.css): the failure, else the first. The lock is then beside the name.
-  const kept = failed && f.staged ? 1 : 0;
-  states.forEach((n, i) => n.classList.add(i === kept ? 'sode-pip__state' : 'sode-pip__extra'));
-  const marks = [];
-  if (f.viewed) marks.push(stateIcon('eye', 'Viewed'), ' ');
-  if (f.held && states.length > 1) {
-    const lock = stateIcon('lock', 'Protected');
-    lock.classList.add('sode-pip__low');
-    marks.push(lock, ' ');
-  }
-  const main = [fitted(el('span', 'sode-pip__source sode-panel__text', el('span', 'bl-clamp-2 sode-pip__cut', f.source))), ...states];
-  main.at(-1).classList.add('sode-pip__last');
-  fill(b, pipLine('sode-pip__name', ...marks, f.id && `${f.id} `, f.name), ...main);
-  const label = pipLabel(f, { down: !!b._down, status: b._status?.getAttribute('aria-label') || '' });
-  sayLabel(b, label);
+// The words and the state of a button on a Multiview Page or a Source Page (paneltile.js).
+function fillTile(b, cell, ctx) {
+  const t = tileOf(cell, ctx, b._status?.getAttribute('aria-label') || '');
+  b.dataset.state = t.state;
+  fill(b, ...t.kids);
+  sayLabel(b, t.label);
 }
 
 const sayLabel = (b, label) => b.getAttribute('aria-label') !== label && b.setAttribute('aria-label', label);
@@ -338,8 +306,12 @@ function paintDestination(b, cell, ctx) {
   if (!b._down) offWhy(b, offPage(pagesOf(panel), cell));
   b.dataset.s = destinationState(st, cell.n);
   b.dataset.v = st.view?.dst === cell.n ? '1' : '';
+  if (b._tile) {
+    b.dataset.result = resultShown(st, cell.n, now)?.result || '';
+    if (pip) paintPipArt(b, cell, pipFace(cell, ctx).src, ctx);
+    return fillTile(b, cell, ctx);
+  }
   b.classList.toggle('bl-xpt--protected', env.protectedDsts.has(cell.n));
-  if (pip) return paintPip(b, cell, ctx);
   const id = idParts(cell, names);
   const name = el(
     'span',
@@ -359,9 +331,13 @@ function paintDestination(b, cell, ctx) {
   fill(b, ...kids);
 }
 
-function paintPreset(b, cell, { st, env, names }) {
+// A cell with one text.
+const fillName = (b, cell, ctx) => (b._tile ? fillTile(b, cell, ctx) : fill(b, el('span', 'sode-panel__text', ctx.names.of(cell))));
+
+function paintPreset(b, cell, ctx) {
+  const { st, env } = ctx;
   b.dataset.s = presetState(st, cell, env);
-  fill(b, el('span', 'sode-panel__text', names.of(cell)));
+  fillName(b, cell, ctx);
   b.disabled = !env.presets?.has(presetKey(cell.scope, presetName(env, cell)));
   offWhy(b, 'This preset is not available to this panel.');
 }
@@ -384,36 +360,28 @@ function paintPageCell(b, cell, ctx) {
 }
 
 // Greyed and unpressable when the press would go nowhere: a disabled or deleted target, or an end without wrap.
-function paintNav(b, cell, { st, pages = [], wrap = true }) {
+function paintNav(b, cell, ctx) {
+  const { st, pages = [], wrap = true } = ctx;
   b.disabled = navTarget(pages, st.page, cell, wrap) === null;
   offWhy(b, cell.kind === 'goToPage' ? offPage(pages, cell) : 'There is no other Page this way.');
-  fill(b, el('span', 'sode-panel__text', navText(cell, pages)));
+  if (b._tile) fillTile(b, cell, ctx);
+  else fill(b, el('span', 'sode-panel__text', navText(cell, pages)));
 }
 
-// Greyed when there is no other Page to go to, or Multiview does nothing. With no viewed pip it shows its words only.
+// Greyed when there is no other Page to go to, or Multiview does nothing.
 function paintBack(b, cell, ctx) {
-  const { st, names, panel } = ctx;
+  const { st, panel } = ctx;
   b.disabled = backTarget(panel, st.page, st.trail) === null;
   offWhy(b, multiviewOn(panel) ? 'There is no other Page to go back to.' : 'Multiview is off on this panel.');
-  const words = names.of(cell);
-  const f = st.view && !b.disabled ? pipFace({ kind: 'destination', n: st.view.dst, levels: st.view.levels }, ctx) : null;
-  sayLabel(b, f ? backLabel(words, f) : words);
-  if (!f) return fill(b, el('span', 'sode-panel__text', words));
-  // In a low cell the arrow takes the place of the words, so the pip and its sources keep their room (panels.css).
-  const arrow = icon('arrow-left');
-  arrow.classList.add('sode-pip__low');
-  // Two lines, since the pips of one multiviewer often differ only at the end of their names.
-  const name = fitted(el('small', 'sode-panel__text sode-pip__pip', el('span', 'bl-clamp-2 sode-pip__cut', arrow, f.name)), 2);
-  const lines = [pipLine('sode-panel__text', ...(f.held ? [stateIcon('lock', 'Protected'), ' '] : []), f.source)];
-  if (f.staged) lines.push(stagedLine(f, 'sode-panel__text'));
-  fill(b, el('small', 'sode-panel__text sode-pip__words', words), name, ...lines);
+  fillTile(b, cell, ctx);
 }
 
-function paintUndo(b, cell, { st, names, undo }) {
+function paintUndo(b, cell, ctx) {
+  const { st, undo } = ctx;
   const on = undoReady(st, undo);
   b.disabled = !on;
   b.dataset.s = undoState(st);
-  fill(b, el('span', 'sode-panel__text', names.of(cell)));
+  fillName(b, cell, ctx);
   offWhy(b, st.busy ? BUSY : undo === null ? 'Nothing to undo.' : undo?.reason || 'Sode has no undo for this panel now.');
 }
 
@@ -481,7 +449,7 @@ export function paintGrid(grid, ctx) {
     else if (cell.kind === 'current') paintCurrent(b, cell, ctx);
     else if (cell.kind === 'panelName' || cell.kind === 'instanceName') paintName(b, cell, ctx);
     else if (PAGE_KINDS.includes(cell.kind)) paintPageCell(b, cell, ctx);
-    else if (cell.kind === 'clear') fill(b, el('span', 'sode-panel__text', ctx.names.of(cell)));
+    else if (cell.kind === 'clear') fillName(b, cell, ctx);
     else if (cell.kind === 'undo') paintUndo(b, cell, ctx);
     else if (NAV_KINDS.includes(cell.kind)) paintNav(b, cell, ctx);
     else if (cell.kind === 'backToMultiview') paintBack(b, cell, ctx);

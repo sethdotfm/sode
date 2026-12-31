@@ -144,6 +144,10 @@ Panel pages (`/panels/<id>`, the Grid panel and the panel editor) keep their col
 | Current source | `--bl-confirm`, solid | The source name; "current" for a screen reader |
 | Viewed destination | The `--bl-view-idle` tint with a `--bl-view` ring. Solid `--bl-view` is a dark rust in light that reads as failure red | The destination name, the outline when viewed |
 | Staged destination, pending source | The pulse from `--bl-view-idle` to half `--bl-view`, with a `--bl-view` ring and the text color. A staged source is orange as its destination is, never routed green, so staged and routed differ by color. The check mark shows only for 5 seconds after a change | The ring, "staged" |
+| Multiview Page and Source Page: waits for Take | A strip in `--bl-commit-fill`, as Take is (owner, 2026-12-30) | "Next", with the source on a window |
+| Multiview Page and Source Page: current source | A frame and a strip in `--bl-text-strong`, white in dark and black in light. No green on these Pages (ADR 0014 addendum) | "Showing here" |
+| Multiview Page and Source Page: Protected, Sending | Muted text on the button, no fill | "Protected", "Sending" |
+| Multiview Page and Source Page: failed | A strip and a frame in `--bl-status-error` | An x and "Failed" |
 | Grid popup on the main page | Not a panel page: names with role bars and no fills (decision G1) | The names and the role bars |
 | Grid panel crosspoints | Bare crosspoints on the sunken patch field with a thin crosshair, no role color at rest (decision O5). A Via has the `--bl-tieline` mark. A routed crosspoint is its pie alone: the `--bl-current-idle` tint has the source sage's hue, so it is not used. A protected destination's row is a grey band of the field | The crosspoint's routing marks; the pie of a routed crosspoint |
 | Grid panel source and destination bars | Bars with the kit control radius (owner, 2026-12-20): the role color (`--bl-source`, `--bl-dest`) mixed into the control fill, with a role bar on the grid edge. A picked name is the solid role color with a ring. The corner words have `bl-rolebar--source` and `bl-rolebar--dest` | The bar's words, "Sources" and "Destinations" |

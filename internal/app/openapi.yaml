@@ -2910,6 +2910,7 @@ components:
             `bad_request`). Left out, Sode makes one of 8 hex digits.
         name: { type: string, maxLength: 40, description: Optional; shown as "Page N" when empty. Longer is 400 `bad_request` }
         enabled: { type: boolean, default: true, description: At least one Page of a panel is on (400 `bad_request`) }
+        defaultArt: { type: boolean, default: true, description: "`false` when the Page shows no Default artwork. Sode does not store `true`" }
         cells:
           type: array
           maxItems: 576

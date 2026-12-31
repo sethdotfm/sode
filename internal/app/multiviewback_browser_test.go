@@ -58,3 +58,67 @@ func TestChromeMultiviewBackDoublePress(t *testing.T) {
 	b.waitFor("a new Enter opens the pip", `at() === 'cams'`)
 	b.check()
 }
+
+// Back ends the change: no source press goes to the window that was open, on a Source Page that a Go to Page opens.
+// The focus, a live update and a reload still know that window or its Page.
+func TestChromeMultiviewBackEndsTheChange(t *testing.T) {
+	b := startBrowser(t)
+	a := simApp(t, startSim(t))
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	waitNamesAndTally(t, a, ana)
+	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": sightJS})
+	body := func(name, mode string) string {
+		return fmt.Sprintf(`{"name":%q,"rows":2,"cols":3,"settings":{"mode":%q,"multiview":true},"pages":[
+		{"id":"wall","cells":[{"r":1,"c":1,"kind":"destination","n":7,"page":"cams"},{"r":1,"c":2,"kind":"destination","n":5,"page":"cams"},{"r":2,"c":1,"kind":"goToPage","page":"cams"}]},
+		{"id":"cams","cells":[{"r":1,"c":1,"kind":"source","n":2},{"r":1,"c":2,"kind":"source","n":3},{"r":2,"c":1,"kind":"backToMultiview"},{"r":2,"c":3,"kind":"take"}]}]}`, name, mode)
+	}
+	signed := false
+	for i, mode := range []string{"instant", "take"} {
+		t.Run(mode, func(sub *testing.T) {
+			b.t = sub
+			defer func() { b.t = t }()
+			id := makePanel(sub, a, ana, body("Before", mode))
+			b.open(srv.URL + "/panels/" + id)
+			if !signed {
+				signInOnPad(b)
+				signed = true
+			}
+			b.waitFor("the windows", `document.readyState === 'complete' && !document.documentElement.dataset.sodeLock && row() === 'Choose a window to change.' && cells('destination').length === 2 && cells('destination')[1].textContent !== ''`)
+			b.eval(`press('destination', 1); true`)
+			b.waitFor("the Source Page", `row().startsWith('Choose a source for')`)
+			b.eval(`press('source', ` + fmt.Sprint(i) + `); true`)
+			if mode == "take" {
+				b.waitFor("Take", `!cells('take')[0].disabled`)
+				b.eval(`press('take'); true`)
+			}
+			waitRouted(sub, a, ana, 5, 2+i)
+			b.waitFor("the take ended", `cells('source')[`+fmt.Sprint(i)+`].dataset.s === 'current'`)
+			b.eval(`after(500).then(() => { cells('backToMultiview')[0].focus(); return true; })`)
+			b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyDown", "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13, "text": "\r"})
+			b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyUp", "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13})
+			b.waitFor("the focus is on the window that was changed", `cells('destination').length === 2 && document.activeElement === cells('destination')[1]`)
+			b.eval(`after(500).then(() => { press('goToPage'); return true; })`)
+			b.waitFor("the Source Page with no window", `cells('source').length === 2`)
+			b.eval(`press('source', ` + fmt.Sprint(1-i) + `); true`)
+			b.waitFor("the source press is refused", `row().includes('Choose a window first') && cells('source').every((n) => n.dataset.s === 'idle')`)
+			b.eval(`after(1500)`)
+			waitRouted(sub, a, ana, 5, 2+i)
+
+			b.eval(`press('backToMultiview'); true`)
+			b.waitFor("the Multiview Page", `cells('destination').length === 2`)
+			b.eval(`after(500).then(() => { press('destination', 1); return true; })`)
+			b.waitFor("the window is open again", `row().startsWith('Choose a source for')`)
+			line := b.eval(`row()`)
+			if rec := apiSend(a, "PUT", "/api/v1/panels/"+id, ana, body("After", mode)); rec.Code != 200 {
+				sub.Fatalf("save: %d %s", rec.Code, rec.Body.String())
+			}
+			b.waitFor("the banner", `!document.getElementById('panel-update').hidden`)
+			b.eval(`document.getElementById('panel-apply').click(); true`)
+			b.waitFor("the update keeps the open window", `document.getElementById('panel-update').hidden && row() === `+fmt.Sprintf("%q", line))
+			b.eval(`location.reload(); true`)
+			b.waitFor("a reload opens the Multiview Page", `document.readyState === 'complete' && !document.documentElement.dataset.sodeLock && row() === 'Choose a window to change.' && cells('destination').length === 2`)
+		})
+	}
+	b.check()
+}

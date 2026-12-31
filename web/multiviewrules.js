@@ -28,7 +28,7 @@ export function pipTarget(panel, cell) {
   return ['ok', 'empty'].includes(goToState(pagesOf(panel), cell)) ? cell.page : null;
 }
 
-const holdsPip = (page) => (page.cells || []).some(targeted);
+export const holdsPip = (page) => (page.cells || []).some(targeted);
 
 export function pageRole(panel, id) {
   if (!multiviewOn(panel)) return { multiview: false, source: false };

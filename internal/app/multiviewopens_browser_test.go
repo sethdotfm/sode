@@ -40,6 +40,10 @@ func TestChromeMultiviewNewSourcePage(t *testing.T) {
 	b, a, ana, _ := editorTab(t, `{"name":"Other"}`)
 	b.leave.Store(true)
 	waitNamesAndTally(t, a, ana)
+	n := simSrc
+	if _, err := a.artDefaults.set(ArtDefault{Kind: artKindSource, Router: routerUIDs(a)[0], N: &n, Name: "Zoom 1", Art: "icon:mic"}, nil); err != nil {
+		t.Fatal(err)
+	}
 	b.eval(`location.href = '/panels/editor?new'; true`)
 	b.waitFor("a new panel", `!document.documentElement.dataset.sodeLock && document.querySelector('.sode-ed__menu') && document.getElementById('ed-pick').value === '' && document.getElementById('ed-pick').options.length === 2 && document.fonts.status === 'loaded'`)
 	b.eval(mvOpensJS)
@@ -96,14 +100,18 @@ func TestChromeMultiviewNewSourcePage(t *testing.T) {
 	id := b.eval(`new URLSearchParams(location.search).get('panel')`).(string)
 	var p struct {
 		Pages []struct {
-			ID    string
-			Cells []struct{ Kind, Page string }
+			ID         string
+			DefaultArt *bool
+			Cells      []struct{ Kind, Page string }
 		}
 	}
 	if err := json.Unmarshal(apiSend(a, "GET", "/api/v1/panels/"+id, ana, "").Body.Bytes(), &p); err != nil || len(p.Pages) != 2 {
 		t.Fatalf("the stored panel: %v, %+v", err, p)
 	}
 	for i, want := range []string{"destination opens 2|destination opens 2", "backToMultiview|source|destination opens 1|take"} {
+		if on := p.Pages[i].DefaultArt; on == nil || *on {
+			t.Errorf("Page %d shows Default artwork", i+1)
+		}
 		var got []string
 		for _, c := range p.Pages[i].Cells {
 			s := c.Kind
@@ -124,12 +132,31 @@ func TestChromeMultiviewNewSourcePage(t *testing.T) {
 	b.eval(`location.href = '/panels/` + id + `'; true`)
 	b.waitFor("the panel page", `!document.getElementById('ed-grid') && document.querySelector('.sode-panel__cell--destination')?.textContent.includes('DSM1') && !document.querySelector('.sode-lock.is-on')`)
 	b.stillPressAt(".sode-panel__cell--destination")
-	b.waitFor("the window opens the Source Page", `document.querySelector('.sode-panel__cell--backToMultiview')?.textContent.includes('DSM1')`)
+	b.waitFor("the window opens the Source Page", `document.querySelector('.sode-panel__cell--backToMultiview')?.textContent === 'Back'`)
+	b.waitFor("the source shows no Default artwork", `document.querySelector('.sode-panel__cell--source').textContent.includes('Zoom 1') && !document.querySelector('.sode-panel__cell--source .sode-panel__art')`)
 	b.waitFor("the guard is over", `new Promise((ok) => setTimeout(() => ok(true), 500))`)
 	b.stillPressAt(".sode-panel__cell--source")
 	b.waitFor("Take is on", `!document.querySelector('.sode-panel__take').disabled`)
 	realClick(b, ".sode-panel__take")
 	waitRouted(t, a, ana, simDst, simSrc)
+
+	b.eval(`location.href = '/panels/editor?panel=` + id + `'; true`)
+	b.waitFor("the editor", `document.getElementById('ed-state')?.textContent === 'Saved' && document.querySelectorAll('#ed-pages .sode-pages__row').length === 2`)
+	b.eval(mvOpensJS)
+	b.eval(`openPage(2); true`)
+	b.waitFor("the Source Page", `kindsOf('source') === 1 && !document.querySelector('.sode-ed__sq--source .sode-panel__art')`)
+	pickSquare(b, 1, 2)
+	b.waitFor("the switch of the Page is off", `$id('ed-default-page').offsetWidth > 0 && !$id('ed-default-page').checked`)
+	b.eval(`$id('ed-default-page').click(); true`)
+	b.waitFor("the square shows its Default artwork", `!!document.querySelector('.sode-ed__sq--source .sode-panel__art') && $id('ed-state').textContent === 'Unsaved changes'`)
+	b.shot("default-artwork-on")
+	realKeyMods(b, "z", "KeyZ", 90, modCtrl)
+	b.waitFor("one undo turns it off", `!$id('ed-default-page').checked && !document.querySelector('.sode-ed__sq--source .sode-panel__art')`)
+	b.eval(`$id('ed-default-page').click(); $id('ed-save').click(); true`)
+	b.waitSaved("the save")
+	if raw := apiSend(a, "GET", "/api/v1/panels/"+id, ana, "").Body.String(); strings.Count(raw, `"defaultArt":false`) != 1 {
+		t.Errorf("the switch changed more than its Page: %s", raw)
+	}
 	b.check()
 }
 
