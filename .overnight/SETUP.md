@@ -5,11 +5,17 @@ The plan branch is `overnight/next-list`. It holds `.overnight/` and is never me
 ## Start of each session
 1. `git fetch origin`, then read `.overnight/STATE.md` on the plan branch. It has the run, the phase, the session and the time of the last step.
 2. If a different session wrote STATE.md less than 60 minutes ago, stop: that session works. If both runs are done, stop.
-3. Else write your session and the time in STATE.md, and push. If the push is refused, a different session was first: stop.
-4. Copy `run<N>/PLAN.md`, `SPEC.md`, `TICKETS.md`, `LEDGER.md`, plus `LIST.md` and `jobs/`, to `.scratch/overnight/` with its absolute path. Subagents get these absolute paths.
+3. Else take over: write your session and the time in STATE.md, and push. If the push is refused, a different session was first: stop.
+4. Copy `run<N>/PLAN.md`, `SPEC.md`, `TICKETS.md`, `LEDGER.md`, plus `LIST.md`, `CUSTOMER.md` and `jobs/` when it is there, to `.scratch/overnight/` with its absolute path. Subagents get these absolute paths.
 5. Install the tools, then prove them before any ticket: Go, Node, Chrome for the browser checks (one `TestChrome*` passes), `gh auth status`, and one read of `belaylab/ui`. Write what is missing in STATE.md.
 6. Skills: copy those on `origin/overnight/plan-2026-12-24b`. Get `impeccable` from `pbakaus/impeccable` (Apache-2.0) and missing ones from `mattpocock/skills` (MIT), outside the repo. Do not commit a skill. If one cannot be installed, the rules in the spec are enough: go on.
 7. Check out the base or the integration branch. Continue from the ledger.
+
+8. Your goal: `python3 -I .claude/skills/overnight/check.py --stop` exits 0 for this run, and the steps after it in this file are done. Do not end your turn before that, unless a usage limit stops you.
+
+## One session at a time
+- Push STATE.md with the time at least every 20 minutes, also while subagents work.
+- Before each merge, each push to an integration branch, each new issue and each new subagent, fetch STATE.md. If it names a different session, stop at once and push nothing more.
 
 ## State
 - After each ledger change, push LEDGER.md, STATE.md, findings and REPORT.md to the plan branch. A step that is not pushed did not happen.
@@ -17,7 +23,7 @@ The plan branch is `overnight/next-list`. It holds `.overnight/` and is never me
 - A `running` row whose session is gone is `todo` again. Its pushed branch is the start.
 
 ## Restart
-- A scheduled cloud task starts a session every two hours with one line: "Follow `.overnight/SETUP.md` on `overnight/next-list`." Step 2 makes extra starts harmless. So a usage limit or a lost session costs at most about two hours after the limit resets.
+- A scheduled cloud task starts a session every two hours in the cloud environment **Sode** (the default one is for a different project), with one line: "Follow `.overnight/SETUP.md` on the branch `overnight/next-list` of sethdotfm/sode until its goal is reached." Step 2 makes extra starts harmless. So a usage limit or a lost session costs at most about two hours after the limit resets.
 - The task is turned off when both runs are done.
 
 ## From run 1 to run 2

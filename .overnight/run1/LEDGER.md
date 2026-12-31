@@ -9,7 +9,6 @@ The ticket names become issue numbers when the issues are published.
 | T3 | panels | todo | |  |
 | T4 | panels | todo | |  |
 | T5 | panels | todo | |  |
-| T6 | panels | todo | |  |
 | T7 | panels | todo | |  |
 | T8 | panels | todo | |  |
 | T9 | panels | todo | |  |

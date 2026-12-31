@@ -71,7 +71,7 @@ Check first that each fault is still on the base. A fault that is gone is noted,
 - [ ] Counts are right for one ("1 change"). After sign-out, the composer is empty for the next person.
 
 **T20. A safe first hour.** Blocked by: T11.
-- [ ] The Quickstart in the README and the docs names a version that has what they describe, and has the setup code on.
+- [ ] The Quickstart in the README and the docs names a version that has what they describe, and needs a setup code that the installer picks. With none set, compose stops and says so. No usable code is in the file.
 - [ ] The wizard warns about a PIN of one repeated digit or a simple run, and still accepts it. The step for the Access preset says in one sentence who can make takes with no sign-in.
 
 ## Last, one after the other

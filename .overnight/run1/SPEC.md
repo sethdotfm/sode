@@ -25,7 +25,7 @@ Fix each cause. Make the popup small. Make Multiview work from the switch to the
 8. As a panel builder, I want to choose a Page before the first save, so that no choice is locked for a reason that I cannot see.
 9. As a panel builder, I want a ready layout to make the grid smaller when no Page loses a cell, so that the layout fills the screen.
 10. As a first-time producer, I want the screen to say what to press first, so that I need no training.
-11. As a producer, I want to see on the Source Page which window of the multiviewer I am changing and where it is, so that I do not change the wrong one.
+11. As a producer, I want to see on the Source Page which window of the multiviewer I am changing, so that I do not change the wrong one.
 12. As a producer, I want the word Next on a source that waits, so that I do not take it for the one that shows now.
 13. As a producer, I want a finished change to look finished, so that I do not think that it failed.
 14. As a producer, I want cameras, replay and graphics to look different when the builder gives them colors, so that I find a source fast.
@@ -39,7 +39,11 @@ Fix each cause. Make the popup small. Make Multiview work from the switch to the
 22. As an operator, I want "All levels" and "No levels" beside the level picks, so that I do not read "Select None" as "no takes".
 23. As an operator, I want a long scroll in History to go on loading, so that I do not have to stop and start.
 24. As an installer, I want the setup dialog to stay in place, so that Next does not move under my pointer.
-25. As a new user, I want Sode's help to be called Docs in each place, so that Manual can mean manual control.
+25. As an engineer, I want History to say that a take came from a signed-out browser, so that I know who to look for.
+26. As an operator, I want an open Confirm to say that the route changed under me, so that I do not undo the work of a colleague without knowing it.
+27. As an operator, I want each refusal and each half-made take in view and in words, so that I do not think that a route is made.
+28. As an installer, I want the Quickstart to give the version that it describes, with a setup code of my own, so that no stranger sets up my Sode.
+29. As a new user, I want Sode's help to be called Docs in each place, so that Manual can mean manual control.
 
 ## Decisions
 
@@ -78,6 +82,12 @@ Fix each cause. Make the popup small. Make Multiview work from the switch to the
 - A History Group across two routers shows a levels bar for each router. Check on main first that it is still open.
 - sethdotfm/sode#919: fix the two flaky checks, or show from the last 20 runs that they are quiet.
 
+### Trust (from the customer review, `.overnight/CUSTOMER.md`)
+- History says Guest for a take by a signed-out browser. Rights, the Access presets and who can open the Communication Log stay as they are.
+- A Confirm that draws again since the current route changed says what it was and what it is now. The new letter and lockout stay.
+- A refusal is in view with no scroll. The banner of a take that failed in part names the levels that changed. After sign-out, the composer is empty.
+- The Quickstart names a version that has the setup wizard. The compose file has no usable code in it: the installer must set one, and compose stops with a message if it is not set. The wizard warns about a simple PIN and accepts it.
+
 ## Testing
 
 - Test what a person sees and does. Use the seams that exist: Node tests for rules modules, Go tests for the server, `TestChrome*` for the page. No new seam.
@@ -90,4 +100,4 @@ Fix each cause. Make the popup small. Make Multiview work from the switch to the
 
 - The kit upgrade, the review of each page and the code cleanup (run 2).
 - The multiviewer's own layout, live video on the panel, and a source to many windows in one press.
-- sethdotfm/sode#606, 889, 894, 924, 925, 989 and 1026. The plan gives the reasons.
+- sethdotfm/sode#606, 788, 884, 887, 889, 894, 907, 924, 925, 989 and 1026. The plan gives the reasons.

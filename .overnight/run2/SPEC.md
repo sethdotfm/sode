@@ -8,9 +8,9 @@ The owner can deploy the result without finding a sloppy screen. Run 2 looks at 
 
 ## Owner decisions
 1. Reviewers can change layout, words, sizes and steps on any page.
-2. A bad feature can go. The removal needs a written reason, what replaces it, what stored data does, and a line in the changelog and the report. A take safeguard, a security control and an accessibility aid can never go. When in doubt, keep it and ask.
+2. A bad feature can go. The removal needs a written reason, what replaces it, what stored data does, and a line in the changelog and the report. A take safeguard, a security control and an accessibility aid can never go. When in doubt, keep it and list it in the report.
 3. Buttons never move. Take safety, Protect and Rights stay as strong as they are.
-4. Kit first. A part that the kit has is used. A part that it lacks is an issue on `belaylab/ui`. A cheat is fixed. Looks that the owner approved by name stay: the Lock before the refresh, the large composer, `sode-chip` and `sode-level`, Role colors, Cell colors, the rounded level block, Sode's own tip, the churning letter, and the map and color strip of run 1.
+4. Kit first. A part that the kit has is used. A part that it lacks is an issue on `belaylab/ui`. A cheat is fixed. Looks that the owner approved by name stay: the Lock before the refresh, the large composer, `sode-chip` and `sode-level`, Role colors, Cell colors, the rounded level block, Sode's own tip, the churning letter, and the color strip of run 1.
 5. The cleanup covers the whole repo and changes no behavior. It comes after the design work.
 6. A large token bill is fine. A massive one is not. Usage limits set the pace.
 

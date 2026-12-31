@@ -9,7 +9,7 @@ Process: `.claude/skills/overnight/RUN.md`. This plan wins where they differ. Sp
 ## Streams (at most 4 builders)
 | Stream | Tickets in order |
 |---|---|
-| panels | T1 to T9, one at a time |
+| panels | T1 to T5, then T7 to T9, one at a time |
 | access and setup | T10, T11 |
 | home | T12 to T15 |
 | trust | T18, T19, T20 |
@@ -29,4 +29,6 @@ RUN.md's phases 1 and 2 are one here: there are no stream branches and no `integ
 
 ## Deferred, with reasons
 - 606: the release is the owner's step. 889: brief 2026-12-24 is built, and the owner edits the words. Both have the label, so both have a `deferred` row. 1026: needs a real Windows keyboard. 989: its parts are built, except 1026.
+- 884, 788: need the real router. 887: comes after v2. 907: its findings go to run 2, R15.
+- A frozen idle router shows as connected for about 14 s: the probe time needs a test on the real router, with 884. Failover and a scheduled backup: new features, for the owner.
 - 894, 924, 925: package moves that touch almost each file. The owner left them out of both runs.

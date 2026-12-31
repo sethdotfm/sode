@@ -5,8 +5,8 @@ A Fable agent acted as an engineer who thinks of buying Sode. Verdict: not for l
 | Point | Now | Where it goes |
 |---|---|---|
 | The Quickstart pulls `:latest`, which is Beta 1.4 and has no setup wizard | open | run 1, T20 |
-| A signed-out take has no name in History | open by design of Standard access | run 1, T18, owner choice 9 |
-| A signed-out browser reads and downloads the Communication Log | open by design of Standard access | owner choice 10 |
+| A signed-out take has no name in History | open by design of Standard access | run 1, T18, owner choice 8 |
+| A signed-out browser reads and downloads the Communication Log | open by design of Standard access | owner choice 9 |
 | A stalled router leaves a take half made, and the banner does not say which levels changed | not checked again | run 1, T19 |
 | An idle router that froze showed as connected for about 14 s | open: the probe waits 10 s | deferred, needs the real router, with #884 |
 | An open Confirm does not say that the route changed while it was open. It does draw again with a new letter and lockout | open | run 1, T18 |

@@ -22,6 +22,6 @@ Parent: the run 2 spec. Published with no `ready-for-agent` label. The gate adds
 **PR 3, `integration/run2-cleanup`, on top of PR 2**
 - **R13. Cleanup of the web code.** Blocked by: R12. Part E for `web/`.
 - **R14. Cleanup of the Go code.** Blocked by: R12. In parallel with R13.
-- **R15. Cleanup of the tests.** Blocked by: R13, R14.
+- **R15. Cleanup of the tests.** Blocked by: R13, R14. The findings of sethdotfm/sode#907 and its open sub-issues are input.
 - **R16. Docs and agent notes agree with the product.** Blocked by: R15. New docs pictures, each statement checked, AGENTS.md and `docs/agents/` shortened.
 - **R17. Last look.** Blocked by: R16. One round over all areas, `code-review` of each PR, CI, report and gallery.
