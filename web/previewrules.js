@@ -56,9 +56,9 @@ export function previewModel({ routes, out = [] }) {
 
 // nowRows: what a destination has now (rows { src, levels }, src null when not known and -1 for nothing) as the now
 // of a route. idOf(row) names a routed source; it can give null, which the table reads as not known. showOf(row) is
-// the shown name.
+// the shown name. src stays, since nothing (-1) and not known (null) both have a null id (confirmchange.js).
 export const nowRows = (rows, idOf, showOf) =>
-  (rows || []).map((r) => ({ id: r.src == null || r.src < 0 ? null : idOf(r), levels: r.levels, show: showOf(r) }));
+  (rows || []).map((r) => ({ id: r.src == null || r.src < 0 ? null : idOf(r), src: r.src, levels: r.levels, show: showOf(r) }));
 
 // The columns of a route's level swatches. It finds the fewest rows of at most nine, then puts the same count in
 // each row. So 17 levels are 9 and 8, not 13 and 4.

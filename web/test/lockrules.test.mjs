@@ -465,12 +465,23 @@ test('byText names the user and the panel page that made a take', () => {
   const client = { client: 'Ana (Panel wall)', actor: { kind: 'client', name: 'Panel wall' }, panel: 'Lobby Wall', instance: 'Front desk' };
   assert.equal(byText(client, users), 'on panel Lobby Wall, instance Front desk');
   assert.equal(byText({ client: 'Ana' }, users), 'by Ana');
-  assert.equal(byText({ client: '192.0.2.1' }, users), '');
-  assert.equal(byText({ client: 'a browser' }, users), '');
   // A Group shows what every take shares.
   assert.equal(byText({ entries: [fromPanel, fromPanel] }, users), 'by Ana on panel Lobby Wall, instance Front desk');
   assert.equal(byText({ entries: [fromPanel, { ...fromPanel, instance: 'Studio' }] }, users), 'by Ana on panel Lobby Wall');
   assert.equal(byText({ entries: [fromPanel, { client: 'Ana' }] }, users), 'by Ana');
+});
+
+test('byText says Guest for a browser with nobody signed in, and never its address', () => {
+  const users = ['Ana'];
+  for (const client of ['192.0.2.1', '::1', 'fe80::1%eth0', 'a browser']) assert.equal(byText({ client }, users), 'by Guest', client);
+  assert.equal(byText({ client: 'Guest', actor: { kind: 'guest', name: 'Guest' } }, users), 'by Guest');
+  // Guests in two browsers are one word. A Group of a user and a Guest names neither.
+  assert.equal(byText({ entries: [{ client: '192.0.2.1' }, { client: '192.0.2.2' }] }, users), 'by Guest');
+  assert.equal(byText({ entries: [{ client: '192.0.2.1' }, { client: 'Ana' }] }, users), '');
+  // An External, a removed user and an API client are no Guest.
+  for (const e of [{ ext: true }, { client: 'Bo' }, { client: 'Wall', actor: { kind: 'client', name: 'Wall' } }]) assert.equal(byText(e, users), '');
+  // With no users, nobody can sign in, so nobody is signed out.
+  assert.equal(byText({ client: '192.0.2.1' }, []), '');
 });
 
 test('byText names whose browser a step-in used, and the actor alone counts as the user', () => {

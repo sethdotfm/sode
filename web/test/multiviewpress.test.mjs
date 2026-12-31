@@ -100,7 +100,7 @@ const lastTake = { id: 'u1', allowed: true, routes: [{ dst: 6, src: 1, levels: [
 const presses = {
   Clear: (st, p) => clear(st, p),
   Preset: (st, p) => pressPreset(st, { kind: 'preset', scope: 'everyone', name: 'Look' }, look, 0, p),
-  Undo: (st, p) => pressUndo(st, lastTake, look, 0, p),
+  Undo: (st, p) => pressUndo(st, lastTake, look, p),
 };
 const stagedFor = (st, dst) => st.staged.find((x) => x.dst === dst);
 

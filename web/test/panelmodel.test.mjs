@@ -14,14 +14,13 @@ import {
   failTake,
   applyTally,
   carryView,
+  showPage,
   sourceState,
   destinationState,
   currentSource,
   resultOf,
   resultShown,
-  errorOf,
   RESULT_MS,
-  ERROR_MS,
 } from '../panelmodel.js';
 import { envFrom } from '../panelrules.js';
 
@@ -58,7 +57,7 @@ test('a destination with different sources per level has no single current sourc
 test('pressing a source with no destination viewed asks for a destination and stages nothing', () => {
   const st = pressSource(createState(), S(4), env(), T0);
   assert.equal(st.staged.length, 0);
-  assert.equal(errorOf(st, T0).code, 'no-destination');
+  assert.equal(st.error.code, 'no-destination');
 });
 
 test('pressing a source stages it for the viewed destination, and the panel is armed', () => {
@@ -179,8 +178,8 @@ test('clear drops the plan, the view and any error', () => {
   st = clear(st);
   assert.equal(st.view, null);
   assert.equal(st.staged.length, 0);
-  assert.equal(errorOf(pressSource(clear(st), S(4), e, T0), T0).code, 'no-destination');
-  assert.equal(errorOf(clear(pressSource(createState(), S(4), e, T0)), T0), null);
+  assert.equal(pressSource(clear(st), S(4), e, T0).error.code, 'no-destination');
+  assert.equal(clear(pressSource(createState(), S(4), e, T0)).error, null);
 });
 
 test('a Protected destination can be viewed but nothing is staged for it', () => {
@@ -189,7 +188,7 @@ test('a Protected destination can be viewed but nothing is staged for it', () =>
   assert.equal(st.view.dst, 0);
   st = pressSource(st, S(4), e, T0);
   assert.equal(st.staged.length, 0);
-  assert.deepEqual(errorOf(st, T0), { code: 'protected', dst: 0, at: T0 });
+  assert.deepEqual(st.error, { code: 'protected', dst: 0 });
   assert.equal(armed(st, e), false);
 });
 
@@ -198,7 +197,7 @@ test('a Source and Destination with no common level are refused before arming', 
   let st = pressDestination(createState(), D(0, [1]), e, T0);
   st = pressSource(st, S(4, [2]), e, T0);
   assert.equal(st.staged.length, 0);
-  assert.deepEqual(errorOf(st, T0), { code: 'no-common-levels', src: 4, dst: 0, at: T0 });
+  assert.deepEqual(st.error, { code: 'no-common-levels', src: 4, dst: 0 });
 });
 
 test('a take sends the levels the cells and the panel share', () => {
@@ -335,13 +334,19 @@ test('a request that failed keeps the stage, ends busy and reports the reason', 
   const done = failTake(state, 'outside_rights', 'destination 1 is outside this key rights', T0);
   assert.equal(done.busy, false);
   assert.equal(done.staged.length, 1);
-  assert.deepEqual(errorOf(done, T0), { code: 'refused', reason: 'outside_rights', message: 'destination 1 is outside this key rights', at: T0 });
+  assert.deepEqual(done.error, { code: 'refused', reason: 'outside_rights', message: 'destination 1 is outside this key rights' });
 });
 
-test('an error shows for a few seconds', () => {
-  const st = pressSource(createState(), S(4), env(), T0);
-  assert.ok(errorOf(st, T0 + ERROR_MS - 1));
-  assert.equal(errorOf(st, T0 + ERROR_MS + 1), null);
+test('a refusal stays until the next press on a Source, a Destination or Clear', () => {
+  const e = env();
+  const st = pressSource(createState(), S(4), e, T0);
+  assert.equal(st.error.code, 'no-destination');
+  assert.equal(showPage(st, 'p2').error, st.error, 'another Page keeps it');
+  assert.equal(carryView(createState(), st, []).error, st.error, 'a live update keeps it');
+  assert.equal(pressDestination(st, D(0)).error, null);
+  assert.equal(clear(st).error, null);
+  const staged = pressSource(pressDestination(createState(), D(0)), S(4), e, T0);
+  assert.equal(pressDestination({ ...staged, error: st.error }, D(0)).error, null, 'an unstage ends it too');
 });
 
 test('a viewed destination and staged routes carry no clock: only a press, a take or Clear ends them', () => {

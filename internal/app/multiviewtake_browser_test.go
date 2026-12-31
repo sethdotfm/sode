@@ -133,13 +133,13 @@ func TestChromeButtonsStayInPlaceTakeCount(t *testing.T) {
 				source, pips := `.sode-panel__cell--source`, `document.querySelectorAll('.sode-panel__cell--destination')`
 				take := `document.querySelector('.sode-panel__take')`
 				p.eval(pips + `[0].click(); document.querySelector('` + source + `').click(); document.querySelector('.sode-panel__cell--backToMultiview').click(); ` + pips + `[1].click(); true`)
-				p.waitFor("one route is staged", `!`+take+`.disabled && !/\d/.test(`+take+`.textContent)`)
 				says := func(n string) string {
 					if c.count == "" {
 						return take + `.textContent === 'Take ` + n + `'`
 					}
 					return take + `.textContent === '` + c.count + `(` + n + `)' && ` + take + `.lastElementChild.getClientRects().length > 0`
 				}
+				p.waitFor("one route to a pip that this Page does not name", `!`+take+`.disabled && `+says("1"))
 				p.pressHoldsStill("the second route", "main", source, says("2"))
 				p.pressHoldsStill("a preset", "main", ".sode-panel__cell--preset", says("14"))
 				if c.guard == "double" {
