@@ -1,6 +1,6 @@
 - Sign in and PIN: a refusal says what is wrong and stays until you type, and the Lock's Sign in key has its own name.
 - Settings: a Save keeps the page where it is, and Manage users says how many changes are not saved and where to save them.
-- Setup wizard: Sode shows no router fault before you type an address, two different PINs say so at once, and Next asks one time before it goes on with a router that does not answer.
+- Setup wizard: Sode shows no router fault before you type an address, and two different PINs say so at once. Next asks one time before it goes on with a router that does not answer.
 - Settings > This browser: the labels have the full text color, and "Save for me" and "Clear mine" name their setting to a screen reader.
 - Cancel in the PIN recheck shows no error. Scheduled backup shows its last good backup again.
 - Settings > Protects says where to protect a destination, and the search finds it.

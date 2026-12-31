@@ -137,7 +137,7 @@ func TestChromeSettingsPathKeepsFileName(t *testing.T) {
 	b.check()
 }
 
-// C1-24: the phone has a Save bar only for the edits that came with it from the desktop layout, and the Back icon starts
+// C1-24: the phone has a Save bar only for the edits that came with it from the desktop layout. The Back icon starts
 // on the page's edge.
 func TestChromeSettingsPhoneFoot(t *testing.T) {
 	b := startBrowser(t)

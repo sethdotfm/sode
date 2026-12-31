@@ -211,7 +211,7 @@ export function stopAt(d, want, max) {
 // A chip moves to a visited step until Finish; after it every step is locked.
 export const chipGoes = (i, at, reached, finished) => !finished && i !== at && i <= reached;
 
-// A visited step is not a finished one: a chip shows its check only when a later step was reached, and the Router step's
+// A visited step is not a finished one. A chip shows its check only when a later step was reached, and the Router step's
 // only while the router answers.
 export const chipDone = (i, at, reached, answers = true) => i !== at && i < Math.max(at, reached) && (answers || STEPS[i][0] !== 'router');
 
