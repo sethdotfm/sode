@@ -12,6 +12,7 @@
 
 - **T11:** the hidden Router salvo row in setup leaves blank room, so nothing moves.
 - **T11, #919:** both flaky checks had no failure and no rerun in the last 20 CI runs (about 4 hours of 2026-12-30), nor in all 54 runs found since 2026-12-25. Nothing was changed for them.
+- **T25:** the row over the cells uses router names and not captions. A failure ends at the next press on a cell that opens no Page. A press on a cell that is off shows its reason for 4 s. The Instant line gives way to the Instance name form.
 
 ## Left
 - **T6:** the pictures in the manual show the old yellow.

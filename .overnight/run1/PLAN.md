@@ -31,3 +31,6 @@ RUN.md's phases 1 and 2 are one here: there are no stream branches and no `integ
 - 606: the v2 release is the owner's step. 889: brief 2026-12-24 is built, and run 2 (R16) edits the words. Both have the label, so both have a `deferred` row.
 - 884 and 788: T24 makes the tools. The runs on real gear need the owner's yes each time, from a machine that reaches it.
 - 907: run 2, R15. 887, 894, 924, 925 and the standby: run 3.
+
+## Notes from merged tickets
+- T4: in kiosk, T25's row (`#panel-status`, `web/panelrow.js`) shows at the bottom of the screen. The spec wants it over the grid in kiosk too. T4 moves it and adds its line to `rowSays`.
