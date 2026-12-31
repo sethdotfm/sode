@@ -240,6 +240,12 @@
   margin: 0;
   min-height: max(1.5em, 1lh); /* a line of text in it does not move the pad */
 }
+/* On a narrow phone the wait after wrong PINs takes two lines. */
+@media (max-width: 27rem) {
+  .sode-lock__msg {
+    min-height: 2lh;
+  }
+}
 .sode-lock__body[hidden] {
   display: none;
 }
@@ -525,6 +531,9 @@
    placeholder ("no PIN after Save", usersrules.js) in full. */
 .sode__scrim > .sode__filters.sode__users-dlg {
   width: min(76rem, calc(100vw - var(--bl-space-8) * 2));
+}
+.sode__users-dlg > .sode-foot > span {
+  align-self: center;
 }
 /* One top edge and room for one error line, so a wrong PIN moves neither the fields nor the buttons. */
 :root:not([data-layout="phone"]) .sode__scrim > :is(.sode__pinprompt, .sode-lock__pin-dlg) {

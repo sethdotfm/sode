@@ -95,7 +95,7 @@ func TestUptimeDropsOldestOverSizeCap(t *testing.T) {
 	if fi.Size() > 600 {
 		t.Fatalf("uptime file %d bytes, over the cap", fi.Size())
 	}
-	if n := len(v.trans); n < 3 || v.trans[n-1].S != StateDown {
+	if n := len(v.trans); n < 3 || v.trans[n-1].S != StateOff {
 		t.Fatalf("kept %d changes", n)
 	}
 }

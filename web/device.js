@@ -119,6 +119,8 @@ export const fmtTime = (iso) => {
   const d = new Date(iso);
   return [dateOf(d), timeFormat().format(d)].filter(Boolean).join(' ');
 };
+// With the date always, for a list that a person picks a day from.
+export const fmtDateTime = (iso) => `${isoDate(new Date(iso))} ${timeFormat().format(new Date(iso))}`;
 export const fmtClock = (iso) => timeFormat().format(new Date(iso));
 export const timeNodes = (iso) => {
   const d = new Date(iso);

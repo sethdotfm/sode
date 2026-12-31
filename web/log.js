@@ -319,6 +319,7 @@ const EVENT_RESULT = {
   refused: ['error', 'Refused'],
   locked: ['warn', 'Locked'],
   error: ['error', 'Failed'],
+  lost: ['warn', 'Lost'],
   start: ['ok', 'Started'],
   stop: ['idle', 'Stopped'],
   approved: ['ok', 'Approved'],

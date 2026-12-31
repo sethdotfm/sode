@@ -158,7 +158,7 @@ test('the uptime files', () => {
       { t: t + 1500, s: 'down' },
       { t: t + 3000, s: 'off' },
     ]),
-    'time,state,note\r\n2026-11-19T10:00:00.000Z,up,Router link up\r\n2026-11-19T10:00:01.500Z,down,Router link down or connecting\r\n2026-11-19T10:00:03.000Z,off,Sode not running\r\n',
+    'time,state,note\r\n2026-11-19T10:00:00.000Z,up,Router link up\r\n2026-11-19T10:00:01.500Z,down,Router link down\r\n2026-11-19T10:00:03.000Z,off,Sode not running\r\n',
   );
   assert.equal(minutesCSV([{ m: t / 60_000, bad: 2, slow: 0 }]), 'minute,bad,slow\r\n2026-11-19T10:00:00.000Z,2,0\r\n');
 });

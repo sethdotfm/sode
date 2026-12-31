@@ -5,7 +5,7 @@
 // router/<uid>/<attribute>, Add router (router/new:<n>/add) and Remove router (router/<uid>/remove). Rules in
 // routerdetailrules.js.
 
-import { $, S, el, emit, on, icon, request, linkList, routerData, setTip, loadingLook, whyTip } from './core.js';
+import { $, S, el, emit, on, icon, request, linkList, routerData, setTip, loadingLook, whyTip, stateMark } from './core.js';
 import { fmtTime } from './device.js';
 import { addSaveSource } from './savesources.js';
 import { plural } from './previewrules.js';
@@ -299,9 +299,7 @@ function paintHead(x) {
 
 // The link state as an icon and words (linkState). Connected has no color.
 export function stateNode(s) {
-  // A state that is not healthy also gets the kit's dot; Connected has none (dark cockpit).
-  const dot = s.state ? [el('span', { class: `bl-dot bl-dot--${s.state}`, 'aria-hidden': 'true' })] : [];
-  const n = el('span', 'sode__rstate', ...dot, icon(s.glyph), el('span', null, s.word));
+  const n = el('span', 'sode__rstate', stateMark(s.state || 'ok'), el('span', null, s.word));
   if (s.state) n.dataset.state = s.state;
   return n;
 }

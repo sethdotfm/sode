@@ -254,12 +254,12 @@ func TestChromeStepInCancelKeepsPage(t *testing.T) {
 	openStepIn(b)
 	b.padName("Bo")
 	padDigits(b, "111111")
-	b.waitFor("wrong PIN told, still Step in", `document.querySelector('.sode-lock__dots').textContent === 'Incorrect' &&
+	b.waitFor("wrong PIN told, still Step in", `document.getElementById('lock-pin-msg').textContent === 'Wrong PIN.' &&
 		!!document.querySelector('.sode-lock__mode:not([hidden])') && document.getElementById('account-stepout').hidden`)
 	// A name the list leaves out still goes to the server, which tells why.
 	b.padName("Cy")
 	b.eval(`document.querySelector('.sode-lock__key[data-key="enter"]').click(); true`)
-	b.waitFor("the server's refusal for Cy", `document.querySelector('.sode-lock__dots').textContent === 'Cy has no PIN: only a user with a PIN can step in'`)
+	b.waitFor("the server's refusal for Cy", `document.getElementById('lock-pin-msg').textContent === 'Cy has no PIN: only a user with a PIN can step in.'`)
 	b.padName("Bo")
 
 	shots := func(width int, name string) {

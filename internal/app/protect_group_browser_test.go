@@ -11,7 +11,7 @@ import (
 )
 
 // The Protect picker protects 32 destinations in one Confirm. History shows one Group row with the Protect chip and
-// "32 destinations". It opens to 32 rows. A second Protect soon after folds into the same row. Its Undo all frees
+// the first two destinations and "+30". It opens to 32 rows. A second Protect soon after folds into the same row. Its Undo all frees
 // all 34 in one Confirm.
 func TestChromeProtectGroupInHistory(t *testing.T) {
 	b := startBrowser(t)
@@ -65,7 +65,7 @@ func TestChromeProtectGroupInHistory(t *testing.T) {
 	if n := sodeRows(); n != 32*17 {
 		t.Fatalf("Sode's Protect on %d levels, want 32 × 17", n)
 	}
-	b.waitFor("one History row for the 32", top+`.length === 1 && (() => { const r = `+topRow+`; return r.chip === 'Protect' && r.dst === '32 destinations' && r.status === 'OK'; })()`)
+	b.waitFor("one History row for the 32", top+`.length === 1 && (() => { const r = `+topRow+`; return r.chip === 'Protect' && r.dst.endsWith(' +30') && r.status === 'OK'; })()`)
 	b.eval(`document.querySelector('#history > tbody > .sode__hist-row:first-child [aria-controls^="hist-folder-"]').click(); true`)
 	b.waitFor("it opens to 32 rows", `document.querySelectorAll('#history .sode__hist-row--kid').length === 32`)
 	b.waitFor("the Group's destination has the weight of a row's destination chip, not bold", `(() => {
@@ -81,7 +81,7 @@ func TestChromeProtectGroupInHistory(t *testing.T) {
 	b.eval(`document.getElementById('protpick-go').click(); true`)
 	confirm("Confirm protect")
 	b.waitFor("the result", `document.getElementById('result')?.textContent.includes('2 destinations Protected')`)
-	b.waitFor("the two actions fold into one row", top+`.length === 1 && (() => { const r = `+topRow+`; return r.dst === '34 destinations' && r.note.includes('2 actions'); })()`)
+	b.waitFor("the two actions fold into one row", top+`.length === 1 && (() => { const r = `+topRow+`; return r.dst.endsWith(' +32') && r.note.includes('2 actions'); })()`)
 
 	// The Group that folded the new action stays open. Undo all, pressed at once, frees all 34 in one Confirm: the
 	// router's Protect state reaches the page before each entry.
@@ -93,7 +93,7 @@ func TestChromeProtectGroupInHistory(t *testing.T) {
 	if n := sodeRows(); n != 0 {
 		t.Fatalf("Sode's Protect left on %d levels", n)
 	}
-	b.waitFor("one Free Protect row for the undo", `(() => { const r = `+topRow+`; return r.chip === 'Free Protect' && r.dst === '34 destinations' && r.note.includes('undo'); })()`)
+	b.waitFor("one Free Protect row for the undo", `(() => { const r = `+topRow+`; return r.chip === 'Free Protect' && r.dst.endsWith(' +32') && r.note.includes('undo'); })()`)
 
 	// Ctrl+Z (Cmd+Z on a Mac) passes over that Free Protect Group, since it is an undo, and over the Protects. So this
 	// tab has nothing left to undo (stepback.js).

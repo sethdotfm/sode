@@ -672,6 +672,7 @@
     <fieldset class="sode__group bl-section" data-section="protects" data-topic="routers">
       <legend>Protects</legend>
       <div class="bl-field sode__field" data-apart data-find="protects-list" data-label="Protects and Router locks">
+        <p class="bl-hint sode__hint">To protect a destination, put it in the Destination box on the main page, leave Source empty and press Protect.</p>
         <div class="sode__ptools" id="protects-tools"></div>
         <div class="sode__pbar">
           <span class="sode__pcount-line" id="protects-count"></span>
@@ -701,7 +702,7 @@
             <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-lock-log"><span class="bl-check__label">Communication Log</span></label>
             <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-lock-panel"><span class="bl-check__label">Panels</span></label>
           </div>
-          <span class="bl-hint sode__hint">Needs a user with a PIN.</span>
+          <span class="bl-hint sode__hint" id="cfg-locks-why" hidden>Needs a user with a PIN.</span>
         </div>
         <div class="bl-field sode__field">
           <label for="cfg-auto-lock">Auto-lock after (min)</label>

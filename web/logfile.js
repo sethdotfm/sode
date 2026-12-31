@@ -98,7 +98,7 @@ export const logCSV = (rows, opts) =>
   csvLine(routerCols(LOG_COLS, opts.router)) + rows.map((e) => csvLine(withRouter(logCells(e, opts), opts.router, e.router))).join('');
 
 const stamp = (ms) => new Date(ms).toISOString();
-const STATE_NOTE = { up: 'Router link up', down: 'Router link down or connecting', off: 'Sode not running' };
+const STATE_NOTE = { up: 'Router link up', down: 'Router link down', off: 'Sode not running' };
 
 export const statesCSV = (states, router = null) =>
   csvLine(routerCols(['time', 'state', 'note'], router)) +

@@ -495,6 +495,10 @@ async function openFreeSode(only = '') {
   sayStatus("Freeing Sode's Protects…");
   clearSodeProtects(
     (m) => {
+      if (m.cancelled) {
+        sayStatus('');
+        return later();
+      }
       const prefixOf = (id) => rts.find((r) => r.id === id)?.prefix || '';
       const res = freeResult(m, prefixOf);
       for (const [id, v] of Object.entries(res.per)) {

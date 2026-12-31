@@ -35,6 +35,21 @@ test('the summary counts the Interruptions, the hidden ones too', () => {
   assert.equal(saveSummary({ fields: [base], hiddenInterruptions: 2 }), '1 field, 2 Interruptions');
 });
 
+test('an import row says why an item stayed out, in the words of the review', () => {
+  const left = [
+    { count: 1, kept: true, why: 'its key is not in the file' },
+    { count: 2, why: 'it is not valid' },
+  ];
+  const categories = [
+    { category: 'apiClients', added: 1, left },
+    { category: 'tieLines', refused: true, why: 'the router names are not read yet' },
+  ];
+  assert.equal(
+    saveSummary({ fields: [], import: { mode: 'replace', categories } }),
+    'Replace import: API clients 1 added, 1 kept, since its key is not in the file, 2 not imported, since it is not valid; Tie lines not imported, since the router names are not read yet',
+  );
+});
+
 test('an import row reads as counts per category, never values', () => {
   const im = {
     mode: 'add',
