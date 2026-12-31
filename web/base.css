@@ -1368,6 +1368,7 @@
 /* At a large Scale its words are wider than a small phone's dialog. */
 .sode__desktop-only-go {
   height: auto;
+  min-height: var(--bl-control-h);
   white-space: normal;
 }
 .sode__settings > :is(.sode__group, .sode__topic)[hidden] {

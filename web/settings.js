@@ -5,13 +5,13 @@
 import { $, S, on, emit, onMsg, wsSend, sentence, LINK_DOWN } from './core.js';
 import { initDeviceSettings } from './devicesettings.js';
 import { showResult } from './plans.js';
-import { layout } from './layout.js';
+import { layout, onLayout } from './layout.js';
 import { initToc } from './settingstoc.js';
 import { fillAbout } from './about.js';
 import { askRecheck } from './recheck.js';
 import { askApproval } from './approval.js';
 import { form, isOpen, fillForm, fillGlobalDefaults, renderHiddenNote } from './settingsform.js';
-import { initSave, markClean, warnUnsaved, unwarn, showSaveErr, frameSaveState } from './settingssave.js';
+import { initSave, dirty, markClean, warnUnsaved, unwarn, showSaveErr, frameSaveState } from './settingssave.js';
 import { initFind } from './settingsfind.js';
 import { selectRouter, selectedRouter, searchRouters } from './settingsrouterdetail.js';
 import './settingsrouterlist.js';
@@ -58,6 +58,12 @@ on('settingsClose', (m) => {
   } else exitSettings();
 });
 
+// The phone's sections save at once, so Exit and Save show there only for edits made in the desktop layout.
+const fitSaveBar = () => {
+  form.querySelector('.sode__savebar').hidden = layout() === 'phone' && !dirty();
+};
+onLayout(fitSaveBar);
+
 function openSettings() {
   if (!S.cfg) return;
   showPage(-1);
@@ -75,6 +81,7 @@ function openSettings() {
   window.scrollTo(0, 0);
   markSection();
   markClean(false);
+  fitSaveBar();
   if (layout() === 'desktop') $('settings-find').focus({ preventScroll: true });
 }
 

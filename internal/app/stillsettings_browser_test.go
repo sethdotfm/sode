@@ -246,10 +246,12 @@ func TestChromeSettingsDialogsStayInPlace(t *testing.T) {
 		}, "#settings-view .sode__savebar", "#clear-step2 .bl-btn--outline", `document.getElementById('clear-step2').hidden`},
 		{"Settings contents list, a topic", stillSettings, "#settings-toc", `.sode__toc-topic[data-topic="server"]`, `document.querySelector('.sode__toc-topic[data-topic="server"]').getAttribute('aria-expanded') === 'true'`},
 		{"Phone Settings Exit with unsaved edits", func(p stillPage) {
-			p.home(true)
-			p.open(p.url + "/#settings")
-			p.wait("#settings-exit")
+			stillSettings(p)
 			p.eval(`(() => { const f = document.getElementById('cfg-hidden'); f.value += '1'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+			p.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 375, "height": 812, "deviceScaleFactor": 1, "mobile": true})
+			p.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
+			p.waitFor("the phone layout", `document.documentElement.dataset.layout === 'phone'`)
+			p.wait("#settings-exit")
 		}, ".sode__savebar", "#settings-exit", `!document.getElementById('settings-unsaved').hidden`},
 		{"My API keys, a wrong PIN", stillDialog("#account-keys", ".sode__keys-dlg #mykey-name"), ".sode__keys-dlg:has(#mykey-name)", ".sode__keys-dlg:has(#mykey-name) .sode-foot > :last-child", `!document.querySelector(".sode__keys-dlg:has(#mykey-name) .sode__keys-note").hasAttribute("data-slot-off")`},
 		{"My API keys, the Assistant switch", stillDialog("#account-keys", ".sode__keys-dlg #mykey-name"), ".sode__keys-dlg:has(#mykey-name)", "#mykey-assistant", `document.getElementById("mykey-assistant").checked`},
