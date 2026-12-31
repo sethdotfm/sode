@@ -209,7 +209,7 @@ function draw(o, nodes) {
   const cap = el('kbd', 'sode__key sode__key--locked sode__keyname', key.toUpperCase());
   const none = nothingGoes(o);
   const stopped = none || !!blockText(o);
-  const hint = o.back ? 'Esc goes back to the tie lines and keeps your choices.' : 'Esc cancels.';
+  const hint = o.back ? 'Esc goes back to the tie lines and keeps your choices.' : 'Press Esc to cancel.';
   ui.body.replaceChildren(
     ...nodes,
     ...[note.node(tiePreview(o.picks).routes, PREVIEW_DRAW.words)].filter(Boolean),

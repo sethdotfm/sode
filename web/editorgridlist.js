@@ -4,7 +4,7 @@
 // Follow the router is on (the Panel tab's switch), only Pin and artwork change it. Rules are editorgridrules.js; each
 // edit is one ed.editEdges of the edge, one editor undo step. Cmd or Ctrl+Z, X, C and V work in the list; clip() is
 // the rows clipboard (editorrowclip.js).
-import { el, icon, setTip } from './core.js';
+import { el, icon, setTip, setOff } from './core.js';
 import { axisSpan, OVER } from './gridpanelwindow.js';
 import { btn } from './formbits.js';
 import { createOrderedList } from './orderedlist.js';
@@ -276,8 +276,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
     outside.hidden = !v.outside;
     acts.hidden = list.hidden = !n;
     empty.hidden = !!n;
-    clear.disabled = ro || fixed || !n;
-    setTip(clear, fixed ? FOLLOWING : `Removes every ${what} from the panel`);
+    setOff(clear, ro ? 'You cannot edit this panel.' : fixed ? FOLLOWING : !n ? `The panel has no ${what}s to remove.` : '');
     shownNum = num;
     shownRo = ro;
     made = new Map();

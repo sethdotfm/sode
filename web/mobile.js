@@ -20,6 +20,7 @@ import {
   linkList,
   commitLook,
 } from './core.js';
+import { askWhileStaged } from './leaveguard.js';
 import { defaultLevelsWord, allLevels, levelText, levelSource, oneLevel } from './levelview.js';
 import { levelBox } from './levelbox.js';
 import { roundLevels } from './levelcorners.js';
@@ -66,6 +67,7 @@ const M = {
   feedOpen: false,
   nowOpen: false,
 };
+askWhileStaged(() => layout() === 'phone' && M.dsts.length > 1);
 // The best match sits nearest the input (column-reverse list), so ↑ moves to the next-best.
 const matches = combobox(() => inputs[M.step], $('m-matches'), {
   source: () =>

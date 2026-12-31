@@ -1,5 +1,5 @@
 // Draws the panel chips (panelchips.js): the filter row above a list, and the tags on one panel.
-import { el, setTip } from './core.js';
+import { el, setOff } from './core.js';
 import { chipStates, chipsOf, pressChip } from './panelchips.js';
 
 // onPress runs after a press changed pressed().
@@ -21,8 +21,7 @@ export function chipRow(node, onPress) {
   function paint() {
     chipStates(panels, pressed).forEach((s, i) => {
       chips[i].setAttribute('aria-pressed', String(s.on));
-      chips[i].disabled = s.disabled;
-      setTip(chips[i], s.disabled ? 'No panel here has this' : '');
+      setOff(chips[i], s.disabled ? 'No panel here has this' : '');
     });
   }
   paint();

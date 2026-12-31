@@ -1,6 +1,6 @@
 // History's Filters dialog, for both layouts. The filter applies while you type. filterstore.js keeps it per browser.
 
-import { $, el, S, on, nameProblem, setTip, commitLook, showSlot, whyTip } from './core.js';
+import { $, el, S, on, nameProblem, setTip, commitLook, showSlot, whyTip, setOff } from './core.js';
 import { readStr, writeStr, STORAGE_FULL } from './store.js';
 import {
   filterState,
@@ -403,12 +403,19 @@ function renderSetBar() {
   if (!named) moveTo = null;
   scopeBox.value = moveTo || (named && [...scopeBox.options].some((o) => o.value === a.scope) ? a.scope : 'local');
   scopeBox.disabled = busy || !named;
-  $('flt-set-saveas').disabled = busy || stack.length > 0;
-  $('flt-set-del').disabled = busy || !named;
+  const oneFirst = 'Two or more filter sets are stacked. Pick one filter set first.';
+  const noSet = named ? '' : stack.length ? oneFirst : 'Pick a saved filter set first.';
+  for (const [id, why] of [
+    ['flt-set-saveas', stack.length ? oneFirst : ''],
+    ['flt-set-del', noSet],
+    ['flt-set-send', noSet],
+  ]) {
+    $(id).disabled = busy;
+    setOff($(id), why);
+  }
   $('flt-set-del').textContent = deleting && named ? 'Confirm delete' : 'Delete';
   // The saved set goes, not unsaved edits.
   $('flt-set-send').hidden = !inboxUser();
-  $('flt-set-send').disabled = busy || !named;
   if (busy) return;
   if (stack.length) {
     return setNote(`Stacked: ${stack.map((s) => s.name).join(', ')} (${PREFS.setStack.values[pref('setStack')]})`);

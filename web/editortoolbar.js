@@ -1,4 +1,4 @@
-import { $, el, setTip, commitLook } from './core.js';
+import { $, el, commitLook, setOff } from './core.js';
 import { groupPanels } from './editorrules.js';
 
 // list is GET /api/v1/panels; loaded is the open panel, or null for a new one.
@@ -35,18 +35,11 @@ export function paintToolbar(ro, saveState, dirty, loaded) {
   $('ed-state').textContent = ro ? '' : saveState.busy ? 'Saving' : failed ? 'Not saved' : dirty() ? 'Unsaved changes' : loaded ? 'Saved' : '';
   // Before the first save Open panel and Copy link stay in place, disabled, so the toolbar never moves.
   const link = $('ed-open');
-  link.classList.toggle('disabled', !loaded);
-  if (loaded) {
-    link.href = `panels/${loaded.id}`;
-    link.removeAttribute('aria-disabled');
-  } else {
-    link.removeAttribute('href');
-    link.setAttribute('aria-disabled', 'true');
-  }
+  setOff(link, loaded ? '' : 'Save the panel first.');
+  if (loaded) link.href = `panels/${loaded.id}`;
+  else link.removeAttribute('href');
   // A panel that only acts as its API client has no link without its key (Share, Link with key). A Both panel's
   // plain link opens in Session mode, and a Public panel's opens for anyone.
   const copy = $('ed-copylink');
-  copy.disabled = !loaded || loaded.acts === 'api';
-  if (loaded?.acts === 'api') setTip(copy, 'Share, Link with key gives the link of this panel.');
-  else setTip(copy, '');
+  setOff(copy, !loaded ? 'Save the panel first.' : loaded.acts === 'api' ? 'Share, Link with key gives the link of this panel.' : '');
 }

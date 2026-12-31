@@ -83,6 +83,7 @@ test('bringToFront: moves a scrim to the end of its parent, keeps focus', () => 
   const b = { parentNode: parent, contains: () => false };
   kids.push(a, b);
   globalThis.document = {
+    documentElement: { dataset: {} },
     get activeElement() {
       return active;
     },
@@ -102,7 +103,7 @@ import { trapDialog, heldDialogs } from '../dialogkeys.js';
 // A modal built per open (Share, Templates) leaves the page on close. If the Esc stack keeps it, each open leaks a modal
 // tree and the icon sprite its <use> elements reference.
 test('trapDialog: hide drops the dialog from the Esc stack, show puts it back', () => {
-  globalThis.document ??= { addEventListener() {} };
+  globalThis.document ??= { addEventListener() {}, documentElement: { dataset: {} } };
   const node = () => ({ hidden: false, isConnected: true, addEventListener() {}, querySelectorAll: () => [] });
   const before = heldDialogs();
   const a = trapDialog(node(), node(), () => {});
@@ -122,7 +123,7 @@ test('trapDialog: hide drops the dialog from the Esc stack, show puts it back', 
 import { closeShown } from '../dialogkeys.js';
 
 test('closeShown: a Lock runs each shown dialog Esc and hides one that stays open', () => {
-  globalThis.document ??= { addEventListener() {} };
+  globalThis.document ??= { addEventListener() {}, documentElement: { dataset: {} } };
   const node = (hidden = false) => ({ hidden, isConnected: true, addEventListener() {}, querySelectorAll: () => [] });
   const shut = node();
   const steps = node();

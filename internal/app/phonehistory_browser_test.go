@@ -44,7 +44,7 @@ func TestChromePhoneUndoIsMine(t *testing.T) {
 	b, a, url := phoneApp(t)
 	b.phoneOpen(phoneViews[3], url)
 	b.phoneTake()
-	b.waitFor("Undo", `!!`+phoneUndo+` && !`+phoneUndo+`.disabled`)
+	b.waitFor("Undo", `!!`+phoneUndo+` && !`+phoneUndo+`.matches('[aria-disabled="true"]')`)
 	b.eval(`import('./banner.js').then(async (m) => { m.dismissResult((await import('./core.js')).S.result); return true; })`)
 	b.eval(pause)
 	b.eval(pause)
@@ -65,10 +65,10 @@ func TestChromePhoneUndoGoneIsOff(t *testing.T) {
 	b, a, url := phoneApp(t)
 	b.phoneOpen(phoneViews[3], url)
 	b.phoneTake()
-	b.waitFor("Undo", `!`+phoneUndo+`.disabled`)
+	b.waitFor("Undo", `!`+phoneUndo+`.matches('[aria-disabled="true"]')`)
 	first := evalText(b, `document.querySelector('#m-recent-list > li').dataset.key`)
 	b.phoneTake()
-	b.waitFor("the second take", `document.querySelector('#m-recent-list > li').dataset.key !== '`+first+`' && !`+phoneUndo+`.disabled`)
+	b.waitFor("the second take", `document.querySelector('#m-recent-list > li').dataset.key !== '`+first+`' && !`+phoneUndo+`.matches('[aria-disabled="true"]')`)
 	var last logstore.Entry
 	if err := json.Unmarshal([]byte(evalText(b, `import('./core.js').then((c) => JSON.stringify(c.S.hist[0]))`)), &last); err != nil {
 		t.Fatal(err)
@@ -78,7 +78,7 @@ func TestChromePhoneUndoGoneIsOff(t *testing.T) {
 	a.record(&undo)
 	b.waitFor("the Undo of the other person", fmt.Sprintf(`import('./core.js').then((c) => c.S.hist[0].undo === %d)`, last.ID))
 	b.eval(pause)
-	if got := evalText(b, phoneUndo+`.disabled + ' ' + `+phoneUndo+`.getAttribute('aria-label')`); !strings.HasPrefix(got, "true") {
+	if got := evalText(b, phoneUndo+`.matches('[aria-disabled="true"]') + ' ' + `+phoneUndo+`.getAttribute('aria-label')`); !strings.HasPrefix(got, "true") {
 		t.Errorf("after another person undid the take, Undo is still on: %s", got)
 	}
 	b.check()
@@ -110,7 +110,7 @@ func TestChromeHistoryPressAfterRowsMove(t *testing.T) {
 		otherRow(b, a, 20+2*i) // other destinations for each layout, or the rows stack
 		otherRow(b, a, 21+2*i)
 		c.open()
-		b.waitFor(c.name+": Undo", `!!`+c.undo+` && !`+c.undo+`.disabled`)
+		b.waitFor(c.name+": Undo", `!!`+c.undo+` && !`+c.undo+`.matches(':disabled, [aria-disabled="true"]')`)
 		b.eval(pause)
 		b.eval(pause)
 		b.stillBoxes(map[string]string{"desktop": "#history", "phone": "#m-recent"}[c.name])

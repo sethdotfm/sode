@@ -54,7 +54,7 @@ import {
   stepInWon,
 } from './lockrules.js';
 import { lockout } from './lockout.js';
-import { closeShown } from './dialogkeys.js';
+import { closeShown, giveFocus, settleFocus } from './dialogkeys.js';
 import { chord, isLetter } from './keys.js';
 import { dialogAttrs } from './modal.js';
 import { stepLock, noteStepState, steppedIn, sendStepIn, stepOut } from './stepin.js';
@@ -488,8 +488,11 @@ function hideLock() {
     delete document.documentElement.dataset.sodeLock;
     dockChip();
     setHand(false);
+    settleFocus(opener); // the chip moved, which drops the focus
   }, out + 100);
-  if (before?.isConnected) before.focus?.({ preventScroll: true });
+  // Signed in from the chip: the page is what the person came for.
+  const opener = before;
+  giveFocus(L.user && chip?.root.contains(opener) ? null : opener);
   before = null;
   if (scrolled && (window.scrollX !== scrolled.x || window.scrollY !== scrolled.y)) window.scrollTo({ left: scrolled.x, top: scrolled.y, behavior: 'instant' });
 }

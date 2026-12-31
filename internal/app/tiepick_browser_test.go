@@ -75,7 +75,7 @@ func TestChromeTiePickerTakesByMouse(t *testing.T) {
 	b.tieConfirm()
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 3, 11)
-	b.waitFor("the result says Success with the tie line", `(() => { const t = document.getElementById('result').textContent; return t.includes('Success') && t.includes('Via TIE 1'); })()`)
+	b.waitFor("the result says that it was taken with the tie line", `(() => { const t = document.getElementById('result').textContent; return /routes? taken/.test(t) && t.includes('Via TIE 1'); })()`)
 	b.check()
 }
 
@@ -193,7 +193,7 @@ func TestChromeTiePickerLiveUpdate(t *testing.T) {
 	b.tieConfirm()
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 3, 11)
-	b.waitFor("the result says Success", `document.getElementById('result').textContent.includes('Success')`)
+	b.waitFor("the result says that it was taken", `/routes? taken/.test(document.getElementById('result').textContent)`)
 	b.check()
 }
 

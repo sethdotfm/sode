@@ -62,7 +62,7 @@ func TestChromeHomeShortcut(t *testing.T) {
 	homeKey(b)
 	b.waitFor("a second press discards nothing", `window.stays === 1 && !!document.getElementById('ed-leave') && document.getElementById('ed-name').value === 'Studio grid 2'`)
 	b.eval(`document.getElementById('ed-leave-drop').click(); true`)
-	b.waitFor("Leave without saving opens Home", `location.pathname === '/'`)
+	b.waitFor("Discard and exit opens Home", `location.pathname === '/'`)
 
 	b.open(srv.URL + "/panels/" + kiosk)
 	b.waitFor("Kiosk mode", `document.documentElement.hasAttribute('data-sode-kiosk')`)

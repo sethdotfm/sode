@@ -49,6 +49,7 @@ import { presetAdd } from './presetadd.js';
 import { addPolicy, capturePolicy } from './gridpaneladd.js';
 import { captureOf, captureWords, captureWhy, captureReason } from './gridcapture.js';
 import { tone } from './tones.js';
+import { askWhileStaged } from './leaveguard.js';
 import { SAVE_WORD, paintSaveButton, savePreset } from './presetsave.js';
 
 // The panel the body runs: every item of every router, Take mode, the person's own Rights. It is never saved and has
@@ -79,6 +80,7 @@ let toldLevels = null; // the value both Levels boxes had last, as text
 let pulling = false;
 let capturing = false; // Capture status is on (gridcapture.js).
 let staged = []; // the body's staged entries, { dst, level, src }
+askWhileStaged(() => staged.length > 0);
 let back = null; // what had focus before the popup opened
 let scroll = null; // { left, top } of the grid when it closed
 let tick = 0;

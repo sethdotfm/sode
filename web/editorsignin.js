@@ -1,6 +1,7 @@
 // The editor's sign-in note. The editor never sits blank: each way it cannot reach the panel puts a note and, where it
 // helps, a button.
 import { $, on } from './core.js';
+import { selfReload } from './leaveguard.js';
 import { signInAgain, onSessionKey } from './sessionkey.js';
 import { signInNote, openFailNote } from './editorrules.js';
 
@@ -16,7 +17,7 @@ export function editorSignIn(say) {
     const b = $('panels-signin');
     b.hidden = !button;
     b.textContent = button || 'Sign in';
-    signInFix = step === 'ended' ? () => location.reload() : signInAgain;
+    signInFix = step === 'ended' ? () => selfReload() : signInAgain;
   };
   $('panels-signin').addEventListener('click', () => signInFix());
   onSessionKey((k, step, err) => note(k ? 'ready' : step, err));

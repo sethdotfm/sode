@@ -904,7 +904,7 @@ func auditMain(au *audit) {
 		au.js(`document.getElementById('patch').click(); true`)
 		if au.wait("the confirm unlocks", `!document.getElementById('confirm').hidden && !document.getElementById('confirm-ok').disabled`) {
 			au.snap("main", "confirm-dialog", "Take, churning-letter confirm open")
-			if au.answerConfirm() && au.wait("Success", `/Success/.test(document.getElementById('result').textContent)`) {
+			if au.answerConfirm() && au.wait("Success", `/routes? taken/.test(document.getElementById('result').textContent)`) {
 				au.snap("main", "take-success", "confirm answered with its letter")
 			}
 		}
@@ -1085,7 +1085,7 @@ func auditRouters(au *audit) {
 					au.snap("main", "tie-confirm", "Take in the Tie line picker")
 					au.js(`(() => { const k = document.querySelector('#tieconfirm .sode__key').textContent.toLowerCase();
 						document.getElementById('tieconfirm-dialog').dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true})); return true; })()`)
-					if au.wait("Success via the tie line", `/Success/.test(document.getElementById('result').textContent)`) {
+					if au.wait("Success via the tie line", `/routes? taken/.test(document.getElementById('result').textContent)`) {
 						au.snap("main", "tie-take-success", "tie confirm answered")
 					}
 				}

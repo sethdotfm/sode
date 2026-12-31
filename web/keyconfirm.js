@@ -5,7 +5,7 @@ import { $, el, on, commitLook } from './core.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
 import { isLetter } from './keys.js';
-import { focusBox, trapTab } from './dialogkeys.js';
+import { focusBox, settleFocus, trapTab } from './dialogkeys.js';
 import { NO_TAKE, onRouterChange, drawnAs, pinFoot, unpin, redrawBody, changeNote } from './confirmlive.js';
 
 // verb(plan) is the word for the title and button; summary(plan, { prot, spaceHint }) the body nodes; prompt(key, plan)
@@ -72,6 +72,7 @@ export function keyConfirm({
     if (now) unpin($('confirm-dialog'));
     // A hidden dialog drops focus to body; the caller's onTake or onClose can still move it.
     if (refocus && inside && back?.isConnected) back.focus({ preventScroll: true });
+    settleFocus(back);
     back = null;
     return c;
   }
@@ -92,7 +93,7 @@ export function keyConfirm({
     $('confirm-body').replaceChildren(
       ...nodes,
       ...[now && note.node(routes(plan, prot), words)].filter(Boolean),
-      el('div', 'sode__prompt', ...(off ? [[stopText(plan, prot), 'Esc to cancel.'].filter(Boolean).join(' ')] : prompt(keyEl, plan))),
+      el('div', 'sode__prompt', ...(off ? [[stopText(plan, prot), 'Press Esc to cancel.'].filter(Boolean).join(' ')] : prompt(keyEl, plan))),
     );
     onOpen?.($('confirm-body'));
     $('confirm-ok').replaceChildren(`${verb[0].toUpperCase()}${verb.slice(1)} `, cap);

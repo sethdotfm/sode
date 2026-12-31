@@ -102,6 +102,6 @@ func TestChromeTiePickerMixedTake(t *testing.T) {
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 3, 11)
 	routerTallyHas(t, a, ana, uids[1], 4, 11)
-	b.waitFor("the result says Success with the tie line", `(() => { const t = document.getElementById('result').textContent; return t.includes('Success') && t.includes('Via TIE 1'); })()`)
+	b.waitFor("the result says that it was taken with the tie line", `(() => { const t = document.getElementById('result').textContent; return /routes? taken/.test(t) && t.includes('Via TIE 1'); })()`)
 	b.check()
 }
