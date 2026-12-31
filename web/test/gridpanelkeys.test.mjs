@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { gridKeyAction, findBoxAction } from '../gridpanelkeys.js';
+import { gridKeyAction, findBoxAction, repeats } from '../gridpanelkeys.js';
 
 const key = (k, over = {}) => ({ key: k, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...over });
 const ctx = (over = {}) => ({ staged: 1, picks: 0, inControl: false, ...over });
@@ -246,4 +246,9 @@ test('the key list of the panel page says what Esc does in a search box', async 
   const box = html.slice(html.indexOf('The other search box'), html.indexOf('>Anywhere<'));
   assert.equal(findBoxAction({ key: 'Escape', code: 'Escape' }), 'leave');
   assert.match(box, /<kbd>Esc<\/kbd><\/dt><dd>Go back to the cursor\. The box keeps its text\. Press again to clear it</);
+});
+
+test('a held key repeats moves and steps only', () => {
+  for (const act of ['up', 'pageDown', 'range:left', 'nextMatch', 'jump', 'step']) assert.equal(repeats(act), true, act);
+  for (const act of ['press', 'confirm', 'pick', 'add', 'undo', 'unstage', 'line', 'levels', 'drop']) assert.equal(repeats(act), false, act);
 });

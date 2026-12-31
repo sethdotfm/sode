@@ -80,6 +80,10 @@ const ACTIONS = {
   'shift+n': (c) => (c.finding ? free('prevMatch')(c) : null),
 };
 
+// The actions that a held key repeats: moves and steps. Any other one is a press, and a held key is one press.
+const STEPS = new Set(['nextMatch', 'prevMatch', 'jump', 'step']);
+export const repeats = (act) => MOVES.has(act) || act.startsWith('range:') || STEPS.has(act);
+
 // While a line is drawn, Space stages it and only moves and Esc work besides.
 const LINE_KEEPS = new Set(['press', 'unline', 'leave']);
 // The keys that stage a line, unstage, undo or send. With canSend false they do nothing.
