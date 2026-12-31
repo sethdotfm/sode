@@ -1,5 +1,6 @@
-import { emit, icon, setTip } from './core.js';
-import { headHidden, fullscreenWords, withKiosk } from './panelchromerules.js';
+import { emit, icon, on, setTip } from './core.js';
+import { followPanels, whoNow } from './panelshref.js';
+import { headHidden, fullscreenWords, withKiosk, mayShape } from './panelchromerules.js';
 import { kioskOf } from './panelrules.js';
 import { enterFullscreen, exitFullscreen } from './panelfeel.js';
 import { guardNext } from './pressguard.js';
@@ -17,9 +18,10 @@ function setIcon(button, { icon: name, label }) {
 function initWidth(button, paint) {
   const set = (on) => {
     button.setAttribute('aria-pressed', String(on));
-    setIcon(button, { icon: on ? 'chevrons-right-left' : 'chevrons-left-right', label: on ? 'Normal width' : 'Full width' });
     paint();
   };
+  // Its name is what it is while it is pressed.
+  setIcon(button, { icon: 'chevrons-left-right', label: 'Full width' });
   let on = true;
   try {
     on = localStorage.getItem(KEY) !== '0';
@@ -114,8 +116,10 @@ export function initChrome(ui) {
     holdLockBar(ui, inHead && !grid);
     ui.head.toggleAttribute('data-sode-named', !!panel && !grid);
     document.documentElement.toggleAttribute('data-sode-kiosk', kiosk); // hides the Lock bar too (panels.css)
-    // Without the header there is no Full width button, so the page is full width.
-    ui.main.classList.toggle('sode-panels--full', width.stored() || ui.head.hidden);
+    const mine = mayShape(whoNow(), panel);
+    ui.kiosk.hidden = ui.full.hidden = !mine;
+    // Where the Full width button does not show, the page is full width.
+    ui.main.classList.toggle('sode-panels--full', width.stored() || !mine || ui.head.hidden);
     fit();
     return kiosk;
   };
@@ -129,6 +133,8 @@ export function initChrome(ui) {
     apply();
   });
   addEventListener('hashchange', apply);
+  followPanels(ui.home.querySelector('a'));
+  on('access', () => apply());
   return {
     show(p, titleBarOn, gridPanel = false) {
       panel = p;

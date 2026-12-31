@@ -1,6 +1,7 @@
 // The public directory (/panels/public): a tile for each Public panel that this page can open. It has no sign-in and no
 // key (ADR 0008 addendum), and it never edits.
-import { $, el, on, emit, S } from './core.js';
+import { $, el, on, emit, S, connState, showNote } from './core.js';
+import { setOffline } from './windowstate.js';
 import { btn, emptyBox } from './formbits.js';
 import { matches } from './panelsrules.js';
 import { withChips, noMatchText } from './panelchips.js';
@@ -78,7 +79,22 @@ async function load() {
   }
 }
 
+// A producer needs to know only that the panels do not work now.
+function link() {
+  const { down } = connState();
+  showNote(
+    $('public-down'),
+    !down
+      ? ''
+      : S.wsLost
+        ? 'Sode does not answer. The panels do not work until it is back.'
+        : 'The router does not answer. A take does not work until it is back.',
+  );
+  setOffline(!!down);
+}
+
 export function runDirectory() {
+  on('conn', link);
   // The page itself is public, so the Panel pages lock asks for no PIN here. Each other panel page still asks.
   emit('publicPanel', { on: true });
   chips = chipRow($('public-chips'), () => {

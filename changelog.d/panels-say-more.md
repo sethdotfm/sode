@@ -6,3 +6,5 @@
 - In the editor of a Grid panel, Clear says how many names it removed and has an Undo button. Control+Z (Command+Z on a Mac) works from each place on the page but a text field.
 - On a Buttons panel, the current source says "Showing here" on its green. The dashed edge of the destination that you view no longer crosses the words at the bottom of its cell.
 - The bar of the Live Editor says "A take here changes the router."
+- The Public panels page has no Server, Router or address in its header. It says one sentence while the panels do not work. The sign-in screen of the Panels page has a Public panels button.
+- The header of a Buttons panel shows the panel name and the instance name with no labels. Only a signed-in person who can edit the panel sees Kiosk mode and Full width.

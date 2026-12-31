@@ -100,10 +100,6 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* What each name in a Buttons panel's header is. Not on a phone or in a narrow window, where the names need the room. */
-.sode-panels__tag {
-  display: none;
-}
 #panel-instance:not([hidden]):has(> .sode-panels__device-name) {
   align-items: center;
   display: flex;
@@ -115,19 +111,13 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A word's space is between a tag and its name, as in "Signed in as", and one wide gap is between the pairs and at each
-   side of them. The empty edges of the Rename button are taken out, so the gaps that show are even. */
+/* One wide gap is at each side of the panel name and the instance name. The empty edges of the Rename button are taken out, so the gaps that show are even. */
 @media (min-width: 720px) {
-  :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > .sode-panels__tag:not(:has(+ [hidden])) {
-    display: block;
-    flex: none;
-    margin-inline: calc(var(--bl-space-9) - var(--bl-space-3)) calc(var(--bl-space-2) - var(--bl-space-3));
-    white-space: nowrap;
-  }
   :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > .sode-panels__spacer {
     margin-inline-start: calc(var(--bl-space-9) - var(--bl-space-3));
   }
   :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > .sode-panels__title {
+    margin-inline: calc(var(--bl-space-9) - var(--bl-space-3)) calc(var(--bl-space-5) - var(--bl-space-3));
     padding: 0;
   }
   /* The name cuts itself, so the box does not cut the button's focus ring. */

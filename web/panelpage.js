@@ -76,7 +76,7 @@ else if (document.getElementById('ed-grid'))
     initNameEdit(initSidebar(editor).renameField);
   });
 else if (document.getElementById('public-list')) {
-  panelsBar(document.querySelector('.sode-panels__head'), { own: false });
+  panelsBar(document.querySelector('.sode-panels__head'), { own: false, status: false });
   runDirectory();
 } else {
   panelsBar(document.querySelector('.sode-panels__head'));

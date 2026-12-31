@@ -48,13 +48,13 @@ func TestChromePanelHeaderChrome(t *testing.T) {
 	}
 	const kiosk = `document.documentElement.hasAttribute('data-sode-kiosk')`
 
-	b.waitFor("Kiosk, Full screen and Normal width (Full width is the default) are icon buttons of one size, in that order, after the Panels link",
+	b.waitFor("Kiosk, Full width (the default, so pressed) and Full screen are icon buttons of one size, in that order, after the Panels link",
 		`(() => {
-			const ids = ['panel-kiosk', 'panel-screen', 'panel-full'];
+			const ids = ['panel-kiosk', 'panel-full', 'panel-screen'];
 			const r = ids.map((i) => document.getElementById(i).getBoundingClientRect());
 			const sameSize = r.every((x) => x.width > 0 && Math.abs(x.width - r[2].width) < 1 && Math.abs(x.height - r[2].height) < 1);
 			const ordered = r[0].left < r[1].left && r[1].left < r[2].left;
-			const icons = ids.every((i) => document.querySelector('#' + i + ' use')?.getAttribute('href') === '#bl-i-' + ({'panel-kiosk': 'monitor', 'panel-screen': 'maximize', 'panel-full': 'chevrons-right-left'}[i]));
+			const icons = ids.every((i) => document.querySelector('#' + i + ' use')?.getAttribute('href') === '#bl-i-' + ({'panel-kiosk': 'monitor', 'panel-screen': 'maximize', 'panel-full': 'chevrons-left-right'}[i])) && document.getElementById('panel-full').getAttribute('aria-label') === 'Full width' && document.getElementById('panel-full').getAttribute('aria-pressed') === 'true';
 			const home = document.querySelector('.sode-panels__head #panel-home a');
 			return sameSize && ordered && icons && !!home && home.getBoundingClientRect().right <= r[0].left;
 		})()`)

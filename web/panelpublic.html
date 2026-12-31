@@ -26,14 +26,14 @@
 <link rel="stylesheet" href="sodecolors.css">
 </head>
 <body>
-<div class="bl-banner bl-banner--error sode__down" id="conn-down" role="alert" hidden></div>
-
 <main class="sode-panels sode-ov">
   <header class="bl-toolbar sode-bar sode-panels__head">
-    <!-- The links and the status join it (panelsbar.js). It has no Inbox and no Settings: the page needs no sign-in. -->
+    <!-- The links join it (panelsbar.js). It has no Inbox, no Settings and no status: the page needs no sign-in. -->
     <span class="bl-toolbar__title sode-panels__title" role="heading" aria-level="1" data-page="Public panels">Sode Public panels</span>
     <span class="bl-toolbar__spacer sode-panels__spacer"></span>
   </header>
+  <!-- One sentence, only while a link is down (paneldirectory.js). -->
+  <p class="bl-note bl-note--error sode-pub__down" id="public-down" role="status" hidden></p>
   <div class="sode-pub__top">
     <input class="bl-input sode-pub__find" id="public-find" type="search" placeholder="Find a panel" aria-label="Find a panel" autocomplete="off">
     <div class="sode-pchips" id="public-chips" role="group" aria-label="Show only panels with"></div>
