@@ -1,0 +1,91 @@
+# The preset keys (Alt+1 to Alt+9) in real Chrome, Edge and Firefox windows on Windows. .github/winkeys sends each key
+# through the operating system. Headless Chrome (ci.yml) cannot show the browser's menu or a switch of its tab. It is not
+# a required check, and it runs only by hand or when a push changes its own files.
+#
+# break proves that the check can fail. page: Sode does not handle Alt+digit and a bare Alt. tab: the check presses
+# Ctrl+digit, which switches the tab, and the left Alt in the place of AltGr. Both runs must be red.
+name: windows-keys
+
+on:
+  workflow_dispatch:
+    inputs:
+      break:
+        description: Break something, so that the run must fail
+        type: choice
+        options: [none, page, tab]
+        default: none
+  push:
+    paths:
+      - ".github/winkeys/**"
+      - ".github/workflows/windows-keys.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-keys-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  keys:
+    name: ${{ matrix.browser }} (break ${{ matrix.break }})
+    runs-on: windows-2025
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, edge, firefox]
+        break: ["${{ inputs.break || 'none' }}"]
+        include:
+          - browser: chrome
+            exe: C:\Program Files\Google\Chrome\Application\chrome.exe
+          - browser: edge
+            exe: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+          - browser: firefox
+            exe: C:\Program Files\Mozilla Firefox\firefox.exe
+    defaults:
+      run:
+        shell: bash
+    env:
+      BREAK: ${{ matrix.break }}
+      OUT: ${{ github.workspace }}\winkeys-out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Break the page
+        if: matrix.break == 'page'
+        run: |
+          sed -i 's/(\[1-9\])\$\//([x])$\//' web/presetstriprules.js
+          sed -i "s/e.key === 'Alt'/e.key === 'x'/" web/presetkeys.js
+          test "$(git diff --numstat | wc -l)" = 2
+      - name: Build
+        run: |
+          mkdir -p "$OUT"
+          go vet ./.github/winkeys
+          go build -o bin/ ./cmd/sode ./cmd/swp08sim ./.github/winkeys
+      - name: Press the keys
+        env:
+          BROWSER: ${{ matrix.browser }}
+          EXE: ${{ matrix.exe }}
+          SIM_PORT: "18910"
+          SIM_NAMES_FILE: bin/names.txt
+          SODE_ROUTER: 127.0.0.1:18910
+          SODE_ACCESS_PRESET: open
+        run: |
+          for n in 1 2 3 4 5 6 7 8 9; do echo "src $n CAM ${n}K"; echo "dst $n MON ${n}K"; done > bin/names.txt
+          bin/swp08sim.exe > "$OUT/sim.log" 2>&1 &
+          SODE_LISTEN=127.0.0.1:18081 bin/sode.exe > "$OUT/sode-full.log" 2>&1 &
+          SODE_LISTEN=127.0.0.1:18082 bin/sode.exe > "$OUT/sode-part.log" 2>&1 &
+          for p in 18081 18082; do curl -sf --retry 30 --retry-delay 1 --retry-all-errors "http://127.0.0.1:$p/healthz"; done
+          bin/winkeys.exe -browser "$BROWSER" -exe "$EXE" -break "$BREAK" -out "$OUT" -full http://127.0.0.1:18081/ -part http://127.0.0.1:18082/
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-keys-${{ matrix.browser }}-${{ matrix.break }}
+          path: winkeys-out
+          retention-days: 14
+          if-no-files-found: error
