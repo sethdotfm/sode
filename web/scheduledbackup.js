@@ -14,7 +14,7 @@ const note = $('backup-note');
 const acts = [$('backup-download'), $('backup-restore')];
 let admin = false;
 let got = null; // { at, files } of the server
-let busy = null; // the button whose backup is on its way
+let busy = null; // the pressed button
 let reading = new AbortController(); // ends with the sign-in: a read that is still on its way then gets a 401
 
 function setNote(text, error = false) {

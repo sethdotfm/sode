@@ -3,8 +3,8 @@ import { el, showSlot } from './core.js';
 import { tone } from './tones.js';
 import { simplePin, SIMPLE_PIN } from './setupwizardrules.js';
 
-// The note keeps its room while it does not show. A live region speaks when its text changes and not when it shows, so
-// the words for a screen reader are in one of their own.
+// The note keeps its room while it does not show. A live region speaks when its text changes, not when it shows.
+// So a screen reader gets the words from a region of their own.
 export function pinWarning(id, input) {
   const note = el('span', { class: tone('warn', 'note'), id, 'aria-hidden': 'true' }, SIMPLE_PIN);
   const said = el('span', { class: 'bl-sr-only', id: `${id}-said`, role: 'status' });
