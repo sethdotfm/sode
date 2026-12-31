@@ -68,7 +68,7 @@ func TestChromeMultiviewPanel(t *testing.T) {
 	}
 	b.stillPressAt(".sode-panel__cell--source")
 	is("a press after the guard stages it, on the same Page", `at() === 'cams' && cell(1, 1).dataset.s === 'pending' && !cell(1, 4).disabled`)
-	is("the source says Next, and Back to Multiview says Back", `cell(1, 1).dataset.state === 'next' && cell(1, 1).textContent.endsWith('Next') && cell(1, 3).textContent === 'Back' && cell(1, 3).getAttribute('aria-label') === 'Back to Multiview'`)
+	is("the source says Staged, and Back to Multiview says Back", `cell(1, 1).dataset.state === 'next' && cell(1, 1).textContent.endsWith('Staged') && cell(1, 3).textContent === 'Back' && cell(1, 3).getAttribute('aria-label') === 'Back to Multiview'`)
 	b.shot("source-page")
 	press(1, 3)
 	is("Back shows the pip staged", `at() === 'm1' && cell(1, 1).dataset.s === 'staged'`)

@@ -85,7 +85,7 @@ func TestChromeMultiviewKeyboard(t *testing.T) {
 	on("Back to Multiview", "Back to Multiview")
 	enter()
 	on("the pip that was open has the focus", "DSM1, ")
-	b.waitFor("the pip says what is staged", `document.activeElement.getAttribute('aria-label').includes('Next: Replay A')`)
+	b.waitFor("the pip says what is staged", `document.activeElement.getAttribute('aria-label').includes('Staged: Replay A')`)
 	tabKey()
 	on("the next pip", "DSM2")
 	time.Sleep(450 * time.Millisecond)

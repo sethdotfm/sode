@@ -42,7 +42,7 @@ func TestChromePanelCellLook(t *testing.T) {
 			const c = document.querySelector('.sode-panel__cell--destination'), k = c.getBoundingClientRect();
 			const mid = (e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return b.left + b.width / 2; };
 			const now = c.querySelector(':scope > small'), strip = c.querySelector('.sode-tile__state'), say = strip.querySelector('.sode-tile__say'), s = strip.getBoundingClientRect();
-			return Math.abs(mid(c.querySelector('.sode-panel__text')) - mid(now)) < 1 && say.textContent.startsWith('Next ') && say.scrollWidth <= say.clientWidth + 1 &&
+			return Math.abs(mid(c.querySelector('.sode-panel__text')) - mid(now)) < 1 && say.textContent.startsWith('Staged ') && say.scrollWidth <= say.clientWidth + 1 &&
 				now.getBoundingClientRect().bottom <= s.top + 0.5 && k.bottom - s.bottom < 4 && s.left - k.left < 4 && k.right - s.right < 4; })()`)
 	}
 	lines()

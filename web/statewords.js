@@ -6,7 +6,7 @@
 const state = (word, icon, color) => Object.freeze({ word, icon, color });
 
 const COMMON = {
-  next: state('Next', '', 'yellow'),
+  next: state('Staged', '', 'yellow'),
   sending: state('Sending', '', 'gray'),
   connected: state('Connected', 'check', 'green'),
   already: state('Already', 'equal', 'gray'),

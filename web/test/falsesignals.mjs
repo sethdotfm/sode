@@ -5,7 +5,7 @@ export const LATER = [
   {
     file: 'statewords.js',
     has: /^(grid|home) next$/,
-    why: 'A staged route is "Staged" in orange on a Grid panel and on the main page (owner, G8 in ADR 0013), and "Next" in yellow on the buttons. One word needs an owner decision',
+    why: 'A staged route is orange on a Grid panel and on the main page (owner, G8 in ADR 0013), and yellow on the buttons. The word is one (owner, 2026-12-31). One color needs an owner decision',
   },
   { file: 'gridpanel.css', has: /^\.sode-gridpanel__held color: var\(--bl-view\)/, why: 'The orange Staged under a name of a Grid (owner, G8 in ADR 0013)' },
   { file: 'sodeparts.css', has: /sode-chip--staged .*--bl-view/, why: 'The orange strip of a staged chip (owner, G8 in ADR 0013)' },

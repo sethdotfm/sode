@@ -170,7 +170,7 @@ func TestChromeMultiviewPipLook(t *testing.T) {
 	was := places()
 
 	press([2]int{1, 2}, [2]int{1, 3}, [2]int{1, 4})
-	label(1, 2, "DSM2, current source CG1 Key, Next: "+mvLongSource+", opens Page Cameras")
+	label(1, 2, "DSM2, current source CG1 Key, Staged: "+mvLongSource+", opens Page Cameras")
 	press([2]int{2, 3}, [2]int{1, 3}, [2]int{1, 4}, [2]int{3, 4})
 	b.waitFor("connected", `cell(1, 2).getAttribute('aria-label').includes('connected')`)
 	b.waitFor("failed", `/failed: /.test(cell(2, 3).getAttribute('aria-label')) && cell(2, 3).textContent.includes('Failed')`)
@@ -181,7 +181,7 @@ func TestChromeMultiviewPipLook(t *testing.T) {
 	stopB()
 	b.waitFor("router B is down", `cell(3, 3).getAttribute('aria-label').includes('router down') && !!cell(3, 3).querySelector('.sode-tile__state .bl-icon')`)
 	press([2]int{2, 2}, [2]int{1, 3}, [2]int{1, 4}, [2]int{1, 1}, [2]int{1, 2}, [2]int{1, 4})
-	label(1, 1, "DSM1, current source CG1 Fill, Next: Zoom 1, opens Page Cameras")
+	label(1, 1, "DSM1, current source CG1 Fill, Staged: Zoom 1, opens Page Cameras")
 	if now := places(); now != was {
 		t.Errorf("a staged route moved a cell: %s, was %s", now, was)
 	}
@@ -218,7 +218,7 @@ func TestChromeMultiviewPipLook(t *testing.T) {
 	b.waitFor("the desktop layout", `document.documentElement.dataset.layout !== 'phone'`)
 	allLevels := "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17"
 	take(9, 2, allLevels)
-	label(1, 1, "DSM1, current source Replay B, Next: Zoom 1, opens Page Cameras")
+	label(1, 1, "DSM1, current source Replay B, Staged: Zoom 1, opens Page Cameras")
 	if got := art(1, 1); got != "mic" {
 		t.Errorf("DSM1 shows the artwork %q after another client moved it, want mic", got)
 	}

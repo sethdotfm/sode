@@ -72,8 +72,8 @@ test('the label has the state of the strip, and protected also beside another st
   const f = pipFace(pip, ctx({ env: envOf([{ dst: 2, level: 1, src: 10 }], [2]) }));
   assert.equal(pipLabel(f, { state: 'protected' }), 'DSM1, current source Zoom 1, protected, opens Page Cameras');
   assert.equal(
-    pipLabel(f, { state: 'Next: CAM 2', status: 'Name moved' }),
-    'DSM1, current source Zoom 1, Next: CAM 2, protected, name moved, opens Page Cameras',
+    pipLabel(f, { state: 'Staged: CAM 2', status: 'Name moved' }),
+    'DSM1, current source Zoom 1, Staged: CAM 2, protected, name moved, opens Page Cameras',
   );
 });
 

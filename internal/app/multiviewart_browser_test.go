@@ -163,7 +163,7 @@ func TestChromeMultiviewArtBesideWords(t *testing.T) {
 			}
 			good("sources", 6)
 			b.eval(`after(450).then(() => { press('source', 1); press('backToMultiview'); return true; })`)
-			b.waitFor("Next on a window", `stateOf('destination', 0) === 'next Next: CAM 2'`)
+			b.waitFor("Staged on a window", `stateOf('destination', 0) === 'next Staged: CAM 2'`)
 			b.waitFor("the images", `imagesIn()`)
 			good("next", 11)
 			next := evalText(b, `still()`)
@@ -172,7 +172,7 @@ func TestChromeMultiviewArtBesideWords(t *testing.T) {
 			b.eval(`after(450).then(() => { press('source', 1); press('backToMultiview'); return true; })`)
 			b.waitFor("no state", `stateOf('destination', 0) === '- '`)
 			if now := evalText(b, `still()`); now != next {
-				sub.Errorf("Next moved a word on a window with artwork:\n%s\nwas\n%s", next, now)
+				sub.Errorf("Staged moved a word on a window with artwork:\n%s\nwas\n%s", next, now)
 			}
 		})
 	}

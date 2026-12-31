@@ -379,7 +379,7 @@ export const ALLOW = [
     sel: /^\.sode-tile|^\.sode-panel__cell( > \*$|\[data-(state|v)=)/,
     prop: /^(--sode-fs|background-color|border-color|box-shadow|color|font-size|font-weight|line-height|outline|outline-offset)$/,
     max: 25,
-    why: 'sode-tile, the buttons of a Multiview Page and a Source Page. The strip of Next and of a failure and the dashed ring are on the cells of each Buttons panel (a choice of the overnight run, not confirmed by the owner): a small name, one large text and a strip for one state. The yellow Next, the white frame and Showing here, the gray Protected, the text sizes and the rim are in the picture that the owner approved on 2026-12-30. The red failure strip, the gray Sending, the frame in the strongest text color of each theme and the dashed ring of a viewed Destination cell are choices of the overnight run, not confirmed by the owner',
+    why: 'sode-tile, the buttons of a Multiview Page and a Source Page. The strip of Staged and of a failure and the dashed ring are on the cells of each Buttons panel (a choice of the overnight run, not confirmed by the owner): a small name, one large text and a strip for one state. The yellow Next, the white frame and Showing here, the gray Protected, the text sizes and the rim are in the picture that the owner approved on 2026-12-30. The red failure strip, the gray Sending, the frame in the strongest text color of each theme and the dashed ring of a viewed Destination cell are choices of the overnight run, not confirmed by the owner',
     ref: 'ADR 0015 addendum 2026-12-30, The Multiview picker buttons; KIT-FEEDBACK.md: No button with a state strip for a panel',
   },
   {
