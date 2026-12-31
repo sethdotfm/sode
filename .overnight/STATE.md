@@ -3,7 +3,7 @@
 run: 1
 phase: building
 session: session_01EGyR6Mq3UnVmipbzDiQohn
-last step: 2026-12-31T07:56:51Z Owner's goal recorded: UI, UX and consistency first
+last step: 2026-12-31T07:58:29Z Owner's model choice and run 2 order recorded
 heartbeat: 2026-12-31T07:52:20Z
 
 Approved: run 1 with its merge into main after the gate, then run 2 with no merge. Run 3 after the owner merged run 2.
@@ -22,3 +22,5 @@ The owner said: "This project has used 10% of my limit so far. I don't want to u
 - No agent that the plan does not need. One builder at a time where it can be. No speculative reviews.
 - After run 1 is merged, stop and ask the owner for the meter. Do not start run 2 before the owner answers. A session that the schedule starts obeys this too: it ends at once if the state is "waits for the owner's meter".
 - The owner's goal, 2026-12-31: "The biggest goal of this work is UI and UX improvements and consistency." When usage is short, that work comes first.
+- Models (owner, 2026-12-31): "Let's lean on Sonnet and Opus over Fable except for the key reviews." This goes before the model lines of PLAN.md. Fable: the one final review of run 1, and R5 of run 2. Opus: hard builds, the judge of the cold test, the gate. Sonnet: mechanical work, small fixes and the cold test's testers.
+- Order of run 2 (the owner answered "Seems legit" to it, 2026-12-31): R2, R4, R5, then R6, then R7 and R8, then R10 and R9. If usage is left: R1, R11. Not now: R3, R12, R13 to R16; their issues stay open. A short R17 for each pull request. The owner's meter reading after run 1 decides how much of it is built.
