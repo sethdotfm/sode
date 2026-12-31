@@ -13,7 +13,7 @@ export async function readRouterNames(get, was = null) {
   const places = same ? was : makePlaces(routers);
   if (!places.many) {
     const first = await get('api/v1/names');
-    return first && { places, first, names: first };
+    return first && { places, first, names: mergeNames(first, [], places) };
   }
   const q = (uid) => `api/v1/names?router=${encodeURIComponent(uid)}`;
   const all = await Promise.all(routers.map((r) => get(q(r.uid))));

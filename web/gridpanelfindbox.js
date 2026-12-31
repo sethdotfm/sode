@@ -61,7 +61,7 @@ export function findBoxes(host, { onText, onMode, onStep }) {
       for (const k of ['srcs', 'dsts']) if (node instanceof Node && boxes[k].wrap.contains(node)) return k;
       return null;
     },
-    // find is gridpanelfind.js state; counts[kind] is { n: matches, at: the current match's place from 1 }.
+    // find is gridpanelfind.js state; counts[kind] is { n: matches, at: the current match's place from 1, 0 for none }.
     paint(find, counts) {
       last = find.last;
       mode.set(find.mode);
@@ -74,7 +74,7 @@ export function findBoxes(host, { onText, onMode, onStep }) {
         if (b.input.placeholder !== word) b.input.placeholder = word;
         if (b.input.getAttribute('aria-label') !== word) b.input.setAttribute('aria-label', word);
         const c = counts[k];
-        const text = !box.text.trim() ? '' : c.n ? `${c.at} of ${c.n}` : 'No match';
+        const text = !box.text.trim() ? '' : !c.n ? 'No match' : c.at ? `${c.at} of ${c.n}` : `${c.n} ${c.n === 1 ? 'match' : 'matches'}`;
         if (b.count.firstChild.data !== text) b.count.firstChild.data = text;
         b.wrap.toggleAttribute('data-counted', !!text);
         for (const s of b.steps) {

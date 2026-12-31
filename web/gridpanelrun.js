@@ -152,8 +152,8 @@ export function gridBody(ctx, first) {
     heldSrc: (s) => stagedEnds(st).srcs.has(s),
     marks: null, // the press policy's marks and words (gridpaneladd.js) as of the last render
     picked: (kind, n) => picks[kind].includes(n),
-    // Filter shows only matches, so only Find marks them.
-    found: (kind, n) => find.mode === 'find' && matched[kind].has(n),
+    // Filter shows only matches, so only Find marks them. With only a router typed ("B."), a step comes first.
+    found: (kind, n) => find.mode === 'find' && matched[kind].has(n) && !(matches[kind].bare && find[kind].at === null),
     leftOut: (s, d) => out.some((r) => r.src === s && r.dst === d),
     protected: (d) => env.protectedDsts.has(d),
     // Who holds a protected destination, when the host knows ({ icon, text, tip, owner }); the Grid popup does.
