@@ -96,6 +96,15 @@ test('a Multiview Page and a Source Page say what to do, with the words of the w
   assert.deepEqual(says(onCams(views(2)), cams, { panel: { ...panel, settings: {} } }), ['Changing MON 2.', ''], 'Multiview off');
 });
 
+test('after a good take the line says what is in the window, for as long as the Result shows', () => {
+  const done = (result) => ({ ...views(1), results: { 1: { result, src: 3, at: T0, error: '' } } });
+  assert.deepEqual(mv(onCams(done('connected')), cams), ['CAM 3 is now in Window 1.', '']);
+  assert.deepEqual(mv(onCams(done('already')), cams), ['CAM 3 is now in Window 1.', '']);
+  assert.deepEqual(mv(onCams(done('connected')), cams, { now: T0 + 60000 }), ['Choose a source for Window 1.', '']);
+  assert.deepEqual(mv(onCams({ ...done('connected'), staged: [route(1)] }), cams), ['Choose a source for Window 1.', ''], 'the next one waits for Take');
+  assert.deepEqual(mv(onCams({ ...done('connected'), ...views(2) }), cams), ['Choose a source for MON 2.', ''], 'a different window');
+});
+
 test('a status and the update banner take the place of the line, and the name of the window stays', () => {
   const error = { code: 'protected', dst: 1 };
   assert.deepEqual(mv(onCams({ ...views(1), error }), cams), ['Changing Window 1.', 'Window 1 is protected']);

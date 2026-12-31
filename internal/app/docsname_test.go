@@ -24,18 +24,13 @@ var oldHelpAdjective = regexp.MustCompile(`(?i)manually|manual (?:control|take|b
 // Each entry keeps the old name for a reason. File is a path suffix, and Line a regexp.
 var oldHelpAllow = []allowEntry{
 	{"", "internal/app/docsname_test.go", `.`, "the scan"},
-	{"", "internal/app/http.go", `manual`, "the redirect from the old address"},
-	{"", "internal/app/docsredirect_test.go", `manual`, "checks the redirect from the old address"},
-	{"", "web/test/docsframe.mjs", `OLD|manual/|also: 'manual'`, "the redirect from the old GitHub Pages address, and the search word"},
-	{"", ".github/workflows/pages.yml", `old /manual/`, "says what the redirect pages are for"},
+	{"", "web/test/docsframe.mjs", `also: 'manual'`, "the search word"},
 	{"", "web/palettecatalogue.js", `words: \['manual'\]`, "a search for the old name finds the Docs row"},
 	{"", "internal/app/docs_browser_test.go", `docsSearch\(b, "manual"`, "checks that search"},
 	{"", "web/test/docstopics.test.mjs", `first\('manual'\)`, "checks that search"},
 	{"", "web/docsrules.js", `'index\.html': 'manual'`, "a search for the old name finds the front page"},
 	{"", "web/docs/search.js", `"also":"manual"`, "a search for the old name finds the front page"},
 	{"", "internal/app/vocabulary_test.go", `"manual"`, "the glossary scan names the old word"},
-	{"", "docs/agents/web-layout.md", `old address`, "records the redirect"},
-	{"", "changelog.d/docs.md", `/manual/`, "tells a person that the old address still works"},
 }
 
 var oldHelpSkip = regexp.MustCompile(`^(?:\.git|\.scratch|\.claude/worktrees|web/vendor|docs/research|docs/superpowers|data|bin)(?:/|$)|^CHANGELOG\.md$|\.(?:webp|png|jpg|woff2|ttf)$|^(?:sode|swp08sim)$`)
