@@ -192,3 +192,24 @@ func TestChromeUndoShowsTheTable(t *testing.T) {
 	}
 	b.check()
 }
+
+// With the match list of the phone open, the heading over it says what is on the destination now.
+func TestChromePhoneSourceOverTheList(t *testing.T) {
+	b, _, url := phoneApp(t)
+	for _, v := range phoneViews {
+		b.phoneOpen(v, url)
+		b.eval(`document.getElementById('m-src').focus(); true`)
+		b.call("Input.insertText", map[string]any{"text": "CAM 2"})
+		b.waitFor("the matches", `!document.getElementById('m-matches').hidden`)
+		b.eval(`document.getElementById('m-go').click(); true`)
+		b.waitFor("the Destination step", `document.getElementById('m-bar').dataset.step === 'dst'`)
+		b.phoneSize(v.w, v.kbd)
+		b.call("Input.insertText", map[string]any{"text": "DSM"})
+		b.waitFor("the heading", `/^Currently on 3 DSM1: ?3 CG1 Fill ?all levels$/.test(document.querySelector('#m-now .sode-m__now-head')?.textContent)`)
+		b.shot(fmt.Sprintf("%d-%s", v.w, v.scale))
+		if bad := b.eval(phoneInView("#m-now .sode-chip--src")).(string); bad != "" {
+			t.Errorf("%v: %s", v, bad)
+		}
+	}
+	b.check()
+}

@@ -275,6 +275,22 @@
 .sode-m__now[hidden] {
   display: none;
 }
+/* While a field has the focus, the card is over the match list, which covers nothing of its heading. Its other rows give
+   the list their room. */
+.sode-m--typing .sode-m__now {
+  order: -1;
+}
+.sode-m--typing .sode-m__now:not([hidden]):has(~ .sode-m__matches:not([hidden])) {
+  flex-shrink: 0;
+}
+.sode-m--typing .sode-m__now:has(~ .sode-m__matches:not([hidden])) .sode-m__now-card > :not(.sode-m__now-head) {
+  display: none;
+}
+.sode-m--typing .sode-m__now:not([hidden]) ~ .sode-m__matches {
+  flex: 0 1 auto;
+  margin-top: auto;
+  position: static;
+}
 .sode-m__now-card {
   align-items: flex-start;
   display: flex;
@@ -285,13 +301,16 @@
   align-items: center;
   align-self: stretch;
   display: flex;
-  gap: var(--bl-space-3);
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--bl-space-1) var(--bl-space-3);
+}
+.sode-m__now-head > .bl-btn {
+  margin-inline-start: auto;
 }
 /* The words give way before the name. */
 .sode-m__now-dst {
   display: flex;
-  flex: 1 1 0;
+  flex: 0 1 auto;
   gap: 0.5ch;
   min-width: 0;
   white-space: nowrap;

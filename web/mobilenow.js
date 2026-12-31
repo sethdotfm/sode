@@ -30,6 +30,7 @@ function sourceRow(g, uid) {
 export function nowCard(dst, { more = 0, confirm = null, open = false, onToggle } = {}) {
   const uid = routerOfItem(dst);
   const { rows, more: hidden } = nowRows(groupsOf(dst), open);
+  const [first, ...rest] = rows;
   const head = el(
     'div',
     'sode-m__now-head',
@@ -37,12 +38,14 @@ export function nowCard(dst, { more = 0, confirm = null, open = false, onToggle 
       'span',
       'bl-label sode__label sode-m__now-dst',
       el('span', null, 'Currently on '),
-      el('span', 'sode-m__now-name', `${dst.label}${more ? ` (+${more} more)` : ''}`),
+      el('span', 'sode-m__now-name', `${dst.label}${more ? ` (+${more} more)` : ''}${first ? ': ' : ''}`),
     ),
+    // The match list can cover the rows under the heading, so the heading holds the source.
+    first && sourceRow(first, uid),
     lastKnown(uid),
     confirm && protectButton(dst, confirm, 'bl-btn'),
   );
-  const out = el('div', 'sode-m__now-card', head, ...rows.map((g) => sourceRow(g, uid)));
+  const out = el('div', 'sode-m__now-card', head, ...rest.map((g) => sourceRow(g, uid)));
   if (hidden || (open && rows.length > nowRows(rows, false).rows.length)) {
     const b = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', hidden ? `and ${hidden} more sources` : 'Show less');
     b.type = 'button';
