@@ -20,7 +20,7 @@ import {
   whyTip,
 } from './core.js';
 import { keyLabel } from './keys.js';
-import { boxRouter, setBoxRouter, wireBoxRouter } from './boxrouter.js';
+import { boxRouter, setBoxRouter, wireBoxRouter, ROUTER_CHORD } from './boxrouter.js';
 import { pickBox } from './boxpick.js';
 import { parseList, namedAs, listMatches, missingNote, LIST_MAX } from './boxlist.js';
 import { paintConn } from './connview.js';
@@ -115,11 +115,16 @@ for (const k of ['src', 'dst']) {
   b.router = wireBoxRouter(k, $(`${k}-router`), {
     shown: () => routerOfBox(k),
     typed: () => b.hold.router != null,
+    key: ROUTER_CHORD,
+    onList: () => b.cb.close(),
     picked: (uid) => {
       setBoxRouter(k, uid);
       const t = b.hold.label.trim();
       if (t) typeRouter(k, routerData(uid).prefix, b.hold.isName ? t : queryRest(t));
-      else followLevels();
+      else {
+        if (b.cb.open) b.all.open();
+        followLevels();
+      }
     },
   });
 }

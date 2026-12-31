@@ -272,6 +272,9 @@
 .sode__allword-ghost {
   visibility: hidden;
 }
+.sode__box-router > .sode__allword {
+  justify-items: start;
+}
 /* laterHint (rightsrouters.js): one place for all its lines, as high as the longest. */
 .sode__later {
   display: grid;

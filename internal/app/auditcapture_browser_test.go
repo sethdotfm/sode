@@ -1039,7 +1039,7 @@ func auditRouters(au *audit) {
 	au.start(true)
 
 	au.open(srv.URL+"/", `document.documentElement.dataset.conn === 'up' && !!document.getElementById('src')`)
-	au.wait("each box shows its default router", `document.getElementById('src-router').textContent === 'Router A'`)
+	au.wait("each box shows its default router", `document.getElementById('src-router').innerText === 'Router A'`)
 	au.park()
 	au.snap("main", "two-routers-idle", "two simulators, router chips on the boxes")
 
@@ -1123,7 +1123,7 @@ func auditRouters(au *audit) {
 		waitRouterRead(t, a3, k3, uid, "DSM1")
 	}
 	menu := `[...document.querySelectorAll('.sode__router-menu')].find((m) => !m.hidden)`
-	if au.open(srv3.URL+"/", `document.documentElement.dataset.conn === 'up' && document.getElementById('dst-router')?.textContent.startsWith('Router A')`) &&
+	if au.open(srv3.URL+"/", `document.documentElement.dataset.conn === 'up' && document.getElementById('dst-router')?.innerText.startsWith('Router A')`) &&
 		au.mouseClick(`document.getElementById('dst-router')`) && au.wait("the list of the routers", menu+`?.querySelectorAll('[role="menuitemradio"]').length === 3`) {
 		au.snap("main", "destination-router-list", "three routers, a press and release on the Destination box's router button")
 	}
