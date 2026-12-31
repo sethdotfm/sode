@@ -466,6 +466,8 @@ func (c *Client) transmit(ctx context.Context, l *link, o out) (err error) {
 			return err
 		}
 	}
+	// A probe was answered on the way here, so the link is good. The next check gets all its tries.
+	l.silent = 0
 	c.logf("gave up on cmd 0x%02X after %d tries", o.msg[0], sendTries)
 	return nil
 }

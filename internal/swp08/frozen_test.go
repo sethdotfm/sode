@@ -85,7 +85,11 @@ func clockLink(t *testing.T, r *clockRouter) (c *Client, tx *txLog, down chan ti
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})
 	go func() { c.Run(ctx); close(done) }()
-	t.Cleanup(func() { cancel(); <-done })
+	t.Cleanup(func() {
+		cancel()
+		<-done
+		time.Sleep(time.Minute) // a router that is still busy ends
+	})
 	select {
 	case <-up:
 	case <-time.After(time.Minute):
@@ -189,6 +193,32 @@ func TestIgnoredCommandsKeepTheLinkUp(t *testing.T) {
 		}
 		if len(down) > 0 {
 			t.Errorf("the link dropped %d times over ignored commands", len(down))
+		}
+	})
+}
+
+// After two ignored commands, one late answer to a check is no frozen router.
+func TestLateCheckAfterIgnoredCommandsKeepsTheLinkUp(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var late atomic.Bool
+		r := &clockRouter{work: func(m []byte) time.Duration {
+			if m[0] == CmdExtInterrogate && late.CompareAndSwap(true, false) {
+				return 1200 * time.Millisecond
+			}
+			return 0
+		}}
+		c, _, down := clockLink(t, r)
+		for range 2 {
+			c.Send([]byte{ignored}, Why{Reason: ReasonTake})
+		}
+		time.Sleep(5300 * time.Millisecond) // both have ended, and the next message is a check
+		late.Store(true)
+		time.Sleep(20 * time.Second)
+		if late.Load() {
+			t.Fatal("no check came, so none was late")
+		}
+		if len(down) > 0 {
+			t.Errorf("the link dropped %d times over one late answer", len(down))
 		}
 	})
 }

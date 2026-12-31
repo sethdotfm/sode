@@ -78,4 +78,13 @@ func TestKeepaliveRowsAreThin(t *testing.T) {
 	if got := len(a.txq) - n; got != 2 {
 		t.Errorf("%d rows for a check with no answer and a message, want 2", got)
 	}
+	// One slow answer shows also right after a good one, and a slow router gets no row for each check.
+	n = len(a.txq)
+	for s := 72 * time.Second; s < 82*time.Second; s += 2 * time.Second {
+		u.sw.OnTx(swp08.TxEvent{Msg: swp08.ExtInterrogate(0, 0, 0), Why: swp08.Why{Reason: swp08.ReasonKeepalive}, At: t0.Add(s), Tries: 1, Ack: 900 * time.Millisecond, Result: swp08.TxAck})
+		send(s+time.Second, swp08.ReasonKeepalive, swp08.TxAck)
+	}
+	if got := len(a.txq) - n; got != 2 {
+		t.Errorf("%d rows for 10 s of slow and good checks, want one of each", got)
+	}
 }
