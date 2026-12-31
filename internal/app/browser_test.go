@@ -177,8 +177,33 @@ func startBrowser(t *testing.T, flags ...string) *tab {
 	for _, m := range []string{"Page.enable", "Runtime.enable", "Log.enable", "Page.bringToFront"} {
 		b.call(m, nil)
 	}
+	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": inputTrace})
 	return b
 }
+
+// inputTrace keeps the last real presses, keys and pointer moves that reached the page, for the message of a timeout. An
+// event from a script is not one.
+const inputTrace = `(() => {
+	const seen = (window.__input = []);
+	for (const type of ['pointerdown', 'pointerup', 'click', 'keydown', 'keyup', 'pointermove'])
+		window.addEventListener(type, (e) => {
+			if (!e.isTrusted) return;
+			const place = e.key ?? Math.round(e.clientX) + ',' + Math.round(e.clientY);
+			if (type === 'pointermove' && seen.at(-1)?.type === type) seen.pop();
+			seen.push({ type, at: Math.round(performance.now()), text: type + ' ' + place + ' ' + (e.target.id || e.target.className || e.target.nodeName) });
+			if (seen.length > 8) seen.shift();
+		}, { capture: true, passive: true });
+})()`
+
+// pageState says what a page is doing when a wait ends with no result: whether it shows, has the focus and draws frames.
+// It also gives the last input that the page got, with the age of each event.
+const pageState = `new Promise((ok) => {
+	const t0 = performance.now();
+	const say = (frame) => ok(document.visibilityState + ', focus ' + document.hasFocus() + ', ' + frame + ', input: '
+		+ ((window.__input || []).map((x) => x.text + ' ' + Math.round(t0 - x.at) + ' ms ago').join('; ') || 'none'));
+	requestAnimationFrame(() => say('a frame after ' + Math.round(performance.now() - t0) + ' ms'));
+	setTimeout(() => say('no frame in 2 s'), 2000);
+})`
 
 func (b *tab) read(ctx context.Context) {
 	for {
@@ -396,8 +421,9 @@ func (b *tab) waitFor(what, expr string) {
 			return
 		}
 	}
+	state, exc := b.evalTry(pageState)
 	b.shot("timeout")
-	b.t.Fatalf("timed out waiting for %s (%s); last exception %q; page errors: %v", what, expr, last, b.problems())
+	b.t.Fatalf("timed out waiting for %s (%s); last exception %q; page errors: %v; page: %v%s", what, expr, last, b.problems(), state, exc)
 }
 
 // truthy is JavaScript's truthiness for a value that Runtime.evaluate returned by value. NaN and undefined
