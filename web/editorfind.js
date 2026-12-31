@@ -370,7 +370,7 @@ export function initFind(editor) {
     if (!hovered) close();
   });
 
-  // text null keeps the box as it is.
+  // text null keeps the last search, all selected, so typing starts a new one.
   function open(text) {
     scope(!panel.contains(document.activeElement));
     panel.dataset.open = '1';
@@ -382,6 +382,7 @@ export function initFind(editor) {
     load();
     draw();
     input.focus();
+    if (text === null) input.select();
     fit();
   }
 
