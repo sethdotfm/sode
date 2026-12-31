@@ -532,42 +532,41 @@ export function followBoxes(follows, levels, onPickDst, onAddDst, uid = '') {
 }
 
 // A pull past the end of scroller presses Load more. That is a touch dragged PULL px up and let go,
-// or WHEEL of wheel scroll at the bottom in one go. A pause starts over. box's --sode-pull
-// runs 0..1. when(): this layout is the one showing.
+// or WHEEL of wheel scroll at the bottom. Each load starts the sum again, and so does a pause of IDLE_MS, which is long
+// enough for slow wheel clicks to add up. box's --sode-pull runs 0..1. when(): this layout is the one showing.
 const PULL = 140,
   WHEEL = 700,
-  GAP_MS = 250;
+  IDLE_MS = 1500;
 export function pullToLoad(scroller, box, pager, when) {
   const el0 = () => (scroller === window ? document.scrollingElement : scroller);
   const atEnd = () => {
     const s = el0();
     return s.scrollTop + s.clientHeight >= s.scrollHeight - 2;
   };
-  const ready = () => when() && pager.hasMore() && !S.histLoading && !!box.querySelector('button');
+  let drawing = false; // the rows of the last load are not on the page yet
+  const ready = () => when() && !drawing && pager.hasMore() && !S.histLoading && !!box.querySelector('button');
   const show = (p) => box.style.setProperty('--sode-pull', String(Math.max(0, Math.min(1, p))));
   const fire = () => {
     show(0);
     pager.more();
+    drawing = true;
+    requestAnimationFrame(() => (drawing = false)); // after the draw that more() asked for
   };
 
   let sum = 0,
-    last = 0,
     idle = 0;
   scroller.addEventListener(
     'wheel',
     (e) => {
-      const now = performance.now();
-      if (now - last > GAP_MS) sum = 0;
-      last = now;
       clearTimeout(idle);
       if (e.deltaY <= 0 || !atEnd() || !ready()) {
-        sum = Math.min(sum, 0);
+        sum = 0;
         show(0);
         return;
       }
       sum += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el0().clientHeight : 1);
       if (sum >= WHEEL) {
-        sum = -Infinity;
+        sum = 0;
         fire();
         return;
       }
@@ -575,7 +574,7 @@ export function pullToLoad(scroller, box, pager, when) {
       idle = setTimeout(() => {
         sum = 0;
         show(0);
-      }, GAP_MS);
+      }, IDLE_MS);
     },
     { passive: true },
   );
