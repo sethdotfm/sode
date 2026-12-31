@@ -175,3 +175,33 @@ func TestChromeTipsClearOfTheirControl(t *testing.T) {
 	b.shot("tip-label")
 	b.check()
 }
+
+// A press closes the tip of its control, so it covers nothing that the press opens and never keeps an old text. The
+// focus that a closed dialog gives back brings no tip. A focus that a key moves does.
+func TestChromeTipClosesOnPress(t *testing.T) {
+	b := startBrowser(t, mouseFlags...)
+	a := simApp(t, startSim(t))
+	srv := seamServer(t, a)
+	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": false})
+	b.open(srv.URL + "/")
+	more := "#patch-view .sode__presets-all"
+	list := `!!document.getElementById('presets-list')?.offsetParent`
+	noTip := `new Promise((r) => setTimeout(() => r(document.querySelector('body > .sode__tip').hidden), 100))`
+	b.waitFor("the Presets strip", `!!document.querySelector('`+more+`')?.offsetParent`)
+	mouseTo(b, more)
+	b.waitFor("the tip of More", tipShows(more))
+	realClick(b, more)
+	b.waitFor("the dialog", list)
+	b.waitFor("the press closed the tip", noTip)
+	b.key("Escape", "Escape", 27, "")
+	b.waitFor("the dialog closes, and More has the focus and no tip", `!(`+list+`) && document.activeElement.matches('`+more+`') && `+noTip)
+
+	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": 700, "y": 880})
+	b.eval(`(() => { const n = document.createElement('button'); n.id = 'before-more'; document.querySelector('` + more + `').before(n); n.focus(); return true; })()`)
+	b.key("Tab", "Tab", 9, "")
+	b.waitFor("Tab to More shows its tip", tipShows(more))
+	b.key("Enter", "Enter", 13, "\r")
+	b.waitFor("Enter opens the dialog and closes the tip", list+` && document.querySelector('body > .sode__tip').hidden`)
+	b.check()
+}

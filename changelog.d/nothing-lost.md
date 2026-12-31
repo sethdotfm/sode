@@ -1,2 +1,3 @@
 - **Staged routes do not go with no warning.** With a route staged, or with a destination added in the Destination box, the browser asks before you leave or reload the main page or a live panel. A reload that Sode starts does not ask, and a panel in kiosk mode does not ask.
 - **The keyboard stays with you when a dialog closes.** The focus goes back to the control that opened the dialog. When that control is off or gone, it goes to the Source box, the Grid or More. After a sign-in on the main page, the next key goes to the Source box. Esc in the Confirm of an Undo goes back to that Undo in History.
+- **A tip closes when you press its control.** It no longer covers what the press opens. To delete a Page with no name, the question says the number one time.

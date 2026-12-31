@@ -12,6 +12,9 @@ tip.hidden = true;
 tip.setAttribute('aria-hidden', 'true');
 document.body.append(tip);
 let tipFor = null,
+  used = null, // the control that was pressed: its tip stays closed until the pointer comes again
+  pressed = [-9, -9], // the place of that press: Chrome sends a mouseover with no move when a dialog comes or goes
+  keyMove = false, // a key moved the focus. A closed dialog gives the focus back too, and that shows no tip.
   frame = 0,
   last = '';
 
@@ -172,7 +175,8 @@ const touchOnly = globalThis.matchMedia?.('(hover: none)') ?? { matches: false }
 document.addEventListener('mouseover', (e) => {
   if (touchOnly.matches) return;
   const t = e.target instanceof Element && e.target.closest('[data-sode-tip]');
-  if (t) showTip(t);
+  if (t !== used && Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) > 2) used = null;
+  if (t && t !== used) showTip(t);
   else if (tipFor && !tipFor.matches(':focus-visible, :has(:focus-visible)')) hideTip();
   const c = cutOff(e.target);
   if (!c) return hideCutTip();
@@ -193,7 +197,20 @@ document.addEventListener('focusin', (e) => {
     e.target instanceof Element &&
     e.target.matches(':focus-visible') &&
     (e.target.closest('[data-sode-tip]') || e.target.labels?.[0]?.closest('[data-sode-tip]'));
-  if (t) showTip(t);
+  if (t && keyMove) showTip(t);
 });
 document.addEventListener('focusout', hideCutTip);
+const MOVE_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
+for (const type of ['pointerdown', 'keydown'])
+  document.addEventListener(
+    type,
+    (e) => {
+      keyMove = MOVE_KEYS.has(e.key);
+      if (type === 'pointerdown') pressed = [e.clientX, e.clientY];
+      if (!tipFor || !(e.target instanceof Node) || !(tipFor.contains(e.target) || tipFor.control === e.target)) return;
+      used = tipFor;
+      hideTip();
+    },
+    true,
+  );
 for (const t of ['scroll', 'pointerdown', 'keydown']) document.addEventListener(t, hideCutTip, true);
