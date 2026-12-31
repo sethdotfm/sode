@@ -26,6 +26,8 @@ export const SAVE_FIELDS = Object.freeze({
   tieHopWeight: 'tie-lines',
   trustedProxies: 'proxy',
   requireHttps: 'proxy',
+  scheduledBackup: 'scheduled-backup',
+  backupKeep: 'scheduled-backup',
   maxPinLen: 'users',
   guestRights: 'users',
   api: 'api',

@@ -5,6 +5,7 @@
 import { el, connState, setDot, routerTitle, routerIcon, linkList } from './core.js';
 import { statusInfo } from './statusinfo.js';
 import { barMark } from './routerlinkrules.js';
+import { backupFailed } from './backupstatus.js';
 
 // n is { root, srvDot, srvText, routers, addr }. Returns connState(), so a caller can act on a lost link.
 export function paintConn(n) {
@@ -26,9 +27,10 @@ export function paintConn(n) {
 // The Server status: a button (index.html, connBox) that opens the router list, as the Routers icon does. c is
 // connState(). Returns the button.
 export function paintServer(dot, text, c) {
-  setDot(dot, text, [c.ws[0], 'Server'], { base: 'server', label: c.ws[1] });
+  const [state, label] = backupFailed() ? ['caution', `${c.ws[1]}. The last backup failed`] : c.ws;
+  setDot(dot, text, [state, 'Server'], { base: 'server', label });
   const open = dot.closest('.sode__conn-srv');
-  listLabel(open, c.ws[1]);
+  listLabel(open, label);
   return open;
 }
 

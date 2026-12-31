@@ -325,6 +325,8 @@ statusLabel: address
 | `apiClients` | empty | At most 12 clients of an Administrator, and 12 for each user. Clients of panels do not count |
 | `publicPanels` | `true` | Public panels allowed. When off, no panel opens without a sign-in or a key |
 | `newPanelActs` | `public` | The Authentication mode that a new panel starts with: `session`, `api`, `both` or `public` |
+| `scheduledBackup` | `true` | Make a [scheduled backup](#scheduled-backup) each night |
+| `backupKeep` | `14` | How many scheduled backups Sode keeps, 1 to 100 |
 
 #### Each entry of routers
 
@@ -559,10 +561,19 @@ All of Sode's data is in the directory of the config file, `/data` in the image.
 | `artdefaults.yaml`, `artdefaults.art/` | Default artwork | 2000 entries, 64 MB |
 | `icons.yaml`, `icons/` | The Icon library (see [Icon library files](#icon-library-files)) | 64 MB |
 | `inbox/` | Copies that users send to each other | 100 waiting for each user, 30 days |
+| `backups/` | The [scheduled backups](#scheduled-backup) | The newest 14 (`backupKeep`) |
 | `import-staging/` | An import in progress. Sode empties it at start | |
 | `v1/` | The files of a v1 install (see [Start and stop](#start-and-stop)) | |
 
 The config and its copies hold PIN hashes, so copy them with care. A failed backup of the config is a line in the server output, and it does not stop a save or a start.
+
+#### Scheduled backup
+
+At 03:00 each night, Sode writes the file of **Back up everything** to `backups/sode-backup-<UTC time>.zip`. The time is in the time zone of the server. The image uses UTC, and the variable `TZ` changes it, for example `TZ=Europe/Berlin`. When Sode was off at that time, it makes the backup a minute after its start. A new install gets its first one a minute after the setup.
+
+Settings > Server > Scheduled backup turns it off, sets how many Sode keeps, and downloads or restores one. Only an Administrator sees it. A download asks for the PIN, since the file holds PIN hashes. **Restore…** opens the file in the Import tab with Replace import. A backup has no History, no logs and no This browser settings. Sode never sends it to a different computer, and it is on the same disk as the data. So download one from time to time.
+
+Sode makes no backup when the free space is less than two times the last one. When a backup fails, the last good one stays. The Server status shows it to an Administrator, the Communication Log has a row, and Sode tries again each hour. Sode deletes only files with its own backup names. Without `SODE_CONFIG` there is no scheduled backup.
 
 **History is not saved.** When Sode cannot write the History file, for example on a full disk, takes still work. The main page and `/log` show **History is not saved** with the reason and the count of entries that are only in memory. Sode tries again every 10 seconds. A restart before that loses the entries. At most 50,000 entries wait in memory. After that the oldest ones go, and a row in the Communication Log says so.
 

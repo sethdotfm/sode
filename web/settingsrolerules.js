@@ -23,6 +23,7 @@ export const SECTION_ROLES = Object.freeze({
   panels: ADMIN_HIDDEN,
   proxy: ADMIN_HIDDEN,
   'export-import': ADMIN_HIDDEN,
+  'scheduled-backup': ADMIN_HIDDEN,
   'run-setup-again': ADMIN_HIDDEN,
 });
 

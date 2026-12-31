@@ -74,6 +74,7 @@ export const S = {
   installUid: '', // from the hello; Item links name it
   noAdministrator: false, // users and no Administrator: the page shows the recovery banner
   notSaved: false,
+  backupFailed: null, // { at, why } after a scheduled backup that was not made (backupstatus.js)
   historyUnsaved: null, // { n, err } while the History file does not take entries (historyunsaved.js)
   setup: null, // setupwizard.js
   levelDefaults: [],
@@ -482,6 +483,7 @@ function handle(m) {
       S.noAdministrator = !!m.noAdministrator;
       S.notSaved = !!m.notSaved;
       S.historyUnsaved = m.historyUnsaved || null;
+      S.backupFailed = m.backupFailed || null;
       S.setup = m.setup || null;
       S.levelDefaults = m.levelDefaults || [];
       setRouters(m.routers || []);
@@ -814,8 +816,8 @@ on('conn', () => {
 // tells the state apart by its shape, also in greyscale. data-state is one of STATE_GLYPH's keys; the HTML leaves it
 // out until the first paint. label is the spoken name with the state; count shows after the glyph, so it stays where
 // the words hide. The icons are made only on a change: panel pages repaint often.
-const STATE_GLYPH = { ok: 'circle-check', warn: 'loader-circle', error: 'circle-x', idle: 'circle-minus', info: 'circle-dot' };
-const STATE_COLOR = { warn: 'bl-icon--warn', error: 'bl-icon--error' };
+const STATE_GLYPH = { ok: 'circle-check', warn: 'loader-circle', caution: 'triangle-alert', error: 'circle-x', idle: 'circle-minus', info: 'circle-dot' };
+const STATE_COLOR = { warn: 'bl-icon--warn', caution: 'bl-icon--warn', error: 'bl-icon--error' };
 export function setDot(dotEl, textEl, [state, text], { base, label = text, count = '' } = {}) {
   if (dotEl.dataset.base !== base) {
     dotEl.dataset.base = base;
