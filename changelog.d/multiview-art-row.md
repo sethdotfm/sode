@@ -1,0 +1,1 @@
+- **Artwork on Multiview buttons is above the words.** On a pip and on Back to Multiview, the artwork has its own row and never covers the words. Images keep their shape. In a very low cell only the words show.

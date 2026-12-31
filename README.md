@@ -8,7 +8,7 @@
 
 Sode is a web page for patching video routers that speak SW-P-08, built and tested on a Ross Ultrix. You type a source, a destination and levels, press Enter, and confirm with one key, from any browser on the network. It runs as one small container beside your router, and it needs no internet connection.
 
-[![The Sode main page: the Source, Destination and Levels boxes, the Presets strip and History](web/manual/img/main.webp)](https://sethdotfm.github.io/sode/manual/take.html)
+[![The Sode main page: the Source, Destination and Levels boxes, the Presets strip and History](web/docs/img/main.webp)](https://sethdotfm.github.io/sode/docs/take.html)
 
 ## What it does
 
@@ -29,24 +29,34 @@ Save this as `compose.yaml`:
 ```yaml
 services:
   sode:
-    image: ghcr.io/sethdotfm/sode:latest
+    image: ghcr.io/sethdotfm/sode:2.0.0-rc.2
     restart: unless-stopped
     ports: ["8080:8080"]
     volumes: ["sode-data:/data"]
     environment:
       SODE_ROUTER: 10.0.0.50:8910   # your router's SW-P-08 host:port
+      SODE_SETUP_CODE: ${SODE_SETUP_CODE:?Set SODE_SETUP_CODE}
       # SODE_ALLOWED_HOSTS: sode.example.com # optional: answer only these host names
-      # SODE_SETUP_CODE: pick-a-code # optional: the setup wizard asks for it
 
 volumes:
   sode-data:
 ```
 
+Any browser on the network can open the setup wizard until setup is complete, so the wizard asks for a setup code first. Pick a code of your own. Make a file with the name `.env` beside `compose.yaml`, and type your code after the `=`:
+
+```sh
+SODE_SETUP_CODE=
+```
+
+With no code, Docker Compose stops and says "Set SODE_SETUP_CODE". Keep the file, since each `docker compose` command reads it.
+
 ```sh
 docker compose up -d     # then open http://localhost:8080
 ```
 
-The setup wizard opens in the browser. It asks for your user, the router and an Access preset, and `SODE_*` variables such as `SODE_ROUTER` fill its fields. Any browser on the network can run the wizard until it is complete. To stop that, set `SODE_SETUP_CODE`.
+The setup wizard opens in the browser. After the code, it asks for your user, the router and an Access preset. `SODE_*` variables such as `SODE_ROUTER` fill its fields.
+
+`2.0.0-rc.2` is a release candidate, and it is the first published image with the setup wizard. `latest` is still Beta 1.4, which has no wizard.
 
 All data is in the `sode-data` volume. You change settings in Sode, and a save applies immediately.
 
@@ -59,8 +69,10 @@ A simulator comes with the source. It has 200 sources, 120 destinations and 17 l
 ```sh
 git clone https://github.com/sethdotfm/sode.git
 cd sode
-docker compose --profile sim up --build    # then open http://localhost:8080
+docker compose --env-file sim.env --profile sim up --build    # then open http://localhost:8080
 ```
+
+`sim.env` sets the setup code `test`, which the wizard asks for.
 
 With Go, in two terminals:
 
@@ -73,18 +85,18 @@ The Go commands have no setup wizard and keep changes in memory only.
 
 ## Documentation
 
-Each Sode has the manual at `/manual/`, for example `http://localhost:8080/manual/`. It needs no internet connection. The links below go to [the same manual on the web](https://sethdotfm.github.io/sode/manual/). In a checkout, open `web/manual/index.html`.
+Each Sode has the Docs at `/docs/`, for example `http://localhost:8080/docs/`. They need no internet connection. The links below go to [the same Docs on the web](https://sethdotfm.github.io/sode/docs/). In a checkout, open `web/docs/index.html`.
 
 | You want to | Read |
 |---|---|
-| Set up Sode | [First setup](https://sethdotfm.github.io/sode/manual/setup.html) |
-| Take a route | [Take a route](https://sethdotfm.github.io/sode/manual/take.html), [Levels](https://sethdotfm.github.io/sode/manual/levels.html), [Keyboard](https://sethdotfm.github.io/sode/manual/keyboard.html) |
-| Undo a take | [History and Undo](https://sethdotfm.github.io/sode/manual/history.html) |
-| Save routes to fire again | [Presets](https://sethdotfm.github.io/sode/manual/presets.html) |
-| Make a page of buttons or a grid | [Buttons panels](https://sethdotfm.github.io/sode/manual/buttons-panels.html), [Grid panels](https://sethdotfm.github.io/sode/manual/grid-panels.html) |
-| Add people, PINs and limits | [Users and locks](https://sethdotfm.github.io/sode/manual/users.html) |
-| Add a second router | [Routers and tie lines](https://sethdotfm.github.io/sode/manual/routers.html) |
-| Find what is wrong | [Troubleshooting](https://sethdotfm.github.io/sode/manual/troubleshooting.html) |
+| Set up Sode | [First setup](https://sethdotfm.github.io/sode/docs/setup.html) |
+| Take a route | [Take a route](https://sethdotfm.github.io/sode/docs/take.html), [Levels](https://sethdotfm.github.io/sode/docs/levels.html), [Keyboard](https://sethdotfm.github.io/sode/docs/keyboard.html) |
+| Undo a take | [History and Undo](https://sethdotfm.github.io/sode/docs/history.html) |
+| Save routes to fire again | [Presets](https://sethdotfm.github.io/sode/docs/presets.html) |
+| Make a page of buttons or a grid | [Buttons panels](https://sethdotfm.github.io/sode/docs/buttons-panels.html), [Grid panels](https://sethdotfm.github.io/sode/docs/grid-panels.html) |
+| Add people, PINs and limits | [Users and locks](https://sethdotfm.github.io/sode/docs/users.html) |
+| Add a second router | [Routers and tie lines](https://sethdotfm.github.io/sode/docs/routers.html) |
+| Find what is wrong | [Troubleshooting](https://sethdotfm.github.io/sode/docs/troubleshooting.html) |
 | Look up a variable, a config key, a file or a key | [docs/reference.md](docs/reference.md) |
 | Write an app that uses Sode | [docs/api.md](docs/api.md) |
 | Connect an AI assistant | [docs/mcp.md](docs/mcp.md) |

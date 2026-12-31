@@ -12,6 +12,7 @@ import {
   CHIP_CATEGORIES,
   CATEGORY_LABEL,
   CATEGORY_ICON,
+  placedKind,
   findIcon,
   chipKinds,
   findEntries,
@@ -143,10 +144,7 @@ export function initFind(editor) {
       preview.push({ node, cls: node.className, kids: [...node.childNodes] });
       node.classList.add('is-preview', 'bl-state-busy');
       if (s.replace) node.classList.add('is-replaced', 'bl-state-warn');
-      node.replaceChildren(
-        icon(CATEGORY_ICON[s.entry.category === 'page' ? 'goToPage' : s.entry.category]),
-        el('span', 'bl-clamp-3 sode-ed__text', s.entry.label),
-      );
+      node.replaceChildren(icon(CATEGORY_ICON[placedKind(s.entry.category)]), el('span', 'bl-clamp-3 sode-ed__text', s.entry.label));
     }
   }
   function describe(plan) {
@@ -372,7 +370,7 @@ export function initFind(editor) {
     if (!hovered) close();
   });
 
-  // text null keeps the box as it is.
+  // text null keeps the last search, all selected, so typing starts a new one.
   function open(text) {
     scope(!panel.contains(document.activeElement));
     panel.dataset.open = '1';
@@ -384,6 +382,7 @@ export function initFind(editor) {
     load();
     draw();
     input.focus();
+    if (text === null) input.select();
     fit();
   }
 
@@ -406,7 +405,7 @@ export function initFind(editor) {
       if (had && !panel.contains(document.activeElement)) input.focus({ preventScroll: true });
       draw();
     });
-    return [{ label: 'Find', icon: 'search', panel, run: () => open(null) }];
+    return [{ label: 'Find', panel, run: () => open(null) }];
   });
   editor.refresh();
 

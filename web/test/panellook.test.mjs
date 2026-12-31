@@ -127,16 +127,13 @@ test('the pulse runs on a panel grid with a pulsing cell, never on the root', ()
   assert.doesNotMatch(css, /:root\s*\{[^}]*animation/);
   const rule = /\.sode-panel__grid:has\(([^)]*)\)\s*\{[^}]*animation:\s*sode-panel-pulse[^;]*infinite/.exec(css);
   assert.ok(rule, 'the animation is on .sode-panel__grid:has(...)');
-  for (const state of ['[data-s="staged"]', '[data-s="pending"]', '.sode-panel__take--armed']) assert.ok(rule[1].includes(state), `${state} starts the pulse`);
+  assert.equal(rule[1], '.sode-panel__take--armed', 'only an armed Take pulses');
 });
 
-test('with reduced motion the pulse stops and the state is still carried by static rings', () => {
+test('with reduced motion the pulse stops and an armed Take still has its static ring', () => {
   const reduced = /@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*?\}\s*\}/.exec(css)[0];
   assert.match(reduced, /animation:\s*none/);
-  for (const sel of ['[data-s="staged"]', '[data-s="pending"]', '--armed']) {
-    const rule = new RegExp(`${sel.replace(/[[\]"\\-]/g, '\\$&')}[^{]*\\{[^}]*box-shadow: inset`).test(css);
-    assert.equal(rule, true, `${sel} has a ring`);
-  }
+  assert.match(css, /\.sode-panel__take--armed \{[^}]*box-shadow: inset/, 'an armed Take has a ring');
 });
 
 test('fullscreen is a stored switch, and hide text only counts with artwork', async () => {
@@ -179,7 +176,7 @@ test('landscape locks the turn once fullscreen starts, and a refused lock change
 test('hidden text stays readable by screen readers, on the panel page and in the editor square', () => {
   assert.match(
     css,
-    /\.sode-panel__cell\[data-hide-text\] \.sode-panel__text,\s*\.sode-ed__sq\[data-hide-text\] \.sode-ed__text \{[^}]*inline-size: 1px;[^}]*inset-inline-start: -100vw;[^}]*overflow: hidden;/,
+    /\.sode-panel__cell\[data-hide-text\] :is\(\.sode-panel__text, \.sode-tile__main\),\s*\.sode-ed__sq\[data-hide-text\] \.sode-ed__text \{[^}]*inline-size: 1px;[^}]*inset-inline-start: -100vw;[^}]*overflow: hidden;/,
   );
 });
 
@@ -224,6 +221,16 @@ test('Icon A and Icon B share the row 40 to 60, and each alone fills it', () => 
   assert.match(css, /\.sode-panel__art-a:not\(:only-child\) \{[^}]*flex: 0 1 40%/);
   assert.match(css, /\.sode-panel__art-b:not\(:only-child\) \{[^}]*flex: 0 1 60%/);
   assert.match(css, /\.sode-panel__art-b--wide \{[^}]*font-size: min\(/);
+});
+
+test('Back to Multiview never has its artwork behind its words', async () => {
+  const { labelOf } = await import('../panellook.js');
+  const back = { kind: 'backToMultiview', art: 'icon:tv' };
+  assert.deepEqual(
+    [{}, { labelPos: 'middle' }, { labelPos: 'bottom' }, { labelPos: 'top' }, { hideText: true }, { art: '' }].map((c) => labelOf({ ...back, ...c })),
+    ['bottom', 'bottom', 'bottom', 'top', 'hide', ''],
+  );
+  assert.equal(labelOf({ kind: 'source', art: 'icon:tv' }), 'middle');
 });
 
 // With the text hidden, nothing covers the artwork, so it draws at full strength.

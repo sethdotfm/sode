@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LAYOUTS, layoutPlan, fillPips, layoutCells, destPatch, pipsText } from '../multiviewlayouts.js';
+import { LAYOUTS, layoutPlan, shrinkPlan, fillPips, layoutCells, destPatch, pipsText } from '../multiviewlayouts.js';
 
 const box = (c) => [c.r, c.c, c.rs, c.cs];
 const plan = (id, rows, cols, take = false) => layoutPlan(id, { rows, cols, take });
@@ -86,6 +86,22 @@ test('a layout that does not fit gives the smallest larger size, and no side is 
   assert.deepEqual(size('2+8', 3, 8, true), [false, 8, 4]);
   assert.deepEqual(size('1+5', 2, 2), [false, 3, 3]);
   assert.deepEqual(size('3x3', 24, 1, true), [false, 3, 24]);
+});
+
+test('a layout that fits takes away the rows and columns that it does not fill, when no other Page has a cell there', () => {
+  const small = (others, ...a) => {
+    const p = shrinkPlan(plan(...a), others);
+    return [p.cols, p.rows];
+  };
+  const at = (r, c, rs = 1, cs = 1) => ({ r, c, rs, cs, kind: 'source' });
+  assert.deepEqual(small([], '2x2', 4, 8, true), [6, 4]);
+  assert.deepEqual(small([], '3x3', 4, 8), [3, 3]);
+  assert.deepEqual(small([], '4x4', 4, 4), [4, 4], 'nothing to take away');
+  assert.deepEqual(small([at(4, 6), at(1, 1)], '2x2', 4, 8, true), [6, 4]);
+  assert.deepEqual(small([at(1, 1), at(1, 7)], '2x2', 4, 8, true), [8, 4]);
+  assert.deepEqual(small([at(1, 6, 1, 2)], '2x2', 4, 8, true), [8, 4], 'a merged cell is not cut');
+  assert.deepEqual(small([{ r: 4, c: 1, kind: 'take' }], '3x3', 4, 8), [8, 4]);
+  assert.deepEqual(small([], '3x3', 24, 1), [3, 24], 'a panel that is too small only grows');
 });
 
 test('on every grid the cells are inside it and never on each other, and each pip is a square block', () => {

@@ -5,7 +5,7 @@ import { $, el, icon, whyTip } from './core.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
 import { btn, check } from './formbits.js';
 import { question } from './modal.js';
-import { saveTemplateBody, templateGrid, groupTemplates, templateNote } from './templaterules.js';
+import { saveTemplateBody, groupTemplates, templateNote } from './templaterules.js';
 import { pagesOf } from './panelpages.js';
 import { focusBox } from './dialogkeys.js';
 import { guardNext } from './pressguard.js';
@@ -136,7 +136,7 @@ export function initTemplates(editor) {
     }
 
     function applyTemplate(t) {
-      editor.replacePages(pagesOf(t), templateGrid(t));
+      editor.replacePages(pagesOf(t), { what: 'template', rows: t.rows, cols: t.cols });
       if (t.settings) editor.setFields({ settings: { ...editor.fields().settings, ...t.settings } });
       editor.status(`Applied ${t.name}.`);
       close();

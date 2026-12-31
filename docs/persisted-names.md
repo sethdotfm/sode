@@ -34,6 +34,8 @@ The glossary term Other route replaced an older term (owner decision, 2026-12-02
 
 These names refer to the router's own salvo, so they are correct and not part of this audit: `fireMode` (`native`), `salvoGroup`, `SODE_SALVO_GROUP`, `SIM_NO_SALVO` and `SIM_SALVO_ANNOUNCE`. The `kind` values `salvoStage`, `salvoStageExt` and `salvoGo` are also the router's.
 
+One row key of the Palette keeps the name that the Docs had before: `page:manual`. Palette pins and last picks hold it in the browser, in `config.yaml` and in export files.
+
 ## Names v2 renamed
 
 v2 loads no v1 files, and a page whose build label differs from the hello's reloads itself. So these renames need no path that reads the old name.
@@ -167,7 +169,7 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
   - `page` on a `goToPage` cell: its target Page's id. A missing Page is kept and reads as unassigned.
   - `page` on a `destination` cell (Opens Page): the Page that a pip opens. It stays stored while Multiview is off. A missing Page is kept and greys the pip.
   - `show` on a `pageName` cell: a list of `number` and `name`; without it, `name`.
-  - `show` on an `info` cell: a list of `panel`, `number`, `page` and `instance`; without it, all but `number`.
+  - `show` on an `info` cell: a list of `heading`, `panel`, `number`, `page` and `instance`; without it, all but `heading` and `number`. With `heading`, `caption` is the text of the Heading.
   - `caption`, `levels` (UI levels).
 
   Panel `settings` read so far:

@@ -1,43 +1,38 @@
 // The guard against a double press. A press that arms a button, or that removes a row so the next row's Remove comes
-// under the pointer, calls guardNext(e). For PRESS_GUARD_MS the next click at that place, or by key, does nothing. A held key does
-// nothing until it is up. The time is the kit guard's (GUIDE.md). A click from a script is no press, so it passes.
+// under the pointer, calls guardNext(e). For PRESS_GUARD_MS the next click at that place, or by key, does nothing. The time
+// is the kit guard's (GUIDE.md). A click from a script is no press, so it passes. A held Enter is one press everywhere.
+import { typing } from './gridchords.js';
 
 export const PRESS_GUARD_MS = 400;
 const NEAR_PX = 12;
 
-let last = null; // { until, x, y, key, held } of the press, or { until, all }
-let enterDown = false;
+let last = null; // { until, x, y, key } of the press, or { until, all }
 
 // Whether a press came by key: the detail of its click is 0.
 export const byKey = (e = globalThis.event) => e?.detail === 0;
 
 // Pure (node-tested). Whether a click at the time now is a second press of p.
 export function blocksPress(p, click, now) {
-  if (!p) return false;
-  if (p.all) return now < p.until;
-  if (p.key) return byKey(click) && (p.held || now < p.until);
-  return now < p.until && !byKey(click) && Math.hypot(click.x - p.x, click.y - p.y) <= NEAR_PX;
+  if (!p || now >= p.until) return false;
+  if (p.all) return true;
+  return p.key ? byKey(click) : !byKey(click) && Math.hypot(click.x - p.x, click.y - p.y) <= NEAR_PX;
 }
 
-// Pure (node-tested). The guard that a press arms. Only a click by Enter comes while its key is down. Space clicks after
-// its own keyup, so no release would end a hold of it.
-export const pressOf = (e, now, enterDown) => {
-  const key = byKey(e);
-  return { until: now + PRESS_GUARD_MS, x: e.clientX, y: e.clientY, key, held: key && enterDown };
-};
-
-// Pure (node-tested). p after a key event. Only Enter ends its own hold. A new press of it means that its release was lost.
-export const afterKey = (p, e) => (p?.held && e.key === 'Enter' && !e.repeat ? { ...p, held: false } : p);
+// Pure (node-tested). A held Enter clicks a button again and again, and a button clicks on the release of Space only.
+// In a field, a held Enter goes on: it adds lines, and steps through matches.
+export const heldEnter = (e) => e.key === 'Enter' && !!e.repeat && !typing(e.target);
 
 // e: the press, by default the event that runs now.
 export function guardNext(e = globalThis.event) {
-  if (e?.isTrusted) last = pressOf(e, performance.now(), enterDown);
+  if (e?.isTrusted) last = { until: performance.now() + PRESS_GUARD_MS, x: e.clientX, y: e.clientY, key: byKey(e) };
 }
 
 // What is under each pointer changed with no press (panellive.js), so no press counts for the same time.
 export function guardAll() {
   last = { until: performance.now() + PRESS_GUARD_MS, all: true };
 }
+// For the keys that a page handles itself: they make no click.
+export const guardsAll = () => !!last?.all && performance.now() < last.until;
 
 // A redraw between the down and the up of a press loses the click, or puts another control under the pointer. So a change
 // that no press made waits while pressing() is true. afterPress(f) runs f at once, or when the press ends.
@@ -71,18 +66,14 @@ if (globalThis.document) {
     },
     true,
   );
-  for (const type of ['keydown', 'keyup'])
-    document.addEventListener(
-      type,
-      (e) => {
-        if (e.key === 'Enter') enterDown = type === 'keydown';
-        last = afterKey(last, e);
-      },
-      true,
-    );
-  // Its release goes to the window that has the focus then.
-  document.defaultView?.addEventListener('blur', () => {
-    enterDown = false;
-    if (last) last = { ...last, held: false };
-  });
+  // On the window, so it comes before the page's own key handlers, as for a held Esc (dialogkeys.js).
+  document.defaultView?.addEventListener(
+    'keydown',
+    (e) => {
+      if (!heldEnter(e)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true,
+  );
 }

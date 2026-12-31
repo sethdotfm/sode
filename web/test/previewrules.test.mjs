@@ -23,7 +23,7 @@ test('previewModel: counts, order, grey and left out for a mix', () => {
     ],
     out: [{ reason: 'Destination 9: not on the router' }],
   });
-  assert.equal(m.head, '5 routes, 3 change, 2 already there, 1 left out');
+  assert.equal(m.head, '5 routes, 3 changes, 2 already there, 1 left out');
   assert.deepEqual(m.counts, { routes: 5, change: 3, there: 2, part: 0, out: 1 });
   assert.deepEqual(
     m.rows.map((r) => [r.dst ?? '', r.state]),
@@ -54,7 +54,7 @@ test('previewModel: the levels of a row are those it will get, in order', () => 
   });
   assert.deepEqual(m.rows[0].levels, [1, 2, 3]);
   assert.equal(m.rows[0].state, 'change');
-  assert.equal(m.head, '1 route, 1 changes');
+  assert.equal(m.head, '1 route, 1 change');
 });
 
 test('previewModel: a route with no levels or no source changes nothing it can say is there', () => {
@@ -80,7 +80,7 @@ test('previewModel: a destination with a route and a left-out part counts once, 
     ],
   });
   assert.deepEqual(m.counts, { routes: 2, change: 2, there: 0, part: 1, out: 2 });
-  assert.equal(m.head, '2 routes, 2 change, 1 partly left out, 2 left out');
+  assert.equal(m.head, '2 routes, 2 changes, 1 partly left out, 2 left out');
 });
 
 test('headParts: each count with its words, for a bl-num on the number', () => {
@@ -94,7 +94,7 @@ test('headParts: each count with its words, for a bl-num on the number', () => {
 test('plural: one word, or the many form', () => {
   assert.equal(plural(1, 'route'), '1 route');
   assert.equal(plural(2, 'route'), '2 routes');
-  assert.equal(plural(2, 'changes', 'change'), '2 change');
+  assert.equal(plural(2, 'entry', 'entries'), '2 entries');
 });
 
 test('nowRows: a source not known or nothing routed has no id', () => {
@@ -110,9 +110,9 @@ test('nowRows: a source not known or nothing routed has no id', () => {
       (r) => `S${r.src}`,
     ),
     [
-      { id: 'R 4', levels: [1], show: 'S4' },
-      { id: null, levels: [2], show: 'S-1' },
-      { id: null, levels: [3], show: 'Snull' },
+      { id: 'R 4', src: 4, levels: [1], show: 'S4' },
+      { id: null, src: -1, levels: [2], show: 'S-1' },
+      { id: null, src: null, levels: [3], show: 'Snull' },
     ],
   );
 });

@@ -44,9 +44,9 @@ func TestChromeTiePickerTakesByMouse(t *testing.T) {
 	const picked = `document.getElementById('tiepick').hidden + ' ' + document.querySelector('.sode-tiepick__choice[aria-selected="true"]')?.dataset.tie + ' ' + document.getElementById('confirm').hidden + ' ' + !(document.getElementById('tieconfirm')?.hidden === false)`
 	b.waitFor("Take is ready", `!document.getElementById('tiepick-take').disabled`)
 	was := b.eval(picked)
-	const help = `document.querySelector('#tiepick a[data-manual]')`
+	const help = `document.querySelector('#tiepick a[data-docs]')`
 	f1(b)
-	b.waitFor("F1 in the picker", `window.sodeOpened === '/manual/routers.html#across _blank noopener'`)
+	b.waitFor("F1 in the picker", `window.sodeOpened === '/docs/routers.html#across _blank noopener'`)
 	b.eval(`window.sodeClicks = 0; ` + help + `.addEventListener('click', (e) => { window.sodeClicks++; e.preventDefault(); }); ` + help + `.focus(); true`)
 	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyDown", "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13, "text": "\r"})
 	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyUp", "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13})
@@ -71,7 +71,7 @@ func TestChromeTiePickerTakesByMouse(t *testing.T) {
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
 	b.waitFor("the picker closes", `document.getElementById('tiepick').hidden`)
 	b.waitFor("the tie Confirm", `document.getElementById('tieconfirm')?.hidden === false`)
-	b.noManualKey("the tie Confirm")
+	b.noDocsKey("the tie Confirm")
 	b.tieConfirm()
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 3, 11)

@@ -26,6 +26,11 @@ const stageChunk = 64
 // are dropped.
 type fireState struct {
 	acks chan swp08.SalvoAck
+	over chan struct{} // closed when the link drops or the router changes: no acknowledge comes (endWaits)
+}
+
+func newFireState(n int) *fireState {
+	return &fireState{acks: make(chan swp08.SalvoAck, n), over: make(chan struct{})}
 }
 
 // onSalvoAck gives an acknowledge from router u to the fire in progress there. Caller holds mu.
@@ -49,6 +54,8 @@ func (fs *fireState) await(d time.Duration, ok func(swp08.SalvoAck) bool) (swp08
 			if ok(x) {
 				return x, true
 			}
+		case <-fs.over:
+			return swp08.SalvoAck{}, false
 		case <-t.C:
 			return swp08.SalvoAck{}, false
 		}
@@ -265,7 +272,7 @@ func (a *App) fireLocked(r *runtime, u *routerUnit, staged []*routeRun) (sent bo
 	for _, t := range staged {
 		n += len(t.w.levels)
 	}
-	fs := &fireState{acks: make(chan swp08.SalvoAck, n+16)}
+	fs := newFireState(n + 16)
 	a.setFire(u, fs)
 	defer a.setFire(u, nil)
 	rc := r.routerOf(u.uid())
@@ -390,7 +397,7 @@ func (a *App) clearStaleSalvo(u *routerUnit) {
 	}
 	a.lockFire(u, "the salvo clear after a connect")
 	defer a.unlockFire(u)
-	fs := &fireState{acks: make(chan swp08.SalvoAck, 16)}
+	fs := newFireState(16)
 	a.mu.Lock()
 	u.fire = fs
 	ext := u.ext

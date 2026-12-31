@@ -14,6 +14,7 @@ import { createFacts } from './editorfacts.js';
 import { createShowBoxes } from './editorshow.js';
 import { createColorField } from './editorcolor.js';
 import { withDefault } from './panellook.js';
+import { isHeading } from './pagecells.js';
 import { isGridPanel } from './gridpaneledges.js';
 import { artToolPlan, applyArtTool, leftNote, sharedLabel } from './arttoolrules.js';
 import { plural } from './gridclip.js';
@@ -189,7 +190,12 @@ export function createCellTab(ed, { picked }) {
     const several = cs.length > 1;
     showForm(!!c || several);
     if (!c && !several) {
-      hint.textContent = cs.length === 1 ? 'Select the whole cell to change its settings.' : 'Select a square.';
+      hint.textContent =
+        cs.length === 1
+          ? 'Select the whole cell to change its settings.'
+          : ed.grid().sel
+            ? 'No cell here yet. Choose Type or Find in the menu.'
+            : 'Select a square.';
       return;
     }
     const first = cs[0];
@@ -207,7 +213,8 @@ export function createCellTab(ed, { picked }) {
     captionField.hidden = sizeRow.hidden = facts.node.hidden = false;
     facts.update(cs);
     captionHint.textContent = cs.every((x) => x.kind === 'source' || x.kind === 'destination') ? 'Empty shows the router name.' : '';
-    caption.placeholder = several && same(cs, 'caption') === '' && cs.some((x) => x.caption) ? 'Several values' : '';
+    const severalTexts = several && same(cs, 'caption') === '' && cs.some((x) => x.caption);
+    caption.placeholder = severalTexts ? 'Several values' : cs.every(isHeading) ? 'Heading text' : '';
     put(caption, same(cs, 'caption'), fresh);
     put(size, String(same(cs, 'fontSize') || 100), fresh); // shown, so the arrows step from the default
     const levelCells = cs.filter((x) => LEVEL_KINDS.includes(x.kind));

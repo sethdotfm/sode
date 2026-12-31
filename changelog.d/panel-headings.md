@@ -1,0 +1,3 @@
+- A Buttons panel can have headings, such as Cameras, Replay and Graphics. Choose Heading in the editor's Find, or set Heading in Show on an Info cell, and write the text in Text on the cell. A heading has no box and no color, and a screen reader reads it as a heading.
+- On a panel page, the Tab key and a screen reader go through the cells row by row, in each panel.
+- API and AI assistants: `show` on an `info` cell can hold `heading`, and `caption` is then its text. A template always keeps it.

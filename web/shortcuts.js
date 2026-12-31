@@ -3,7 +3,7 @@
 import { $, el, on } from './core.js';
 import { mac, keyLabel } from './keys.js';
 import { focusBox, trapTab } from './dialogkeys.js';
-import { headerLink, PAGE } from './manuallink.js';
+import { headerLink, PAGE } from './docslink.js';
 
 // The open list's close, which a Lock runs.
 let shut = null;

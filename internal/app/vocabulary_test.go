@@ -83,6 +83,9 @@ var retiredWords = []retiredWord{
 	{Terms: []string{"server uptime"}, Re: wordRe(`(?i)server uptimes?`)},
 	// The hyphen keeps it to text: the `oneOff` wire and API names are kept for the v2 API.
 	{Terms: []string{"one-off"}, Re: wordRe(`(?i)one[- ]?offs?`)},
+	// The adjective stays (**Manual**), so this finds only the help pages' old name. TestHelpIsCalledDocs has the addresses and code names.
+	{Terms: []string{"manual", "user manual"}, Re: wordRe(`(?i)(?:the|this|user|sode|offline) manual(?: (?:page|link|icon|row|topic)s?)?`)},
+	{Terms: []string{"hand mode"}, Re: wordRe(`(?i)hand mode`)},
 }
 
 // vocabMask keeps phrases with a retired word that are correct: the router's own `salvo` and fireMode `native`.
@@ -91,11 +94,14 @@ var vocabMask = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\b(?:native|router'?s?(?: own)?) salvos?\b`),
 	regexp.MustCompile(`(?i)\bfire salvo \d+`),
 	regexp.MustCompile(`\*\*Salvo\*\*`),
+	regexp.MustCompile(`\*\*Manual\*\*`),
+	regexp.MustCompile(`(?i)\bmanual (?:control|take|backup)s?`),
 }
 
 // vocabAllow exempts whole lines from one row, named by its first term (empty means any).
 // File is a path suffix and Line a regexp; Why says what is kept.
 var vocabAllow = []allowEntry{
+	{"manual", "docs/superpowers/plans/2026-12-30-panel-notes.md", ".", "an old plan stays as written"},
 	{"salvo", "docs/agents/salvos.md", ".", "the native group-send fire mode and the router's salvos"},
 	{"one-off", "", "(?i)`[^`]*one-?offs?[^`]*`", "sent name, kept for v2 API, and Go names that the docs quote"},
 	{"account", "web/settingsindex.js", ".", "search aliases keep the retired words so a search for them still finds the setting"},
@@ -382,8 +388,8 @@ func jsStrings(src string) []string {
 func loadUITexts() (map[string]string, error) {
 	texts := map[string]string{}
 	pages, _ := filepath.Glob(filepath.Join(repoRoot(), "web", "*.html"))
-	manual, _ := filepath.Glob(filepath.Join(repoRoot(), "web", "manual", "*.html"))
-	for _, p := range append(pages, manual...) {
+	docs, _ := filepath.Glob(filepath.Join(repoRoot(), "web", "docs", "*.html"))
+	for _, p := range append(pages, docs...) {
 		b, err := os.ReadFile(p)
 		if err != nil {
 			return nil, err
@@ -582,6 +588,24 @@ func TestDocsUseGlossaryWords(t *testing.T) {
 	reportProblems(t, scopeProblems("the docs", func(w retiredWord) string { return w.Docs }, docsPrepared(t)))
 }
 
+// A producer reads "window" for a pip (GLOSSARY.md, Window). A builder reads "pip", so this is not a retired word. These modules hold the words of a running Buttons panel. CSS classes
+// and ids are not words.
+func TestPanelPageSaysWindow(t *testing.T) {
+	pip := regexp.MustCompile(`(?i)(?:^|[^\w-])pips?(?:[^\w-]|$)`)
+	texts := map[string]string{"web/panel.html": htmlText(readRepo(t, "web/panel.html"))}
+	for _, f := range []string{"panelrow", "panelrules", "panelview", "panelbuttons", "panelmodel", "panelqueue", "panelupdate", "panellive", "panelnav", "panelrun", "panelmount", "pipface", "multiviewrules"} {
+		texts["web/"+f+".js"] = strings.Join(jsStrings(readRepo(t, "web/"+f+".js")), "\n")
+	}
+	for f, text := range texts {
+		for _, h := range scanLines("pip", f, text, pip, nil) {
+			t.Errorf("%s says pip to a producer: %q", f, h.Text)
+		}
+	}
+	if len(scanLines("pip", "x.js", "Change this pip.", pip, nil)) == 0 || len(scanLines("pip", "x.js", "sode-pip__name", pip, nil)) != 0 {
+		t.Error("the scan does not tell the word from a class")
+	}
+}
+
 func TestUIStringsUseGlossaryWords(t *testing.T) {
 	reportProblems(t, scopeProblems("the UI strings", func(w retiredWord) string { return w.UI }, uiPrepared(t)))
 }
@@ -658,7 +682,7 @@ func identRe(w retiredWord) *regexp.Regexp {
 
 func identFiles() (code map[string]string, names []string, err error) {
 	code = map[string]string{}
-	for _, pat := range []string{"web/*", "web/test/*", "web/manual/*"} {
+	for _, pat := range []string{"web/*", "web/test/*", "web/docs/*"} {
 		paths, _ := filepath.Glob(filepath.Join(repoRoot(), pat))
 		for _, p := range paths {
 			if st, err := os.Stat(p); err != nil || st.IsDir() {

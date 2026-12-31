@@ -75,7 +75,7 @@ func TestChromePanelPages(t *testing.T) {
 	onPage("Next Page opens Page 2", `!!`+cell("source"))
 	b.eval(cell("source") + `.click()`)
 	b.eval(cell("previousPage") + `.click()`)
-	onPage("Previous Page goes back to Page 1 with the route still staged", `!!(`+pageOne+`) && !!document.querySelector('.sode-panel__staged')`)
+	onPage("Previous Page goes back to Page 1 with the route still staged", `!!(`+pageOne+`) && !!document.querySelector('[data-state="next"]')`)
 	b.eval(cell("nextPage") + `.click()`)
 	b.waitFor("Take on Page 2 is armed by the plan staged across Pages", `!!`+cell("source")+` && !document.querySelector('.sode-panel__take').disabled`)
 	b.eval(`document.querySelector('.sode-panel__take').click()`)

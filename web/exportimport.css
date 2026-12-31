@@ -15,6 +15,14 @@
 [data-layout="phone"] :is(.sode__xi, .sode__xi-own) .bl-modal__footer > .sode__hint {
   height: auto;
 }
+/* Settings > Server > Scheduled backup: room for the longest text, so what is under it stays in place. */
+.sode__backup-when {
+  min-height: 3lh;
+}
+.sode__backup-note {
+  min-height: 5rem;
+  overflow-wrap: anywhere;
+}
 .sode__xi-acts {
   display: flex;
   gap: var(--bl-space-3);

@@ -350,10 +350,9 @@ test('a Protect on a tie line stops its route in the Confirm of a mixed take', (
   assert.equal(m.planNow(planOf(false)).size, 0);
 });
 
-test('the levels bar of a Group across routers is of the router with the most levels', () => {
+test('a Group across routers has one levels bar for each router, in router order', () => {
   const e = (router, levels) => ({ router, levels });
-  const f = { entries: [e('aaa', [1]), e('bbb', [3, 4])] };
-  assert.equal(m.groupRouter(f), 'bbb');
-  assert.deepEqual(m.groupLevels(f), [3, 4]);
-  assert.equal(m.groupRouter({ entries: [e('aaa', [1]), e('aaa', [2])] }), 'aaa');
+  const bars = (...entries) => m.groupBars({ entries }).map((b) => `${b.router} ${b.levels}`);
+  assert.deepEqual(bars(e('bbb', [3, 4]), e('aaa', [2]), e('aaa', [1])), ['aaa 1,2', 'bbb 3,4']);
+  assert.deepEqual(bars(e('aaa', [1]), e('aaa', [2])), ['aaa 1,2']);
 });

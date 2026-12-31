@@ -105,7 +105,6 @@ test('B.vtr searches router B first; Router B vtr does the same', () => {
   assert.deepEqual(labels(boxSearch('src', 'B.vtr')), ['B.42 VTR']);
   assert.deepEqual(labels(boxSearch('src', 'a cam')).slice(0, 2), ['A.11 CAM 11', 'A.12 CAM 12']);
   assert.deepEqual(labels(boxSearch('src', 'router ba gfx')), ['BA.11 GFX']);
-  assert.deepEqual(labels(boxSearch('src', 'B.')), [], 'a router with no text matches nothing yet');
   assert.deepEqual(labels(boxSearch('dst', 'b mon')), ['B.1 B MON', 'BA.1 BA MON'], 'the named router first, then a name on another router');
   assert.deepEqual([routerNamed('B.vtr'), routerNamed('router ba gfx'), routerNamed('vtr')], ['bbb', 'bba', null]);
   assert.deepEqual([queryRest('B.vtr'), queryRest('Router BA gfx'), queryRest('B42'), queryRest('vtr')], ['vtr', 'gfx', '42', 'vtr']);
@@ -113,6 +112,19 @@ test('B.vtr searches router B first; Router B vtr does the same', () => {
     routerHints('router b').map((h) => h.label),
     ['B.', 'BA.'],
   );
+});
+
+test('a router with nothing after it lists its items in number order, all of them, with none to pick', () => {
+  for (const q of ['A.', 'a. ', 'A ', 'Router A ']) {
+    const list = boxSearch('src', q, { n: 1, def: 'bbb' });
+    assert.deepEqual(labels(list), ['A.11 CAM 11', 'A.12 CAM 12', 'A.42 B42 MON'], q);
+    assert.deepEqual([list.total, list.browse], [3, true], q);
+  }
+  assert.deepEqual(labels(boxSearch('dst', 'B.')), ['B.1 B MON']);
+  assert.deepEqual(labels(boxSearch('src', 'A.', { keep: (it) => it.n !== 10 })), ['A.12 CAM 12', 'A.42 B42 MON']);
+  assert.equal(boxSearch('src', 'A.1').browse, undefined, 'more text is a search');
+  assert.equal(boxSearch('src', 'C.').length, 0, 'no router has C');
+  assert.equal(boxSearch('src', 'A.', { name: 'bbb' }).browse, undefined, 'an edited name names no router');
 });
 
 test('every name match shows its prefix; a bare number is on the default router', () => {
@@ -139,4 +151,7 @@ test('with one router nothing shows a prefix', () => {
   assert.equal(boxSearch('src', 'A.11')[0].label, '11 CAM 11');
   assert.equal(boxSearch('src', '42')[0].label, '42 B42 MON');
   assert.equal(routerNamed('A11'), null, 'A11 is a name');
+  assert.deepEqual(labels(boxSearch('src', 'A.')), ['11 CAM 11', '12 CAM 12', '42 B42 MON']);
+  assert.equal(boxSearch('src', 'A ').browse, undefined, 'only the dot names the one router');
+  assert.equal(boxSearch('src', 'B.').length, 0);
 });

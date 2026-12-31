@@ -73,7 +73,7 @@ func TestProtectDumpRefusesTake(t *testing.T) {
 	}
 	n := f.sends()
 	e := routeOne(t, a, 7, 5, 1, 2, 3)
-	if e.OK || !strings.Contains(e.Err, "protected on levels 2") {
+	if e.OK || !strings.Contains(e.Err, "protected on level 2") {
 		t.Fatalf("take %+v", e)
 	}
 	if f.sends() != n {

@@ -41,6 +41,9 @@ func TestSentLogRotateAndReopen(t *testing.T) {
 	if total > capBytes {
 		t.Fatalf("files hold %d bytes, cap %d", total, capBytes)
 	}
+	if l.Size() != total {
+		t.Errorf("Size %d, the files hold %d", l.Size(), total)
+	}
 
 	var all []Sent
 	before := int64(-1)

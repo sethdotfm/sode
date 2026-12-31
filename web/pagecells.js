@@ -4,15 +4,19 @@ import { pageLabel } from './panelpages.js';
 import { pageIndex } from './panelnav.js';
 
 export const PAGE_KINDS = ['pageName', 'info'];
-export const SHOW_PARTS = { pageName: ['number', 'name'], info: ['panel', 'number', 'page', 'instance'] };
+export const SHOW_PARTS = { pageName: ['number', 'name'], info: ['heading', 'panel', 'number', 'page', 'instance'] };
 const SHOW_DEFAULT = { pageName: ['name'], info: ['panel', 'page', 'instance'] };
-export const PART_WORDS = { number: 'Page number', name: 'Page name', panel: 'Panel name', page: 'Page name', instance: 'Instance name' };
+export const PART_WORDS = { heading: 'Heading', number: 'Page number', name: 'Page name', panel: 'Panel name', page: 'Page name', instance: 'Instance name' };
 
 export function showOf(cell) {
   const all = SHOW_PARTS[cell.kind] || [];
   const want = Array.isArray(cell.show) ? cell.show : SHOW_DEFAULT[cell.kind] || [];
   return all.filter((p) => want.includes(p));
 }
+
+// A Heading (GLOSSARY.md): an Info cell that shows its `caption` as a heading. Keep in step with isHeading in
+// internal/app/panelpagelist.go.
+export const isHeading = (cell) => cell?.kind === 'info' && showOf(cell).includes('heading');
 
 // page is the id of the Page the cell sits on, so a copy on another Page names that Page. A page with no instance yet
 // (still naming itself, or the Live Editor) shows the kind's words, as nameCellText does.
@@ -35,5 +39,6 @@ export function pageCellText(cell, { panelName = '', instance = '', pages = [], 
       if (p === 'page') lines.push(name);
     }
   }
-  return { caption: cell.caption || '', lines, value: lines.join(' · ') };
+  const own = isHeading(cell);
+  return { heading: own ? String(cell.caption || '').trim() : '', caption: own ? '' : cell.caption || '', lines, value: lines.join(' · ') };
 }

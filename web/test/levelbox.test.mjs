@@ -88,7 +88,15 @@ test('a picker click writes the typed form and calls onChange', () => {
   assert.equal(changes(), 1);
 });
 
-test('All selects every level, then clears to none', () => {
+test('the button says All levels, then No levels when every level is on', () => {
+  const { all } = make();
+  const word = () => all.kids[0].kids[0].kids[0];
+  assert.equal(word(), 'All levels');
+  all.listeners.click[0]();
+  assert.equal(word(), 'No levels');
+});
+
+test('All levels selects every level, then clears to none', () => {
   const { box, input, all } = make();
   all.listeners.click[0]();
   assert.equal(input.value, '1-4');
@@ -117,7 +125,7 @@ test('further clicks add and remove levels, also after every level is on again',
   assert.deepEqual(box.levels(), [1, 2, 3]);
 });
 
-test('Select All after picks returns to All, and the next click selects only that level', () => {
+test('All levels after picks returns to All, and the next click selects only that level', () => {
   const { box, picker, all } = make();
   picker.kids[3].listeners.click[0]();
   all.listeners.click[0]();

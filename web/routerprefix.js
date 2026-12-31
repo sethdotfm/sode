@@ -53,11 +53,11 @@ export function searchText(q, own, others, routers) {
 // A typed router part with a name after it: "B.cam", "B cam" or a router title and a space or dot ("Truck cam").
 // The digit forms (B.12, B12) stay with typedPrefix.
 const DOTTED = /^\s*([a-z]{1,2})\.(.*)$/i;
-const SPACED = /^\s*([a-z]{1,2})\s+(\S.*)$/i;
+const SPACED = /^\s*([a-z]{1,2})\s+(.*)$/i;
 
 // routerQuery splits q into the router that its start names and the text after it, or null. routers are
 // { prefix, title } of this page; with fewer than two, nothing names a router. The longest router title that q starts
-// with, as whole words, comes first. Then a known prefix with a dot, or with a space and more text.
+// with, as whole words, comes first. Then a known prefix with a dot or a space.
 export function routerQuery(q, routers) {
   if (routers.length < 2) return null;
   const t = q.trimStart();
@@ -76,6 +76,16 @@ export function routerQuery(q, routers) {
   const m = DOTTED.exec(q) || SPACED.exec(q);
   const prefix = m?.[1].toUpperCase();
   return m && routers.some((r) => r.prefix === prefix) ? { prefix, text: m[2].trim() } : null;
+}
+
+// bareRouter is the prefix of the router that q names with nothing after it ("B.", "B ", "Truck "), or ''. With one
+// router only the dotted form names it.
+export function bareRouter(q, routers) {
+  const rq = routerQuery(q, routers);
+  if (rq) return rq.text ? '' : rq.prefix;
+  const m = DOTTED.exec(q);
+  const prefix = m?.[1].toUpperCase();
+  return m && !m[2].trim() && routers.some((r) => r.prefix === prefix) ? prefix : '';
 }
 
 // routerSuggest lists the routers that q could be the start of: its prefix, or the start of its title. Only for text

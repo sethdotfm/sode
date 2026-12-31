@@ -9,6 +9,7 @@ import {
   acrossRouters,
   wireRoutes,
   undoIn,
+  undoResultsIn,
   rightsIn,
   mergeTally,
   mergeProtected,
@@ -122,7 +123,12 @@ test('a typed prefix finds only that router, on the Grid panel and in the editor
   assert.deepEqual(findMatches(order, nm.sources, 'B.12', nm), [SPAN + 12]);
   assert.deepEqual(findMatches(order, nm.sources, 'b12', nm), [SPAN + 12]);
   assert.deepEqual(findMatches(order, nm.sources, 'stage', nm), [SPAN + 12]);
+  assert.deepEqual([...findMatches(order, nm.sources, 'b.', nm)], [SPAN + 12]);
   const rows = nm.sources.map((x) => ({ n: x.n, name: x.name }));
+  assert.deepEqual(
+    findRows(rows, 'B.', nm).map((r) => r.n),
+    [SPAN + 12],
+  );
   assert.deepEqual(
     findRows(rows, 'B.12', nm).map((r) => r.n),
     [SPAN + 12],
@@ -185,4 +191,19 @@ test('a Buttons panel page reads its cells and Fixed destination on item numbers
   assert.deepEqual(placesUsed(panel), [0, 1]);
   // Read again, as the Live Editor's show does, it stays the same.
   assert.deepEqual(panelIn(panel, places()), panel);
+});
+
+test('the results of an undo land on the router of their route', () => {
+  const [a, b] = [
+    { src: itemId(0, 9), dst: itemId(0, 3) },
+    { src: itemId(1, 9), dst: itemId(1, 3) },
+  ];
+  const got = (results, routes) => undoResultsIn(results, routes).map((r) => [placeOf(r.dst), placeOf(r.src), r.result]);
+  const x = (result) => ({ src: 9, dst: 3, result });
+  assert.deepEqual(got([x('connected')], [b]), [[1, 1, 'connected']]);
+  assert.deepEqual(got([x('connected'), x('failed')], [a, b]), [
+    [0, 0, 'connected'],
+    [1, 1, 'failed'],
+  ]);
+  assert.deepEqual(undoResultsIn([{ src: 7, dst: 8 }], [b]), [{ src: 7, dst: 8 }], 'no route is like it');
 });

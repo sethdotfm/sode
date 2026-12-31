@@ -62,6 +62,10 @@ func TestServiceWorkerIsFilledIn(t *testing.T) {
 			t.Errorf("SHELL has no %s", want)
 		}
 	}
+	// The kit's panels/ is reference for people who write Sode. No page loads it, so no browser gets it.
+	if _, err := web.FS.Open("vendor/belay-ui/panels"); err == nil {
+		t.Error("the kit's panels/ is embedded")
+	}
 	for _, f := range shell {
 		if strings.HasSuffix(f, ".html") || f == "sw.js" || strings.HasPrefix(f, "test/") {
 			t.Errorf("SHELL lists %s", f)

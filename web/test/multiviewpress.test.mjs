@@ -71,9 +71,13 @@ test('in Instant mode a source press sends for the pip and the Page stays', () =
   assert.deepEqual([done.page, done.view.dst], ['cams', 4]);
 });
 
-test('Back returns to the Page of the pip that was pressed, and keeps the view and the plan', () => {
-  const from2 = pressBack(pressPip(on('m2'), pip(6, 'cams'), panel), panel);
-  assert.deepEqual([from2.page, from2.view.dst], ['m2', 6]);
+test('Back returns to the Page of the window that was pressed, keeps the plan and ends the change', () => {
+  const from2 = pressBack(pressSource(pressPip(on('m2'), pip(6, 'cams'), panel), src(2), env, 0), panel);
+  assert.deepEqual([from2.page, from2.view, from2.staged.map((x) => x.dst)], ['m2', null, [6]]);
+  for (const mode of ['take', 'instant']) {
+    const st = pressSource(showPage(pressBack(pressPip(on('m2', { mode }), pip(6, 'cams'), panel), panel), 'cams'), src(2), env, 0);
+    assert.deepEqual([st.staged, st.error.code], [[], 'no-destination'], mode);
+  }
   assert.equal(pressBack(pressPip(on('m1'), pip(4, 'cams'), panel), panel).page, 'm1');
   assert.equal(pressBack(on('cams'), panel).page, 'm1');
   const off = on('cams');
@@ -100,7 +104,7 @@ const lastTake = { id: 'u1', allowed: true, routes: [{ dst: 6, src: 1, levels: [
 const presses = {
   Clear: (st, p) => clear(st, p),
   Preset: (st, p) => pressPreset(st, { kind: 'preset', scope: 'everyone', name: 'Look' }, look, 0, p),
-  Undo: (st, p) => pressUndo(st, lastTake, look, 0, p),
+  Undo: (st, p) => pressUndo(st, lastTake, look, p),
 };
 const stagedFor = (st, dst) => st.staged.find((x) => x.dst === dst);
 
@@ -292,7 +296,7 @@ test('a live update that adds a Fixed destination does the same, and the view is
 test('a live update that turns Multiview off leaves everyone else on their Page', () => {
   assert.equal(update(on('cams'), offNow()).page, 'cams', 'came with no pip');
   const back = update(pressBack(onCams(), panel), offNow());
-  assert.deepEqual([back.page, back.view.dst], ['m2', 6], 'on the Multiview Page again');
+  assert.deepEqual([back.page, back.view], ['m2', null], 'on the Multiview Page again');
   const index = withPages((ps) => [...ps, { id: 'index', enabled: true, cells: [] }]);
   assert.equal(update(showPage(onCams(), 'index'), { ...index, settings: {} }).page, 'index', 'went on to an index');
   assert.equal(update(pressDestination(on('m1', {}), pip(4, undefined)), offNow()).page, 'm1', 'never had Multiview on');
@@ -300,5 +304,5 @@ test('a live update that turns Multiview off leaves everyone else on their Page'
 
 test('after Multiview went off, a Go to Page to the old Source Page stays through the next live update', () => {
   const st = showPage(update(pressBack(onCams(), panel), offNow()), 'cams');
-  assert.deepEqual([update(st, offNow()).page, update(st, offNow()).view.dst], ['cams', 6]);
+  assert.deepEqual([update(st, offNow()).page, update(st, offNow()).view], ['cams', null]);
 });

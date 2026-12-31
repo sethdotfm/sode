@@ -1,0 +1,2 @@
+- **The next step for Multiview.** In the panel editor, the line under the Multiview switch says what to do next. It starts with "Choose Destination cells, or use a ready layout". Each Destination cell that opens no Page has a file icon with a question mark. The panel page does not show this mark.
+- A ready layout makes the panel smaller when the layout does not fill it, so the layout fills the screen. It does this only when no other Page loses a cell, and the dialog gives the new size before you apply.

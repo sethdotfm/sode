@@ -1,0 +1,1 @@
+- Sode's help is now called the Docs, at `/docs/`. Links to the old help address stop working.

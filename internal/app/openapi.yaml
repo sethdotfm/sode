@@ -363,7 +363,8 @@ paths:
         has one element for each router, in the order of Settings. There are no flat link fields:
         read `state`, and `routers` for each link. The router address and the error text name the router. So
         only a caller that also has the scope `log` gets `address` and `err`. Every other
-        caller gets the `error` flag.
+        caller gets the `error` flag. That scope also gives the memory and the size of the
+        Communication Log. The stream topic `status` does not have these four numbers.
       responses:
         "200":
           description: Link state
@@ -1333,7 +1334,8 @@ paths:
         Scope `panelsmanage`. Needs a user's key (403 `user_required`). Saves a layout: rows,
         columns and each cell's type, levels and look. Cell contents (`router`, `n`, `scope`, `id`,
         `name`, `caption`) are dropped unless asked for. `sources` keeps those of Source and Preset cells,
-        and `dests` keeps those of Destination cells. By default, every cell comes back unassigned. The
+        and `dests` keeps those of Destination cells. A Heading (an `info` cell with `heading` in `show`)
+        always keeps its `caption`. By default, every cell comes back unassigned. The
         older `contents: true` still works and means both. `settings` are kept when sent, except
         `settings.fixedDests`, which is kept only with `dests`. Artwork ids are never kept, since artwork
         belongs to one panel. A name is unique within Everyone, or within one user's Me
@@ -2748,6 +2750,10 @@ components:
                   title: { type: string }
         version: { type: string }
         uptimeSeconds: { type: integer }
+        memoryLiveBytes: { type: integer, description: "With the scope `log` only, as the next three. The memory that Sode uses, after its last garbage collection. 0 before the first one" }
+        memoryHeldBytes: { type: integer, description: The memory that Sode has from the operating system }
+        logBytes: { type: integer, description: "The size of the Communication Log files. 0 when Sode keeps the log in memory" }
+        logLost: { type: integer, description: Communication Log rows that Sode could not save since it started }
     TakeResult:
       type: object
       required: [ok, checkSkipped, results]
@@ -2905,6 +2911,7 @@ components:
             `bad_request`). Left out, Sode makes one of 8 hex digits.
         name: { type: string, maxLength: 40, description: Optional; shown as "Page N" when empty. Longer is 400 `bad_request` }
         enabled: { type: boolean, default: true, description: At least one Page of a panel is on (400 `bad_request`) }
+        defaultArt: { type: boolean, default: true, description: "`false` when the Page shows no Default artwork. Sode does not store `true`" }
         cells:
           type: array
           maxItems: 576
@@ -2917,8 +2924,9 @@ components:
             target that names no Page. That `goToPage` cell reads as unassigned, and that pip is greyed. `nextPage`, `previousPage`,
             `backToMultiview` and `undo` cells have no target. A `pageName` or `info` cell can hold `show`, a list
             without repeats of what it shows. For `pageName`, that is `number` and `name` (absent
-            means `name`). For `info`, it is `panel`, `number`, `page` and `instance` (absent means
-            all but `number`). Anything else is 400 `bad_request`. A cell with artwork can hold
+            means `name`). For `info`, it is `heading`, `panel`, `number`, `page` and `instance` (absent means
+            all but `heading` and `number`). An `info` cell with `heading` is a Heading: the panel page shows its
+            `caption` as a heading with no box and no `color`. Anything else is 400 `bad_request`. A cell with artwork can hold
             `labelPos`, the place of its label. `top` puts it above the artwork and `bottom` below it.
             `middle` (or absent) puts it over the dimmed artwork. Any other value is 400 `bad_request`. While `hideText` hides the label, `labelPos` has no effect.
             A `source` or `destination` cell can hold `showId`. When it is true, the panel page shows the

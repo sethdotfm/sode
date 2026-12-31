@@ -44,15 +44,20 @@ func TestChromeSignInByNameThenPin(t *testing.T) {
 	signIn()
 	b.waitFor("the empty box has focus and lists every user", `document.activeElement?.id === 'lock-name' && `+listed+` === 'Ana,Bo,Dana'`)
 
+	// A user name in the PIN's form makes Chrome ask its leak service about the PIN, and its warning takes all input.
+	if got := b.eval(`[...document.getElementById('lock-pin').form.querySelectorAll('input')].map((i) => i.id).join(',')`); got != "lock-pin" {
+		t.Fatalf("inputs in the PIN's form: %v, want only the PIN", got)
+	}
+
 	// Fuzzy find, Enter picks, and the pad reads the PIN at Dana's own length.
 	typeName("da")
 	if got := b.eval(listed); got != "Dana" {
 		t.Fatalf("typed da, the list is %v", got)
 	}
 	key("Enter")
-	b.waitFor("Dana picked and the list closed", `document.getElementById('lock-name').value === 'Dana' && document.getElementById('lock-name-list').hidden && document.activeElement.id !== 'lock-name'`)
+	b.waitFor("Dana picked and the list closed", `document.getElementById('lock-name').value === 'Dana' && document.getElementById('lock-name-list').hidden && document.activeElement.id === 'lock-pin'`)
 	for _, d := range "1234" {
-		key(string(d))
+		realKey(b, string(d), "Digit"+string(d), int(d))
 	}
 	b.waitFor("signed in as Dana, not Ana", signedInAs+`.then((u) => u === 'Dana')`)
 
@@ -60,7 +65,7 @@ func TestChromeSignInByNameThenPin(t *testing.T) {
 	b.eval(`import('/core.js').then((m) => m.emit('logout'))`)
 	b.waitFor("signed out", `!document.getElementById('account-login').hidden`)
 	signIn()
-	b.waitFor("the remembered name", `document.getElementById('lock-name').value === 'Dana' && document.activeElement.id !== 'lock-name'`)
+	b.waitFor("the remembered name", `document.getElementById('lock-name').value === 'Dana' && document.activeElement.id === 'lock-pin'`)
 
 	// The list by keys: an empty box, ArrowDown to the second user, Enter.
 	b.eval(`document.getElementById('lock-name').focus()`)
@@ -69,7 +74,7 @@ func TestChromeSignInByNameThenPin(t *testing.T) {
 	key("Enter")
 	b.waitFor("Bo picked", `document.getElementById('lock-name').value === 'Bo'`)
 	for _, d := range "567890" {
-		key(string(d))
+		realKey(b, string(d), "Digit"+string(d), int(d))
 	}
 	b.waitFor("signed in as Bo", signedInAs+`.then((u) => u === 'Bo')`)
 	b.check()

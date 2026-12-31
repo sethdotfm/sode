@@ -463,7 +463,7 @@ func TestNativeProtected(t *testing.T) {
 	es := takeOf(t, a, 9, []int{5, 6, 7}, 1, 2)
 	for _, e := range es {
 		switch {
-		case e.Dst == 6 && (e.OK || !strings.Contains(e.Err, "protected on levels 2")):
+		case e.Dst == 6 && (e.OK || !strings.Contains(e.Err, "protected on level 2")):
 			t.Fatalf("protected take %+v", e)
 		case e.Dst != 6 && !e.OK:
 			t.Fatalf("take %+v", e)

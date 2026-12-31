@@ -18,9 +18,11 @@ Reference site: <https://belaylab.github.io/ui/>. The reference site shows each 
 | `icons/lucide.svg` | The Lucide icon sprite, version 0.460.0. |
 | `js/prefs.js` | Optional. Keeps the theme, density, scale and scrollbar setting that the operator selects. |
 | `js/guard.js` | Optional. Makes a `data-guard` button operate on the second press only. |
+| `js/bigscroll.js` | Optional. Draws a big scroll bar that always shows on each `data-bl-bigscroll` scroller, in each browser. |
 | `js/number.js` | Optional. Makes the up and down buttons on a `bl-number-wrap` field operate. Without it, the browser shows its own buttons. |
 | `llms.txt` | Rules and a class list for AI coding agents. |
 | `GUIDE.md` | The user-experience rules for applications, and the gaps in the kit. |
+| `panels/` | Draft rules and an example sheet for control panels: Stream Decks and touch panels. |
 | `templates/app/` | A section for the `AGENTS.md` of an application, and a `KIT-FEEDBACK.md` file to copy. |
 | `VERSION` | The release number. |
 | `index.html`, `demo/` | The reference site. Do not copy these into your application. |
@@ -37,7 +39,7 @@ Reference site: <https://belaylab.github.io/ui/>. The reference site shows each 
 7. If an AI agent writes code in your application, paste `templates/app/AGENTS-kit-section.md` into the `AGENTS.md` of your repository. Replace the placeholders in it.
 8. Copy `templates/app/KIT-FEEDBACK.md` to the root of your repository.
 
-The `belay-ui/` folder contains `css/`, `fonts/`, `icons/`, `js/`, `templates/`, `llms.txt`, `GUIDE.md`, `VERSION`, the licence files and the changelog. `js/` is optional. Keep `llms.txt` and `GUIDE.md` if an AI agent writes code in your application.
+The `belay-ui/` folder contains `css/`, `fonts/`, `icons/`, `js/`, `panels/`, `templates/`, `llms.txt`, `GUIDE.md`, `VERSION`, the licence files and the changelog. `js/` is optional. Keep `llms.txt` and `GUIDE.md` if an AI agent writes code in your application.
 
 Do not change the copied files. To change a value, set the token again in the CSS of your application. When the kit has no class for a need, `GUIDE.md` tells you what to do.
 
@@ -98,14 +100,18 @@ The `color-scheme` meta tag makes the browser paint the correct background befor
 
 **Scale.** All sizes are in `rem`. To make the full interface larger, set `html { font-size: 130%; }`. Do not use `zoom`. If you use `zoom` and a root font size together, the interface becomes too large.
 
+**Large screens.** Set `data-scale="auto"` on `<html>` to let the window size set the scale. Up to 2400 px wide, the root is 100%. Above 2400 px, the root grows to 150% at 3840 by 2160. The window height also limits it, so an ultrawide window grows as a 16:9 window of the same height. `prefs.js` uses Auto by default.
+
 **Density.** Set `data-density` on `<html>` or on one region. Use `1` for grids and logs, `2` for most pages and `3` for pages that the operator reads and for touch panels. The default is `2`.
 
 **Phone layout.** Set `data-bl-layout="phone"` on `<html>`. This removes the minimum page width and puts splits, forms and dialogs in one column.
 
-**Operator preferences.** `prefs.js` writes the theme, density and scale of the operator onto `<html>`. It removes a `data-theme` value and replaces a `data-density` value that the page sets. It also sets the font size of `html`, and it puts the scale in `data-scale` on `<html>`. A media query in `rem` does not change with the font size of `html`. To change a layout at a large scale, use a selector such as `[data-scale="150"]`. By default each scroller shows a full bar, and no bar covers text. The scrollbar setting "Auto" sets `data-scrollbars="auto"` on `<html>` and gives other scrollers back to the operating system. Use one of these two methods:
+**Operator preferences.** `prefs.js` writes the theme, density and scale of the operator onto `<html>`. It removes a `data-theme` value and replaces a `data-density` value that the page sets. It also sets the font size of `html`, and it puts the scale in `data-scale` on `<html>`. The default scale is Auto (`data-scale="auto"`). A fixed step, for example 100%, keeps that size on each screen. A media query in `rem` does not change with the font size of `html`. To change a layout at a large scale, use a selector such as `[data-scale="150"]`. This selector does not apply in Auto. By default each scroller shows a full bar, and no bar covers text. The scrollbar setting "Auto" sets `data-scrollbars="auto"` on `<html>` and gives other scrollers back to the operating system. Use one of these two methods:
 
 - Set the values in the page and do not load `prefs.js`.
 - Load `prefs.js` as a classic script in `<head>`, before the style sheets. Then put `<span data-bl-prefs></span>` in a toolbar. The operator selects the values.
+
+**Big scroll bars.** Load `bigscroll.js` at the end of `<body>`. Set `data-bl-bigscroll="y"`, `"x"` or `"xy"` on each scroller that the operator must use. The script draws a bar in `rem` that always shows, also in Firefox and on macOS. Add `little` to the value for a small secondary list. Set the attribute on `<html>` to give the page a big bar. The phone layout keeps native bars.
 
 **Guarded actions.** Add `data-guard="<what the action does>"` to a button. With `guard.js`, the first press arms the button and shows the text. A second press does the action. It must come after 0.4 seconds and within 3 seconds. A held key or a double-click does not count. A disabled or `aria-disabled` control never arms. A link with `data-guard` arms on the first click and opens on the second. To give more time, set `--bl-guard-window`.
 
@@ -119,10 +125,11 @@ Belay Lab UI needs Chrome 123, Safari 17.5 or Firefox 121, or a later version. T
 - **Location and values have no colour.** The current tab, page and menu item, and a pressed, checked or on control, are normal states. They use the neutral `--bl-current` and `--bl-latch` tokens.
 - **Six status states.** The states are ok, warn, error, info, override and idle. Always show a status with text or an icon, not with colour only.
 - **Dark cockpit.** A system that is good stays grey. Only states that need the operator have a colour: warn is yellow, error is red, override is blue and idle (no data) is purple. Info uses the accent blue.
+- **Graphs have two colour schemes.** Use one scheme for all the graphs in your application. Dark cockpit is the default. For traditional, put `data-bl-status="traditional"` on the element that holds the graph. In that element, ok is green and idle (no data) is grey. `GUIDE.md` gives the rules.
 - **Green confirms.** `--bl-confirm` is the colour of `bl-btn--ok`, `bl-field--ok` and `bl-input--valid`. Use it also for the current routing source. The kit has no class for that yet, so write your own class.
 - **Yellow is for changes that are not saved.** `bl-btn--commit` applies changes that the operator made. It has the same yellow as warn. Green `bl-btn--ok` completes a task, for example Done or Unlock. Do not use the two classes on one action.
 - **Red buttons are for actions that you cannot undo.** Use `bl-btn--danger` for these actions only.
-- **Corners come from tokens.** Controls have 8px corners and panels have 10px corners. Only menus, dialogs and toasts have a shadow.
+- **Corners come from tokens.** Controls have 8px corners and panels have 10px corners. Only menus, dialogs, tooltips and toasts have a shadow.
 - **Icons come from the sprite.** Use only the icon names in `icons/lucide.svg`. Always set `viewBox="0 0 24 24"`.
 - **Class names start with `bl-`.** The names use the BEM pattern, for example `bl-btn--commit` and `bl-form__label`.
 
@@ -148,7 +155,7 @@ A solid frame shows a state of this session: the link, the lock or changes that 
 
 Belay Lab UI meets WCAG 2.2 level AA in the dark theme and in the light theme.
 
-- Text has a contrast ratio of 4.5:1 or more. The lowest ratio is 5.40:1 in the dark theme and 5.18:1 in the light theme.
+- Text has a contrast ratio of 4.5:1 or more. The lowest ratio is 5.40:1 in the dark theme and 5.04:1 in the light theme.
 - Control outlines, focus rings and scroll bars have a contrast ratio of 3:1 or more. Disabled controls are not included.
 - Each control shows a 2px focus ring when the keyboard moves focus to it.
 - Each button is 24px wide or more.

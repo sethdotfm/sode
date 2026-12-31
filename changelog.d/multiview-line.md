@@ -1,0 +1,2 @@
+- **Multiview says what to do.** A line over the cells says "Choose a window to change." On a Page of sources it says "Choose a source for" and the name of the window. After a take, it says for a few seconds what is now in the window. A failure or a status takes its place. On the panel, a pip is now called a window.
+- In a kiosk, the row for messages is over the cells and not at the bottom of the screen.

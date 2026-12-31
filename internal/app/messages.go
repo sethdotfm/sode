@@ -72,6 +72,8 @@ type helloMsg struct {
 	NotSaved bool `json:"notSaved,omitempty"`
 	// HistoryUnsaved: the History file does not take entries now (tellUnsaved).
 	HistoryUnsaved *historyUnsaved `json:"historyUnsaved,omitempty"`
+	// BackupFailed: the last scheduled backup was not made. The status shows it to an Administrator.
+	BackupFailed *backupFailed `json:"backupFailed,omitempty"`
 	// Setup opens the setup wizard (setup.go): only while setup is pending.
 	Setup *setupHello `json:"setup,omitempty"`
 	// Routers: every router, the first one first (the default router). The page reads the settings, names, tally,
@@ -169,6 +171,17 @@ type routeResult struct {
 type historyUnsaved struct {
 	N   int    `json:"n"`
 	Err string `json:"err,omitempty"`
+}
+
+type backupFailed struct {
+	At  int64  `json:"at"` // Unix ms
+	Why string `json:"why"`
+}
+
+// backupStatusMsg goes out after each scheduled backup. No Failed: it is good.
+type backupStatusMsg struct {
+	T      string        `json:"t"` // "backupStatus"
+	Failed *backupFailed `json:"failed,omitempty"`
 }
 
 type historyUnsavedMsg struct {

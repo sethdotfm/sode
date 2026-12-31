@@ -75,7 +75,7 @@ func (s *staticFiles) build() string {
 var pageAsset = regexp.MustCompile(`(<(?:script|link)\b[^>]*? (?:src|href)=")([\w./-]+)"`)
 
 // versioned gives the page's scripts, styles and icons their addresses of this build. dir is the page's folder below
-// the root ("." for the root, "manual" for the manual). The page's addresses are relative to it.
+// the root ("." for the root, "docs" for the Docs). The page's addresses are relative to it.
 func (s *staticFiles) versioned(html []byte, dir string) []byte {
 	build := s.build()
 	if build == "" {

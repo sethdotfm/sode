@@ -17,7 +17,8 @@ import (
 // stillLists are the lists, the only parts the rule leaves out. The [data-still-list] marker is for a list that has no
 // class of its own. A button beside a list is not in it: never add a dialog, a toolbar or a footer here.
 var stillLists = []string{
-	"[role=listbox]", "[role=menu]", "[data-still-list]",
+	"[role=listbox]", "[role=menu]:not(.sode-ed__menu)", "[data-still-list]",
+	".sode-ed__menu > li:has(> .bl-menu__item)", // the smart menu's items; its row of buttons holds still
 	"#history", "#m-recent-list", ".sode__sets-run", ".sode__staged-list",
 	"#result", ".sode__below", // the result and the routes under the patch boxes
 	".sode__filters-ed", // the rules in the Filters dialog
@@ -89,10 +90,7 @@ const stillTol = 0.5
 // still. When the press closes root, only the place under the pointer counts.
 func (b *tab) stillErr(root, press, until string) []string {
 	b.t.Helper()
-	b.eval(fmt.Sprintf(`document.querySelector(%q)?.scrollIntoView({ block: 'nearest', behavior: 'instant' }); true`, press))
-	pointAt(b, press)
-	b.stillBoxes(press)
-	xy := b.eval(fmt.Sprintf(`(() => { const r = document.querySelector(%q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`, press)).([]any)
+	xy := b.stillInWindow(press)
 	b.stillStart(root, press)
 	send := func(kind string, buttons int) {
 		b.call("Input.dispatchMouseEvent", map[string]any{"type": kind, "x": xy[0], "y": xy[1], "button": "left", "buttons": buttons, "clickCount": 1})
@@ -103,6 +101,23 @@ func (b *tab) stillErr(root, press, until string) []string {
 	send("mouseReleased", 0)
 	b.waitFor("the answer to the press on "+press, until)
 	return b.stillStop(fmt.Sprintf(`window.__still.under(%v, %v)`, xy[0], xy[1]))
+}
+
+// stillInWindow points at the control and gives its middle. After a resize, the page can still move the control out of the
+// window when the scroll is done. A press there reaches nothing, so it scrolls again until the place holds.
+func (b *tab) stillInWindow(press string) []any {
+	b.t.Helper()
+	for range 5 {
+		b.eval(fmt.Sprintf(`document.querySelector(%q)?.scrollIntoView({ block: 'nearest', behavior: 'instant' }); true`, press))
+		pointAt(b, press)
+		b.stillBoxes(press)
+		at := b.eval(fmt.Sprintf(`(() => { const r = document.querySelector(%q).getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return [x, y, x >= 0 && y >= 0 && x < innerWidth && y < innerHeight]; })()`, press)).([]any)
+		if at[2] == true {
+			return at[:2]
+		}
+	}
+	b.t.Fatalf("buttons stay in place: %s does not stay in the window", press)
+	return nil
 }
 
 func (b *tab) stillStart(root, press string) {
@@ -498,7 +513,7 @@ func TestChromeButtonsStayInPlaceMain(t *testing.T) {
 		{"Capture status Save as preset", stillCapture(true), ".sode-gridpop__band", ".sode-gridpop__save", `!!document.getElementById('preset-save-name')?.offsetParent`},
 		{"Capture status Clear", stillCapture(true), ".sode-gridpop__band", ".sode-gridpop__clear", `document.querySelector('.sode-gridpop__save').disabled`},
 		{"Capture status, the end", stillCapture(true), ".sode-gridpop__band", ".sode-gridpop__capture", `!document.querySelector('.sode-gridpop__take').disabled`},
-		{"Grid popup Select All", stillGrid, ".sode-gridpop__band", "#panel-lvl-all", `true`},
+		{"Grid popup All levels", stillGrid, ".sode-gridpop__band", "#panel-lvl-all", `true`},
 		{"History three dots", func(p stillPage) { p.home(false) }, "#patch-view", "#history .sode__hist-more-btn", `!!document.querySelector('.sode-more__menu')`},
 		{"History level grid", func(p stillPage) { p.home(false) }, ".sode__boxes", "#history .sode__hist-bar .sode__bar-pick", `document.getElementById('lvl').value !== ''`},
 		{"History Find or Filter", stillHistoryFind(false), ".sode__recent-tools", "#history-find .bl-switch__input", `document.querySelector('#history-search [data-search-src]').placeholder === 'Filter by Source'`},
@@ -746,7 +761,7 @@ func TestChromeButtonsStayInPlacePhone(t *testing.T) {
 			p.waitFor("Undo", `!document.getElementById('m-undo').disabled`)
 			p.eval(`new Promise((r) => setTimeout(() => r(true), 1100))`) // a tap this soon after the take does nothing
 		}, "#mobile-view", "#m-undo", `!document.getElementById('m-sheet').hidden`},
-		{"Phone Levels, Select None", stillPhone("lvl"), ".sode-m__composer", "#m-all", `document.getElementById('m-lvl').placeholder === 'none'`},
+		{"Phone Levels, No levels", stillPhone("lvl"), ".sode-m__composer", "#m-all", `document.getElementById('m-lvl').placeholder === 'none'`},
 		{"Phone, Dismiss of a result", func(p stillPage) {
 			p.home(true)
 			p.eval(`import('/banner.js').then((m) => { m.showResult('error', 'Take failed', 'DSM1: no answer', null, 'fixFailed'); return true; })`)

@@ -25,7 +25,7 @@ const presets = {
 
 test('every Source, Destination, Preset, Take, Clear, Undo, Current, Panel Name, Instance Name and Page cell kind is searchable, with the number a person sees', () => {
   const all = findEntries(names, presets, null);
-  assert.equal(all.length, 18);
+  assert.equal(all.length, 19);
   assert.deepEqual(
     rankFind(all, 'take')
       .map((e) => e.category)
@@ -43,7 +43,7 @@ test('every Source, Destination, Preset, Take, Clear, Undo, Current, Panel Name,
 test('Read-only rights grey what is outside them and Hidden removes it', () => {
   const rights = { sources: [0], dsts: [1], presets: ['m1'] };
   const grey = findEntries(names, presets, rights);
-  assert.equal(grey.length, 18);
+  assert.equal(grey.length, 19);
   assert.deepEqual(
     grey.filter((e) => e.off).map((e) => e.label),
     ['Camera 2', 'Graphics', 'Monitor A', 'Show open'],
@@ -63,6 +63,7 @@ test('Read-only rights grey what is outside them and Hidden removes it', () => {
       'Instance Name',
       'Page Name',
       'Info',
+      'Heading',
       'Go to Page',
       'Next Page',
       'Previous Page',
@@ -133,6 +134,7 @@ test('chips narrow to categories, and with no text results come in number order 
       'Instance Name',
       'Page Name',
       'Info',
+      'Heading',
       'Go to Page',
       'Next Page',
       'Previous Page',
@@ -468,4 +470,13 @@ test('Back to Multiview is in Find only while Multiview is on, also under the Pa
   const g = select(createGrid({ rows: 2, cols: 2 }), 1, 1);
   const out = applyFind(g, findPlan(g, fillRun(on, entry, null)));
   assert.deepEqual(cellAt(out, 1, 1), { r: 1, c: 1, rs: 1, cs: 1, kind: 'backToMultiview' });
+});
+
+test('an exact name comes first, then a name that starts with the words', () => {
+  const names = ['MON 1 TOP RIGHT', 'MON 1 RIGHT 2', 'MON 1 RIGHT 3', 'OLD MON 1 RIGHT 3', 'MON 1 RIGHT 30'];
+  const list = findEntries({ sources: [], destinations: names.map((name, i) => ({ n: 24 + i, name })) }).filter((e) => e.category === 'destination');
+  const found = (q) => rankFind(list, q).map((e) => e.label);
+  assert.deepEqual(found('mon 1  Right 3').slice(0, 3), ['MON 1 RIGHT 3', 'MON 1 RIGHT 30', 'OLD MON 1 RIGHT 3']);
+  assert.equal(found('mon 1 right')[0], 'MON 1 RIGHT 2');
+  assert.equal(found('right mon')[0], 'MON 1 TOP RIGHT', 'words in a different order match as before');
 });

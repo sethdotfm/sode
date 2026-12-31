@@ -9,29 +9,36 @@
   const CHOICES = {
     theme: ["auto", "light", "dark"],
     density: ["1", "2", "3"],
-    scale: ["100", "115", "130", "150"],
+    scale: ["auto", "100", "115", "130", "150"],
     scrollbars: ["auto", "always"],
   };
-  const DEFAULTS = { theme: "auto", density: "2", scale: "100", scrollbars: "always" };
+  const DEFAULTS = { theme: "auto", density: "2", scale: "auto", scrollbars: "always" };
+  const FORMAT = 2;
   const root = document.documentElement;
 
   const valid = (key, value) => CHOICES[key].includes(String(value));
 
+  // Only the choices that the operator made, so a new default reaches them.
   function load() {
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
-      return Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, valid(k, saved[k]) ? String(saved[k]) : DEFAULTS[k]]));
+      const raw = JSON.parse(localStorage.getItem(KEY) || "{}");
+      // Before format 2 every key was stored, defaults too. Drop the old
+      // defaults (scale "100" included), so that the operator gets "auto".
+      if (raw.v !== FORMAT) {
+        for (const [k, v] of Object.entries({ ...DEFAULTS, scale: "100" })) if (raw[k] === v) delete raw[k];
+      }
+      return Object.fromEntries(Object.keys(DEFAULTS).filter((k) => valid(k, raw[k])).map((k) => [k, String(raw[k])]));
     } catch {
-      return { ...DEFAULTS };
+      return {};
     }
   }
 
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* blocked storage: the choice lasts this page only */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ v: FORMAT, ...saved })); } catch { /* blocked storage: the choice lasts this page only */ }
   }
 
   const saved = load();
-  const prefs = { ...saved };
+  const prefs = { ...DEFAULTS, ...saved };
   const query = new URLSearchParams(location.search);
   for (const key of Object.keys(DEFAULTS)) {
     const v = query.get(key);
@@ -42,7 +49,8 @@
     if (prefs.theme === "auto") delete root.dataset.theme;
     else root.dataset.theme = prefs.theme;
     root.dataset.density = prefs.density;
-    root.style.fontSize = prefs.scale === "100" ? "" : `${prefs.scale}%`;
+    // "auto" is CSS (--bl-scale-auto), so it follows the window with no script.
+    root.style.fontSize = prefs.scale === "auto" || prefs.scale === "100" ? "" : `${prefs.scale}%`;
     // Media-query rem ignores the html font size, so a layout reads the scale here.
     root.dataset.scale = prefs.scale;
     if (prefs.scrollbars === "always") delete root.dataset.scrollbars;
@@ -121,7 +129,7 @@
       ...lead,
       group("density", "Density"),
       sep(),
-      group("scale", "Scale", CHOICES.scale.map((s) => `${s}%`)),
+      group("scale", "Scale", CHOICES.scale.map((s) => (s === "auto" ? "Auto" : `${s}%`))),
       sep(),
       group("scrollbars", "Scrollbars", ["Auto", "Always"]),
       sep(),

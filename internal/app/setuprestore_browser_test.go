@@ -68,7 +68,10 @@ func TestChromeSetupRestore(t *testing.T) {
 	if !a.setupPending() {
 		t.Fatal("the file was restored before the PIN")
 	}
+	type_("setup-restore-pin", "1111")
+	b.waitFor("the warning about a simple PIN", `getComputedStyle(document.getElementById('setup-pin-simple')).visibility === 'visible'`)
 	type_("setup-restore-pin", "97531")
+	b.waitFor("no warning for a different PIN", `getComputedStyle(document.getElementById('setup-pin-simple')).visibility === 'hidden'`)
 	type_("setup-restore-pin2", "97530")
 	go_ := `document.getElementById('setup-next')`
 	b.waitFor("PINs that differ stop Restore", go_+`.disabled`)

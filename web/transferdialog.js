@@ -62,7 +62,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
   );
   const dlg = modal({
     titleId: `${id}-title`,
-    manual: 'export',
+    docs: 'export',
     title: TITLE,
     cls: `bl-modal--md ${cls}`,
     body: [tabs.node, exportPanel, importer.panel, phone],
@@ -157,6 +157,13 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
     } else exportPanel.hidden = importer.panel.hidden = true;
     dlg.show();
     focusBox(dlg.dialog);
+  };
+  // The dialog on its Import tab with a file: a restore, so Replace import is picked.
+  x.openImport = (file) => {
+    x.openDialog();
+    if (layout() === 'phone') return; // the dialog says that it needs a desktop
+    tabs.select(`${id}-import-tab`);
+    importer.restore(file);
   };
   return x;
 }

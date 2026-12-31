@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { multiviewWarnings } from '../multiviewwarnings.js';
+import { multiviewWarnings, nextStep, opensNoPage } from '../multiviewwarnings.js';
 
 const cell = (kind, more = {}) => ({ r: 1, c: 1, rs: 1, cs: 1, kind, ...more });
 const pip = (page) => cell('destination', { n: 4, page });
@@ -57,4 +57,43 @@ test('there are no warnings while Multiview does nothing', () => {
   assert.deepEqual(warn(pages, { multiview: false }), []);
   assert.deepEqual(warn(pages, { fixedDests: [{ n: 2 }] }), []);
   assert.deepEqual(warn(pages, {}, { type: 'grid' }), []);
+});
+
+const plain = cell('destination', { n: 5 });
+const step = (pages, settings = {}) => nextStep({ rows: 4, cols: 8, pages, settings: { multiview: true, ...settings } });
+
+test('the next step, from an empty panel to a finished one', () => {
+  assert.equal(step([P('m', 'Wall')]), 'Add Destination cells, or use a ready layout.');
+  assert.equal(step([P('m', 'Wall', [plain, plain])]), 'Choose Destination cells, or use a ready layout.');
+  assert.equal(step([P('i', 'Index'), P('m', 'Wall', [pip('s'), plain]), P('s', '', [back])]), 'Page 2: choose Opens Page for 1 cell.');
+  assert.equal(step([P('m', 'Wall', [pip('s')]), P('s', '', [back, take])]), 'Put the sources on Page 2.');
+  assert.equal(step([P('m', 'Wall', [pip('s')]), P('s', '', [back, take, source])]), 'Each Destination cell opens a Page.');
+  assert.equal(step([P('m', 'Wall', [pip('s')]), P('s', '', [cell('preset')])]), 'Each Destination cell opens a Page.', 'a Page of presets routes too');
+});
+
+test('the next step after a Page is deleted or disabled', () => {
+  assert.equal(step([P('m', 'Wall', [pip('gone'), pip('gone')])]), 'Page 1: choose Opens Page for 2 cells.');
+  assert.equal(step([P('m', 'Wall', [pip('off'), pip('off')]), P('off', '', [source], false)]), 'Turn on Page 2. 2 cells open it.');
+  assert.equal(step([P('m', 'Wall', [pip('off')]), P('off', '', [source], false)]), 'Turn on Page 2. 1 cell opens it.');
+  assert.equal(step([P('m', 'Wall', [pip('s')]), P('s', '', [source]), P('x', 'Old', [plain], false)]), 'Each Destination cell opens a Page.');
+});
+
+test('a Destination cell on a Source Page needs no Page, and a pip there makes it a Multiview Page', () => {
+  const wall = P('m', 'Wall', [pip('s')]);
+  assert.equal(step([wall, P('s', '', [source, plain])]), 'Each Destination cell opens a Page.');
+  assert.equal(step([wall, P('s', '', [source, plain, pip('m')])]), 'Page 2: choose Opens Page for 1 cell.');
+});
+
+test('a cell that opens no Page says why, and only while Multiview does something', () => {
+  const pages = [P('m', 'Wall', [pip('s'), plain]), P('s', '', [source, plain]), P('off', '', [plain], false)];
+  const why = (page, c, settings = {}) => opensNoPage({ pages, settings: { multiview: true, ...settings } }, page, c);
+  assert.equal(why('m', plain), 'This cell has no Page to open.');
+  assert.equal(why('m', pip('gone')), 'The Page of this cell was deleted.');
+  assert.equal(why('m', pip('off')), 'The Page of this cell is disabled.');
+  assert.equal(why('m', pip('s')), '');
+  assert.equal(why('m', source), '');
+  assert.equal(why('s', plain), '');
+  assert.equal(why('off', plain), '');
+  assert.equal(why('m', plain, { multiview: false }), '');
+  assert.equal(why('m', plain, { fixedDests: [{ n: 2 }] }), '');
 });

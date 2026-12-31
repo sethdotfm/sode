@@ -97,6 +97,8 @@ func TestChromePanelEditorTextSize(t *testing.T) {
 	b.shotOf("custom-150", "#ed-side")
 	b.eval(`window.blPrefs.set('scale', '100'); true`)
 	b.waitFor("Scale 100 is back", `getComputedStyle(document.documentElement).fontSize === '16px'`)
+	// The sidebar takes some frames to settle at the new Scale.
+	b.waitFor("the sidebar stands still", `new Promise((ok) => { const was = tops(); setTimeout(() => ok(tops() === was), 300); })`)
 	b.eval(`window.at = tops(); document.getElementById('ed-set-text-130').click(); true`)
 	b.waitFor("Large is picked and nothing moves", `picked() === '130' && note() !== 'Custom size, 115%' && tops() === at`)
 	b.shotOf("large", "#ed-side")

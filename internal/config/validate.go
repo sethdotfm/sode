@@ -32,6 +32,9 @@ func (c Config) Validate() error {
 	if c.TieHopWeight < 0 || c.TieHopWeight > MaxTieHopWeight {
 		bad("the hop weight must be 0-%d", MaxTieHopWeight)
 	}
+	if c.BackupKeep < 1 || c.BackupKeep > MaxBackupKeep {
+		bad("the backups to keep must be 1-%d", MaxBackupKeep)
+	}
 	for _, e := range deviceEnums {
 		if !slices.Contains(PrefValues[e.pref], *e.get(&c.DeviceDefaults)) {
 			errs = append(errs, errors.New(e.msg))

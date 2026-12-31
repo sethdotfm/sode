@@ -65,10 +65,10 @@ func TestChromePanelKioskAndRefusal(t *testing.T) {
 	b.waitFor("refusal shown", `document.getElementById('panel-status').textContent.includes("outside this panel's Rights")`)
 	b.waitFor("Take not armed", cell("take", 0)+`.disabled`)
 	b.waitFor("the grid did not move", gridTop+` === window.__gridTop`)
-	b.waitFor("the refusal sits at the bottom of the viewport", `(() => {
-		const foot = document.getElementById('panel-foot');
-		const r = foot.getBoundingClientRect();
-		return getComputedStyle(foot).position === 'fixed' && Math.abs(r.bottom - innerHeight) < 1 && r.top > `+gridTop+`;
+	// The row says what to do, so a kiosk has it over the cells as each panel does.
+	b.waitFor("the refusal is over the grid", `(() => {
+		const r = document.getElementById('panel-foot').getBoundingClientRect();
+		return r.top >= 0 && r.height > 0 && r.bottom <= `+gridTop+`;
 	})()`)
 	b.shot("refused")
 

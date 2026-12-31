@@ -1,8 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addPage, movePage, renamePage, enablePage, deletePage, leadsTo, leadsText, copyPage, openClick, OPEN_MAX, settle } from '../editorpagerules.js';
+import {
+  addPage,
+  addSourcePage,
+  movePage,
+  renamePage,
+  enablePage,
+  deletePage,
+  leadsTo,
+  leadsText,
+  copyPage,
+  openClick,
+  OPEN_MAX,
+  settle,
+} from '../editorpagerules.js';
 import { PAGE_MAX } from '../panelpages.js';
-import { emptyUndo, record, undo, redo, pageSnap, samePages, restorePages, rekeyUndo, rekeySaved } from '../gridundo.js';
+import { emptyUndo, record, undo, redo, pageSnap, samePages, restorePages } from '../gridundo.js';
 
 const src = (r, c, n) => ({ r, c, rs: 1, cs: 1, kind: 'source', n });
 const goTo = (r, c, page) => ({ r, c, rs: 1, cs: 1, kind: 'goToPage', page });
@@ -22,6 +35,38 @@ test('settle keeps focus and open on Pages that exist', () => {
   // A focus that is not open opens alone.
   assert.deepEqual(settle({ pages, focus: 'c', open: ['a', 'b'] }).open, ['c']);
   assert.deepEqual(settle({ pages, focus: '', open: [] }), { pages, focus: 'a', open: ['a'] });
+});
+
+test('New Source Page adds a Page that the cells open, with Back to Multiview and, in Take mode, Take', () => {
+  const pip = (r, c, page) => ({ r, c, rs: 1, cs: 1, kind: 'destination', n: c, ...(page ? { page } : {}) });
+  const pages = [
+    { id: 'a', enabled: true, cells: [src(1, 1, 1)] },
+    { id: 'm', name: 'Wall', enabled: true, cells: [pip(1, 1), pip(1, 2, 'a'), pip(1, 3)] },
+  ];
+  const size = { rows: 4, cols: 8, take: true };
+  const at = pages[1].cells.slice(0, 2);
+  const next = addSourcePage(pages, 'm', at, size, 'new');
+  assert.equal(next[0], pages[0]);
+  assert.deepEqual(next[1], { ...pages[1], cells: [pip(1, 1, 'new'), pip(1, 2, 'new'), pip(1, 3)] });
+  const back = { r: 1, c: 1, rs: 1, cs: 1, kind: 'backToMultiview' };
+  assert.deepEqual(next[2], { id: 'new', enabled: true, cells: [back, { r: 4, c: 8, rs: 1, cs: 1, kind: 'take' }], defaultArt: false });
+  assert.deepEqual(addSourcePage(pages, 'm', at, { ...size, take: false }, 'new')[2].cells, [back]);
+  // The way back comes before Take when there is one square.
+  assert.deepEqual(addSourcePage(pages, 'm', at, { rows: 1, cols: 1, take: true }, 'new')[2].cells, [back]);
+  const full = Array.from({ length: PAGE_MAX }, (_, i) => ({ id: `p${i}`, enabled: true, cells: [] }));
+  assert.equal(addSourcePage(full, 'p0', [], size, 'new'), full);
+  // A Page with its first pips is a new Multiview Page, so it shows no Default artwork too. One that had pips keeps its choice.
+  const plain = [{ id: 'm', enabled: true, cells: [pip(1, 1)] }];
+  assert.equal(addSourcePage(plain, 'm', plain[0].cells, size, 'new')[0].defaultArt, false);
+});
+
+test('undo of a ready layout gives the Page its Default artwork back', () => {
+  const before = [{ id: 'm', enabled: true, cells: [src(1, 1, 1)] }];
+  const after = [{ ...before[0], defaultArt: false }];
+  const snap = pageSnap(before, 4, 8);
+  assert.equal(samePages(snap, pageSnap(after, 4, 8)), false);
+  assert.equal(restorePages(after, snap)[0].defaultArt, undefined);
+  assert.equal(restorePages(before, pageSnap(after, 4, 8))[0].defaultArt, false);
 });
 
 test('Add Page appends an enabled empty Page with a new id and stops at 16', () => {
@@ -150,25 +195,4 @@ test('a template step keeps the whole Page list, so its undo brings back the Pag
   assert.equal(samePages(before, pageSnap(tpl, 2, 2)), false);
   assert.deepEqual(ids(restorePages(tpl, before)), ['a', 'b', 'c']);
   assert.equal(restorePages(tpl, before)[0].name, 'Cams');
-});
-
-test('the first save gives an unsaved Page 1 its id, and undo steps follow it', () => {
-  let h = record(emptyUndo(), { what: 'paste', before: pageSnap([{ id: '', enabled: true, cells: [src(1, 1, 1)] }], 4, 8) });
-  h = rekeyUndo(h, '', 'n1');
-  const u = undo(h, pageSnap([{ id: 'n1', enabled: true, cells: [] }], 4, 8));
-  assert.deepEqual(restorePages([{ id: 'n1', enabled: true, cells: [] }], u.grid)[0].cells, [src(1, 1, 1)]);
-});
-
-test('undo steps follow Page 1 to its saved id even when another Page had focus at the save', () => {
-  const unsaved = [
-    { id: '', enabled: true, cells: [src(1, 1, 1)] },
-    { id: 'p2', enabled: true, cells: [] },
-  ];
-  let h = record(emptyUndo(), { what: 'paste', before: pageSnap([{ ...unsaved[0], cells: [] }, unsaved[1]], 4, 8, { focus: '' }) });
-  h = rekeySaved(h, ['', 'p2'], ['n1', 'p2']);
-  const saved = [{ id: 'n1', enabled: true, cells: [src(1, 1, 1)] }, unsaved[1]];
-  const u = undo(h, pageSnap(saved, 4, 8));
-  assert.deepEqual(restorePages(saved, u.grid)[0].cells, []);
-  assert.equal(u.grid.focus, 'n1');
-  assert.equal(rekeySaved(h, ['n1', 'p2'], ['n1', 'p2']), h);
 });

@@ -61,7 +61,7 @@ func TestChromeMultiviewReload(t *testing.T) {
 	on("the index opens the Wall", "m1")
 	press(1, 1)
 	on("its pip opens the shared Source Page", "cams")
-	b.waitFor("for the pip of the Wall", mvCell(1, 3)+`.textContent.includes('DSM1')`)
+	b.waitFor("for the pip of the Wall", `document.getElementById('panel-status').textContent === 'Choose a source for DSM1.'`)
 	press(1, 3)
 	on("Back goes to the Wall", "m1")
 	press(1, 1)
@@ -81,6 +81,6 @@ func TestChromeMultiviewReload(t *testing.T) {
 	on("the Desk and its pip are deleted, so the Wall shows", "m1")
 	named("DSM1")
 	press(1, 1)
-	b.waitFor("its pip works", page+` === 'cams' && `+mvCell(1, 3)+`.textContent.includes('DSM1')`)
+	b.waitFor("its pip works", page+` === 'cams' && `+`document.getElementById('panel-status').textContent === 'Choose a source for DSM1.'`)
 	b.check()
 }

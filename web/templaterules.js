@@ -1,8 +1,8 @@
 // Templates in the panel editor: what a save sends, how an apply fills the grid, and how the list reads. Pure.
 // The server keeps a Source's or Preset's contents only when `sources` is true, and a Destination's only when `dests` is
 // (internal/app/paneltemplates.go). So a stored template is already unassigned; nothing here strips it again.
-import { createGrid, saved, sizeText } from './gridmodel.js';
-import { pagesOf, pageCells, storedPages } from './panelpages.js';
+import { saved, sizeText } from './gridmodel.js';
+import { pagesOf, storedPages } from './panelpages.js';
 
 // grid is Page 1 and pages the panel's Page list: a template carries every Page with its id.
 export function saveTemplateBody({ name, scope, grid, pages = pagesOf({}), settings, withSettings = false, withSources = false, withDests = false }) {
@@ -11,9 +11,6 @@ export function saveTemplateBody({ name, scope, grid, pages = pagesOf({}), setti
   if (withSettings) body.settings = settings || {};
   return body;
 }
-
-// Page 1 as a grid with no selection. Rows and columns come from the template, so an apply resizes the panel.
-export const templateGrid = (t) => createGrid({ rows: t.rows, cols: t.cols, cells: pageCells(t) });
 
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 

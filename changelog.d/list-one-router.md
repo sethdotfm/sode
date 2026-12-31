@@ -1,0 +1,1 @@
+- **List one router.** Type a router prefix and a dot, such as `A.`, to list the sources or destinations of that router from its first number. This works in the boxes of the main page, on the phone and in the Find boxes of the Grid. Nothing is picked until you move in the list or type more, so Enter or Tab right after `A.` picks nothing.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { offersBackup, lastBackupText } from '../backuprules.js';
+import { offersBackup, lastBackupText, stateText } from '../backuprules.js';
 
 const pinRow = { key: 'pinWait', critical: true };
 const hidden = { key: 'hiddenDsts', critical: false };
@@ -38,4 +38,14 @@ test('Last backup says when, or never', () => {
   assert.equal(lastBackupText(null, now), 'Last backup: never in this browser');
   assert.equal(lastBackupText('2026-11-18T09:00:00Z', now), 'Last backup: 3 hours ago in this browser');
   assert.equal(lastBackupText('not a time', now), 'Last backup: never in this browser');
+});
+
+test('the scheduled backup line gives the last good one, and a failure with what comes next', () => {
+  const fmt = (t) => `<${t}>`;
+  const files = [{ at: 'b' }, { at: 'a' }];
+  const failed = { at: 'c', why: 'the disk is full' };
+  assert.equal(stateText({ files, failed: null, on: true }, fmt), 'Last good backup: <b>.');
+  assert.equal(stateText({ files: [], failed: null, on: true }, fmt), 'There is no backup yet.');
+  assert.equal(stateText({ files, failed, on: true }, fmt), 'Failed <c>: the disk is full. Sode tries again each hour. Last good backup: <b>.');
+  assert.equal(stateText({ files, failed: null, on: false }, fmt), 'The scheduled backup is off. Last good backup: <b>.');
 });

@@ -219,24 +219,26 @@ export function fixedDestsOf(panel) {
   return ok ? list : [];
 }
 
+// The cells of a Page in reading order, so the keyboard and a screen reader meet a heading before its row.
 // Fixed destinations leave the Destination cells out of the page; they stay stored, so the editor keeps using cellsIn.
 export const drawnCells = (panel, i = 0) => {
-  const cells = cellsIn(panel, i);
+  const cells = cellsIn(panel, i).sort((a, b) => a.r - b.r || a.c - b.c);
   return fixedDestsOf(panel).length ? cells.filter((c) => c.kind !== 'destination') : cells;
 };
 
 // unsent: the failure also ended a press that waited for its turn (panelqueue.js).
-export function errorText(err, names) {
-  const text = whyText(err, names);
+// windows: the Page is for the pips of a multiviewer, and a producer reads "window" for a pip (GLOSSARY.md).
+export function errorText(err, names, windows = false) {
+  const text = whyText(err, names, windows);
   return err?.unsent ? [text && (/[.?!]$/.test(text) ? text : `${text}.`), 'The last press was not sent.'].filter(Boolean).join(' ') : text;
 }
 
-function whyText(err, names) {
+function whyText(err, names, windows) {
   switch (err?.code) {
     case 'nothing-to-undo':
       return 'Nothing to undo';
     case 'no-destination':
-      return 'Select a destination first';
+      return windows ? 'Choose a window first' : 'Select a destination first';
     case 'protected':
       return `${names.destination(err.dst)} is protected`;
     case 'across-routers':
@@ -279,7 +281,7 @@ const offlineText = (what, who) =>
   `${what} Presses send nothing, so the routes on the router stay as they are. ${who} connects again by itself. If it does not, tell your engineer.`;
 
 // No answer from Sode wins: with no answer the router link is unknown.
-// server: the Server link is down, so Sode does not serve the manual either.
+// server: the Server link is down, so Sode does not serve the Docs either.
 export function offlineOf({ failed, routerUp }) {
   if (failed) return { title: 'Offline', server: true, detail: offlineText('Sode does not answer.', 'This page') };
   if (!routerUp) return { title: 'Offline', detail: offlineText('Sode cannot reach the router.', 'Sode') };

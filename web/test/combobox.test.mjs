@@ -217,3 +217,27 @@ test('browse scrolls the chosen row into view even though no row is highlighted 
     document.createElement = made;
   }
 });
+
+test('a source can give a list to browse: nothing is picked before a move, and a refresh keeps the row', () => {
+  let list = Object.assign(items(2690), { browse: true });
+  const { cb, input, menu, picked } = make({ source: () => list });
+  cb.refresh();
+  assert.equal(menu.kids.length, WINDOW);
+  assert.equal(input.getAttribute('aria-activedescendant'), null);
+  assert.deepEqual([cb.accept(), cb.picks(), cb.moved], [false, [], false]);
+  for (let i = 0; i < 3; i++) cb.nav({ key: 'ArrowDown', preventDefault() {} });
+  list = Object.assign(items(2690).slice(1), { browse: true });
+  cb.refresh(true);
+  assert.deepEqual([cb.accept(), picked], [true, [2]]);
+  cb.refresh();
+  assert.equal(cb.accept(), false, 'typed again');
+});
+
+test('a bottom-up list draws more rows as it scrolls up', () => {
+  const { cb, menu } = make({ reverse: true });
+  cb.browse(items(2690));
+  Object.assign(menu, { clientHeight: 300, scrollHeight: 6000, scrollTop: -5700 });
+  menu.listeners.scroll[0]();
+  assert.equal(menu.kids.length, WINDOW + 75);
+  assert.equal(ids(menu).at(-1), WINDOW + 74);
+});

@@ -50,16 +50,16 @@ export const post = (path, b) => call(path, { method: 'POST', headers: { 'Conten
 
 // PIN hashes in an export need a fresh PIN recheck (serveExport). around {hide, show}: the dialog that the
 // recheck popup replaces while it is open.
-async function postRechecked(path, b, around) {
+async function rechecked(ask, around, what, go) {
   try {
-    return await post(path, b);
+    return await ask();
   } catch (e) {
     if (e.code !== 'recheck') throw e;
     around?.hide();
-    const ok = await askRecheck('Exporting PINs', 'Export');
+    const ok = await askRecheck(what, go);
     around?.show();
     if (!ok) throw e;
-    return post(path, b);
+    return ask();
   }
 }
 
@@ -76,7 +76,10 @@ export async function wholeFile(res) {
 // Resolves { name, size, leftOut } of the saved zip. leftOut: what the file does not hold (leftOutHeader in
 // internal/app/exportroute.go), or ''. path: api/own/export for My user's own items.
 export async function downloadZip(b, path = 'api/export', around = null) {
-  const res = await postRechecked(path, b, around);
+  return saveFile(await rechecked(() => post(path, b), around, 'Exporting PINs', 'Export'));
+}
+
+export async function saveFile(res) {
   const blob = await wholeFile(res);
   const a = el('a');
   a.href = URL.createObjectURL(blob);
@@ -100,3 +103,8 @@ export const lastBackup = () => readStr(LAST_BACKUP);
 on('access', () => {
   token = null;
 });
+
+// The scheduled backups (internal/app/schedbackup.go).
+export const getBackups = async (signal) => (await call('api/backups', { signal })).json();
+// go: the button's words in the PIN recheck.
+export const fetchBackup = (name, go) => rechecked(() => call(`api/backups/${encodeURIComponent(name)}`), null, 'A backup with PIN hashes', go);

@@ -98,8 +98,8 @@ func (a *App) Handler(static fs.FS) http.Handler {
 		}
 		panelPage(w, r)
 	})
-	// The manual needs no sign-in and says nothing about this install (docs/agents/web-layout.md, Manual).
-	mux.HandleFunc("/manual/{$}", page("manual/index.html"))
+	// The Docs need no sign-in and say nothing about this install (docs/agents/web-layout.md, The Docs).
+	mux.HandleFunc("/docs/{$}", page("docs/index.html"))
 	worker := &shellWorker{fsys: static}
 	mux.HandleFunc("GET /sw.js", worker.serve)
 	mux.HandleFunc("/icon.png", serveIcon)
@@ -115,6 +115,8 @@ func (a *App) Handler(static fs.FS) http.Handler {
 	mux.HandleFunc("POST /api/export", a.serveExport)
 	mux.HandleFunc("POST /api/export/size", a.serveExportSize)
 	mux.HandleFunc("GET /api/export/items", a.serveExportItems)
+	mux.HandleFunc("GET /api/backups", a.serveBackups)
+	mux.HandleFunc("GET /api/backups/{name}", a.serveBackup)
 	mux.HandleFunc("POST /api/import", a.serveImportCheck)
 	mux.HandleFunc("POST /api/import/apply", a.serveImportApply)
 	mux.HandleFunc("POST /api/own/export", a.serveOwnExport)

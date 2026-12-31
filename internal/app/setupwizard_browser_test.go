@@ -379,7 +379,7 @@ func TestChromeSetupProtectFill(t *testing.T) {
 	b.waitFor("Next", `!`+next+`.disabled`)
 	b.eval(next + `.click(); true`)
 	b.waitFor("Router", `!!document.getElementById('setup-router') && !`+next+`.disabled`)
-	b.waitFor("no device number for One after another", `!document.getElementById('setup-protect')`)
+	b.waitFor("no device number for One after another", `!document.getElementById('setup-protect').checkVisibility({ visibilityProperty: true })`)
 	b.eval(`document.getElementById('setup-fireMode-native').click(); true`)
 	b.waitFor("Router salvo shows the device number 127 with its hint", `document.getElementById('setup-protect')?.value === '127'
 		&& document.getElementById('setup-protect').parentElement.querySelector('.sode__hint')?.textContent.includes('until you type a number')`)

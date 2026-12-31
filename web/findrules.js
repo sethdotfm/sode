@@ -16,6 +16,7 @@ export const CATEGORIES = [
   'page',
   'pageName',
   'info',
+  'heading',
   'goToPage',
   'nextPage',
   'previousPage',
@@ -31,6 +32,7 @@ const NUMBERLESS = [
   'instanceName',
   'pageName',
   'info',
+  'heading',
   'goToPage',
   'nextPage',
   'previousPage',
@@ -53,6 +55,7 @@ export const CATEGORY_LABEL = {
   instanceName: 'Instance Name',
   pageName: 'Page Name',
   info: 'Info',
+  heading: 'Heading',
   goToPage: 'Go to Page',
   nextPage: 'Next Page',
   previousPage: 'Previous Page',
@@ -76,8 +79,12 @@ export const CATEGORY_ICON = {
   previousPage: 'chevron-left',
   backToMultiview: 'arrow-left',
 };
-// Not in CATEGORY_ICON: that list is the cell kinds, which the artwork picker offers, and a Page is not a cell kind.
-export const findIcon = (category) => (category === 'page' ? 'file' : CATEGORY_ICON[category]); // keep in step with editorview.js KIND_ICON
+// The entries that are not a cell kind, with the kind that a choice places. CATEGORY_ICON is the cell kinds only, which
+// the artwork picker offers.
+const PLACES = { page: 'goToPage', heading: 'info' };
+export const placedKind = (category) => PLACES[category] || category;
+const ENTRY_ICON = { page: 'file', heading: 'heading' };
+export const findIcon = (category) => ENTRY_ICON[category] || CATEGORY_ICON[category];
 const RIGHTS_KIND = { source: 'sources', destination: 'dsts', preset: 'presets' };
 
 // Everything a user can pick, as { category, key, label, n?, num?, scope?, off, why? }. Numbers in Rights are
@@ -210,7 +217,7 @@ export function applyFind(g, plan, fit = (_, levels) => levels) {
   const page = plan.kind === 'page';
   let out = applyFill(g, {
     ...plan,
-    kind: page ? 'goToPage' : plan.kind,
+    kind: placedKind(plan.kind),
     slots: plan.slots.map((s) => ({ ...s, n: s.entry.rn ?? s.entry.n ?? 0, router: s.entry.router })),
   });
   for (const s of plan.slots) {
@@ -230,6 +237,7 @@ export function applyFind(g, plan, fit = (_, levels) => levels) {
         scope: preset ? s.entry.scope : undefined,
         id: preset ? s.entry.id : undefined,
         name: preset ? s.entry.label : undefined,
+        ...(plan.kind === 'heading' && { show: ['heading'] }),
       });
   }
   return out;
@@ -286,6 +294,10 @@ export function wordScore(e, word) {
   return best;
 }
 
+// The words together, in their order: an exact name comes before all others, then a name that starts with them. Word by
+// word, "MON 1 RIGHT 3" is as good for "MON 1 TOP RIGHT", which has a lower number.
+const phraseScore = (label, phrase) => (label === phrase ? 3000 : label.startsWith(phrase) ? 2000 : label.includes(phrase) ? 1000 : 0);
+
 // Matching entries best first. Every word must match. Ties go to what the Rights allow, then to the
 // category order, then to number (preset: name). categories narrows to those; empty means all.
 export function rankFind(entries, query, categories = []) {
@@ -305,7 +317,7 @@ export function rankFind(entries, query, categories = []) {
       }
       score += s;
     }
-    if (score >= 0) scored.push({ e, score });
+    if (score >= 0) scored.push({ e, score: score + (words.length > 1 ? phraseScore(e.label.toLowerCase(), words.join(' ')) : 0) });
   }
   const order = (e) => CATEGORIES.indexOf(e.category);
   scored.sort(

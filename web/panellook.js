@@ -42,6 +42,8 @@ export const LABEL_POS = ['top', 'middle', 'bottom'];
 export function labelOf(cell) {
   if (!artOf(cell) && !artBOf(cell)) return '';
   if (textHidden(cell)) return 'hide';
+  // Back to Multiview never has its artwork behind its words.
+  if (cell.kind === 'backToMultiview') return cell.labelPos === 'top' ? 'top' : 'bottom';
   return LABEL_POS.includes(cell.labelPos) ? cell.labelPos : 'middle';
 }
 

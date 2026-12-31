@@ -1,20 +1,26 @@
 // Draws the editor's grid from the grid model and turns pointer and arrow keys into select calls. Holds no
 // grid state: paint is called after every change. Squares that a merged cell covers are not drawn.
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { cellAt, rectOf, isUnassigned } from './gridmodel.js';
 import { kindLabel } from './editorrules.js';
-import { artNode, paintLabel } from './panelview.js';
+import { artNode, paintLabel, HEADING_CLASS } from './panelview.js';
 import { cellScale, withDefault } from './panellook.js';
 import { goToState, navText } from './panelnav.js';
 import { isPip } from './multiviewrules.js';
+import { defaultsOn } from './panelpages.js';
+import { opensNoPage } from './multiviewwarnings.js';
 import { shapeFactor } from './cellshape.js';
-import { PAGE_KINDS, pageCellText } from './pagecells.js';
-import { CATEGORY_ICON } from './findrules.js';
+import { PAGE_KINDS, pageCellText, isHeading } from './pagecells.js';
+import { CATEGORY_ICON, findIcon } from './findrules.js';
 import { paintCellColor } from './cellcolor.js';
 
 // A cell's text in the editor: the caption, else the router name, else what is still to be chosen. pages is the
 // panel's Page list, for a Go to Page cell's target; page is the id of the Page the cell sits on.
 function cellText(cell, names, pages = [], page = '') {
+  if (isHeading(cell)) {
+    const t = pageCellText(cell, { pages, page });
+    return [t.heading || 'Add heading text', ...t.lines].join('\n');
+  }
   if (cell.caption) return cell.caption;
   // One part on each line, as the panel page shows them (panels.css keeps the line breaks).
   if (PAGE_KINDS.includes(cell.kind)) return pageCellText(cell, { pages, page }).lines.join('\n') || kindLabel(cell.kind);
@@ -37,6 +43,10 @@ const SQ_CLASS = {
   source: 'bl-btn bl-xpt bl-xpt--source',
   destination: 'bl-btn bl-xpt bl-xpt--dest',
   take: 'bl-btn bl-btn--commit',
+};
+const squareClass = (cell) => {
+  if (!cell) return 'bl-btn bl-btn--outline';
+  return isHeading(cell) ? `bl-btn bl-btn--ghost ${HEADING_CLASS}` : SQ_CLASS[cell.kind] || 'bl-btn';
 };
 
 export function createEditorGrid(host, on) {
@@ -81,6 +91,10 @@ export function createEditorGrid(host, on) {
     // dashed like an unassigned one. page is the id of the Page drawn, for Page Name and Info cells.
     paint(g, names, { readOnly = false, art: artSource = null, defaults = null, panel = null, page = '' } = {}) {
       const pages = panel?.pages || [];
+      const shownDefaults = defaultsOn(
+        pages.find((p) => p.id === page),
+        defaults,
+      );
       const lost = (cell) => (cell.kind === 'goToPage' || isPip(panel, cell)) && goToState(pages, cell) === 'missing';
       host.replaceChildren();
       host.style.gridTemplate = `repeat(${g.rows}, minmax(0, 1fr)) / repeat(${g.cols}, minmax(0, 1fr))`;
@@ -104,7 +118,7 @@ export function createEditorGrid(host, on) {
           const rs = cell?.rs || 1;
           const cs = cell?.cs || 1;
           // An empty square is the kit's outline button: its edge shows where a cell can go.
-          const b = el('div', `sode-ed__sq ${cell ? SQ_CLASS[cell.kind] || 'bl-btn' : 'bl-btn bl-btn--outline'}`);
+          const b = el('div', `sode-ed__sq ${squareClass(cell)}`);
           b.dataset.r = String(r);
           b.dataset.c = String(c);
           b.style.gridArea = `${r} / ${c} / span ${rs} / span ${cs}`;
@@ -117,21 +131,30 @@ export function createEditorGrid(host, on) {
           if (a && a.r >= r && a.r < r + rs && a.c >= c && a.c < c + cs) anchor = b;
           if (cell) {
             b.classList.add('has-cell', `sode-ed__sq--${cell.kind}`);
+            const noPage = readOnly ? '' : opensNoPage(panel, page, cell);
             if (isUnassigned(cell) || lost(cell)) b.classList.add('is-unassigned', 'bl-state-standby');
             if (rs * cs > 1) b.classList.add('is-merged');
             // A pip never shows its destination's Default artwork, and Hide text never hides its name (pipface.js).
             const pip = isPip(panel, cell);
-            const drawn = pip ? cell : withDefault(cell, defaults);
+            const drawn = pip ? cell : withDefault(cell, shownDefaults);
             const art = artNode(drawn, artSource);
             if (art) b.append(art);
             if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));
             paintCellColor(b, cell);
             const id = names.id(cell);
             if (!pip) paintLabel(b, drawn, !!id);
-            const kind = icon(CATEGORY_ICON[cell.kind] || 'square-dashed');
+            // The mark of a cell that opens no Page takes the place of the kind's icon, so it covers no words.
+            const kind = icon(noPage ? 'file-question' : isHeading(cell) ? findIcon('heading') : CATEGORY_ICON[cell.kind] || 'square-dashed');
             kind.classList.add('sode-ed__kind');
+            if (noPage) kind.classList.add('sode-ed__nopage');
             if (id) kind.classList.add('sode-ed__idicon');
             b.append(id ? el('span', 'bl-num sode-ed__id', kind, id) : kind, el('span', 'bl-clamp-3 sode-ed__text', cellText(cell, names, pages, page)));
+            if (noPage) {
+              const words = `${noPage} Choose Opens Page in its menu.`;
+              // A selection has the smart menu beside it, and a tip there would cover its items.
+              if (!g.sel) setTip(b, words);
+              b.append(el('span', 'bl-sr-only', words));
+            }
           }
           host.append(b);
         }

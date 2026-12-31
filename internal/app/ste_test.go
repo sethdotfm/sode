@@ -295,18 +295,18 @@ var (
 	htmlInline = regexp.MustCompile(`</?(?:a|b|strong|em|span)\b[^>]*>`)
 )
 
-// manualUnits are the paragraphs, list items and table cells of the manual, and its display attributes. The text
+// docsUnits are the paragraphs, list items and table cells of the Docs, and their display attributes. The text
 // inside code and kbd counts as one word, as in the docs.
-func manualUnits(t *testing.T) []steUnit {
+func docsUnits(t *testing.T) []steUnit {
 	t.Helper()
 	var out []steUnit
-	pages, _ := filepath.Glob(filepath.Join(repoRoot(), "web", "manual", "*.html"))
+	pages, _ := filepath.Glob(filepath.Join(repoRoot(), "web", "docs", "*.html"))
 	if len(pages) == 0 {
-		t.Error("no manual pages")
+		t.Error("no Docs pages")
 	}
 	blank := func(s string) string { return "X" + strings.Repeat("\n", strings.Count(s, "\n")) }
 	for _, p := range pages {
-		file := "web/manual/" + filepath.Base(p)
+		file := "web/docs/" + filepath.Base(p)
 		src := readRepo(t, file)
 		for _, m := range htmlAttrAt.FindAllStringSubmatchIndex(src, -1) {
 			out = append(out, steUnit{file, lineAt(src, m[2]), src[m[2]:m[3]]})
@@ -327,7 +327,7 @@ func manualUnits(t *testing.T) []steUnit {
 func jsCommentUnits(t *testing.T) []steUnit {
 	t.Helper()
 	var out []steUnit
-	for _, glob := range []string{"web/*.js", "web/manual/manual.js", "web/test/*.mjs"} {
+	for _, glob := range []string{"web/*.js", "web/docs/docs.js", "web/test/*.mjs"} {
 		files, _ := filepath.Glob(filepath.Join(repoRoot(), glob))
 		for _, p := range files {
 			rel, _ := filepath.Rel(repoRoot(), p)
@@ -540,7 +540,7 @@ func steScan(t *testing.T) []steHit {
 	for _, u := range uiUnits(t) {
 		hits = append(hits, steCheck("ui", u, steUIMax)...)
 	}
-	for _, u := range manualUnits(t) {
+	for _, u := range docsUnits(t) {
 		hits = append(hits, steCheck("docs", u, steDescriptiveMax)...)
 	}
 	comments, messages := goUnits(t)

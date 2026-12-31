@@ -191,6 +191,11 @@ body:has(.sode-bar) {
 .sode-statusinfo__value {
   overflow-wrap: anywhere;
 }
+/* The reason of a failed backup wraps. */
+.sode-statusinfo__backup {
+  align-items: baseline;
+  white-space: normal;
+}
 .sode-statusinfo__strip {
   display: grid;
   gap: var(--bl-space-2);

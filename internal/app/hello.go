@@ -83,6 +83,7 @@ func (a *App) helloBytes(p helloPage) []byte {
 	if a.unsaved.N > 0 {
 		m.HistoryUnsaved = &a.unsaved
 	}
+	m.BackupFailed = a.backupFailedMu(r.cfg)
 	b, err := json.Marshal(m)
 	if err != nil {
 		log.Printf("marshal hello: %v", err)

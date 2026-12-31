@@ -43,12 +43,12 @@ func TestChromeMultiviewKeepsThePip(t *testing.T) {
 	waitRouted(t, a, ana, 5, 3)
 	press(1, 3)
 	press(1, 1)
-	pip := `cell(1, 3).textContent.includes('DSM1')`
+	pip := `/(Choose a source for|Changing) DSM1\./.test(document.getElementById('panel-status').textContent)`
 	onThePip := func(after string) {
 		t.Helper()
 		b.waitFor(after+" keeps the pip", pip)
 		press(1, 1)
-		b.waitFor("a source press after "+after+" goes to the pip", pip+` && cell(1, 3).textContent.includes('→ Zoom 1') && cell(1, 1).dataset.s === 'pending'`)
+		b.waitFor("a source press after "+after+" goes to the pip", pip+` && cell(1, 1).dataset.state === 'next'`)
 	}
 	b.waitFor("Undo is ready", pip+` && !cell(2, 3).disabled && cell(1, 4).textContent === 'Take'`)
 	press(2, 3)
@@ -133,13 +133,13 @@ func TestChromeButtonsStayInPlaceTakeCount(t *testing.T) {
 				source, pips := `.sode-panel__cell--source`, `document.querySelectorAll('.sode-panel__cell--destination')`
 				take := `document.querySelector('.sode-panel__take')`
 				p.eval(pips + `[0].click(); document.querySelector('` + source + `').click(); document.querySelector('.sode-panel__cell--backToMultiview').click(); ` + pips + `[1].click(); true`)
-				p.waitFor("one route is staged", `!`+take+`.disabled && !/\d/.test(`+take+`.textContent)`)
 				says := func(n string) string {
 					if c.count == "" {
 						return take + `.textContent === 'Take ` + n + `'`
 					}
 					return take + `.textContent === '` + c.count + `(` + n + `)' && ` + take + `.lastElementChild.getClientRects().length > 0`
 				}
+				p.waitFor("one route to a pip that this Page does not name", `!`+take+`.disabled && `+says("1"))
 				p.pressHoldsStill("the second route", "main", source, says("2"))
 				p.pressHoldsStill("a preset", "main", ".sode-panel__cell--preset", says("14"))
 				if c.guard == "double" {

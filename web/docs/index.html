@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en" class="bl-scroll bl-scroll--lg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Sode is - Sode Docs</title>
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="color-scheme" content="light dark">
+<script src="../vendor/belay-ui/js/prefs.js"></script>
+<link rel="stylesheet" href="../vendor/belay-ui/fonts/belay.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.tokens.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.css">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="bl-toolbar sode-docs__bar">
+<span class="bl-toolbar__title">Sode Docs</span>
+<a class="bl-btn bl-btn--ghost" id="docs-sode" href="../" hidden>Open Sode</a>
+<span class="bl-toolbar__spacer"></span>
+<div class="bl-menu-wrap sode-docs__pages" id="docs-go">
+<button type="button" class="bl-btn" id="docs-pages" aria-expanded="false" aria-controls="docs-menu">Pages</button>
+<nav class="bl-menu bl-menu--end sode-docs__menu" id="docs-menu" aria-label="Pages" hidden>
+<a class="bl-menu__item active" href="index.html" aria-current="page"><span><span class="sode-docs__name">What Sode is</span></span></a>
+<a class="bl-menu__item" href="setup.html"><span><span class="sode-docs__name">First setup</span></span></a>
+<a class="bl-menu__item" href="take.html"><span><span class="sode-docs__name">Take a route</span></span></a>
+<a class="bl-menu__item" href="keyboard.html"><span><span class="sode-docs__name">Keyboard</span></span></a>
+<a class="bl-menu__item" href="levels.html"><span><span class="sode-docs__name">Levels</span></span></a>
+<a class="bl-menu__item" href="presets.html"><span><span class="sode-docs__name">Presets</span></span></a>
+<a class="bl-menu__item" href="protect.html"><span><span class="sode-docs__name">Protect</span></span></a>
+<a class="bl-menu__item" href="history.html"><span><span class="sode-docs__name">History and Undo</span></span></a>
+<a class="bl-menu__item" href="buttons-panels.html"><span><span class="sode-docs__name">Buttons panels</span></span></a>
+<a class="bl-menu__item" href="grid-panels.html"><span><span class="sode-docs__name">Grid panels</span></span></a>
+<a class="bl-menu__item" href="users.html"><span><span class="sode-docs__name">Users and locks</span></span></a>
+<a class="bl-menu__item" href="routers.html"><span><span class="sode-docs__name">Routers and tie lines</span></span></a>
+<a class="bl-menu__item" href="settings.html"><span><span class="sode-docs__name">Settings</span></span></a>
+<a class="bl-menu__item" href="logs.html"><span><span class="sode-docs__name">Logs and status</span></span></a>
+<a class="bl-menu__item" href="assistants.html"><span><span class="sode-docs__name">AI assistants and the API</span></span></a>
+<a class="bl-menu__item" href="troubleshooting.html"><span><span class="sode-docs__name">Troubleshooting</span></span></a>
+<a class="bl-menu__item" href="glossary.html"><span><span class="sode-docs__name">Glossary</span></span></a>
+</nav>
+</div>
+<div class="bl-menu-wrap sode-docs__find" id="docs-find" role="search">
+<input type="search" class="bl-input" id="docs-search" placeholder="Search the Docs" aria-label="Search the Docs" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="docs-found" aria-autocomplete="list">
+<div class="bl-menu bl-menu--end sode-docs__found" id="docs-found" role="listbox" aria-label="Matching pages" hidden></div>
+<p class="bl-menu bl-menu--end bl-hint sode-docs__none" id="docs-none" role="status" hidden>No match. Try fewer letters or another word.</p>
+</div>
+</header>
+<div class="sode-docs">
+<nav class="bl-tabs bl-tabs--vertical sode-docs__list" id="docs-list" aria-label="Pages">
+<a class="bl-tab active" href="index.html" aria-current="page"><span><span class="sode-docs__name">What Sode is</span></span></a>
+<a class="bl-tab" href="setup.html"><span><span class="sode-docs__name">First setup</span></span></a>
+<a class="bl-tab" href="take.html"><span><span class="sode-docs__name">Take a route</span></span></a>
+<a class="bl-tab" href="keyboard.html"><span><span class="sode-docs__name">Keyboard</span></span></a>
+<a class="bl-tab" href="levels.html"><span><span class="sode-docs__name">Levels</span></span></a>
+<a class="bl-tab" href="presets.html"><span><span class="sode-docs__name">Presets</span></span></a>
+<a class="bl-tab" href="protect.html"><span><span class="sode-docs__name">Protect</span></span></a>
+<a class="bl-tab" href="history.html"><span><span class="sode-docs__name">History and Undo</span></span></a>
+<a class="bl-tab" href="buttons-panels.html"><span><span class="sode-docs__name">Buttons panels</span></span></a>
+<a class="bl-tab" href="grid-panels.html"><span><span class="sode-docs__name">Grid panels</span></span></a>
+<a class="bl-tab" href="users.html"><span><span class="sode-docs__name">Users and locks</span></span></a>
+<a class="bl-tab" href="routers.html"><span><span class="sode-docs__name">Routers and tie lines</span></span></a>
+<a class="bl-tab" href="settings.html"><span><span class="sode-docs__name">Settings</span></span></a>
+<a class="bl-tab" href="logs.html"><span><span class="sode-docs__name">Logs and status</span></span></a>
+<a class="bl-tab" href="assistants.html"><span><span class="sode-docs__name">AI assistants and the API</span></span></a>
+<a class="bl-tab" href="troubleshooting.html"><span><span class="sode-docs__name">Troubleshooting</span></span></a>
+<a class="bl-tab" href="glossary.html"><span><span class="sode-docs__name">Glossary</span></span></a>
+</nav>
+<main class="sode-docs__text" id="docs-text">
+<p class="bl-hint">For Sode Beta 2.0.0</p>
+<h1>Sode</h1>
+<p>Sode is a web page that patches video routers. You type a source and a destination, read the plan, and confirm it. Sode sends the route to the router and records what the router did.</p>
+<p class="bl-note">An LLM wrote this draft of the Docs. A person has not yet checked each page. If a page and Sode do not agree, Sode is correct.</p>
+<figure>
+<a href="img/main.webp"><img src="img/main.webp" width="1280" height="1080" alt="The main page of Sode with a source, a destination, the levels, presets and the History list"></a>
+<figcaption class="bl-hint">The main page: the boxes, the presets and History. The names in these Docs come from a simulator. Press a picture to see it in full size.</figcaption>
+</figure>
+<h2 id="how">How it works</h2>
+<ol>
+<li>Sode is one server on your network. It connects to each router with the SW-P-08 protocol.</li>
+<li>You open Sode in a browser on a computer, a tablet or a phone. You install nothing on that device.</li>
+<li>Sode reads the names and the routes from the router. It also shows the changes that other devices make.</li>
+<li>You make a plan. Nothing goes to the router until you confirm it.</li>
+<li>Sode sends the take and waits for the router. The result says what the router confirmed, level by level.</li>
+</ol>
+<h2 id="principles">Principles</h2>
+<ul>
+<li><strong>The keyboard first.</strong> You can patch, undo and search with no mouse. Refer to <a href="keyboard.html">Keyboard</a>.</li>
+<li><strong>A person confirms each take.</strong> On the main page, the Confirm asks for a letter that changes each time. A panel uses its Take cell, or takes at once if you select that. An app has no Confirm.</li>
+<li><strong>Sode shows what the router has.</strong> A route is not done until the router confirms it. If the router does not, Sode says Failed.</li>
+<li><strong>You can go back.</strong> History keeps what each destination had before the take, so <a href="history.html#undo">Undo</a> can send it again.</li>
+<li><strong>A healthy state has no color.</strong> Red is a failure. Amber is a caution or a Take. Green is routed.</li>
+<li><strong>It works offline.</strong> Sode, its panels and these Docs load nothing from the internet.</li>
+</ul>
+<h2 id="tour">A short tour</h2>
+<h3>Confirm</h3>
+<p>The Confirm shows what each level carries now and what it will get. The letter works only after a short wait, so a key that you hold does not take. Refer to <a href="take.html#confirm">Take a route</a>.</p>
+<figure>
+<a href="img/confirm.webp"><img src="img/confirm.webp" width="1280" height="560" alt="The Confirm with the source, the destination, what each level carries now and the letter to press" loading="lazy"></a>
+<figcaption class="bl-hint">One route, and the letter that takes it.</figcaption>
+</figure>
+<h3>The Grid popup</h3>
+<p>Press <kbd>Ctrl+e</kbd> to stage many routes at one time, on a grid of sources and destinations. One Confirm then takes all of them. Refer to <a href="take.html#grid">The Grid</a>.</p>
+<figure>
+<a href="img/grid-popup.webp"><img src="img/grid-popup.webp" width="1280" height="800" alt="The Grid popup over the main page with one staged crosspoint" loading="lazy"></a>
+<figcaption class="bl-hint">The Grid popup, with one staged crosspoint.</figcaption>
+</figure>
+<h3>History</h3>
+<p>History has each take, each Undo and each change that a different device made. A row shows who made it and what was there before. Refer to <a href="history.html">History and Undo</a>.</p>
+<figure>
+<a href="img/history.webp"><img src="img/history.webp" width="1280" height="800" alt="The History list with single takes, a Group with three routes and an Undo" loading="lazy"></a>
+<figcaption class="bl-hint">History, with a Group open.</figcaption>
+</figure>
+<h3>Two routers and more</h3>
+<p>One Sode can control many routers. You tell it about the cables between them, and it finds a path. Before you confirm, it shows each destination that will change. Refer to <a href="routers.html#across">Tie lines</a>.</p>
+<figure>
+<a href="img/tie-picker.webp"><img src="img/tie-picker.webp" width="1280" height="800" alt="The Tie line picker with two tie lines, what they carry and which destinations will change" loading="lazy"></a>
+<figcaption class="bl-hint">The Tie line picker for a route from router A to router B.</figcaption>
+</figure>
+<h3>The phone</h3>
+<p>The phone has its own layout, with the same presets and History. You slide to confirm a take. Refer to <a href="take.html#phone">On a phone</a>.</p>
+<figure>
+<a href="img/phone.webp"><img src="img/phone.webp" width="390" height="780" alt="The phone layout of Sode with a source, the matches for a destination and the Next button" loading="lazy"></a>
+<figcaption class="bl-hint">The phone layout.</figcaption>
+</figure>
+<h2 id="panels">Panels</h2>
+<p>A panel is a page that you make for one job, such as a tablet on a desk. It opens at its own address and can work with its own Rights. There are two types.</p>
+<figure>
+<a href="img/buttons-panel.webp"><img src="img/buttons-panel.webp" width="1280" height="800" alt="A Buttons panel with source cells, destination cells and a Take cell" loading="lazy"></a>
+<figcaption class="bl-hint">A <a href="buttons-panels.html">Buttons panel</a> has large cells for the sources and destinations that you choose.</figcaption>
+</figure>
+<figure>
+<a href="img/grid-panel.webp"><img src="img/grid-panel.webp" width="1280" height="800" alt="A Grid panel with sources across the top and destinations down the side" loading="lazy"></a>
+<figcaption class="bl-hint">A <a href="grid-panels.html">Grid panel</a> has a crosspoint for each source and destination.</figcaption>
+</figure>
+<h2 id="help">Help from Sode</h2>
+<p>You do not have to search these Docs. Sode opens them at the correct part, in a new tab, so your work stays.</p>
+<ul>
+<li>Press <kbd>F1</kbd>. It opens the topic of the open dialog or of the part with the focus. On a Mac laptop, press <kbd>Fn+F1</kbd>. A panel has no F1 help.</li>
+<li>Press the book icon at the top of a page. It opens a new tab.</li>
+<li>Press <strong>Docs</strong> at the top of a dialog, beside a Settings heading or on the Lock.</li>
+<li>Press <strong>How to fix this</strong> in a message. It opens the correct part of <a href="troubleshooting.html">Troubleshooting</a>.</li>
+<li>Type a word in the <a href="keyboard.html#palette">Palette</a>. The parts of the Docs that match come last in the list.</li>
+</ul>
+<h2 id="start">Where to start</h2>
+<ul>
+<li>You install Sode: <a href="setup.html">First setup</a>, then <a href="users.html">Users and locks</a>.</li>
+<li>You patch: <a href="take.html">Take a route</a>, then <a href="keyboard.html">Keyboard</a>.</li>
+<li>You make a panel: <a href="buttons-panels.html">Buttons panels</a> or <a href="grid-panels.html">Grid panels</a>.</li>
+<li>Something is wrong: <a href="troubleshooting.html">Troubleshooting</a>.</li>
+</ul>
+</main>
+<nav class="sode-docs__toc" aria-label="On this page">
+<p class="bl-label">On this page</p>
+<ul>
+<li><a href="#how">How it works</a></li>
+<li><a href="#principles">Principles</a></li>
+<li><a href="#tour">A short tour</a></li>
+<li><a href="#panels">Panels</a></li>
+<li><a href="#help">Help from Sode</a></li>
+<li><a href="#start">Where to start</a></li>
+</ul>
+</nav>
+</div>
+<footer class="sode-docs__foot"><p class="bl-hint">An LLM wrote this draft of the Docs. If the Docs and Sode do not agree, trust Sode.</p></footer>
+<script src="search.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

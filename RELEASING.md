@@ -61,10 +61,11 @@ Automatic updaters should follow `latest` (or `X.Y`); only `promote.yml` moves t
 
 ## Cutting a release
 
-1. **Prepare on a branch and merge to `main`**: bump `Version`, the README line, and give CHANGELOG.md its final `## Beta X.Y.Z` section (no "(unreleased)"). Run `node web/test/manualframe.mjs`, which writes the new version at the top of each manual page; the Node tests in `ci.yml` fail until it is done. Append the bullets from each `changelog.d/*.md` fragment under that heading, then `git rm` every fragment except README.md; with `SODE_RELEASE_TAG` set, `TestVersionNoted` fails while any remain. `SODE_RELEASE_TAG=vX.Y.Z-rc.1 go test ./internal/app -run TestVersionNoted` checks it before you tag.
+1. **Prepare on a branch and merge to `main`**: bump `Version`, the README line, and give CHANGELOG.md its final `## Beta X.Y.Z` section (no "(unreleased)"). Run `node web/test/docsframe.mjs`, which writes the new version at the top of each Docs page; the Node tests in `ci.yml` fail until it is done. Append the bullets from each `changelog.d/*.md` fragment under that heading, then `git rm` every fragment except README.md; with `SODE_RELEASE_TAG` set, `TestVersionNoted` fails while any remain. `SODE_RELEASE_TAG=vX.Y.Z-rc.1 go test ./internal/app -run TestVersionNoted` checks it before you tag.
 2. **Tag the candidate on `main`**: `git tag -a vX.Y.Z-rc.1 -m "..." && git push origin vX.Y.Z-rc.1`. Watch the `rc` run. If it fails, the failed number is spent: fix on `main` and tag `-rc.2`. A candidate that failed before the signature cannot be promoted, and `rc` does not move to it.
 3. **Test it**: `docker pull ghcr.io/sethdotfm/sode:X.Y.Z-rc.N`, against the simulator and then your router.
 4. **Promote**: Actions > promote > Run workflow, branch `main`, the rc tag. Do it one time with *dry run* ticked, then again unticked.
+5. **Name it in the Quickstart**: put the version in the compose file of README.md and in each image name of `web/docs/setup.html`, then run `node web/test/docsframe.mjs`. Do this after step 4 and not before, since the image must exist. The Quickstart always names one exact version that has what the page describes.
 
 History of the first run (1.5.0): the version check refused rc.1 (the heading still said "unreleased"). rc.2 and rc.3 failed in the Trivy installer. rc.4 passed and is the first signed candidate. rc.2 and rc.3 images remain in the registry, unsigned. `promote.yml` has not yet been run for real.
 

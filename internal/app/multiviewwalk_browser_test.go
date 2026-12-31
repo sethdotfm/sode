@@ -79,13 +79,13 @@ func TestChromeMultiviewKeyboard(t *testing.T) {
 	tabKey()
 	on("Tab goes to the next source", "Replay A")
 	enter()
-	b.waitFor("staged", `document.activeElement.dataset.s === 'pending'`)
+	b.waitFor("staged", `document.activeElement.dataset.state === 'next'`)
 	b.shot("source")
 	tabKey()
-	on("Back to Multiview", "Back to Multiview, DSM1, ")
+	on("Back to Multiview", "Back to Multiview")
 	enter()
 	on("the pip that was open has the focus", "DSM1, ")
-	b.waitFor("the pip says what is staged", `document.activeElement.getAttribute('aria-label').includes('staged source Replay A')`)
+	b.waitFor("the pip says what is staged", `document.activeElement.getAttribute('aria-label').includes('Next: Replay A')`)
 	tabKey()
 	on("the next pip", "DSM2")
 	time.Sleep(450 * time.Millisecond)
@@ -141,18 +141,15 @@ func TestChromeMultiviewKeyboard(t *testing.T) {
 	b.check()
 }
 
-// mvLowCells names each staged line that is not whole. It also names each pip whose name is larger than its source.
+// mvLowCells names each staged source that is not whole in its strip. It also names each pip whose name is larger than its source.
 const mvLowCells = `(() => {
 	const bad = [], px = (n) => parseFloat(getComputedStyle(n).fontSize);
-	for (const c of document.querySelectorAll('.sode-panel__cell[data-s="staged"]')) {
-		const box = c.getBoundingClientRect();
-		const line = c.querySelector('.sode-panel__staged') || [...c.querySelectorAll('.sode-pip__line')].find((n) => n.textContent.startsWith('→'));
-		const r = line?.getBoundingClientRect();
-		if (!r || r.height < 6 || r.top < box.top || r.bottom > box.bottom + 0.5 || r.left < box.left || r.right > box.right + 0.5) bad.push('staged line of ' + c.textContent);
+	for (const c of document.querySelectorAll('.sode-panel__cell[data-state="next"]')) {
+		const box = c.getBoundingClientRect(), say = c.querySelector('.sode-tile__say'), r = say?.getBoundingClientRect();
+		if (!r || r.height < 6 || r.top < box.top || r.bottom > box.bottom + 0.5 || r.left < box.left || r.right > box.right + 0.5 || say.scrollHeight > say.clientHeight + 2) bad.push('staged source of ' + c.textContent);
 	}
 	for (const c of document.querySelectorAll('.sode-pip')) {
-		const [name, source] = ['name', 'source'].map((x) => c.querySelector('.sode-pip__' + x));
-		if (px(name) > px(source) + 0.1) bad.push('name of ' + c.textContent);
+		if (px(c.querySelector('.sode-tile__name')) > px(c.querySelector('.sode-tile__main')) + 0.1) bad.push('name of ' + c.textContent);
 	}
 	return bad.join(' | ');
 })()`
@@ -210,7 +207,7 @@ func TestChromeMultiviewLowCells(t *testing.T) {
 				if got := evalText(b, mvLowCells); got != "" {
 					t.Errorf("%s at %s, density %s: %s", what, scale, density, got)
 				}
-				if v.rows == 4 && b.eval(`[...document.querySelectorAll('.sode-pip__cut')].some((n) => n.scrollWidth > n.clientWidth + 1)`) == true {
+				if v.rows == 4 && b.eval(`[...document.querySelectorAll('.sode-pip .sode-tile__cut')].some((n) => n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight * 1.2)`) == true {
 					t.Errorf("%s at %s, density %s: a source name is cut", what, scale, density)
 				}
 				b.eval(`cell(1, 2).click(); true`)
@@ -251,7 +248,7 @@ func TestChromeMultiviewShowID(t *testing.T) {
 			b.waitFor("the staged cells", `document.querySelectorAll('.sode-panel__cell[data-s="staged"]').length === 2`)
 			what := fmt.Sprintf("8x%d-size-%d", rows, size)
 			b.shot(what)
-			if got := b.eval(`cell(1, 2).querySelector('.sode-pip__name').textContent.trim().startsWith('2 ')`); got != true {
+			if got := b.eval(`cell(1, 2).querySelector('.sode-tile__name').textContent.trim().startsWith('2 ')`); got != true {
 				t.Errorf("%s: a pip with Show ID has no ID before its name", what)
 			}
 			if got := evalText(b, mvLowCells); got != "" {

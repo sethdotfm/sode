@@ -16,7 +16,6 @@ const overSelection = `(() => {
 		if (sel.some((s) => r.left < s.right - 1 && r.right > s.left + 1 && r.top < s.bottom - 1 && r.bottom > s.top + 1)) bad.push(name + ' over the selection');
 	};
 	look('menu', menu);
-	look('button row', document.querySelector('.sode-ed__clip'));
 	for (const li of menu.children) {
 		const sub = li.querySelector(':scope > .bl-menu__sub');
 		if (!sub) continue;
@@ -83,8 +82,8 @@ func TestChromeEditorMenuOffSelection(t *testing.T) {
 	sizeTo(b, 480, 700)
 	b.eval(`window.blPrefs.set('scale', '150'); true`)
 	b.waitFor("Scale 150", `parseFloat(getComputedStyle(document.documentElement).fontSize) > 20`)
-	b.eval(`pick(1, 2, 1, 2); true`)
-	b.waitFor("the button row wraps and stays in a small window", `(() => { const r = document.querySelector('.sode-ed__clip').getBoundingClientRect(); const b = [...document.querySelectorAll('.sode-ed__clip button')]; return b.length === 4 && r.width > 0 && r.left >= 0 && r.right <= innerWidth && b.every((n) => n.getBoundingClientRect().right <= innerWidth); })()`)
+	b.eval(`document.getElementById('ed-grid').scrollIntoView({ block: 'center', behavior: 'instant' }); pick(1, 2, 1, 2); true`)
+	b.waitFor("the button row stays in a small window", `(() => { const r = document.querySelector('.sode-ed__acts').getBoundingClientRect(); const b = [...document.querySelectorAll('.sode-ed__acts button')]; return b.length === 5 && r.width > 0 && r.left >= 0 && r.right <= innerWidth && b.every((n) => n.getBoundingClientRect().right <= innerWidth); })()`)
 	b.shot("place-small")
 	b.eval(`window.blPrefs.set('scale', '100'); true`)
 	b.waitFor("Scale 100", `parseFloat(getComputedStyle(document.documentElement).fontSize) < 20`)

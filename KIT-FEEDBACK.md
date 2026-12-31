@@ -28,6 +28,16 @@ Types:
 
 ## Entries
 
+### 2026-12-31 · gap · A page cannot turn off Scale Auto
+
+- **Kit version:** 0.2.5
+- **Where:** web/docs/docs.js
+- **What happened:** Auto is now the default Scale in `prefs.js`. A page that wants fixed steps has no way to say so, but for a stored choice that the operator did not make.
+- **What was expected:** A default that the page sets, for example an attribute on `<html>`.
+- **Workaround:** The Docs store Scale 100 when the scale is Auto. The other pages always write Sode's own Scale.
+- **Found by:** agent
+- **Reported:** no
+
 ### 2026-12-21 · gap · Uptime history bar: dark cockpit, second cue, axis
 
 - **Kit version:** 0.2.2
@@ -253,6 +263,7 @@ Types:
 - **What happened:** `bl-toast-stack` sits a fixed space from the right edge of the window, under Sode's big scroll bar when the page scrolls.
 - **What was expected:** A token or a variable for the space at the right edge.
 - **Workaround:** `sode-toasts` beside the stack adds `--sode-page-bar` to its right offset.
+- **Fixed in:** 0.2.5 (`--bl-bigscroll-page-w`), for the kit's own page bar. Sode keeps the workaround while it keeps its own bar.
 - **Found by:** agent
 - **Reported:** no
 
@@ -279,7 +290,7 @@ Types:
 ### 2026-12-16 · gap · prefs.js drops the view transition of a theme change
 
 - **Kit version:** 0.2.1
-- **Where:** web/prepaint.js (`kitSet`), web/vendor/belay-ui/js/prefs.js:64
+- **Where:** web/prepaint.js (`kitSet`), web/vendor/belay-ui/js/prefs.js:76
 - **What happened:** `set("theme", …)` calls `document.startViewTransition` and drops the result. When the transition is skipped (a hidden tab, or a second change before the first ran), its promises reject with nobody to catch them, and the page logs "Uncaught (in promise) AbortError".
 - **What was expected:** `set` catches the rejection, or returns the transition so the caller can.
 - **Workaround:** Sode wraps `document.startViewTransition` for the time of each `set` call and marks the promises handled.
@@ -414,6 +425,7 @@ Types:
 - **What happened:** `bl-scroll--lg` gives a large bar in Chrome and Safari, but Firefox uses the bars of the OS. macOS overlay bars also hide until a scroll. Sode's users work with trackpads, touch screens and trackballs, often under pressure.
 - **What was expected:** A large bar that always shows in each supported browser.
 - **Workaround:** `web/bigscroll.js` draws its own bar in a `sode-bigscroll` element.
+- **Fixed in:** 0.2.5 (`js/bigscroll.js`). Sode does not load it yet and keeps its own bar.
 - **Found by:** agent
 - **Reported:** no
 
@@ -720,8 +732,8 @@ Types:
 ### 2026-12-24 · gap · A link as a vertical tab or a menu item is underlined
 
 - **Kit version:** 0.2.2
-- **Where:** web/manual/*.html (`.sode-manual__name`), web/manual/manual.js
-- **What happened:** The page list of the manual is `<a class="bl-tab">` in a `bl-tabs--vertical`, and its search matches are `<a class="bl-menu__item">`. The browser underlines the text of both, since the kit takes the underline off neither.
+- **Where:** web/docs/*.html (`.sode-docs__name`), web/docs/docs.js
+- **What happened:** The page list of the Docs is `<a class="bl-tab">` in a `bl-tabs--vertical`, and its search matches are `<a class="bl-menu__item">`. The browser underlines the text of both, since the kit takes the underline off neither.
 - **What was expected:** A tab or a menu item that is a link looks the same as one that is a button. A list of pages (a `nav` part) would also do.
 - **Workaround:** The text is in an inline-block span, which the underline of the link does not reach.
 - **Found by:** agent
@@ -745,4 +757,14 @@ Types:
 - **What was expected:** A modifier for a button whose words go on to a second line, with the kit's height as its minimum.
 - **Workaround:** The Sode class sets `height: auto` and `white-space: normal`, with the small control height as the minimum. A button whose words fit keeps the kit's height.
 - **Found by:** agent
+- **Reported:** no
+
+### 2026-12-30 · gap · No button with a state strip for a panel
+
+- **Kit version:** 0.2.5
+- **Where:** web/sodeparts.css (`.sode-tile`), web/paneltile.js
+- **What happened:** The buttons of the Multiview picker have a small name, one large text and a strip at the bottom for one state. The kit's `panels/SPEC.md` has rules for such keys, but it is a draft and the kit has no CSS for them. `bl-xpt` has a role fill, no place for a state and no text that grows with the button.
+- **What was expected:** A button for a touch panel with a name area and a badge along the bottom, with text that follows the size of the button.
+- **Workaround:** The Sode-owned part `sode-tile` reads the kit's tokens (ADR 0015 addendum, 2026-12-30). It differs from `panels/SPEC.md` in these points. The confirmed source says "Showing here" and not ACTIVE. The way back says "Back" and not EXIT. A strip with no state is not drawn, and the button's fill goes on through its room. The words are not in capital letters. Its kitlook `ALLOW` entry is "Multiview picker buttons". The cells of the other Buttons panels use the strip and the dashed ring of a viewed destination too.
+- **Found by:** person
 - **Reported:** no

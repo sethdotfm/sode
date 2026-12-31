@@ -1,12 +1,12 @@
 # Sode reference
 
-The tables and exact rules of Sode: settings, files, keys and variables. The [README](../README.md) has the quickstart. The manual (`web/manual/`, also in Sode at `/manual/`) explains each job step by step. The [API guide](api.md) has the HTTP API and the [MCP guide](mcp.md) has AI assistants.
+The tables and exact rules of Sode: settings, files, keys and variables. The [README](../README.md) has the quickstart. The Docs (`web/docs/`, also in Sode at `/docs/`) explain each job step by step. The [API guide](api.md) has the HTTP API and the [MCP guide](mcp.md) has AI assistants.
 
 In this document: [Deployment](#deployment), [Using it](#using-it), [Keys](#keys), [Settings](#settings), [Data files](#data-files), [Start and stop](#start-and-stop), [Users and locks](#users-and-locks-optional), [Monitoring](#monitoring-uptime-kuma), [Communication log](#communication-log) and [Simulator](#simulator).
 
 ## Deployment
 
-The page uses [Belay Lab UI](https://github.com/belaylab/ui) 0.2.2 (ADR 0014). Its files and fonts (`web/vendor/belay-ui`, fonts under the SIL Open Font License) are vendored and embedded. So the page fetches nothing from outside and draws with no internet connection.
+The page uses [Belay Lab UI](https://github.com/belaylab/ui) 0.2.5 (ADR 0014). Its files and fonts (`web/vendor/belay-ui`, fonts under the SIL Open Font License) are vendored and embedded. So the page fetches nothing from outside and draws with no internet connection.
 
 A page's HTML has an `ETag` and `Cache-Control: no-cache`, so the browser asks for it on each load and a new build shows at once. The HTML names its scripts, styles, fonts and icons under `/_b/<build>/`. `<build>` is a hash of all the web files. Those answers are `immutable`: the browser keeps them and asks for them again only when the build changes. An address of another build gives the file of this build with `no-store`. Text files (HTML, JS, CSS, SVG) go gzip-compressed to a browser that accepts gzip. Sode compresses each file once, at its first request.
 
@@ -105,6 +105,7 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | Boxes | Ctrl*+click | Add a destination from History or the match list |
 | Boxes | Ctrl+s, Ctrl+d, Ctrl+f | Fill the source, destination or levels of the last take |
 | Boxes | Ctrl+Shift+s, Ctrl+Shift+d | Fill the next source or destination |
+| Boxes | Alt+r | With two or more routers, in the Source or Destination box: change the router of that box. With three or more, it opens the list of the routers |
 | Boxes | Enter | Take: the staged routes and the route in the boxes, in one Confirm |
 | Boxes | Ctrl*+z, Ctrl*+Shift+z | Undo or redo the last take from this browser. Each press goes one take further |
 | Boxes | Ctrl+e | Open or close the Grid popup |
@@ -135,8 +136,8 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | Anywhere | Ctrl+, | Settings |
 | Anywhere | Ctrl+l | Lock |
 | Anywhere | Ctrl+Shift+l | Sign out, after a Confirm. While stepped in: Step out |
-| Anywhere | Alt+Shift+t | Theme, light or dark |
-| Anywhere | F1 | Manual, in a new tab, at the topic of the open dialog or of the part with the focus. Works on every page but a panel |
+| Anywhere | Alt+Shift+t | Theme, light or dark. Not under the Lock |
+| Anywhere | F1 | Docs, in a new tab, at the topic of the open dialog or of the part with the focus. Works on every page but a panel |
 | Anywhere | Ctrl+? | The list of keys |
 | Settings | Ctrl*+j, Ctrl*+k | Next or previous search result or section |
 | Settings | Esc | Clear the search box with the focus, then close Settings |
@@ -202,7 +203,7 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | Find | Esc | Go back to the cursor. The box keeps its text. Press again to clear it |
 | Anywhere | `?`, Ctrl+? | The list of keys |
 | Anywhere | Alt+Shift+h | Home. Not on a Kiosk panel |
-| Anywhere | Alt+Shift+t | Theme, light or dark. Not on a Kiosk panel, or on a panel with its own theme |
+| Anywhere | Alt+Shift+t | Theme, light or dark. Not under the Lock, on a Kiosk panel, or on a panel with its own theme |
 | Anywhere | Ctrl+Shift+p | Palette, as your own sign-in. Not on a Kiosk panel |
 | Anywhere | Ctrl+Shift+l | Sign out, after a Confirm. While stepped in: Step out. Not on a Kiosk panel |
 
@@ -268,7 +269,7 @@ The second table fills the config. With `SODE_CONFIG` set and no config file yet
 | `SODE_MAX_PIN_LEN` | `maxPinLen` |
 | `SODE_ACCESS_PRESET` | Many: an [Access preset](#access-presets), `open`, `standard` or `secured`. The full names also work |
 
-**Setup code.** While setup is pending, any browser can run the setup wizard. Setup is pending on a first start, and after a v1 install moves to `/data/v1/`. With a code set, the wizard asks for it before it starts. A browser without the code cannot run setup, take control of it or restore a backup. Wrong codes wait as wrong PINs do. Use the variable, because other users of the host can see a flag in the process list.
+**Setup code.** While setup is pending, any browser can run the setup wizard. Setup is pending on a first start, and after a v1 install moves to `/data/v1/`. With a code set, the wizard asks for it before it starts. The compose files need a code: with none, Docker Compose stops and says "Set SODE_SETUP_CODE". Put it in a file `.env` beside `compose.yaml`. A browser without the code cannot run setup, take control of it or restore a backup. Wrong codes wait as wrong PINs do. Use the variable, because other users of the host can see a flag in the process list.
 
 **Allowed hosts.** Give the names and addresses that people use to open Sode, separated by commas, for example `sode.example.com,10.0.0.20`. Do not add a scheme, port or path. Sode then refuses a request whose `Host` header names another host, which stops DNS rebinding. `/healthz` and `/api/health` stay open. A proxy must pass the original `Host` header; nginx needs `proxy_set_header Host $host;`.
 
@@ -324,6 +325,8 @@ statusLabel: address
 | `apiClients` | empty | At most 12 clients of an Administrator, and 12 for each user. Clients of panels do not count |
 | `publicPanels` | `true` | Public panels allowed. When off, no panel opens without a sign-in or a key |
 | `newPanelActs` | `public` | The Authentication mode that a new panel starts with: `session`, `api`, `both` or `public` |
+| `scheduledBackup` | `true` | Make a [scheduled backup](#scheduled-backup) each night |
+| `backupKeep` | `14` | How many scheduled backups Sode keeps, 1 to 100 |
 
 #### Each entry of routers
 
@@ -558,10 +561,19 @@ All of Sode's data is in the directory of the config file, `/data` in the image.
 | `artdefaults.yaml`, `artdefaults.art/` | Default artwork | 2000 entries, 64 MB |
 | `icons.yaml`, `icons/` | The Icon library (see [Icon library files](#icon-library-files)) | 64 MB |
 | `inbox/` | Copies that users send to each other | 100 waiting for each user, 30 days |
+| `backups/` | The [scheduled backups](#scheduled-backup) | The newest 14 (`backupKeep`) |
 | `import-staging/` | An import in progress. Sode empties it at start | |
 | `v1/` | The files of a v1 install (see [Start and stop](#start-and-stop)) | |
 
 The config and its copies hold PIN hashes, so copy them with care. A failed backup of the config is a line in the server output, and it does not stop a save or a start.
+
+#### Scheduled backup
+
+At 03:00 each night, Sode writes the file of **Back up everything** to `backups/sode-backup-<UTC time>.zip`. The time is in the time zone of the server. The image uses UTC, and the variable `TZ` changes it, for example `TZ=Europe/Berlin`. When Sode was off at that time, it makes the backup a minute after its start. A new install gets its first one a minute after the setup.
+
+Settings > Server > Scheduled backup turns it off, sets how many Sode keeps, and downloads or restores one. Only an Administrator sees it. A download asks for the PIN, since the file holds PIN hashes. **Restore…** opens the file in the Import tab with Replace import. A backup has no History, no logs and no This browser settings. Sode never sends it to a different computer, and it is on the same disk as the data. So download one from time to time.
+
+Sode makes no backup when the free space is less than two times the last one. When a backup fails, the last good one stays. The Server status shows it to an Administrator, the Communication Log has a row, and Sode tries again each hour. Sode deletes only files with its own backup names. Without `SODE_CONFIG` there is no scheduled backup.
 
 **History is not saved.** When Sode cannot write the History file, for example on a full disk, takes still work. The main page and `/log` show **History is not saved** with the reason and the count of entries that are only in memory. Sode tries again every 10 seconds. A restart before that loses the entries. At most 50,000 entries wait in memory. After that the oldest ones go, and a row in the Communication Log says so.
 
@@ -687,6 +699,8 @@ Besides messages to the router, the log has event rows. They show in the default
 
 ACKed messages also show how long the router needed.
 
+Sode checks a quiet router link each 2 seconds. The log has one row for each 10 seconds of good checks, and a row for each check that failed. A router that stops answering shows as down in 6 seconds or less.
+
 ### Router uptime graph
 
 The **Router uptime** graph at the top of the log is one strip with toggles for 1 hour, 24 hours, 7 days and 30 days. The default view is 24 hours. Each toggle shows its bar length, for example "24 hours (15 min)". A toggle also sets the log's From time to that long ago, so the table shows the same period, and Clear times undoes it. Setting From or To by hand shows that range instead. Click a bar to see only that slot. The log's times become the bar's, the table is sorted newest first, and a banner says so. **Back** restores the times and sort you had.
@@ -711,12 +725,45 @@ The simulator (`go run ./cmd/swp08sim`) is a fake router for tests and for a try
 | `SIM_IGNORE_DSTS` | none | `5,7`: acknowledge a connect to these, but do not do it |
 | `SIM_SILENT_DSTS` | none | `5,7`: do the connect, but do not announce it |
 | `SIM_SLOW_DSTS` | none | `9:6000` (destination:ms): announce the connect after this delay |
+| `SIM_STALL_DSTS` | none | `5:4` (destination:connects): after this many connects to the destination, freeze. The connections stay open, but no answer comes, also not to a new client |
 | `SIM_NO_SALVO` | off | `1`: a router without the group send commands |
 | `SIM_SALVO_ANNOUNCE` | off | `1`: announce the routes of a group send, as the Ultrix sometimes does |
 | `SIM_EXTERNAL_SECONDS` | `0` | Make a route this often, as a router panel does. 0 is off |
 | `SIM_EXTERNAL_DST` | `3` | The destination of every second one of those routes |
 | `SIM_EXTERNAL_SILENT` | off | `1`: do not announce those routes, so Sode finds them only when it reads all routes again |
 | `SIM_EXTERNAL_FOLLOW` | none | `2>40,3>41`: destination 40 changes to the source of destination 2 a moment after it |
+
+## Checks on real gear
+
+`cmd/gearcheck` has two checks for a person to run on real gear. No address has a default. They were tested on the simulator only.
+
+### Watch Sode for a long time
+
+```
+read -rs SODE_KEY && export SODE_KEY
+go run ./cmd/gearcheck watch -sode http://<Sode address> -for 72h -report watch-1.txt
+```
+
+The key is that of an API client with the scopes `status`, `log` and `history` only. The key of a user cannot have `log`. Paste the key after the first line, or put it in a file and add `-key-file <file>`. The check never prints it.
+
+- **What it sends.** Each 10 seconds it sends GET requests to `/api/v1/status`, `/log` and `/history` of Sode. It sends nothing to a router, no take, no Protect and no settings. It reads Sode, since the Communication Log has each drop of each Router link, also a short one.
+- **How it ends.** It prints a report when the time ends or when you press Ctrl+C. It also writes the report file one time each minute, so a crash of the computer loses little. The report has names and addresses of your system, so read it before you share it.
+- **A good result.** Drops, Late, Failed and Bad are 0 for each router, and Up is 100%. "Memory in use" goes up and down but does not grow all the time. "Log size" stops at the limit of the log.
+- **A slow router.** Sode checks a quiet link each 2 seconds. A router that is slow but well has a count in Slow and a high "Slowest ACK", and "Drops" and "No reply" stay 0. If "No reply" goes up while the router is well, the check is too strict for that router.
+
+Turn off *Log API reads* first. If it is on, each read of the check writes a row in the log.
+
+### Connect the source that a destination already has
+
+```
+go run ./cmd/gearcheck connect -router <address>:<port> -dst <number> -level <number>
+```
+
+This is the openGear step: does the bridge send Connected (0x84) for a connect that changes nothing? The numbers are those of the protocol, from 0. With a Number offset of 1, destination 5 in Sode is `-dst 4`. Add `-matrix` if the matrix is not 0. Do not use a destination that is on air. Choose one that nobody uses and that is not Protected. A router can refuse a connect to a Protected destination in silence, and that looks the same as a good result.
+
+- **What it sends.** It asks two times and shows the address and the bytes each time. After you type `read`, it sends one interrogate (0x81). After you type `connect`, it sends an interrogate, one connect (0x82) with the source that is there, and an interrogate 3 seconds later. It also sends an ACK for each message from the router.
+- **When it stops.** With no terminal or no first answer, it sends nothing. It sends no connect if the source is not known, or if it changed before your second answer. Another person can still change the destination in the moment between the last read and the connect.
+- **A good result.** "Connected (0x84)" says "no, only an ACK came", and "Source" says "It stayed". If Connected came back, Sode needs a follow-up ticket. If the source did not stay, look at the destination at once.
 
 ## Releases and image tags
 

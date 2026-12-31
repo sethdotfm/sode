@@ -36,7 +36,7 @@ const keysOf = ({ name, rows, cols, pages, fields: f }) => {
   const j = JSON.stringify;
   return {
     name: name.trim(),
-    layout: grid ? '' : j([rows, cols, pages.map((p) => [p.id, p.name || '', p.enabled !== false, cellsKey(rows, cols, p.cells)])]),
+    layout: grid ? '' : j([rows, cols, pages.map((p) => [p.id, p.name || '', p.enabled !== false, p.defaultArt !== false, cellsKey(rows, cols, p.cells)])]),
     sources: grid ? j(edgeKey(f.sources)) : '',
     destinations: grid ? j(edgeKey(f.destinations)) : '',
     settings: j(sorted(f.settings || {})),

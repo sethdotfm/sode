@@ -30,9 +30,9 @@ func TestChromePanelCellsOnStoppedRouter(t *testing.T) {
 	b.waitFor("router B's names", `document.querySelector('.sode-panel__cell--destination span')?.textContent === 'DSM1'`)
 	stopB()
 	b.waitFor("the status line names router B", `document.getElementById('panel-status').textContent === 'Router B is down. Its cells are off until it is back.' && !document.getElementById('panel-status').hidden`)
-	b.waitFor("its cells have the mark and aria-disabled", `(() => {
+	b.waitFor("its cells have the word and aria-disabled", `(() => {
 		const cs = [...document.querySelectorAll('.sode-panel__cell--destination, .sode-panel__cell--source')];
-		return cs.length > 0 && cs.every((c) => c.getAttribute('aria-disabled') === 'true' && c.querySelector('.sode-panel__status-mark--down[aria-label="Router down"]'));
+		return cs.length > 0 && cs.every((c) => c.getAttribute('aria-disabled') === 'true' && c.dataset.state === 'down' && c.querySelector('.sode-tile__state').textContent === 'Router down');
 	})()`)
 	b.waitFor("the page is not Offline, since router A is up", `document.getElementById('panel-offline').hidden`)
 	b.shot("router-b-down")

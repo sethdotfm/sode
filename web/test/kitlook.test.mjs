@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { declarations } from './cssread.mjs';
 
 const web = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -42,40 +43,6 @@ const layoutValue = (val) =>
     .split(/\s+/)
     .filter((t) => t && !/^[(),*/+-]$/.test(t))
     .every((t) => LAYOUT_FN.has(t) || LENGTH.test(t) || LAYOUT_WORD.has(t) || LAYOUT_TOKEN.test(t));
-
-// Each rule's selector (with its @media or @supports) and declarations. @property and @keyframes blocks are named too.
-export function declarations(src) {
-  const s = src.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
-  const out = [];
-  const stack = [];
-  let buf = '';
-  let line = 1;
-  let start = 1;
-  const flush = () => {
-    const sel = stack.at(-1);
-    for (const d of buf.split(';')) {
-      const m = d.match(/^\s*([-\w]+)\s*:([\s\S]*)$/);
-      if (m && sel !== undefined) out.push({ sel, at: stack.slice(0, -1).join(' '), prop: m[1], val: m[2].trim().replace(/\s+/g, ' '), line: start });
-    }
-    buf = '';
-  };
-  for (const c of s) {
-    if (c === '\n') line++;
-    if (c === '{') {
-      stack.push(buf.trim().replace(/\s+/g, ' '));
-      buf = '';
-      start = line;
-    } else if (c === '}') {
-      flush();
-      stack.pop();
-      start = line;
-    } else {
-      if (!buf.trim()) start = line;
-      buf += c;
-    }
-  }
-  return out;
-}
 
 export function failing(d) {
   if (d.sel.startsWith('@property')) return false;
@@ -247,20 +214,20 @@ export const ALLOW = [
   {
     name: 'Buttons panel pulse',
     file: /^panels\.css$/,
-    sel: /\.sode-panel__grid:has\(\[data-s=/,
+    sel: /\.sode-panel__grid:has\(\.sode-panel__take--armed\)/,
     prop: /^animation$/,
     max: 2,
-    why: 'The panel clock (--pulse) that staged cells and the armed Take pulse on; off under reduced motion',
-    ref: 'KIT-FEEDBACK.md: no class for a staged destination; Churning-letter confirm in place of guard.js for Takes',
+    why: 'The panel clock (--pulse) that the armed Take pulses on; off under reduced motion',
+    ref: 'KIT-FEEDBACK.md: Churning-letter confirm in place of guard.js for Takes',
   },
   {
     name: 'Buttons panel cell fills',
     file: /^panels\.css$/,
-    sel: /^\.sode-panel__cell\[data-s=/,
+    sel: /^\.sode-panel__cell:where\(:not\(\.sode-tile\)\)\[data-s=/,
     prop: /^(background-color|box-shadow|color|opacity)$/,
-    max: 9,
-    why: 'The viewed destination, the routed source and a staged route on a Buttons panel (docs/color-roles.md, Panels). A panel keeps its color (O3)',
-    ref: 'KIT-FEEDBACK.md: Routed source class; no class for a staged destination or a routed mark',
+    max: 2,
+    why: 'The routed source on a Buttons panel (docs/color-roles.md, Panels). A panel keeps its color (O3)',
+    ref: 'KIT-FEEDBACK.md: Routed source class; no class for a routed mark',
   },
   {
     name: 'Buttons panel landed check',
@@ -274,10 +241,10 @@ export const ALLOW = [
   {
     name: 'Buttons panel rings',
     file: /^panels\.css$/,
-    sel: /^\.sode-panel__cell\[data-(v|result)=/,
-    prop: /^(box-shadow|outline(-offset)?)$/,
-    max: 5,
-    why: "The ring on the destination that a panel's sources show, and the Result ring after a take. The kit has no ring for a cell",
+    sel: /^\.sode-panel__cell:where\(:not\(\.sode-tile\)\)\[data-result=/,
+    prop: /^box-shadow$/,
+    max: 3,
+    why: 'The Result ring after a take. The kit has no ring for a cell',
     ref: 'KIT-FEEDBACK.md: No selected look for a button in a grid of buttons',
   },
   {
@@ -407,6 +374,15 @@ export const ALLOW = [
     ref: 'KIT-FEEDBACK.md: Control edge and outline button are too dim',
   },
   {
+    name: 'Multiview picker buttons',
+    file: /^sodeparts\.css$/,
+    sel: /^\.sode-tile|^\.sode-panel__cell( > \*$|\[data-(state|v)=)/,
+    prop: /^(--sode-fs|background-color|border-color|box-shadow|color|font-size|font-weight|line-height|outline|outline-offset)$/,
+    max: 25,
+    why: 'sode-tile, the buttons of a Multiview Page and a Source Page. The strip of Next and of a failure and the dashed ring are on the cells of each Buttons panel (a choice of the overnight run, not confirmed by the owner): a small name, one large text and a strip for one state. The yellow Next, the white frame and Showing here, the gray Protected, the text sizes and the rim are in the picture that the owner approved on 2026-12-30. The red failure strip, the gray Sending, the frame in the strongest text color of each theme and the dashed ring of a viewed Destination cell are choices of the overnight run, not confirmed by the owner',
+    ref: 'ADR 0015 addendum 2026-12-30, The Multiview picker buttons; KIT-FEEDBACK.md: No button with a state strip for a panel',
+  },
+  {
     name: 'Level swatch',
     file: /^sodeparts\.css$/,
     sel: /^(button)?\.sode-level(__mark)?\b/,
@@ -483,9 +459,9 @@ export const ALLOW = [
     file: /^lock\.css$/,
     sel: /sode-lock|:root$/,
     prop: /^(--sode-lock-(motion|out)|-webkit-backdrop-filter|backdrop-filter|background|border(-color|-width)?|color|font-(size|weight)|letter-spacing|opacity|transition(-delay|-duration)?|animation)$/,
-    max: 40,
-    why: 'owner 2026-12-21: the pre-refresh Lock. A frosted overlay whose frame (the list cursor\'s override blue) and blur grow in, red offline, its pad fading in after; the chip slides with the frame. A large spaced "Sode", a tall Name box and large digits on the kit\'s keys',
-    ref: 'ADR 0014 addendum 2026-12-21; KIT-FEEDBACK.md: The Lock is not a dialog',
+    max: 45,
+    why: 'owner 2026-12-21: the pre-refresh Lock. A frosted overlay whose frame (the list cursor\'s override blue) and blur grow in, red offline, its pad fading in after; the chip slides with the frame. A large spaced "Sode", a tall Name box and large digits on the kit\'s keys. A real PIN field, transparent over the dots (5 of the 45), waits for the owner to confirm it',
+    ref: 'ADR 0014 addenda 2026-12-21 and 2026-12-31; KIT-FEEDBACK.md: The Lock is not a dialog',
   },
   {
     name: 'Motion restored',
@@ -563,7 +539,7 @@ export const ALLOW = [
 ];
 export const allowOf = (d) => ALLOW.find((a) => a.file.test(d.file ?? '') && a.sel.test(`${d.at} ${d.sel}`.trim()) && a.prop.test(d.prop));
 
-const css = [...readdirSync(web), 'manual/manual.css']
+const css = [...readdirSync(web), 'docs/docs.css']
   .filter((f) => f.endsWith('.css'))
   .sort()
   .map((f) => [f, declarations(readFileSync(join(web, f), 'utf8')).map((d) => ({ ...d, file: f }))]);

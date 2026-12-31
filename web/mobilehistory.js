@@ -14,8 +14,8 @@ import {
   historyPager,
   statusNode,
   failedClass,
-  groupLevels,
-  groupRouter,
+  groupBars,
+  setFoot,
   stackBefore,
   routeNote,
   followNames,
@@ -165,15 +165,20 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     });
     disc.setAttribute('aria-label', disclosureAria(open, f.shown.length, view.noun));
     const title = routeNodes(view.route(f), !open);
-    const levels = groupLevels(f);
+    const bars = groupBars(f);
+    const many = bars.length > 1;
+    const prefix = (b) => routerData(b.router).prefix;
+    const words = bars.filter((b) => b.levels.length).map((b) => (many ? `${prefix(b)}: ` : '') + levelWords(b.levels, b.router));
+    const grids = bars.map((b) => levelBar(b.levels, b.router));
+    const grid = many ? el('div', 'sode__hist-bars', ...bars.flatMap((b, i) => [el('span', 'bl-label sode__label', prefix(b)), grids[i]])) : grids[0];
 
     const face = el(
       'div',
       'bl-panel sode-m__recent-face' + failedClass({ f }),
-      topLine(f.entries[0].time, levels.length ? levelWords(levels, groupRouter(f)) : '', byLabel(f), statusNode({ f }), `f${f.group}`, disc),
+      topLine(f.entries[0].time, words.join(', '), byLabel(f), statusNode({ f }), `f${f.group}`, disc),
       el('div', 'sode-m__recent-route', ...title, undoneBadge(f.undone)),
       ...(picking() || open ? [] : putBackButtons(acts.putBack, sheetFor)),
-      open && !picking() ? el('div', 'sode-m__detail', levelBar(levels, groupRouter(f)), actionRow(acts)) : null,
+      open && !picking() ? el('div', 'sode-m__detail', grid, actionRow(acts)) : null,
     );
     clickToToggle(face, disc, '.sode-m__detail');
     const row = el(
@@ -342,14 +347,20 @@ export function mobileHistory({ sheetFor, pickSrc }) {
   function renderHistory() {
     if (guard.busy()) return;
     const rows = guard.rows(pager.list());
-    list.replaceChildren(...rows.flatMap((r) => (r.f ? groupRows(r.f) : [historyRow(r.e)])));
+    list.replaceChildren(
+      ...rows.flatMap((r) => {
+        const made = r.f ? groupRows(r.f) : [historyRow(r.e)];
+        if (pager.enters(r)) made[0].classList.add('bl-enter');
+        return made;
+      }),
+    );
     const back = swiped && [...list.children].find((n) => n.dataset.key === swiped.key);
     if (back) {
       back.classList.add(swiped.cls);
       back.querySelector('.sode-m__recent-face').style.transform = `translateX(${swiped.cls === OPEN ? -REVEAL : REVEAL}px)`;
     }
     paintFind();
-    $('m-recent-more').replaceChildren(...[emptyNote(rows, pager.fetching()), pager.button()].filter(Boolean));
+    setFoot($('m-recent-more'), [emptyNote(rows, pager.fetching()), pager.button()]);
   }
 
   return { pager, placeBar, renderHistory };

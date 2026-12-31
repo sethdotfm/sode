@@ -253,7 +253,7 @@ export function initArtTool(editor, find) {
       showPreview();
       fit();
     });
-    return [{ label: 'Artwork', icon: 'image', panel, run: open }];
+    return [{ label: 'Artwork', panel, run: open }];
   });
   editor.refresh();
 }

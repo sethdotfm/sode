@@ -1,4 +1,5 @@
 // The server's marks last until the next name read, so a mark counts only while the item still holds that reference. Pure (Node-tested).
+import { PANEL_STATES } from './statewords.js';
 import { parseFilter, filterText } from './filter.js';
 
 const SIDE = { source: 'src', destination: 'dst' };
@@ -103,7 +104,7 @@ export function replaceRows(s, offsetOf) {
 export const countAsks = (role, me) => ({ all: role === 'administrator', mine: !!role && !!me });
 
 export const statusOf = (m) => (m.broken.length ? 'broken' : m.moved.length ? 'moved' : '');
-export const STATUS_TEXT = { broken: 'Broken', moved: 'Name moved' };
+export const STATUS_TEXT = { broken: PANEL_STATES.broken.word, moved: PANEL_STATES.moved.word };
 
 export function leftOutLines(marks, offsetOf) {
   return marks.map((m) => {

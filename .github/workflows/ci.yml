@@ -74,9 +74,14 @@ jobs:
       - name: gofmt
         run: test -z "$(gofmt -l cmd internal web | tee /dev/stderr)"
       # Same globs and version as .claude/hooks/lint.sh.
-      - run: npx --yes prettier@3.3.3 --check 'web/*.js' 'web/manual/*.js' 'web/test/*.mjs' 'web/*.css' 'web/manual/*.css'
+      - run: npx --yes prettier@3.3.3 --check 'web/*.js' 'web/docs/*.js' 'web/test/*.mjs' 'web/*.css' 'web/docs/*.css'
       - run: node --test 'web/test/*.test.mjs'
       - run: npx --yes eslint@10.14.0 web
+      - name: compose needs a setup code
+        run: |
+          docker compose --env-file sim.env --profile sim config -q
+          if out=$(docker compose config -q 2>&1); then echo "::error::compose.yaml passes with no setup code"; exit 1; fi
+          grep -q 'Set SODE_SETUP_CODE' <<<"$out"
 
   go:
     needs: changes
@@ -102,7 +107,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -110,7 +115,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - run: .github/scripts/browser-checks.sh ${{ matrix.shard }} 4 '^TestChrome' 'HoldsNoMemory'
+      - run: .github/scripts/browser-checks.sh ${{ matrix.shard }} 6 '^TestChrome' 'HoldsNoMemory'
 
   leak:
     needs: changes

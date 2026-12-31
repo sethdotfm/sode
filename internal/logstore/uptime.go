@@ -17,9 +17,9 @@ import (
 // uptimeKeep: prune drops older lines, so older ranges show no data. The byte cap is in savelog.go.
 const uptimeKeep = KeepAge
 
-// slowAckMs: ACK time above which a message is slow (yellow in the graph); under the
+// SlowAckMs: ACK time above which a message is slow (yellow in the graph); under the
 // client's 1 s ACK timeout.
-const slowAckMs = 300
+const SlowAckMs = 300
 
 // The link states of an UptimeTrans. StateOff is the time Sode was not running.
 const (
@@ -36,7 +36,7 @@ type UptimeTrans struct {
 type UptimeSlot struct {
 	I    int `json:"i"`
 	Bad  int `json:"bad"`  // messages the router did not ACK, or only after a retry
-	Slow int `json:"slow"` // ACKs slower than slowAckMs
+	Slow int `json:"slow"` // ACKs slower than SlowAckMs
 }
 
 // UptimeRange: Start is the state at the range's start ("" = nothing recorded).
@@ -342,7 +342,7 @@ func (u *Uptime) setState(s string, at time.Time) {
 
 func (u *Uptime) Note(e Sent) {
 	bad := e.Result != "ack" || e.Tries > 1
-	slow := e.AckMs > slowAckMs
+	slow := e.AckMs > SlowAckMs
 	if !bad && !slow {
 		return
 	}

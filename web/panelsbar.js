@@ -8,8 +8,8 @@ import { keyLabel, ariaKeys } from './keys.js';
 import { HOME_CHORD } from './homekeyrules.js';
 import { setOffline } from './windowstate.js';
 import { guardNext } from './pressguard.js';
-import { setTopic, downLink, PAGE } from './manuallink.js';
-import { PAGE_TOPICS } from './manualrules.js';
+import { setTopic, downLink, PAGE } from './docslink.js';
+import { PAGE_TOPICS } from './docsrules.js';
 
 // core.js's on() has no unsubscribe, so one subscription paints every bar's status. A page whose bar makes its own
 // status also gets the Lost link banner, #conn-down, and the offline window state. Home draws its own banner
@@ -80,18 +80,18 @@ function paletteButton() {
   return n;
 }
 
-// The page of the manual about this page, in a new tab, so it needs no leave rule. Home's bar
+// The page of the Docs about this page, in a new tab, so it needs no leave rule. Home's bar
 // is over Settings too, so there it opens the front page.
-function manualIcon() {
-  const n = iconLink('sode-bar__manual', 'book-open', 'Manual', '');
+function docsIcon() {
+  const n = iconLink('sode-bar__docs', 'book-open', 'Docs', '');
   setTopic(n, (PAGE !== 'main' && PAGE_TOPICS[PAGE]) || 'front');
   n.target = '_blank';
   n.rel = 'noopener';
-  n.setAttribute('aria-label', 'Manual (opens a new tab)');
+  n.setAttribute('aria-label', 'Docs (opens a new tab)');
   return n;
 }
 
-// The bar's buttons in display order: first, Panels (with panels), Palette, settings, Manual. first is false on Home, else the
+// The bar's buttons in display order: first, Panels (with panels), Palette, settings, Docs. first is false on Home, else the
 // Home link. settings is Home's own button, else a link (settings.js opens the view at #settings). leave is the
 // page's unsaved-edits rule (paneleditor.js); it guards only the links made here. own false leaves out Palette and Settings,
 // for a page that needs no sign-in (/panels/public).
@@ -105,7 +105,7 @@ export function barLinks({ panels = false, leave = null, first = null, settings 
     panels && link(panelsLink()),
     own && paletteButton(),
     own && (settings ?? link(iconLink('sode-bar__settings', 'settings', 'Settings', './#settings'))),
-    PAGE !== 'panel' && manualIcon(),
+    PAGE !== 'panel' && docsIcon(),
   ].filter(Boolean);
 }
 

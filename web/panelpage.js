@@ -14,6 +14,7 @@ import { initSidebar } from './editorside.js';
 import { initNameEdit } from './editorname.js';
 import { initGrip } from './editorgrip.js';
 import { initMultiviewWarnings } from './editormultiview.js';
+import { opensItems } from './editoropens.js';
 import { orderItems } from './editororder.js';
 import { bigScroll, bigScrollAll } from './bigscroll.js';
 import { linkInstall, OTHER_INSTALL } from './itemlink.js';
@@ -23,7 +24,7 @@ import { showApprovalCards } from './approvalcards.js';
 import './palette.js';
 import './homekey.js';
 import './themekey.js';
-import './manualkey.js';
+import './docskey.js';
 import { registerShell } from './swreg.js';
 import { panelsBar } from './panelsbar.js';
 
@@ -67,6 +68,7 @@ else if (document.getElementById('ed-grid'))
       find.setOrder(id);
       editor.refresh();
     };
+    editor.addMenuSection((g) => opensItems(editor, g));
     editor.addMenuSection((g) => orderItems(g, { order: find.order(), dragged: grip.dragged(), pick }));
     initMultiviewWarnings(editor);
     editor.refresh();

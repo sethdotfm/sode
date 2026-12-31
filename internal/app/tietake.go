@@ -335,7 +335,7 @@ func (t *tieTake) refuseHeld(a *App, rt *runtime) {
 				if s.req.Tie.tie != "" {
 					what = t.name(s.req.Tie.tie)
 				}
-				why[i] = fmt.Sprintf("not sent: %s is protected on levels %s: %s", what, levelList(rt.levelsOf(s.req.Router), held), a.heldBy(rt, s.req, held))
+				why[i] = fmt.Sprintf("not sent: %s is protected on %s: %s", what, levelWords(rt.levelsOf(s.req.Router), held), a.heldBy(rt, s.req, held))
 				break
 			}
 		}

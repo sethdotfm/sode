@@ -3,7 +3,7 @@
 // The number is place * SPAN + n. place is the router's place in GET /routers (the first router is 0), and n is its
 // router number. So on the first router an item number is the router number, and a page with one router works on
 // router numbers as before. A source of -1 (nothing routed) stays -1.
-import { typedPrefix, prefixOf } from './routerprefix.js';
+import { typedPrefix, prefixOf, bareRouter } from './routerprefix.js';
 
 export const SPAN = 0x10000; // one more than dstNumberMax in internal/app/panelfixed.go
 export const itemId = (place, n) => (n < 0 ? n : place * SPAN + (n % SPAN));
@@ -65,6 +65,14 @@ export const wireRoutes = (routes, places) => routes.map((r) => ({ ...r, src: pl
 export const undoIn = (undo, places) =>
   undo?.routes ? { ...undo, routes: undo.routes.map((r) => ({ ...r, src: places.id(r.router, r.src), dst: places.id(r.router, r.dst) })) } : undo;
 
+// The results of an undo on the item numbers of its routes. The server gives plain numbers, in the order of the routes.
+export const undoResultsIn = (results, routes) =>
+  results.map((x, i) => {
+    const same = (r) => !!r && routerN(r.dst) === x.dst && routerN(r.src) === x.src;
+    const r = same(routes[i]) ? routes[i] : routes.find(same);
+    return r ? { ...x, src: r.src, dst: r.dst } : x;
+  });
+
 // The answers of each router as one answer on item numbers. first is the first router's answer, whose levels and
 // settings the page uses. more is [{ place, reply }] for the other routers. With no more, first is given back as it is.
 // The joined tally keeps the levels of each router in byPlace (tallyAt), so a route on a router takes that router's
@@ -104,9 +112,10 @@ export function mergeProtected(first, more = []) {
 }
 
 // GET /names of each router. places is makePlaces's. With two or more routers the answer carries prefixes, each
-// place's { prefix, numberOffset }, so a number shows as A.12 (namesFrom, numText).
+// place's { prefix, numberOffset }, so a number shows as A.12 (namesFrom, numText). With one, it carries that router's
+// prefix, which only a typed "A." reads (typedPlace).
 export function mergeNames(first, more = [], places = null) {
-  if (!places?.many) return first;
+  if (!places?.many) return first && { ...first, prefix: places?.prefix(0) || '' };
   const prefixes = [{ prefix: places.prefix(0), numberOffset: first?.numberOffset || 0 }];
   const sources = [...(first?.sources || [])];
   const destinations = [...(first?.destinations || [])];
@@ -133,9 +142,11 @@ export function numText(reply) {
 }
 
 // What a typed search matches: { place, text }, with place null when the text names no router. A prefix that no
-// router has gives place -1, which matches nothing.
+// router has gives place -1, which matches nothing. bare: the text is only a router ("B."), so it matches all its items.
 export function typedPlace(reply, text) {
   const pl = reply?.prefixes;
+  const bare = bareRouter(text, pl || [{ prefix: reply?.prefix }]);
+  if (bare) return { place: pl ? pl.findIndex((p) => p.prefix === bare) : null, text: '', bare: true };
   if (!pl) return { place: null, text };
   const list = pl.map((p) => p.prefix);
   const prefix = typedPrefix(text, list);

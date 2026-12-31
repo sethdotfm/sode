@@ -5,7 +5,7 @@ import './inboxdialog.js';
 import './palette.js';
 import './homekey.js';
 import './themekey.js';
-import './manualkey.js';
+import './docskey.js';
 import { panelsBar } from './panelsbar.js';
 
 panelsBar(document.querySelector('.sode-notfound__head'));

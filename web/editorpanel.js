@@ -13,7 +13,9 @@ import { createSizeFields } from './editorsize.js';
 import { createFixedField } from './editorfixed.js';
 import { createTieField } from './editorties.js';
 import { createLayoutButton } from './editorlayout.js';
-import { manualLink } from './manuallink.js';
+import { multiviewOn } from './multiviewrules.js';
+import { nextStep } from './multiviewwarnings.js';
+import { docsLink } from './docslink.js';
 import { fixedDestsOf } from './panelrules.js';
 import { CELL_SHAPES, cellShapeOf } from './cellshape.js';
 import { isGridPanel } from './gridpaneledges.js';
@@ -70,7 +72,8 @@ export function createPanelTab(ed) {
     FULL,
   );
   const typeLabel = el('span', 'sode__field-label', 'Panel type');
-  const typeField = el('div', 'sode__field', typeLabel, type.node);
+  const typeHint = el('span', 'bl-hint sode__hint', 'Buttons: you place each cell. Grid: a table of sources and destinations.');
+  const typeField = el('div', 'sode__field', typeLabel, type.node, typeHint);
   const identity = section('Identity', field('ed-side-name', 'Name', name), typeField, slug.node, sizes.node, shapeField, linkBox);
   identity.firstChild.replaceWith(el('div', 'sode-side__head', el('h3', 'sode-side__h', 'Identity'), ident));
 
@@ -116,13 +119,28 @@ export function createPanelTab(ed) {
   const multiviewNote = multiview.lastChild;
   multiviewNote.id = 'ed-multiview-note';
   multiviewNote.classList.add('sode-side__room');
+  multiviewNote.setAttribute('role', 'status');
+  toggles.at(-1).input.setAttribute('aria-describedby', multiviewNote.id);
+  const multiviewWords = () => {
+    const f = ed.fields();
+    if (!ed.readOnly() && multiviewOn(f)) return nextStep({ ...f, pages: ed.pages() });
+    if (!fixedDestsOf(f).length) return 'A Destination cell can open a Page of sources.';
+    return f.settings.multiview === true ? 'No effect while Fixed destination is on.' : 'Remove the fixed destinations to use Multiview.';
+  };
+  // Unchanged words are not written again: a screen reader would read them again.
+  const paintNote = () => {
+    const words = multiviewWords();
+    if (multiviewNote.textContent !== words) multiviewNote.textContent = words;
+  };
+  // A Page that is turned on or off runs no update().
+  ed.onPaint(paintNote);
   const layouts = createLayoutButton(ed);
   multiview.append(layouts.node);
   // Beside the label and not in it: a click there turns the switch.
   const switchLabel = multiview.firstChild;
   const switchHead = el('div', 'sode-side__head sode-side__head--switch');
   switchLabel.replaceWith(switchHead);
-  switchHead.append(switchLabel, manualLink('multiview', 'Multiview'));
+  switchHead.append(switchLabel, docsLink('multiview', 'Multiview'));
   const fixed = createFixedField(ed);
   const multi = toggle('multi', 'Stage more than one destination');
   const multiNote = el('span', 'bl-hint sode__hint');
@@ -215,11 +233,7 @@ export function createPanelTab(ed) {
       multiNote.textContent = fixedOn ? 'No effect while Fixed destination is on: every press stages all of them together.' : '';
       // Only one of the two can be turned on. A Push can still store both, and then each can be turned off.
       toggles.find((x) => x.key === 'multiview').input.disabled = ro || (fixedOn && s.multiview !== true);
-      multiviewNote.textContent = !fixedOn
-        ? 'A Destination cell can open a Page of sources.'
-        : s.multiview === true
-          ? 'No effect while Fixed destination is on.'
-          : 'Remove the fixed destinations to use Multiview.';
+      paintNote();
       layouts.update();
       fixed.update();
       if ((p?.id || '') !== tiesFor) {

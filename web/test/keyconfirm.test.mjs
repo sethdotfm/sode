@@ -198,7 +198,7 @@ test('keyConfirm: a main-page plan of 1 route', async () => {
 test('keyConfirm: a main-page plan of 128 routes lists every one', async () => {
   const { c, got, plan, body } = await mainPage(128);
   assert.match(body, /Source Cam 1 to 128 destinations: (Mon \d+, ){6}Mon 7 and 121 more\?/, 'the question names the first ones');
-  assert.ok(body.includes('128 routes, 128 change'), 'the head line counts the routes');
+  assert.ok(body.includes('128 routes, 128 changes'), 'the head line counts the routes');
   assert.ok(body.includes('DestinationCurrentlyWill get'), 'the preview table has its column heads');
   for (const i of [1, 64, 128]) assert.match(body, new RegExp(` Mon ${i}CurrentlyunknownWill get Cam 1( |Press|$)`), `route ${i} listed`);
   c.key(key(shownKey()));
@@ -229,7 +229,7 @@ test('takePreview: the main page counts a route already there, and leaves out a 
   );
   const prot = new Map([[plan.items[2], { levels: [2], holds: [{ kind: 'other', who: 'Panel 1' }] }]]);
   const model = previewModel(m.takePreview({ ...plan, warnings: ['Source 9: not on the router'] }, prot));
-  assert.equal(model.head, '2 routes, 1 changes, 1 already there, 2 left out');
+  assert.equal(model.head, '2 routes, 1 change, 1 already there, 2 left out');
   assert.deepEqual(
     model.rows.map((r) => [r.dst?.label ?? '', r.state, r.levels]),
     [

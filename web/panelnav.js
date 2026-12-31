@@ -47,6 +47,14 @@ export function goToState(pages, cell) {
   return p.cells?.length ? 'ok' : 'empty';
 }
 
+// Why a cell with a target Page is off, or '' when it is on.
+const OFF_PAGE = {
+  unassigned: 'This cell has no Page to open.',
+  missing: 'The Page of this cell was deleted.',
+  disabled: 'The Page of this cell is disabled.',
+};
+export const offPage = (pages, cell) => OFF_PAGE[goToState(pages, cell)] || '';
+
 export function navTarget(pages, current, cell, wrap) {
   if (cell.kind === 'nextPage') return stepPage(pages, current, 1, wrap);
   if (cell.kind === 'previousPage') return stepPage(pages, current, -1, wrap);
@@ -63,12 +71,10 @@ export function navText(cell, pages) {
   return i < 0 ? WORDS.goToPage : pageLabel(pages[i], i);
 }
 
-// A Page with no id yet (an unsaved panel) cannot be a target.
 export const targetChoices = (pages) =>
   pages.map((p, i) => {
     const text = p.name?.trim() ? `Page ${i + 1}, ${p.name.trim()}` : `Page ${i + 1}`;
-    if (!p.id) return { value: '', text: `${text} (save the panel first)`, disabled: true };
-    return { value: p.id, text: isOn(p) ? text : `${text} (disabled)`, disabled: false };
+    return { value: p.id, text: isOn(p) ? text : `${text} (disabled)` };
   });
 
 // first is Page 1's cells as stored (the editor's storedGrid).

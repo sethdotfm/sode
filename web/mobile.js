@@ -30,7 +30,7 @@ import { paintServer, paintRouters } from './connview.js';
 import { barMark } from './routerlinkrules.js';
 import { statusInfo } from './statusinfo.js';
 import { renderDegraded } from './degradedview.js';
-import { downLink, fixIcon } from './manuallink.js';
+import { downLink, fixIcon } from './docslink.js';
 import { patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastButton } from './plans.js';
 import { layout, onLayout } from './layout.js';
 import { kbdUp } from './keyboard.js';
@@ -84,6 +84,8 @@ const matches = combobox(() => inputs[M.step], $('m-matches'), {
   hiCls: 'active sode-m__match--hi',
   reverse: true,
 });
+// What Next, + and the summary take: nothing while the list only shows a router ("A.") and no row is picked.
+const best = () => matches.picks()[0];
 // The default router of each box, as on the desktop (desktop.js). The two layouts share it.
 const routers = ['src', 'dst'].map((k) =>
   wireBoxRouter(k, $(`m-${k}-router`), {
@@ -175,7 +177,7 @@ function paintWhy(stop) {
   const text = stop.text || news || (M.dsts.length === 1 ? nowWords(M.dsts[0]) : M.dsts.map((d) => d.label).join(', '));
   $('m-why-row').hidden = M.step !== 'lvl';
   const fix = $('m-why-row').querySelector('a');
-  if ((fix?.dataset.manual || '') !== (stop.topic || '')) {
+  if ((fix?.dataset.docs || '') !== (stop.topic || '')) {
     fix?.remove();
     if (stop.topic) $('m-why-row').append(fixIcon(stop.topic));
   }
@@ -213,7 +215,7 @@ function setStep(step, focus = true) {
 function shake(node) {
   $('m-bar').classList.add('bl-field--error');
   node.setAttribute('aria-invalid', 'true');
-  $('m-nomatch').textContent = node === inputs.lvl ? 'Not levels' : 'No match';
+  $('m-nomatch').textContent = node === inputs.lvl ? 'Not levels' : matches.open ? 'Choose one' : 'No match';
   shakeNode(node);
 }
 function shakeNode(node) {
@@ -237,7 +239,7 @@ function advance() {
         M.dstFirst = true;
         return setStep('dst');
       }
-      const it = matches.current();
+      const it = best();
       if (!it) return shake(inputs.src);
       choose(it);
     }
@@ -246,7 +248,7 @@ function advance() {
   if (step === 'dst') {
     if (!inputs.dst.value.trim() && !M.dsts.length && !M.sel.src) return setStep('src');
     if (inputs.dst.value.trim() || matches.moved || !M.dsts.length) {
-      const it = matches.current();
+      const it = best();
       if (!it) return shake(inputs.dst);
       addDst(it);
     }
@@ -275,7 +277,7 @@ function addBoxes() {
 function plus() {
   if (M.step !== 'dst') return;
   const typed = inputs.dst.value.trim();
-  const it = typed || matches.moved ? matches.current() : armed();
+  const it = typed || matches.moved ? best() : armed();
   if (!it) return shake(inputs.dst);
   addDst(it, true);
   inputs.dst.focus();
@@ -365,7 +367,7 @@ function renderLast() {
     return b;
   });
   $('m-last-row').hidden = k !== 'lvl' && (!chips.length || !view.classList.contains('sode-m--typing'));
-  // The Levels step has no Next, so Select All has its half of the row.
+  // The Levels step has no Next, so All levels has its half of the row.
   $('m-last').replaceChildren(...(k === 'lvl' ? [chips[0] || el('span'), allBtn] : chips));
 }
 
@@ -411,7 +413,7 @@ function tap(node, label, onTap) {
   return node;
 }
 
-const maybe = (k) => (M.step === k && inputs[k].value.trim() ? matches.current() : null);
+const maybe = (k) => (M.step === k && inputs[k].value.trim() ? best() : null);
 
 function sumRow(k, ...vals) {
   const row = el(

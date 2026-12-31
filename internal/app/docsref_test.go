@@ -121,7 +121,7 @@ func TestReferenceNamesEveryVariable(t *testing.T) {
 			}
 			return true
 		})
-	}, "cmd/sode", "cmd/swp08sim", "internal/app", "internal/config", "internal/logstore", "internal/swp08")
+	}, "cmd/gearcheck", "cmd/sode", "cmd/swp08sim", "internal/app", "internal/config", "internal/logstore", "internal/swp08")
 	for _, n := range name.FindAllString(readDoc(t, "reference.md"), -1) {
 		doc[n] = true
 	}
@@ -339,10 +339,10 @@ func TestAPIGuideNamesEveryToolScope(t *testing.T) {
 	sameWords(t, "api.md tools", code, doc)
 }
 
-// The Access table of the manual's First setup page gives each Yes and No that the wizard shows. The words of its rows
-// are held by web/test/manual.test.mjs.
-func TestManualAccessTable(t *testing.T) {
-	b, err := os.ReadFile("../../web/manual/setup.html")
+// The Access table of the Docs' First setup page gives each Yes and No that the wizard shows. The words of its rows
+// are held by web/test/docs.test.mjs.
+func TestDocsAccessTable(t *testing.T) {
+	b, err := os.ReadFile("../../web/docs/setup.html")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -368,6 +368,6 @@ func TestManualAccessTable(t *testing.T) {
 		want = append(want, r)
 	}
 	if !reflect.DeepEqual(got, want) {
-		t.Errorf("the manual has %v, the wizard shows %v", got, want)
+		t.Errorf("the Docs have %v, the wizard shows %v", got, want)
 	}
 }

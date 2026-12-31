@@ -74,6 +74,7 @@ type mcpCell struct {
 	Name    string `json:"name,omitempty"`
 	Scope   string `json:"scope,omitempty"`
 	Caption string `json:"caption,omitempty"`
+	Show    any    `json:"show,omitempty"`
 	Levels  any    `json:"levels,omitempty"`
 	Art     bool   `json:"art,omitempty"`
 	ToPage  int    `json:"toPage,omitempty"`
@@ -99,6 +100,9 @@ func compactCell(cell map[string]any, pageIDs []string) mcpCell {
 	}
 	if l, ok := cell["levels"].([]any); ok && len(l) > 0 {
 		o.Levels = l
+	}
+	if _, ok := cellShowParts[o.Kind]; ok {
+		o.Show = cell["show"]
 	}
 	if id := textOf(cell["page"]); id != "" && opensPage(o.Kind) {
 		o.ToPage = slices.Index(pageIDs, id) + 1
@@ -377,7 +381,7 @@ func (x *mcpRun) toolCreatePanel(args map[string]any) (any, error) {
 		if g == nil {
 			return nil, badArg("%s must be {name, cells}.", where)
 		}
-		if err := onlyKeys(where, g, "id", "name", "enabled", "cells"); err != nil {
+		if err := onlyKeys(where, g, "id", "name", "enabled", "defaultArt", "cells"); err != nil {
 			return nil, err
 		}
 		if ids[i] = textOf(g["id"]); ids[i] == "" {
@@ -686,9 +690,12 @@ func cellSchema(more map[string]any) map[string]any {
 		"rs":      intArg(1, panelRowsMax, "Rows that the cell covers"),
 		"cs":      intArg(1, panelColsMax, "Columns that the cell covers"),
 		"caption": strArg("Text on the cell in place of the name"),
-		"levels":  arrArg(map[string]any{"type": "integer", "minimum": 1}, "level numbers, never labels"),
-		"scope":   strArg("For a preset: everyone or me"),
-		"toPage":  intArg(1, 2*panelPageMax, "For goToPage, and for a destination that is a pip: the Page number that a press opens. null removes it"),
+		"show": arrArg(map[string]any{"type": "string", "enum": []string{"heading", "panel", "number", "page", "instance", "name"}},
+			"What an info or pageName cell shows. info: heading, panel, number, page, instance. pageName: number, name. "+
+				"An info cell with only heading is a heading with no box. Its text is caption, such as Cameras. Put it at the left of a row of sources"),
+		"levels": arrArg(map[string]any{"type": "integer", "minimum": 1}, "level numbers, never labels"),
+		"scope":  strArg("For a preset: everyone or me"),
+		"toPage": intArg(1, 2*panelPageMax, "For goToPage, and for a destination that is a pip: the Page number that a press opens. null removes it"),
 	}
 	props["toPage"].(map[string]any)["type"] = []string{"integer", "null"}
 	maps.Copy(props, more)
@@ -754,7 +761,8 @@ var mcpPanelTools = []mcpTool{
 				"settings": mcpSettings,
 				"share":    map[string]any{"type": "object", "description": `{"mode": "me", "named" or "everyone", "users": [names]}`},
 				"pages": arrArg(obj(map[string]any{"name": strArg("Page name"), "enabled": map[string]any{"type": "boolean"},
-					"cells": arrArg(cellSchema(nil), "One for each square in use")}), "1 to 16 Pages"),
+					"defaultArt": map[string]any{"type": "boolean", "description": "false: the Page shows no Default artwork"},
+					"cells":      arrArg(cellSchema(nil), "One for each square in use")}), "1 to 16 Pages"),
 			}, "name"),
 			"router": strArg("Router UID for every cell that has no router of its own"),
 		}, "panel"),

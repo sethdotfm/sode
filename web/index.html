@@ -148,10 +148,12 @@
             <input id="lvl" class="bl-input sode__input sode-role sode-role--levels" spellcheck="false">
             <span class="sode__key-note" aria-hidden="true"><kbd>f</kbd></span>
           </span>
-          <div class="sode__picker">
-            <div class="sode__levels" id="lvl-pick" role="group" aria-label="Pick levels"></div>
+          <div class="sode__lvlrow">
+            <div class="sode__picker">
+              <div class="sode__levels" id="lvl-pick" role="group" aria-label="Pick levels"></div>
+            </div>
+            <button type="button" class="bl-btn sode__all" id="lvl-all" tabindex="-1"><span class="sode__allword"><span>All levels</span><span class="sode__allword-ghost" aria-hidden="true">No levels</span></span></button>
           </div>
-          <button type="button" class="bl-btn sode__all" id="lvl-all" tabindex="-1"><span>Select</span><span>All</span></button>
         </div>
         <div class="sode__box sode__box--take">
           <div class="sode__box-head" aria-hidden="true"><span class="bl-label sode__label">&nbsp;</span></div>
@@ -790,6 +792,27 @@
       </div>
     </fieldset>
 
+    <fieldset class="sode__group bl-section" data-section="scheduled-backup" data-topic="server">
+      <legend>Scheduled backup</legend>
+      <div class="bl-field sode__field">
+        <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-scheduled-backup" data-key="scheduledBackup" data-type="bool"><span class="bl-check__label">Back up each night</span></label>
+        <span class="bl-hint sode__hint sode__backup-when" id="backup-when"></span>
+      </div>
+      <div class="bl-field sode__field sode__field--half">
+        <label for="cfg-backup-keep">Backups to keep</label>
+        <span class="bl-number-wrap sode-number"><input type="number" id="cfg-backup-keep" class="bl-input" data-key="backupKeep" data-type="int" min="1" max="100"></span>
+      </div>
+      <div class="bl-field sode__field sode__field--half" data-apart data-find="backup-pick" data-label="Backups">
+        <label for="backup-pick">Backups</label>
+        <span class="bl-select-wrap"><select id="backup-pick" class="bl-select" disabled><option>No backup yet</option></select></span>
+        <div class="sode__names sode__names--start">
+          <button type="button" class="bl-btn bl-btn--async" id="backup-download" disabled>Download</button>
+          <button type="button" class="bl-btn bl-btn--async" id="backup-restore" aria-haspopup="dialog" disabled>Restore…</button>
+        </div>
+        <div class="sode__backup-note" id="backup-note" role="status"></div>
+      </div>
+    </fieldset>
+
     <fieldset class="sode__group bl-section" data-apart data-section="run-setup-again" data-topic="server">
       <legend>Run setup again</legend>
       <div class="bl-field sode__field" data-find="setup-again-open" data-label="Run setup again">
@@ -901,7 +924,7 @@
         </div>
       </div>
       <!-- Part of the open picker: only while a field has the focus, and on the Levels step. -->
-      <div class="sode-m__last" id="m-last-row" hidden><div class="sode-m__last-chips" id="m-last" data-m-touch="chip"><button type="button" class="bl-btn bl-btn--sm" id="m-all" tabindex="-1"><span>Select</span><span>All</span></button></div></div>
+      <div class="sode-m__last" id="m-last-row" hidden><div class="sode-m__last-chips" id="m-last" data-m-touch="chip"><button type="button" class="bl-btn bl-btn--sm" id="m-all" tabindex="-1">All levels</button></div></div>
       <div class="sode-m__bar" id="m-bar" data-step="src">
         <div class="sode-m__bar-head">
           <!-- One place for the step and its refusal, so "No match" moves nothing. -->
@@ -1006,6 +1029,7 @@
         <dt><kbd data-key="mod">Ctrl</kbd>+click</dt><dd>Add a destination from History or the match list</dd>
         <dt><kbd data-key="ctrl+s">Ctrl+s</kbd> <kbd data-key="ctrl+d">Ctrl+d</kbd> <kbd data-key="ctrl+f">Ctrl+f</kbd></dt><dd>Last take's source, destination, levels</dd>
         <dt><kbd data-key="ctrl+shift+s">Ctrl+Shift+s</kbd> <kbd data-key="ctrl+shift+d">Ctrl+Shift+d</kbd></dt><dd>Next source, destination</dd>
+        <dt><kbd data-key="alt+r">Alt+r</kbd></dt><dd>With two or more routers, in the Source or Destination box: change the router of that box. Two routers: go to the other one. More: open the list of the routers</dd>
         <dt><kbd>Enter</kbd></dt><dd>Take: the staged routes and the route in the boxes, in one Confirm</dd>
         <dt><kbd data-key="mod+z">Ctrl+z</kbd></dt><dd>Undo the last take or Free Protect from this browser. Each press goes one take further back</dd>
         <dt><kbd data-key="mod+shift+z">Ctrl+Shift+z</kbd></dt><dd>Redo the last take that the undo key undid. Each press goes one take further forward</dd>
@@ -1085,7 +1109,7 @@
         <dt><kbd data-key="ctrl+shift+l">Ctrl+Shift+l</kbd></dt><dd>Sign out, after a Confirm. While you are stepped in: Step out</dd>
         <dt><kbd data-key="alt+shift+t">Alt+Shift+t</kbd></dt><dd>Theme: light or dark. Works on every page</dd>
         <dt><kbd data-key="ctrl+?">Ctrl+?</kbd></dt><dd>This list</dd>
-        <dt><kbd>F1</kbd></dt><dd>Manual, in a new tab, at the topic of the open dialog or of the part with the focus. Works on every page but a panel</dd>
+        <dt><kbd>F1</kbd></dt><dd>Docs, in a new tab, at the topic of the open dialog or of the part with the focus. Works on every page but a panel</dd>
         <dt><kbd data-key="ctrl+shift+p">Ctrl+Shift+p</kbd></dt><dd>Palette. Firefox on Windows and Linux keeps this key for a private window, so there type the Palette character (default <kbd>&gt;</kbd>) first in an empty Source or Destination box</dd>
       </dl>
       <div class="bl-label sode__label">Palette</div>

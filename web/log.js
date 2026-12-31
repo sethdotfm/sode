@@ -35,7 +35,7 @@ import { showApprovalCards } from './approvalcards.js';
 import './palette.js';
 import './homekey.js';
 import './themekey.js';
-import './manualkey.js';
+import './docskey.js';
 import { bigScrollAll } from './bigscroll.js';
 import { pullToLoad } from './widgets.js';
 import { aiBadge } from './aibadge.js';
@@ -431,8 +431,9 @@ function shownRows() {
   return newestFirst() ? rows : sortRows(rows, sort, SORTS);
 }
 
+// Rows of a load: they enter, as a live row does.
 function appendRows(es) {
-  tbody.append(...es.map((e) => row(e)));
+  tbody.append(...es.map((e) => row(e, true)));
   shown.push(...es);
 }
 
@@ -480,7 +481,9 @@ function render() {
 
 function renderMore() {
   const shown = tbody.childElementCount;
-  $('log-count').textContent = pager.list.length ? `${shown.toLocaleString()} rows shown, ${pager.total.toLocaleString()} in the log` : '';
+  $('log-count').textContent = pager.list.length
+    ? `${shown.toLocaleString()} ${shown === 1 ? 'row' : 'rows'} shown, ${pager.total.toLocaleString()} in the log`
+    : '';
   const older = $('log-older');
   const busy = pager.loading;
   const filling = busy && rangeNeedsMore();

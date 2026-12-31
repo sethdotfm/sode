@@ -222,7 +222,7 @@ async function accept() {
   if (!r.ok) return setNote(r.err, true);
   const failed = Object.keys(r.failed || {}).length;
   endReview();
-  setNote(failed ? `Accepted. ${failed} panels were not written.` : 'Accepted.');
+  setNote(failed ? `Accepted. ${failed === 1 ? '1 panel was' : `${failed} panels were`} not written.` : 'Accepted.');
 }
 
 export function openDialog() {
@@ -252,7 +252,7 @@ const slots = document.querySelectorAll('[data-inbox]');
 if (slots.length) {
   dlg = modal({
     titleId: 'inbox-title',
-    manual: 'presetsSend',
+    docs: 'presetsSend',
     title: 'Inbox',
     cls: 'bl-modal--md sode-inbox',
     body: el('div', 'bl-modal__body sode-inbox__body', tabs.node, phoneNote, inboxPanel, sentPanel, review),

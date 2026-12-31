@@ -2,7 +2,8 @@
 import { KINDS } from './panelrules.js';
 import { saved, createGrid, DEFAULT_ROWS, DEFAULT_COLS } from './gridmodel.js';
 import { pagesOf, pageView, storedPages } from './panelpages.js';
-import { chord, modChord, keyLabel } from './keys.js';
+import { addPage } from './editorpagerules.js';
+import { chord, modChord } from './keys.js';
 import { nameMismatch } from './panellook.js';
 import { NEW_SHAPE } from './cellshape.js';
 import { isGridPanel } from './gridpaneledges.js';
@@ -50,7 +51,7 @@ export function groupPanels(list) {
 // The server reads a missing askInstanceName as on, for the panels stored before, so a new panel stores it as off.
 const NEW_SETTINGS = { askInstanceName: false };
 
-// The server gives the Page its id on the first save. A Grid panel has no size and no Pages, and starts with no
+// Page 1 has its id from the start, so a cell can open it before the first save. A Grid panel has no size and no Pages, and starts with no
 // sources and no destinations, as a Buttons panel starts with no buttons.
 export const newPanel = (type) =>
   isGridPanel({ type })
@@ -70,7 +71,7 @@ export const newPanel = (type) =>
         share: { mode: 'me' },
         rows: DEFAULT_ROWS,
         cols: DEFAULT_COLS,
-        pages: [{ id: '', enabled: true, cells: [] }],
+        pages: addPage([]),
         settings: { ...NEW_SETTINGS, cellShape: NEW_SHAPE },
       };
 
@@ -93,7 +94,7 @@ export const edgeKey = (e) => {
 // stored, whichever Page has focus. pages is the Page list with every Page's edits, and the server refuses a body
 // with both pages and cells. own is the first router's UID, which a Grid edge's number with no router of its own is on
 // (gridedgerefs.js edgeOut).
-export function saveBody(loaded, name, grid, fields = {}, pages = pagesOf(loaded || newPanel()), own = '') {
+export function saveBody(loaded, name, grid, fields = {}, pages = pagesOf(loaded), own = '') {
   const rest = { ...loaded };
   delete rest.canEdit;
   delete rest.clientRights;
@@ -127,7 +128,7 @@ export function saveBody(loaded, name, grid, fields = {}, pages = pagesOf(loaded
 // Compared through the grid, so a cell the model clips on load does not read as an edit. Keys are sorted because the
 // server stores cells with their keys in another order.
 export const sorted = (c) => Object.fromEntries(Object.entries(c).sort(([a], [b]) => (a < b ? -1 : 1)));
-// Page 1's cells come from the grid; the other Pages and every Page's id, name and enabled from pages. Each Page goes
+// Page 1's cells come from the grid; the other Pages and every Page's id, name, enabled and defaultArt from pages. Each Page goes
 // through the grid model, so one the editor showed before (reading order, its own key order) is no change.
 // A Grid panel saves no cells, so its edges stand in for the grid and Pages.
 const layoutShape = (g, f, pages) =>
@@ -141,6 +142,7 @@ const layoutShape = (g, f, pages) =>
           p.id,
           p.name || '',
           p.enabled !== false,
+          p.defaultArt !== false,
           saved(createGrid({ rows: g.rows, cols: g.cols, cells: p.cells })).cells.map(sorted),
         ]),
       ];
@@ -156,9 +158,8 @@ const shape = (name, g, f, pages) =>
     !!f.hideFromDirectory,
   ]);
 
-// A field not edited counts as what was loaded. clientRights has no loaded side here: any edit is a change.
-export function isDirty(loaded, name, grid, fields = {}, pages = pagesOf(loaded || newPanel())) {
-  const base = loaded || newPanel();
+// base is the loaded panel, or the blank one of a new panel. A field not edited counts as what it has. clientRights has no loaded side here: any edit is a change.
+export function isDirty(base, name, grid, fields = {}, pages = pagesOf(base)) {
   const was = shape(base.name, createGrid(pageView(base)), { ...base, clientRights: undefined }, pagesOf(base));
   const now = shape(name, grid, { ...base, ...Object.fromEntries(OWN_FIELDS.map((k) => [k, fields[k] ?? base[k]])), clientRights: fields.clientRights }, pages);
   return was !== now;
@@ -173,12 +174,9 @@ export function menuArea(vp, side, grid) {
   return area;
 }
 
-// The item a Ctrl chord runs (item.chord is the letter): never a disabled one. Ctrl on a Mac too, since macOS takes
+// The action or item a Ctrl chord runs (chord is the letter): never one that is off. Ctrl on a Mac too, since macOS takes
 // Cmd+M to minimise the window before the page sees it.
-export const menuChord = (items, e) => items.find((it) => it.chord && chord(e) === `ctrl+${it.chord}` && !it.disabled) ?? null;
-
-// U+2303 is the Mac's Control sign.
-export const chordText = (letter, mac) => keyLabel(`ctrl+${letter}`, mac);
+export const menuChord = (items, e) => items.find((it) => it.chord && chord(e) === `ctrl+${it.chord}` && !it.why) ?? null;
 
 // Ctrl+S, or Cmd+S on a Mac, saves the panel instead of the browser saving the page. By e.code, so any keyboard layout.
 export const saveChord = (e, isMac) => modChord(e, isMac) === 'mod+s';
@@ -230,11 +228,6 @@ const WORDS = {
   '': 'Empty',
 };
 export const kindLabel = (kind) => WORDS[kind] ?? kind.charAt(0).toUpperCase() + kind.slice(1);
-// The Type item's label: the one kind the selected squares share, else Mixed.
-export function typeLabel(cells) {
-  const kinds = new Set(cells.map((c) => c.kind));
-  return `Type: ${kinds.size > 1 ? 'Mixed' : kindLabel(cells[0]?.kind ?? '')}`;
-}
 // With fixed (the panel's Fixed destination is on) a Destination cell would not be drawn, so it cannot be chosen.
 // Back to Multiview does nothing on other panels, so only one with multiview (multiviewOn) offers it.
 export const kindChoices = ({ fixed = false, multiview = false } = {}) =>

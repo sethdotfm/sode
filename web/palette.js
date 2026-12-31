@@ -55,9 +55,9 @@ import { rereadNames } from './rereadnames.js';
 import { ownPins, savePins, pinScope } from './pinstore.js';
 import { pinRows, togglePin, movePin } from './pinrules.js';
 import { rowMenu } from './palettemenu.js';
-import { manualItems, readManual, manualOnly } from './palettemanual.js';
-import { openManual, fixLink, canOffer } from './manuallink.js';
-import { manualHref } from './manualrules.js';
+import { docsItems, readDocs, docsOnly } from './palettedocs.js';
+import { openDocs, fixLink, canOffer } from './docslink.js';
+import { docsHref } from './docsrules.js';
 
 const PICKS_KEY = 'sode-palette-picks';
 // How often each row was picked, per user name ('' a Guest): { [name]: uses } (paletterules.js cleanUses). This browser
@@ -145,7 +145,7 @@ export function paletteRows() {
     who: who(),
     hideHistory: pref('hideHistory'),
     keyList: hasKeyList(),
-    manual: canOffer(),
+    docs: canOffer(),
   });
 }
 
@@ -259,7 +259,7 @@ function rowNode(row, i, pinned) {
   return li;
 }
 
-const manualNode = (it, i) =>
+const docsNode = (it, i) =>
   el(
     'li',
     { id: `palette-opt-${i}`, role: 'option', class: 'bl-menu__item sode-palette__row', 'data-i': i, 'data-href': it.href },
@@ -271,16 +271,16 @@ const manualNode = (it, i) =>
 const pinnedKey = (key) => ownPins().includes(key);
 
 function draw(keep = false) {
-  // News from the server or the manual's data draws the list again. The menu of a row that is still there stays open.
+  // News from the server or the Docs' data draws the list again. The menu of a row that is still there stays open.
   const held = keep ? menu.row() : null;
   if (!held) menu.close();
   rows = paletteRows();
   const pins = pinRows(ownPins(), rows, { ready });
   items = [...paletteView(rows, { path, query: input.value, last: picks(), pins, uses: uses() }), ...extraLines(pins)];
-  if (!path.length) items.push(...manualItems(input.value));
+  if (!path.length) items.push(...docsItems(input.value));
   if (!keep || !items[cur] || items[cur].type === 'head') {
     cur = firstIndex(items, { empty: !input.value.trim() });
-    if (cur < 0) cur = manualOnly(items);
+    if (cur < 0) cur = docsOnly(items);
   }
   where.textContent = pathText(path, rows, input.value);
   where.hidden = !where.textContent;
@@ -295,7 +295,7 @@ function draw(keep = false) {
           icon(it.act === 'stepIn' ? 'user' : 'key-round'),
           el('span', 'sode-palette__label', it.label),
         );
-      if (it.type === 'manual') return manualNode(it, i);
+      if (it.type === 'docs') return docsNode(it, i);
       if (it.type === 'cat')
         return el(
           'li',
@@ -408,7 +408,7 @@ function runRow(row, { fill = false, offer = '' } = {}) {
   if (offer === 'stepIn' && !homeRunner) return toHome({ key: 'action:stepIn' });
   if (row.kind === 'action' && !row.home) return runHere(row);
   // A new tab: the page's boxes and unsaved edits stay.
-  if (row.key === 'page:manual') return openManual(manualHref('front'));
+  if (row.key === 'page:manual') return openDocs(docsHref('front'));
   if ((row.kind === 'page' || row.kind === 'panel') && !row.home) {
     const to = new URL(row.target.href, appRoot());
     return location.assign(to);
@@ -515,9 +515,9 @@ function pick(fill = false) {
     draw();
     return;
   }
-  if (it.type === 'manual') {
+  if (it.type === 'docs') {
     close();
-    return openManual(it.href);
+    return openDocs(it.href);
   }
   if (it.type !== 'row') return;
   if (!it.row.access.ok) return showWhy(it.row);
@@ -547,7 +547,7 @@ on('access', () => {
     openPalette();
     input.value = q;
     draw();
-    readManual(() => dlg.shown() && draw(true));
+    readDocs(() => dlg.shown() && draw(true));
   }
 });
 
@@ -570,7 +570,7 @@ function back1() {
 
 input.addEventListener('input', () => {
   draw();
-  if (input.value.trim()) readManual(() => dlg.shown() && draw(true));
+  if (input.value.trim()) readDocs(() => dlg.shown() && draw(true));
 });
 input.addEventListener('keydown', (e) => {
   const step = listStep(e) || (!e.ctrlKey && !e.metaKey && !e.altKey && { ArrowDown: 1, ArrowUp: -1 }[e.key]) || 0;

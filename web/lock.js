@@ -15,6 +15,7 @@ import {
   pageType,
   dots,
   wrongFeedback,
+  padCap,
   WELCOME_MS,
   churnKey,
   localIdleLock,
@@ -67,7 +68,7 @@ import { namePicker } from './namepick.js';
 import { listedUser } from './namepickrules.js';
 import { motionMs, moveBrand, fitBrand } from './lockbrand.js';
 import { tone } from './tones.js';
-import { manualLink, PAGE } from './manuallink.js';
+import { docsLink, PAGE } from './docslink.js';
 
 let heldUser = heldUserKept();
 const page = pageType(location.pathname);
@@ -99,7 +100,7 @@ startHandshake(page);
 onSessionToken(() => !!L.user);
 
 let root = null;
-let brand, modeLine, dotsEl, msg, state, chip, checkKey, goWord;
+let brand, modeLine, dotsEl, pinInput, said, msg, state, chip, checkKey, goWord;
 let nameField, nameInput, picker;
 let padBody, letterBody, letterKey, letterBtn, letterNote, signInAsBtn, signOutBtn, letterFoot;
 const owed = createOwed(wsSend); // a Lock the server has not got yet
@@ -109,13 +110,13 @@ let covering = false;
 let cancelBtn;
 let letterLock = null;
 let lastLetter = '';
-let pin = '';
+let lastPin = '';
 let seq = 0;
 let trying = null; // { id, name, pin }: the try that the server has not answered yet
 let timer = 0;
 let inerted = [];
 let hideTimer = 0;
-let help = null; // the Manual link
+let help = null; // the Docs link
 let helpTimer = 0;
 let pinFree = false; // a Public panel's page, told by panelrun.js
 let lastState = null;
@@ -153,11 +154,28 @@ function build() {
   state = el('p', 'bl-text-muted sode-lock__state', 'Locked');
   dotsEl = el('div', DOTS);
   dotsEl.setAttribute('aria-hidden', 'true');
+  // Over the dots at their full size, with its own text transparent (lock.css). Its keys are the pad's, so a phone opens no
+  // keyboard over them.
+  pinInput = el('input', { class: 'sode-lock__pin-input', id: 'lock-pin', type: 'password', inputMode: 'none', autocomplete: 'current-password' });
+  pinInput.setAttribute('aria-describedby', 'lock-pin-state lock-pin-said lock-pin-msg');
+  pinInput.addEventListener('input', typed);
+  state.id = 'lock-pin-state';
+  state.setAttribute('role', 'status');
+  // The words that take the place of the dots, for a screen reader. They stay until the next digit.
+  said = el('p', { class: 'bl-sr-only', id: 'lock-pin-said', role: 'alert' });
+  const pinLabel = Object.assign(el('label', 'bl-sr-only', 'PIN'), { htmlFor: 'lock-pin' });
+  const pinField = el('div', 'sode-lock__pinfield', pinLabel, dotsEl, pinInput, said);
   msg = el('p', 'bl-note sode-lock__msg');
+  msg.id = 'lock-pin-msg';
   msg.setAttribute('role', 'status');
   msg.setAttribute('aria-live', 'polite');
 
   const digits = el('div', 'sode-lock__pad');
+  // A pointer on a key leaves the focus in the PIN field.
+  digits.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    focusPin();
+  });
   const key = (label, k, cls = '') => {
     const b = el('button', `bl-btn sode-lock__key ${cls}`, label);
     b.type = 'button';
@@ -167,8 +185,9 @@ function build() {
   };
   // The word follows the pad (Sign in or Step in, set in showLock).
   goWord = el('span', null, padOf(PAGE_VIEW).go);
-  checkKey = key('', 'enter', 'bl-btn--ok sode-lock__key--word sode-lock__key--go');
-  checkKey.append(icon('check'), goWord);
+  checkKey = el('button', 'bl-btn sode-lock__key bl-btn--ok sode-lock__key--word sode-lock__key--go', icon('check'), goWord);
+  checkKey.type = 'submit';
+  checkKey.dataset.key = 'enter';
   checkKey.disabled = true;
   // Cancel shares the last row with the Sign in key, so a sign-in adds no row to the Lock.
   cancelBtn = el('button', 'bl-btn bl-btn--outline sode-lock__key sode-lock__key--word sode-lock__cancel', 'Cancel');
@@ -187,19 +206,15 @@ function build() {
     id: 'lock-name',
     users: () => pad().users(L, S.users),
     onInput: () => {
-      if (dotsEl.classList.contains('is-text')) clearFeedback();
+      clearFeedback();
       say('');
-      paint();
-      clearTimeout(timer);
-      const wait = padDelay(L, pin, who());
-      if (wait != null && pin) timer = setTimeout(sendPin, wait);
+      sendWhenFull();
     },
     onPick: () => {
-      if (pad().pickSends(L, who())) {
-        pin = '';
-        return sendPin();
-      }
-      if (!pin || !canSend(L, pin, who())) root.focus({ preventScroll: true });
+      focusPin();
+      if (!pad().pickSends(L, who())) return;
+      setPin('');
+      sendPin();
     },
   });
   nameInput = picker.input;
@@ -207,7 +222,14 @@ function build() {
   nameField.hidden = true;
   // Entry order: who, then the PIN (its dots, count and messages right above the keys), then the keys. The name sits
   // on the pad, so name and digits are typed in one place.
-  padBody = el('div', 'sode-lock__body', nameField, dotsEl, state, msg, digits);
+  // The name stays out of the form. With a user name beside the PIN, Chrome asks its leak service about the PIN, and its
+  // warning takes all input from the page.
+  const pinForm = el('form', 'sode-lock__pinform', pinField, state, msg, digits);
+  padBody = el('div', 'sode-lock__body', nameField, pinForm);
+  pinForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    press('enter');
+  });
 
   letterKey = el('kbd', 'sode__key sode__key--locked');
   letterBtn = el('button', 'bl-btn sode__letter-go', 'Dismiss');
@@ -230,9 +252,9 @@ function build() {
   letterFoot.hidden = true;
   // The pre-refresh Lock: no dialog box (lock.css). The foot is the column's last row, in flow, so it cannot land on the pad.
   // In the corner, so it takes no height from the keys. A panel page has none: a wall panel must not leave its page.
-  help = PAGE === 'panel' ? null : manualLink('fixLocked', 'the Lock and PINs');
+  help = PAGE === 'panel' ? null : docsLink('fixLocked', 'the Lock and PINs');
   // A focus that stays on the link would send the next Enter to it, not to the PIN.
-  help?.addEventListener('click', () => root.focus({ preventScroll: true }));
+  help?.addEventListener('click', focusPin);
   root = el(
     'div',
     { class: 'bl-modal-backdrop sode-lock', ...dialogAttrs(), 'aria-label': 'Locked', hidden: true },
@@ -335,6 +357,7 @@ let keptOpen = false;
 function showLock() {
   build();
   const body = viewBody(V, lockCovers(L));
+  const swapped = padBody.hidden !== (body !== 'pad');
   padBody.hidden = body !== 'pad';
   cancelBtn.hidden = !padAsked(V);
   goWord.textContent = pad().go;
@@ -354,9 +377,11 @@ function showLock() {
       keptOpen = false;
       closeModals();
     }
+    // The part that had the focus is gone.
+    if (swapped) focusPad();
     return;
   }
-  pin = '';
+  setPin('');
   picker.set(pad().prefill(L, lastUser(), S.users));
   welcoming = false;
   clearFeedback();
@@ -391,7 +416,12 @@ function showLock() {
 
 function focusPad() {
   if (focusName(L, nameValue()) && V.mode !== MODE.LOCK) nameInput.focus({ preventScroll: true });
-  else root.focus({ preventScroll: true });
+  else focusPin();
+}
+
+// The Lock with a letter to press has no PIN field.
+function focusPin() {
+  (padBody.hidden ? root : pinInput).focus({ preventScroll: true });
 }
 
 const refit = () => {
@@ -427,7 +457,7 @@ function closeModals() {
   closeShown();
 }
 
-// The Manual link takes no press until it shows, and for 400 ms after that: the press can be for what the Lock covers.
+// The Docs link takes no press until it shows, and for 400 ms after that: the press can be for what the Lock covers.
 function holdHelp() {
   if (!help) return;
   help.inert = true;
@@ -445,7 +475,9 @@ function hideLock() {
   root.classList.remove('is-on');
   delete document.documentElement.dataset.sodeLockOn;
   chip?.setLocked(false);
-  pin = '';
+  setPin('');
+  // Digits typed on the way out must not start a new try.
+  if (root.contains(document.activeElement)) document.activeElement.blur();
   // The way out is slower (OUT_FACTOR); the root is hidden after the site name's flight is over.
   const out = motionMs() * OUT_FACTOR;
   if (wasOn) moveBrand(brand, 'out');
@@ -472,8 +504,8 @@ function feedback(text, kind, ms = 0, shake = false) {
   // The words carry the status; a wrong PIN also gets the kit's error dot.
   dotsEl.className = `${DOTS} bl-status is-text is-${kind}`;
   dotsEl.replaceChildren(...(kind === 'bad' ? [el('span', { class: tone('error', 'dot'), 'aria-hidden': 'true' })] : []), text);
-  dotsEl.removeAttribute('aria-hidden');
-  dotsEl.setAttribute('role', 'status');
+  said.textContent = text;
+  markPin(kind === 'bad');
   if (motionMs() && dotsEl.animate) {
     for (const a of dotsEl.getAnimations()) a.cancel();
     dotsEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
@@ -491,24 +523,27 @@ function feedback(text, kind, ms = 0, shake = false) {
       );
     }
   }
-  if (ms)
-    fbTimer = setTimeout(() => {
-      clearFeedback();
-      paint();
-    }, ms);
+  if (ms) fbTimer = setTimeout(showDots, ms);
 }
 
+const markPin = (bad) => pinInput.setAttribute('aria-invalid', String(bad));
+
 function clearFeedback() {
-  clearTimeout(fbTimer);
   if (!dotsEl) return;
+  said.textContent = '';
+  markPin(false);
+  showDots();
+}
+
+function showDots() {
+  clearTimeout(fbTimer);
   for (const a of dotsEl.getAnimations()) a.cancel();
   dotsEl.className = DOTS;
-  dotsEl.removeAttribute('role');
-  dotsEl.setAttribute('aria-hidden', 'true');
   paint();
 }
 
 function paint() {
+  const pin = pinNow();
   dotsEl.textContent = dots(pin);
   // With no Name box (a held user), the empty line says whose PIN the pad asks for, so the dialog is not blank.
   const held = !pin && !asksName(L) ? who()?.name : '';
@@ -519,41 +554,75 @@ function paint() {
 const nameValue = () => nameInput?.value ?? '';
 const who = () => listedUser(S.users, asksName(L) ? nameValue() : heldUser);
 
+const pinNow = () => pinInput?.value ?? '';
+function setPin(v) {
+  lastPin = v;
+  // A write moves the caret, so only a change is written.
+  if (pinInput && pinInput.value !== v) pinInput.value = v;
+}
+
 function press(k) {
   clearTimeout(timer);
   if (welcoming) return;
-  if (dotsEl.classList.contains('is-text')) clearFeedback();
   if (k === 'enter') {
-    if (canSend(L, pin, who())) sendPin();
+    clearFeedback();
+    if (canSend(L, pinNow(), who())) sendPin();
     else if (asksName(L) && !nameValue().trim()) say('Enter your name.', true);
     else if (asksName(L) && !who()) say('Unknown name.', true);
-    else say(pin ? 'Wrong number of digits.' : 'Enter your PIN.', true);
+    else refusePin(pinNow() ? 'Wrong number of digits.' : 'Enter your PIN.');
     return;
   }
-  pin = padKey(pin, k, padLens(L, who()), S.cfg?.maxPinLen || 0);
-  paint();
-  if (k !== 'clear' && k !== 'back') say('');
-  // Only the longest length goes on its own: it is possible that a pause after a shorter PIN is
-  // the start of a longer one.
-  const wait = padDelay(L, pin, who());
-  if (wait == null) return;
-  timer = setTimeout(sendPin, wait);
+  setPin(padKey(pinNow(), k, padLens(L, who()), S.cfg?.maxPinLen || 0));
+  entered();
+}
+
+// Typing, a paste or a fill in the field itself.
+function typed() {
+  if (welcoming) return setPin('');
+  const was = lastPin;
+  const now = pinInput.value.replace(/\D/g, '');
+  const cap = padCap(padLens(L, who()), S.cfg?.maxPinLen || 0);
+  setPin(now.length > cap ? was : now);
+  entered();
+  // A PIN that is too long is not cut: its first digits can be a PIN that nobody typed.
+  if (now.length > cap && was.length < cap) refusePin('Wrong number of digits.');
+}
+
+function entered() {
+  clearFeedback();
+  if (pinNow()) say('');
+  sendWhenFull();
+}
+
+function refusePin(text) {
+  say(text, true);
+  markPin(true);
+}
+
+// Only the longest length goes on its own: it is possible that a pause after a shorter PIN is the start of a longer one.
+function sendWhenFull() {
+  clearTimeout(timer);
+  const wait = padDelay(L, pinNow(), who());
+  if (wait != null && pinNow()) timer = setTimeout(sendPin, wait);
 }
 
 // The pad sends a full PIN on its own, and Enter can come while the server checks it. A second send would replace the
 // first answer, and a wrong PIN would count as two tries.
 function sendPin() {
   const name = who()?.name;
+  const pin = pinNow();
   if (trying && trying.pin === pin && trying.name === name) return;
   const id = ++seq;
   const sent = SEND[pad().send](who(), pin, id);
   if (!sent) return say(LINK_DOWN, true);
   trying = { id, name, pin };
+  // A password manager can fill the Name box last, and its list would stay open over the keys.
+  picker.close();
   say('Checking…');
 }
 
 function refused(err) {
-  pin = '';
+  setPin('');
   const w = wrongFeedback(err);
   clearFeedback();
   feedback(w.text, 'bad', w.ms, true);
@@ -572,7 +641,7 @@ onMsg('userSignInResult', (m) => {
   if (m.id !== seq) return;
   if (m.ok) {
     if (asksName(L)) keepLastUser(who()?.name);
-    pin = '';
+    setPin('');
     unlocked = true;
     say('');
     keepSignInToken(m);
@@ -592,7 +661,7 @@ on('stepInOpen', () => {
   if (!stepOpen()) return;
   V = startStepIn(V);
   if (!stepping()) return;
-  pin = '';
+  setPin('');
   clearTimeout(timer);
   render();
 });
@@ -738,14 +807,11 @@ function signInFromLock() {
   letterLock = null;
   V = startSignIn(V, true);
   if (!nameValue()) picker.set(prefillName(L, lastUser(), S.users));
-  pin = '';
+  setPin('');
   clearTimeout(timer);
   clearFeedback();
   say('');
   render();
-  // The overlay stays up, so showLock skips its focus step. The clicked button is now hidden and took the focus with it,
-  // and letters would go nowhere.
-  focusPad();
 }
 
 // From the held Lock, or under the Lock with nobody signed in, with someone signed in: the session ends.
@@ -759,7 +825,7 @@ on('localLock', localLock);
 // until this user's PIN resumes it. The token stays for that.
 function lockNow() {
   if (!L.user || stepLock()) return;
-  pin = '';
+  setPin('');
   clearTimeout(timer);
   heldUser = L.user;
   keepHeldUser(heldUser);
@@ -777,7 +843,7 @@ function signOutNow() {
   forgetSignIn();
   heldUser = '';
   wsSend({ t: 'userSignOut' });
-  pin = '';
+  setPin('');
   clearTimeout(timer);
   clearFeedback();
   const wasHeld = L.held;
@@ -794,42 +860,42 @@ function endSignIn() {
   else signOutNow();
 }
 
-// Capture phase so nothing underneath sees it. Only where it does something.
-document.addEventListener(
+// Capture phase on the window, before each key handler of the page's modules, whatever the order they load in.
+window.addEventListener(
   'keydown',
   (e) => {
+    const up = !!root && !root.hidden && root.classList.contains('is-on');
+    // The page behind must not see a key (not a take, not Ctrl+Z). A chord is kept from the page but left to the browser.
+    if (up || V.mode === MODE.LOCK) e.stopPropagation();
     if (V.mode === MODE.LOCK) {
-      // The page behind must not see a key (not a take, not Ctrl+Z). A shortcut chord is kept
-      // from the page but left to the browser.
-      e.stopImmediatePropagation();
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (e.key === 'Tab' || ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button, a'))) return;
       e.preventDefault();
       if (isLetter(e, letterLock.key) || (S.cfg?.confirmEnter && e.key === 'Enter')) dismissLocalLock();
       return;
     }
-    if (root && !root.hidden && root.classList.contains('is-on')) {
+    if (up) {
+      if (e.key === 'F1') e.preventDefault(); // the browser's own help would cover the Lock
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       // Keep the pad's keys out of the name box; Enter in the list moves on to the PIN.
       if (e.target === nameInput && picker.key(e)) {
         e.preventDefault();
-        e.stopPropagation();
         return;
       }
       if (padAsked(V) && e.key === 'Escape') {
         e.preventDefault();
-        e.stopPropagation();
         cancelSignIn();
         return;
       }
       if (e.target === nameInput) return;
+      // The field takes its own digits (typed).
+      if (e.target === pinInput && /^([0-9]|Backspace)$/.test(e.key)) return;
       const k = /^[0-9]$/.test(e.key) ? e.key : e.key === 'Backspace' ? 'back' : e.key === 'Escape' ? 'clear' : e.key === 'Enter' ? 'enter' : null;
       if (k === 'enter' && e.target.closest?.('button, a')) return;
-      // An Enter held on the Manual link gives the focus back, so its repeats must not send the PIN.
+      // An Enter held on the Docs link gives the focus back, so its repeats must not send the PIN.
       if (k === 'enter' && e.repeat) return e.preventDefault();
       if (k) {
         e.preventDefault();
-        e.stopPropagation();
         press(k);
       }
       return;
@@ -863,7 +929,7 @@ const touch = () => {
   ownActive = Date.now();
   idle.touch();
 };
-for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) document.addEventListener(ev, touch, { capture: true, passive: true });
+for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, touch, { capture: true, passive: true });
 document.addEventListener('pointermove', touch, { passive: true });
 let lastPing = 0;
 setInterval(() => {

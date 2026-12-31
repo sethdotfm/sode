@@ -45,10 +45,12 @@
 .sode-setup__foot {
   flex: none;
 }
+/* position: the kit hides a choice's radio with position absolute. Outside this box, a focus on it scrolls the panel. */
 #setup-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  position: relative;
 }
 .sode-setup__body {
   padding-top: var(--bl-space-5);
@@ -139,6 +141,9 @@
 .sode-setup__sheet th,
 .sode-setup__sheet td {
   vertical-align: middle;
+}
+.sode-setup__who {
+  margin: var(--bl-space-5) 0 0;
 }
 /* One line for each row label, so every row has the compact height. The heads take only the room they need, so the
    labels have the rest and the table fits the panel with no sideways scroll. */

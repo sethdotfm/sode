@@ -91,37 +91,32 @@
 .sode__group--dst > .sode__box {
   grid-row: 1;
 }
-/* Levels spans its group (subgrid): its text box and its picks are in the first column, and Take, Clear and Select All
-   in the second. So the picks are never wider than the text box, and Select All has one place for each number of levels. */
+/* Levels is the first column of its group, and Take and Clear the second. All levels is against the picks, in one row
+   with them under the text box, so the picks are never wider than the text box. */
 .sode__group--levels {
   align-items: start;
   column-gap: var(--bl-space-6);
   display: grid;
   grid-column: -2;
   grid-row: 1;
-  /* The text box has room for 9 picks at their least width (17 levels), which is also room for "1-17 (All)" and its key
-     note. It stops at 18rem, which fills the group on the 100rem page (base.css); on a wider window it would grow far
-     past its text. */
-  grid-template-columns: minmax(var(--sode-picks-min), max(18rem, 7 * var(--bl-control-h-sm))) auto;
+  /* The column has room for 9 picks at their least width (17 levels) and All levels, which is also room for
+     "1-17 (All)" and its key note. It stops at 18rem, which fills the group on the 100rem page (base.css); on a wider
+     window it would grow far past its text. */
+  grid-template-columns:
+    minmax(calc(var(--sode-picks-min) + var(--sode-pick-gap) + var(--sode-all-w)), max(18rem, 7 * var(--bl-control-h-sm)))
+    auto;
   justify-content: start;
   /* Never narrower than its controls: where that does not fit, the composer stacks (below). */
   min-width: var(--sode-lvl-min);
 }
-/* The box's own gap is the group's: a subgrid with a smaller gap grows its tracks by half the difference, and the text
-   box ran into the space before Take. */
 .sode__group--levels > .sode__box--levels {
-  column-gap: var(--bl-space-6);
-  grid-column: 1 / -1;
+  grid-column: 1;
   grid-row: 1;
-  grid-template-columns: subgrid;
   margin-left: 0;
 }
-.sode__box--levels > :is(.sode__box-head, .sode__keyed, .sode__picker) {
-  grid-column: 1;
-}
-.sode__box--levels > .sode__all {
-  grid-column: 2;
-  justify-self: start;
+.sode__lvlrow {
+  display: flex;
+  gap: var(--sode-pick-gap);
 }
 /* The key note shows only in keyboard mode (history.css), so out of it a box keeps no room for it: a long name, or
    levels such as "1-17 (All)", runs to the box's edge. */
@@ -314,10 +309,14 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
    Only an odd number of levels makes the first pick two rows high (base.css). */
 .sode__group--levels .sode__picker {
   display: block;
+  flex: 0 1 auto;
   min-width: 0;
 }
 .sode__group--levels .sode__levels {
   gap: var(--sode-pick-gap);
+  justify-content: start;
+  max-width: 100%;
+  width: calc(var(--sode-bar-room, 1) * (var(--sode-pick-w) + var(--sode-pick-gap)) - var(--sode-pick-gap));
   grid-template-columns: repeat(var(--sode-bar-cols, 1), minmax(var(--sode-pick-min), var(--sode-pick-w)));
   grid-template-rows: repeat(2, var(--sode-pick-w));
   min-height: 0;
@@ -338,6 +337,11 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   height: calc(2 * var(--sode-pick-w) + var(--sode-pick-gap));
   min-height: 0;
 }
+/* A word on each line, as the button is two rows high: the picks have the room. */
+.sode__group--levels .sode__allword > span {
+  white-space: normal;
+  width: min-content;
+}
 
 /* Under the boxes: what the source feeds, the chosen destinations and what feeds them. It is after every box in each
    layout, so its height moves only Presets and History, up and down (AGENTS.md, buttons stay in place). */
@@ -351,7 +355,6 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   min-width: 0;
   row-gap: var(--bl-space-4);
 }
-.sode__boxes[data-sent] > .sode__below,
 .sode__below:not(:has(> .sode__under--src:not(:empty), .sode__chips:not([hidden]), .sode__under-routes:not(:empty))) {
   display: none;
 }
@@ -427,7 +430,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   display: none;
 }
 /* The header and the banners keep their place at the top; the block sits in the middle of the room under them. The
-   match lists are already out of flow; #result hangs below Presets out of flow too, so a failed take does not move the
+   match lists are already out of flow; the result hangs below Presets out of flow too, so a failed take does not move the
    boxes. */
 :root[data-layout="desktop"][data-sode-hide-history]:not([data-sode-pick=""], [data-view="settings"]) .sode {
   min-height: 100dvh;
@@ -442,12 +445,22 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   position: relative;
   top: var(--sode-centre-y, 0px);
 }
+/* The box covers the block, and its blank top puts the banner under Presets. The banner can then stick up to there. */
 :root[data-layout="desktop"][data-sode-hide-history]:not([data-sode-pick=""]) #patch-view > .sode__result {
-  left: 0;
-  margin-top: var(--bl-space-4);
+  display: block;
+  inset: 0;
+  pointer-events: none;
   position: absolute;
-  top: 100%;
-  width: 100%;
+}
+:root[data-layout="desktop"][data-sode-hide-history]:not([data-sode-pick=""]) #patch-view > .sode__result::before {
+  content: "";
+  display: block;
+  height: calc(100% + var(--bl-space-4));
+}
+:root[data-layout="desktop"][data-sode-hide-history]:not([data-sode-pick=""]) #patch-view > .sode__result > .sode__banner {
+  bottom: var(--bl-space-4);
+  pointer-events: auto;
+  position: sticky;
 }
 /* Label, preset chips and More sit together in the middle, under the centred boxes. */
 :root[data-layout="desktop"][data-sode-hide-history]:not([data-sode-pick=""]) #patch-view .sode__presets {
@@ -485,7 +498,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
    - Two rows (to the second step): Source, the arrow, Destination and + on one line; Levels, its picks, Take and Clear
      on the next.
    - One column (to the third step): Source and Destination have no room side by side for Show all or for their slots.
-   Density 1: 60 and 29.25rem. Density 2: 64.25 and 34rem. Density 3: 72 and 33.75rem. The routes under the boxes have
+   Density 1: 63.5 and 32.75rem. Density 2: 68 and 37.75rem. Density 3: 75.5 and 38rem. The routes under the boxes have
    steps of their own. In each layout no word is cut and every action stays on the screen (the kit's GUIDE, rule 9). In
    one column the arrow stays between the first and second box, turned to point down the column, so the flip still shows
    and works (owner 2026-12-19). composerfit_browser_test.go checks each step. */
@@ -501,7 +514,8 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   --sode-pick-min: 1.5rem;
   --sode-pick-w: var(--bl-control-h-sm);
   --sode-picks-min: calc(9 * var(--sode-pick-min) + 8 * var(--sode-pick-gap));
-  --sode-lvl-min: calc(var(--sode-picks-min) + var(--bl-space-6) + var(--sode-takes-w));
+  --sode-lvl-min: calc(var(--sode-picks-min) + var(--sode-pick-gap) + var(--sode-all-w) + var(--bl-space-6) + var(--sode-takes-w));
+  --sode-all-w: 3.25rem; /* All levels and No levels, a word on each line */
   --sode-takes-w: 12.5rem; /* Take and Clear with their longest labels */
   /* Room under a Source or Destination box for Show all, which hangs below it. With two routers the router button
      is on that line and in the box, so the box holds that room itself (0px below). */
@@ -522,7 +536,12 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
 .sode__boxes:has(.sode__box-router:not([hidden])) {
   --sode-hang: 0px;
   --sode-line-w: 19.25rem;
-  --sode-all-drop: clamp(0px, (var(--sode-line-w) + var(--bl-control-h) + var(--bl-space-2) - var(--sode-head-w)) * 9999, var(--bl-control-h));
+  --sode-router-in: calc(var(--bl-space-5) + var(--bl-border-w));
+  --sode-all-drop: clamp(
+    0px,
+    (var(--sode-line-w) - var(--sode-router-in) + var(--bl-control-h) + var(--bl-space-2) - var(--sode-head-w)) * 9999,
+    var(--bl-control-h)
+  );
 }
 :root[data-layout="desktop"][data-density="1"] .sode__boxes:has(.sode__box-router:not([hidden])) {
   --sode-line-w: 17.75rem;
@@ -530,14 +549,20 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
 :root[data-layout="desktop"][data-density="3"] .sode__boxes:has(.sode__box-router:not([hidden])) {
   --sode-line-w: 21.75rem;
 }
+/* --sode-router-in is the kit's button edge and padding: the text starts at the left edge of the box. */
 .sode__entry ~ .sode__box-router-at {
   margin-bottom: var(--sode-all-drop, 0px);
+  margin-left: calc(0px - var(--sode-router-in, 0px));
 }
 :root[data-layout="desktop"][data-density="1"] .sode__boxes {
   --sode-takes-w: 12rem;
 }
+:root[data-layout="desktop"][data-density="2"] .sode__boxes {
+  --sode-all-w: 3.5rem;
+}
 :root[data-layout="desktop"][data-density="3"] .sode__boxes {
   --sode-takes-w: 13rem;
+  --sode-all-w: 4rem;
 }
 /* With no room for a box name and the slots of Last and Next on one line, the slots go under the name in every box. So
    all heads are as high, also before the first take, and the boxes keep one top line (owner 2026-12-19). At Density 3
@@ -553,7 +578,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   flex-basis: 100%;
   margin-left: 0;
 }
-@container sode-patch ((width > 60rem) and (width <= 77rem)) or ((width > 29.25rem) and (width <= 49rem)) {
+@container sode-patch ((width > 63.5rem) and (width <= 80.5rem)) or ((width > 32.75rem) and (width <= 49rem)) {
   :root[data-layout="desktop"][data-density="1"] .sode__boxes {
     --sode-head-name: 0px;
   }
@@ -566,7 +591,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
     margin-left: 0;
   }
 }
-@container sode-patch ((width > 64.25rem) and (width <= 80rem)) or ((width > 34rem) and (width <= 52rem)) {
+@container sode-patch ((width > 68rem) and (width <= 83.75rem)) or ((width > 37.75rem) and (width <= 52rem)) {
   :root[data-layout="desktop"][data-density="2"] .sode__boxes {
     --sode-head-name: 0px;
   }
@@ -580,7 +605,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   }
 }
 /* Where a column has no room for a level strip, the routes have two columns of its own, and then one. */
-@container sode-patch (width <= 64rem) {
+@container sode-patch (width <= 67.5rem) {
   :root[data-layout="desktop"][data-density="1"] .sode__below {
     column-gap: var(--bl-space-6);
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -599,7 +624,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
     grid-row: auto;
   }
 }
-@container sode-patch (width <= 72.5rem) {
+@container sode-patch (width <= 76.25rem) {
   :root[data-layout="desktop"][data-density="2"] .sode__below {
     column-gap: var(--bl-space-6);
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -618,7 +643,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
     grid-row: auto;
   }
 }
-@container sode-patch (width <= 83.5rem) {
+@container sode-patch (width <= 87.75rem) {
   :root[data-layout="desktop"][data-density="3"] .sode__below {
     column-gap: var(--bl-space-6);
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -638,7 +663,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   }
 }
 /* Two rows: Levels, its picks, Take and Clear go under the boxes at their own width, and the strips under them. */
-@container sode-patch (width > 29.25rem) and (width <= 60rem) {
+@container sode-patch (width > 32.75rem) and (width <= 63.5rem) {
   :root[data-layout="desktop"][data-density="1"] .sode__boxes {
     --sode-head-w: calc((100cqw - 2 * var(--bl-control-h) - 2 * var(--bl-space-6) - var(--bl-space-2)) / 2);
   }
@@ -679,7 +704,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
     margin-top: calc(var(--sode-hang) + var(--bl-space-2));
   }
 }
-@container sode-patch (width > 34rem) and (width <= 64.25rem) {
+@container sode-patch (width > 37.75rem) and (width <= 68rem) {
   :root[data-layout="desktop"][data-density="2"] .sode__boxes {
     --sode-head-w: calc((100cqw - 2 * var(--bl-control-h) - 2 * var(--bl-space-6) - var(--bl-space-2)) / 2);
   }
@@ -720,7 +745,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
     margin-top: calc(var(--sode-hang) + var(--bl-space-2));
   }
 }
-@container sode-patch (width > 33.75rem) and (width <= 72rem) {
+@container sode-patch (width > 38rem) and (width <= 75.5rem) {
   :root[data-layout="desktop"][data-density="3"] .sode__boxes {
     --sode-head-w: calc((100cqw - 2 * var(--bl-control-h) - 2 * var(--bl-space-6) - var(--bl-space-2)) / 2);
   }
@@ -763,7 +788,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
 }
 /* One column. The arrow is a small row between the first and second box. Take and Clear fill
    the line under the picks. Show all under Destination ends under +, at the edge of Show all under Source. */
-@container sode-patch (width <= 29.25rem) {
+@container sode-patch (width <= 32.75rem) {
   :root[data-layout="desktop"][data-density="1"] .sode__boxes {
     --sode-head-name: calc(9.5rem + var(--bl-space-2));
     --sode-head-w: 100cqw;
@@ -814,13 +839,6 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
     gap: var(--bl-space-3);
     grid-template-columns: minmax(0, 1fr);
   }
-  :root[data-layout="desktop"][data-density="1"] .sode__group--levels > .sode__box--levels {
-    column-gap: var(--bl-space-3);
-    grid-template-columns: minmax(var(--sode-picks-min), 1fr) minmax(min-content, max-content);
-  }
-  :root[data-layout="desktop"][data-density="1"] .sode__box--levels > :is(.sode__box-head, .sode__keyed) {
-    grid-column: 1 / -1;
-  }
   :root[data-layout="desktop"][data-density="1"] .sode__group--levels > .sode__box--take {
     grid-column: 1;
     grid-row: 2;
@@ -836,7 +854,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
     right: calc(0px - var(--bl-icon-btn-w) - var(--bl-space-2));
   }
 }
-@container sode-patch (width <= 34rem) {
+@container sode-patch (width <= 37.75rem) {
   :root[data-layout="desktop"][data-density="2"] .sode__boxes {
     --sode-head-name: calc(9.5rem + var(--bl-space-2));
     --sode-head-w: 100cqw;
@@ -887,13 +905,6 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
     gap: var(--bl-space-3);
     grid-template-columns: minmax(0, 1fr);
   }
-  :root[data-layout="desktop"][data-density="2"] .sode__group--levels > .sode__box--levels {
-    column-gap: var(--bl-space-3);
-    grid-template-columns: minmax(var(--sode-picks-min), 1fr) minmax(min-content, max-content);
-  }
-  :root[data-layout="desktop"][data-density="2"] .sode__box--levels > :is(.sode__box-head, .sode__keyed) {
-    grid-column: 1 / -1;
-  }
   :root[data-layout="desktop"][data-density="2"] .sode__group--levels > .sode__box--take {
     grid-column: 1;
     grid-row: 2;
@@ -909,7 +920,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
     right: calc(0px - var(--bl-icon-btn-w) - var(--bl-space-2));
   }
 }
-@container sode-patch (width <= 33.75rem) {
+@container sode-patch (width <= 38rem) {
   :root[data-layout="desktop"][data-density="3"] .sode__boxes .sode__box-head {
     min-height: var(--bl-control-h-sm);
   }
@@ -967,13 +978,6 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
     gap: var(--bl-space-3);
     grid-template-columns: minmax(0, 1fr);
   }
-  :root[data-layout="desktop"][data-density="3"] .sode__group--levels > .sode__box--levels {
-    column-gap: var(--bl-space-3);
-    grid-template-columns: minmax(var(--sode-picks-min), 1fr) minmax(min-content, max-content);
-  }
-  :root[data-layout="desktop"][data-density="3"] .sode__box--levels > :is(.sode__box-head, .sode__keyed) {
-    grid-column: 1 / -1;
-  }
   :root[data-layout="desktop"][data-density="3"] .sode__group--levels > .sode__box--take {
     grid-column: 1;
     grid-row: 2;
@@ -989,8 +993,8 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
     right: calc(0px - var(--bl-icon-btn-w) - var(--bl-space-2));
   }
 }
-/* A very narrow window (a large Scale) has no room for the picks and Select All side by side, or for the longest box name
-   beside its slots. Select All goes under the picks, and the slots under the name. */
+/* A very narrow window (a large Scale) has no room for the picks and All levels side by side, or for the longest box name
+   beside its slots. All levels goes under the picks, and the slots under the name. */
 @container sode-patch (width <= 22rem) {
   :root[data-layout="desktop"][data-density] .sode__boxes {
     --sode-head-name: 0px;
@@ -1003,12 +1007,14 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
     flex-basis: 100%;
     margin-left: 0;
   }
-  :root[data-layout="desktop"][data-density] .sode__group--levels > .sode__box--levels {
-    grid-template-columns: minmax(0, 1fr);
+  :root[data-layout="desktop"][data-density] .sode__lvlrow {
+    flex-direction: column;
   }
-  :root[data-layout="desktop"][data-density] .sode__box--levels > .bl-btn.sode__all {
-    grid-column: 1;
+  :root[data-layout="desktop"][data-density] .sode__group--levels .bl-btn.sode__all {
     height: var(--bl-control-h);
+  }
+  :root[data-layout="desktop"][data-density] .sode__group--levels .sode__allword > span {
+    width: auto;
   }
 }
 /* One column has no room for the gutter: the Grid button is on a line of its own over the boxes. */

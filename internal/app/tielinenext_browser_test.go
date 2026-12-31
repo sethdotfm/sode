@@ -10,7 +10,7 @@ import (
 // The name follows the source name or its own number. An end whose next number has a tie line, or does not exist, is
 // blank, and the form says why. No press moves a control, and a second press in the same place adds nothing.
 func TestChromeButtonsStayInPlaceTieLineAddNext(t *testing.T) {
-	b := startBrowser(t)
+	b := startBrowser(t, mouseFlags...)
 	b.leave.Store(true)
 	a, _ := twoNamedRouters(t, b, func(c *config.Config) {
 		c.Routers[0].UID, c.Routers[1].UID = "ra", "rb"
@@ -34,6 +34,10 @@ func TestChromeButtonsStayInPlaceTieLineAddNext(t *testing.T) {
 
 	b.eval(`document.getElementById('tieline-new').click(); true`)
 	b.waitFor("the form", `document.activeElement?.id === 'tieline-from'`)
+	// A router with no number is not an end: number 1 must not save.
+	b.eval(tieType + `('tieline-from', 'A.')`)
+	b.eval(tieEnter + `('tieline-from')`)
+	b.waitFor("Enter after A. saves nothing", `document.querySelector('.sode__tedit-err').textContent === 'Not saved: choose a destination from the list.' && document.getElementById('tieline-from').value === 'A.'`)
 	b.eval(`document.getElementById('tielines-app').scrollIntoView({ block: 'start', behavior: 'instant' }); true`)
 
 	// The name that Sode filled follows the next source.
@@ -41,6 +45,11 @@ func TestChromeButtonsStayInPlaceTieLineAddNext(t *testing.T) {
 	first := b.eval(`document.getElementById('tieline-name').value`).(string)
 	b.pressHoldsStill("Add next", form, "#tieline-add-next", holds+`('A.12', 'B.12') && `+says+` === 'Added `+first+`.'`)
 	b.waitFor("the name of the next source, and the focus on Add next", `document.getElementById('tieline-name').value !== '`+first+`' && document.getElementById('tieline-name').value !== '' && document.activeElement.id === 'tieline-add-next'`)
+	// The tip of Add next shows off the line that says what was added.
+	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": 1, "y": 1})
+	mouseTo(b, "#tieline-add-next")
+	b.waitFor("the tip of Add next, clear of the message", tipShows("#tieline-add-next")+` && `+tipClearOf(`[document.querySelector('.sode__tedit-err')]`))
+	b.shot("tip")
 
 	// A typed name goes on from its number. A.14 has a tie line, so the From box is blank and has the focus.
 	b.eval(tieType + `('tieline-name', 'TIE 09')`)

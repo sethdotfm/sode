@@ -2,13 +2,13 @@
 import { el } from './core.js';
 import { trapDialog } from './dialogkeys.js';
 import { layout, onLayout } from './layout.js';
-import { manualLink } from './manuallink.js';
+import { docsLink } from './docslink.js';
 
 export const dialogAttrs = (titleId) => ({ role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId, tabIndex: -1 });
 
 // barRoom keeps the room of the body's scroll bar at all times (base.css), so no field changes width when it shows.
 // body is a list of nodes for a bl-modal__body (none: no body), or one node used as it is. A modal built per open calls
-// remove() when it closes, so nothing it holds outlives it. manual is the topic of the header's Manual link (manualrules.js).
+// remove() when it closes, so nothing it holds outlives it. docs is the topic of the header's Docs link (docsrules.js).
 export function modal({
   titleId,
   title,
@@ -23,7 +23,7 @@ export function modal({
   onEsc,
   describedBy,
   barRoom = false,
-  manual = '',
+  docs = '',
 }) {
   const titleEl = el('span', { class: 'bl-modal__title', id: titleId }, title);
   // Cancel first, the confirm last; a lone button goes right (base.css .bl-modal__footer > :only-child).
@@ -35,7 +35,7 @@ export function modal({
   const dialog = el(
     'div',
     { class: `bl-modal ${cls}`.trim(), id: dialogId, ...dialogAttrs(titleId), 'aria-describedby': describedBy },
-    el('div', `bl-modal__header ${headCls}`.trim(), titleEl, ...head, ...(manual ? [manualLink(manual, title)] : [])),
+    el('div', `bl-modal__header ${headCls}`.trim(), titleEl, ...head, ...(docs ? [docsLink(docs, title)] : [])),
     ...(Array.isArray(body)
       ? body.length
         ? [el('div', { class: 'bl-modal__body sode-modal-body', 'data-bigscroll-room': barRoom ? '' : null }, ...body)]

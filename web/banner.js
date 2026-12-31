@@ -2,7 +2,7 @@
 
 import { el, S, icon, emit, setTip } from './core.js';
 import { tone } from './tones.js';
-import { fixLink } from './manuallink.js';
+import { fixLink } from './docslink.js';
 import { guardNext } from './pressguard.js';
 
 let seq = 0;
@@ -16,7 +16,7 @@ export function setResult(r) {
   emit('result', res);
 }
 
-// topic: the manual topic of How to fix this, or '' for no link.
+// topic: the Docs topic of How to fix this, or '' for no link.
 export const showResult = (kind, title, text, track = null, topic = '') => setResult({ kind, title, text, track, topic });
 
 export const dismissMs = (kind, secs) => ((kind === 'ok' || kind === 'done') && secs > 0 ? secs * 1000 : 0);

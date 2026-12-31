@@ -25,6 +25,8 @@ import {
   connectionTitle,
   doneParts,
   FIRE_MODE_TIP,
+  simplePin,
+  whoTakes,
 } from '../setupwizardrules.js';
 
 const filled = () => ({
@@ -317,4 +319,25 @@ test("Sode's device number follows the Router salvo group until typed, and is se
   const back = refillAnswers(d, kept);
   assert.equal(back.protectTyped, true);
   assert.equal(protectOf(back), '0');
+});
+
+test('a PIN of one digit, or of digits in order, is simple, and the step still accepts it', () => {
+  for (const pin of ['1111', '00000000', '1234', '4321', '0123', '7890', '0987', '12345678']) {
+    assert.equal(simplePin(pin), true, pin);
+    assert.equal(stepProblem({ ...filled(), pin, pin2: pin }, 0), '', pin);
+  }
+  for (const pin of ['2468', '1112', '1235', '1212', '9713', '', '1', '111', '123', 'aaaa']) assert.equal(simplePin(pin), false, pin);
+});
+
+test('the Access step says in one sentence who can make takes with no sign-in', () => {
+  const rows = (takeNoSignIn, tieNoSignIn, appsTake) => ({ takeNoSignIn, tieNoSignIn, appsTake });
+  assert.equal(
+    whoTakes({ name: 'Open access', rows: rows(true, true, true) }),
+    'With Open access, each person who can open Sode can make takes with no sign-in, and so can other apps without a key.',
+  );
+  assert.equal(
+    whoTakes({ name: 'Standard access', rows: rows(true, false, false) }),
+    'With Standard access, each person who can open Sode can make takes with no sign-in, but not across routers.',
+  );
+  assert.equal(whoTakes({ name: 'Secured access', rows: rows(false, false, false) }), 'With Secured access, nobody can make takes with no sign-in.');
 });

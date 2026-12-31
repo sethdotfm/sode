@@ -1,7 +1,7 @@
 // Each layout draws its own copy ([data-broken]).
 import { el, emit, icon, on, setTip } from './core.js';
 import { btn } from './formbits.js';
-import { fixLink } from './manuallink.js';
+import { fixLink } from './docslink.js';
 import { profileName } from './profile.js';
 import { layout } from './layout.js';
 import { newBannerState, useItem, dismissItem, bannerItems, leftOutLines } from './brokenrules.js';

@@ -1,11 +1,11 @@
 // The setup wizard (docs/agents/server.md, setup.go): a config file with no users opens it in
 // place of the patch page. Nothing is sent but the Router step's address until Finish.
-import { $, S, el, on, emit, onMsg, wsSend, icon, LINK_DOWN, routerData, routerSetting } from './core.js';
+import { $, S, el, on, emit, onMsg, wsSend, icon, LINK_DOWN, routerData, routerSetting, showSlot } from './core.js';
 import { statusText } from './statustext.js';
 import { keepSignInToken } from './signin.js';
 import { desktopOnly } from './desktoponly.js';
 import { layout, onLayout } from './layout.js';
-import { manualLink, setTopic } from './manuallink.js';
+import { docsLink, setTopic } from './docslink.js';
 import { restoring, restorePage, leaveRestore, wireRestore } from './setuprestore.js';
 import { pinShow } from './pinshow.js';
 import { levelPicks } from './levelbox.js';
@@ -34,7 +34,9 @@ import {
   FIRE_MODE_TIP,
   protectOf,
   protectHint,
+  whoTakes,
 } from './setupwizardrules.js';
+import { pinWarning } from './pinwarning.js';
 import { PROTECT_MAX } from './routerdetailrules.js';
 import { readTab, writeTab } from './store.js';
 import { setTone } from './tones.js';
@@ -147,6 +149,7 @@ const helpButton = (id, label, tip) =>
     el('span', { class: 'bl-sr-only', id: `${id}-text` }, tip),
   );
 const row = (...kids) => el('div', { class: 'sode-setup__row' }, ...kids);
+const slot = (on, node) => (showSlot(node, on), node);
 const row3 = (...kids) => el('div', { class: 'sode-setup__row sode-setup__row--3' }, ...kids);
 const strong = (text) => el('span', { class: 'bl-text-strong' }, text);
 
@@ -174,8 +177,9 @@ function sheet() {
   const picked = (p) => (d.preset === p.key ? 'is-picked' : '');
   const head = el('tr', null, el('th', { class: 'bl-text-strong sode-setup__corner' }, el('span', { class: 'bl-check' }, SHEET_CORNER)));
   for (const p of presets()) {
-    const input = el('input', { type: 'radio', class: 'bl-check__input', name: 'preset', value: p.key });
+    const input = el('input', { type: 'radio', class: 'bl-check__input', name: 'preset', id: `setup-preset-${p.key}`, value: p.key });
     input.checked = d.preset === p.key;
+    if (input.checked) input.setAttribute('aria-describedby', 'setup-who');
     head.append(
       el(
         'th',
@@ -196,6 +200,11 @@ function sheet() {
     body.append(row);
   }
   return el('table', { class: 'bl-table bl-table--compact sode-setup__sheet' }, el('thead', null, head), body);
+}
+
+function whoLine() {
+  const p = presets().find((x) => x.key === d.preset);
+  return el('p', { class: 'bl-text-strong sode-setup__who', id: 'setup-who' }, p ? whoTakes(p) : '');
 }
 
 function doneText() {
@@ -227,18 +236,22 @@ const nextLink = (text, section, href = '#settings') => el('li', null, el('a', {
 
 const VIEW = {
   // Run setup again has no Add a first user, so it starts at the Router step.
-  welcome: () => [
-    'Set up Sode',
-    section(
-      'Add a first user',
-      'This user will be the administrator.',
-      row3(
-        field('setup-name', 'Name', d.name, { maxlength: '24' }),
-        field('setup-pin', 'PIN', d.pin, { type: 'password', inputmode: 'numeric', placeholder: `4 to ${max()} digits` }),
-        field('setup-pin2', 'Repeat PIN', d.pin2, { type: 'password', inputmode: 'numeric' }),
+  welcome: () => {
+    const pin = field('setup-pin', 'PIN', d.pin, { type: 'password', inputmode: 'numeric', placeholder: `4 to ${max()} digits` });
+    return [
+      'Set up Sode',
+      section(
+        'Add a first user',
+        'This user will be the administrator.',
+        row3(
+          field('setup-name', 'Name', d.name, { maxlength: '24' }),
+          pin,
+          field('setup-pin2', 'Repeat PIN', d.pin2, { type: 'password', inputmode: 'numeric' }),
+        ),
+        pinWarning('setup-pin-simple', pin.querySelector('input')),
       ),
-    ),
-  ],
+    ];
+  },
   router: () => [
     'Router setup',
     section('Router', '', row(field('setup-routerTitle', 'Router title', d.routerTitle, { maxlength: '32' }), el('div'))),
@@ -271,24 +284,23 @@ const VIEW = {
         ],
         hint('fireMode'),
       ),
-      // Its own row under the choice, so the buttons do not move when it shows.
-      ...(d.fireMode === 'native'
-        ? [
-            row(
-              field(
-                'setup-group',
-                'Router salvo group',
-                d.group,
-                { type: 'number', min: '0', max: '127' },
-                hint('group', 'Use a group that nothing else on the router uses.'),
-              ),
-              field('setup-protect', "Sode's device number", protectOf(d), { type: 'number', min: '0', max: String(PROTECT_MAX) }, protectHint(d)),
-            ),
-          ]
-        : []),
+      // The row keeps its room, so a press on the choice moves nothing.
+      slot(
+        d.fireMode === 'native',
+        row(
+          field(
+            'setup-group',
+            'Router salvo group',
+            d.group,
+            { type: 'number', min: '0', max: '127' },
+            hint('group', 'Use a group that nothing else on the router uses.'),
+          ),
+          field('setup-protect', "Sode's device number", protectOf(d), { type: 'number', min: '0', max: String(PROTECT_MAX) }, protectHint(d)),
+        ),
+      ),
     ),
   ],
-  access: () => ['Access', ...(hint('preset') ? [el('p', { class: 'bl-hint sode__hint', id: 'setup-preset-hint' }, hint('preset'))] : []), sheet()],
+  access: () => ['Access', ...(hint('preset') ? [el('p', { class: 'bl-hint sode__hint', id: 'setup-preset-hint' }, hint('preset'))] : []), sheet(), whoLine()],
   done: () => [
     'Sode is set up',
     el(
@@ -357,11 +369,11 @@ const KEYS = {
   'setup-protect': 'protect',
 };
 
-// The Manual link of the wizard's header, by step.
+// The Docs link of the wizard's header, by step.
 const HELP = { router: 'routers', access: 'locks', done: 'take' };
-const help = manualLink('setup', 'setup');
+const help = docsLink('setup', 'setup');
 $('setup-title').after(help);
-const waitHelp = manualLink('setup', 'setup');
+const waitHelp = docsLink('setup', 'setup');
 $('setup-wait-title').after(waitHelp);
 
 function render(focus) {
@@ -385,7 +397,8 @@ function render(focus) {
   check();
   const f = focus ? $(focus) : $('setup-body').querySelector('input:not([type="radio"])');
   if (f) {
-    f.focus();
+    // A redraw after a choice keeps its scroll place, so the choice stays under the pointer.
+    f.focus({ preventScroll: !!focus });
     if (focus && f.type === 'text') f.setSelectionRange(f.value.length, f.value.length);
   } else if (step === 'done') $('setup-open')?.focus();
 }
@@ -439,7 +452,7 @@ $('setup-body').addEventListener('input', (e) => {
     tryRouter();
     paintRouter();
   }
-  if (t.type === 'radio' || k === 'levels') render(t.type === 'radio' ? null : t.id);
+  if (t.type === 'radio' || k === 'levels') render(t.id);
   else check();
   if (!finishing) showProblem();
 });
@@ -449,7 +462,7 @@ $('setup-body').addEventListener('click', (e) => {
   if (cell && d && d.preset !== cell.dataset.preset) {
     d.preset = cell.dataset.preset;
     keep();
-    render();
+    render(`setup-preset-${d.preset}`);
     return;
   }
   const next = e.target.closest('.sode-setup__next a[data-section]');
@@ -645,8 +658,8 @@ onMsg('setupClaimResult', (m) => {
     sentRouter = '';
     tryRouter();
   }
+  show(); // first, since a hidden field takes no focus
   startWizard();
-  show();
 });
 
 onMsg('setupTaken', () => {

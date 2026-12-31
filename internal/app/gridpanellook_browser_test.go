@@ -90,7 +90,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 		const off = (s) => { const n = document.querySelector(s).getBoundingClientRect(); return n.top >= c.bottom || n.left >= c.right; };
 		return off('#panel-title') && off('#panel-lvl-pick') && off('#panel-levels .sode__box-head');
 	})()`)
-	b.waitFor("the Levels box is the main page's, a kit input at the kit's text size with words that fit, with Select all as wide and as tall as it under it, both one pick high", `(() => {
+	b.waitFor("the Levels box is the main page's, a kit input at the kit's text size with words that fit, with All levels as wide and as tall as it under it, both one pick high", `(() => {
 		const i = document.getElementById('panel-lvl'), p = document.getElementById('panel-lvl-pick').getBoundingClientRect();
 		const r = i.getBoundingClientRect(), cs = getComputedStyle(i), a = document.getElementById('panel-lvl-all').getBoundingClientRect();
 		const c = document.createElement('canvas').getContext('2d');
@@ -105,12 +105,11 @@ func TestChromeGridPanelLook(t *testing.T) {
 			Math.abs(r.top - p.top) < 1 && Math.abs(a.bottom - p.bottom) < 1 && a.top > r.bottom && Math.abs(a.height - r.height) < 1 &&
 			Math.abs(a.left - r.left) < 1 && Math.abs(a.width - r.width) < 1;
 	})()`)
-	b.waitFor("nothing in the deck is cut: the title, its line, Select none on one line", `(() => {
+	b.waitFor("nothing in the deck is cut: the title, its line, No levels on one line", `(() => {
 		const cut = (n) => n.scrollWidth > n.clientWidth + 1;
 		const all = document.getElementById('panel-lvl-all');
-		const line = [...all.children].map((n) => n.getBoundingClientRect().top);
 		return !cut(document.getElementById('panel-title')) && !cut(all) &&
-			/^Select(All|None)$/.test(all.innerText.replace(/\s+/g, '')) && Math.abs(line[0] - line[1]) < 1 && document.documentElement.scrollWidth === innerWidth;
+			/^(All|No)levels$/.test(all.innerText.replace(/\s+/g, '')) && document.documentElement.scrollWidth === innerWidth;
 	})()`)
 	b.waitFor("the Lock chip names the user, as on the main page", `(() => {
 		const name = document.querySelector('.sode-lock__who-name');
@@ -257,7 +256,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": false})
 	b.waitFor("back at 1440", `innerWidth === 1440`)
 	b.eval(`document.getElementById('panel-lvl-all').click(); document.querySelector('.sode-gridpanel__find-mode [data-side="filter"]').click(); true`)
-	b.waitFor("Select all changes its words, and a click on the word Filter sets Filter", `document.getElementById('panel-lvl-all').innerText.replace(/\s+/g, '') === 'SelectNone' && document.querySelector('.sode-gridpanel__find-mode input').checked && `+
+	b.waitFor("All levels changes its words, and a click on the word Filter sets Filter", `document.getElementById('panel-lvl-all').innerText.replace(/\s+/g, '') === 'Nolevels' && document.querySelector('.sode-gridpanel__find-mode input').checked && `+
 		modeWord+` === 'Filter'`)
 	b.waitFor("nothing in the band moved", bandSame)
 	b.waitFor("the switch has moved", `!document.getAnimations().some((a) => a instanceof CSSTransition)`)

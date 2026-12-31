@@ -18,9 +18,11 @@ import {
   icon,
   commitLook,
   whyTip,
+  linked,
+  setLinkDisabled,
 } from './core.js';
 import { keyLabel } from './keys.js';
-import { boxRouter, setBoxRouter, wireBoxRouter } from './boxrouter.js';
+import { boxRouter, setBoxRouter, wireBoxRouter, ROUTER_CHORD } from './boxrouter.js';
 import { pickBox } from './boxpick.js';
 import { parseList, namedAs, listMatches, missingNote, LIST_MAX } from './boxlist.js';
 import { paintConn } from './connview.js';
@@ -52,6 +54,8 @@ import {
   VERBS,
   planVerb,
   planSummary,
+  planRoutes,
+  PREVIEW_DRAW,
 } from './plans.js';
 import { layout } from './layout.js';
 import { presetHost } from './presets.js';
@@ -61,7 +65,7 @@ import { savePreset } from './presetsave.js';
 import { keyConfirm } from './keyconfirm.js';
 import { showAll } from './showall.js';
 import { shortcutList } from './shortcuts.js';
-import { downLink } from './manuallink.js';
+import { downLink } from './docslink.js';
 import { combobox } from './widgets.js';
 import { desktopHistory } from './desktophistory.js';
 import { desktopKeys } from './desktopkeys.js';
@@ -69,6 +73,7 @@ import { hideHistoryCentre } from './hidehistory.js';
 import { gridShown, toggleGrid, gridRefuses, stagedCount, takeStaged, stagedPlan, dropStaged, takeRoutes, paintTake } from './gridpopup.js';
 import { takeWord } from './gridpanelphone.js';
 import { protectKey } from './protects.js';
+import { stopOf } from './mobilenow.js';
 import { tieTake } from './tieflow.js';
 import { guardTieUndo } from './tieundo.js';
 import { guardNext } from './pressguard.js';
@@ -113,11 +118,16 @@ for (const k of ['src', 'dst']) {
   b.router = wireBoxRouter(k, $(`${k}-router`), {
     shown: () => routerOfBox(k),
     typed: () => b.hold.router != null,
+    key: ROUTER_CHORD,
+    onList: () => b.cb.close(),
     picked: (uid) => {
       setBoxRouter(k, uid);
       const t = b.hold.label.trim();
       if (t) typeRouter(k, routerData(uid).prefix, b.hold.isName ? t : queryRest(t));
-      else followLevels();
+      else {
+        if (b.cb.open) b.all.open();
+        followLevels();
+      }
     },
   });
 }
@@ -151,7 +161,9 @@ function matchesOf(k) {
     const rt = named != null ? routerData(named) : null;
     const on = rt && `router ${rt.prefix}${rt.title ? ` (${rt.title})` : ''}`;
     const note = !rt ? '' : queryRest(hold.text).trim() ? `Searches ${on} first.` : `Type a name or number on ${on}.`;
-    return hints.length || note ? Object.assign([...hints, ...found], { total: found.total, start: found.length ? hints.length : 0, note }) : found;
+    return hints.length || note
+      ? Object.assign([...hints, ...found], { total: found.total, browse: found.browse, start: found.length ? hints.length : 0, note })
+      : found;
   }
   if (k === 'src') return Object.assign([], { note: `One source only. For many routes, use the Grid (${keyLabel('ctrl+e')}).` });
   if (list.tooMany) return Object.assign([], { note: `A list can have ${LIST_MAX} destinations or fewer.` });
@@ -200,7 +212,6 @@ function renderConn() {
 needsLink($('patch'));
 
 function select(k, it) {
-  sent(false);
   if (k === 'dst') lastAdd = null;
   const b = boxes[k];
   b.hold.put(it);
@@ -526,6 +537,8 @@ const confirm = keyConfirm({
   verb: planVerb,
   summary: planSummary,
   now: planNow,
+  routes: planRoutes,
+  words: PREVIEW_DRAW.words,
   stopped: planStopped,
   stopText: stopWords,
   enter: () => !!S.cfg?.confirmEnter,
@@ -599,11 +612,13 @@ function clearEverything(focus = true) {
 }
 // Take counts what it sends when that is more than one route (One Take). A plain patch says Take. While a preset adds
 // patches it is Add in the add colour. disabled is for the Grid popup's Take: the page's own stays live, so a press with
-// empty boxes marks the box to fill.
+// empty boxes marks the box to fill. why: the reason that Take is off when Sode knows that the take sends nothing.
 function takeState() {
   const adding = presetAdd.active();
   const box = boxRoute();
-  return { word: adding ? 'Add' : takeWord(takeRoutes(box)), ok: adding, disabled: !adding && !box && !stagedCount() };
+  const plan = !adding && linked() ? takePlan(box) : null;
+  const stop = plan && stopOf(plan);
+  return { word: adding ? 'Add' : takeWord(takeRoutes(box)), ok: adding, disabled: !adding && !box && !stagedCount(), why: stop?.off ? `${stop.text}.` : '' };
 }
 function paintTakes() {
   const none = nothingToClear();
@@ -613,6 +628,8 @@ function paintTakes() {
   if ($('patch').textContent !== t.word) $('patch').textContent = t.word;
   // Amber only with something to take (owner); empty, it stays live but plain, so a press still marks the box to fill.
   commitLook($('patch'), !t.ok && !t.disabled);
+  // Off as while the link is down: a press still says the reason in the banner.
+  setLinkDisabled($('patch'), !linked() || !!t.why, t.why);
   $('patch').classList.toggle('bl-btn--ok', t.ok);
   paintTake();
 }
@@ -622,8 +639,7 @@ function paintTakes() {
 // their plan. saveWhy is why there is nothing to save.
 const saveWhy = () =>
   presetAdd.active() ? 'Take adds to the preset now.' : takeState().disabled ? 'Nothing to save: the boxes are empty and no route is staged.' : '';
-function takePlan() {
-  const box = boxRoute();
+function takePlan(box = boxRoute()) {
   const staged = stagedCount() ? stagedPlan(box) : null;
   return staged || (box && patchPlan(box.src, box.dsts, box.levels));
 }
@@ -653,12 +669,6 @@ function tryConfirm() {
   openConfirm(patchPlan(sel.src, allDsts(), levels));
 }
 
-// A tie take keeps the boxes until the router answers. What is under them can push "Taking" and a refusal below the
-// window's edge. So it goes out of sight (desktop.css) until the next press or edit in the boxes.
-const boxRow = document.querySelector('.sode__boxes');
-const sent = (on) => boxRow.toggleAttribute('data-sent', on);
-for (const ev of ['input', 'click']) boxRow.addEventListener(ev, () => sent(false));
-
 function openConfirm(plan) {
   // The Undo of a tie take asks the server first (tieundo.js); it comes back here with the plan to confirm.
   if (guardTieUndo(plan, openConfirm)) return;
@@ -669,7 +679,6 @@ function openConfirm(plan) {
     // The pickers come first. In a take of tie routes only, the last picker sends: a send clears the boxes as a patch
     // does. A take with a plain route then opens the confirm.
     return tieTake(plan, prot, {
-      onSending: () => sent(true),
       onSent: (p) => (VERBS[p.verb].resets ? clearAll() : back?.isConnected && back.focus()),
       onClose: () => (plan.verb === 'patch' ? toLevels() : back?.isConnected && back.focus()),
       confirm: (p, pr) => showConfirm(p, pr, back),
@@ -803,7 +812,10 @@ on('myRights', renderTally); // the route view's Protect follows the Protect rig
 on('pick', () => {
   if (!presetAdd.active()) for (const k of ['src', 'dst']) boxes[k].cb.close();
 });
-on('conn', renderConn);
+on('conn', () => {
+  renderConn();
+  renderTally();
+});
 // One redraw per frame: each take in a burst sends an entry, and a redraw rebuilds every row.
 let histFrame = 0;
 const redrawHistory = () => {

@@ -253,3 +253,15 @@ func TestPagesIconUsesCountEveryPage(t *testing.T) {
 		t.Fatalf("uses %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+// A saved panel has no word on Default artwork, and a save adds none. Only false is stored.
+func TestPagesDefaultArtOnlyOffIsStored(t *testing.T) {
+	a := panelsApp(t)
+	ana := userKey(t, a, "Ana")
+	body := `{"name":"Wall","pages":[{"id":"a","cells":[]},{"id":"b","defaultArt":false,"cells":[]},{"id":"c","defaultArt":true,"cells":[]}]}`
+	id := makePanel(t, a, ana, body)
+	raw := apiSend(a, "GET", "/api/v1/panels/"+id, ana, "").Body.String()
+	if strings.Count(raw, "defaultArt") != 1 || !strings.Contains(raw, `"defaultArt":false`) {
+		t.Errorf("the Pages have %s", raw)
+	}
+}

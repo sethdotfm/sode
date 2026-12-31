@@ -256,14 +256,8 @@
   flex: 0 0 auto;
   grid-template-columns: repeat(var(--sode-bar-cols), auto);
 }
-/* Its two words keep one line while there is room (K15). */
 .bl-btn.sode__all {
-  align-content: center;
   align-self: start;
-  column-gap: var(--bl-space-2);
-  flex-direction: row;
-  flex-wrap: wrap;
-  row-gap: 0;
   height: calc(2 * var(--sode-level-size) + var(--bl-space-1));
   padding: 0 var(--bl-space-3);
 }
@@ -271,12 +265,15 @@
   display: inline-grid;
   justify-items: center;
 }
-/* The word that is not shown sizes the button, so Select All and Select None are one size. */
+/* The words that are not shown size the button, so All levels and No levels are one size. */
 .sode__allword > span {
   grid-area: 1 / 1;
 }
 .sode__allword-ghost {
   visibility: hidden;
+}
+.sode__box-router > .sode__allword {
+  justify-items: start;
 }
 /* laterHint (rightsrouters.js): one place for all its lines, as high as the longest. */
 .sode__later {
@@ -291,11 +288,19 @@
   height: auto;
 }
 
+/* A result is in view with no scroll: when its place under the boxes is below the window, it sticks to the lower edge. A
+   refusal or a failure sticks to the top edge too, for an Undo far down in History. */
 .sode__result {
+  bottom: var(--bl-space-4);
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-3);
+  position: sticky;
   width: 100%;
+  z-index: var(--bl-z-sticky);
+}
+.sode__result:has(.bl-alert--error, .bl-alert--warn) {
+  top: calc(var(--sode-down-h, 0px) + var(--bl-space-4));
 }
 .sode__route {
   align-items: center;
@@ -941,17 +946,17 @@
   padding: var(--bl-space-5) 0 0;
   width: 100%;
 }
-/* The section's Manual link (settingsmanual.js), at the right end of the heading. It floats, and its margins take the
+/* The section's Docs link (settingsdocs.js), at the right end of the heading. It floats, and its margins take the
    height of the press area away again, so the heading keeps its height. */
-.sode__sec-manual {
+.sode__sec-docs {
   align-items: center;
   display: inline-flex;
   float: right;
   margin-bottom: calc(var(--bl-space-3) * -2);
   min-height: var(--bl-target-min);
 }
-/* The Manual link of a dialog header (manuallink.js), at its end. Its press area adds no height to the header. */
-.sode-manual-link {
+/* The Docs link of a dialog header (docslink.js), at its end. Its press area adds no height to the header. */
+.sode-docs-link {
   align-items: center;
   display: inline-flex;
   flex: none;
@@ -1474,6 +1479,10 @@
   flex: 1 1 0;
   margin: 0;
   min-height: 1lh;
+}
+/* The line under a color box that says that the color looks like a status (statuscolor.js). */
+.sode__colornote {
+  min-block-size: 2lh;
 }
 #cfg-hidden-note {
   min-height: 1lh;

@@ -22,7 +22,9 @@ func TestChromePanelEditorMode(t *testing.T) {
 	for _, scale := range []string{"100", "150"} {
 		b.eval(`window.blPrefs.set('scale', '` + scale + `'); true`)
 		b.waitFor("the Scale", fmt.Sprintf(`getComputedStyle(document.documentElement).fontSize === '%spx'`, map[string]string{"100": "16", "150": "24"}[scale]))
-		b.eval(`mode().scrollIntoView({ block: 'center' }); pick('instant'); window.at = places(); true`)
+		b.eval(`mode().scrollIntoView({ block: 'center' }); pick('instant'); window.at = ''; true`)
+		// A new Scale moves the page some frames later too.
+		b.waitFor("the page to stand still", `(() => { const was = at; window.at = places(); return at === was; })()`)
 		for _, c := range []struct{ id, word, hint string }{
 			{"take", "Take", "Take sends it"}, {"hold", "Hold to Take", "Hold Take to send it"}, {"double", "Press Take twice", "second Take sends it"}, {"instant", "Instant", "at once"},
 		} {

@@ -36,6 +36,7 @@
      30  Breadcrumbs & pagination
      31  Forced colours
      32  Guarded controls
+     33  Big scroll bars
    ========================================================================== */
 
 
@@ -80,6 +81,10 @@ html {
   margin: 0;
   padding: 0;
 }
+
+/* The window size sets the scale (--bl-scale-auto). A fixed step from
+   prefs.js is an inline font size and has priority. */
+:root[data-scale="auto"] { font-size: var(--bl-scale-auto); }
 
 body {
   background-color: var(--bl-surface-base);
@@ -288,7 +293,8 @@ textarea::-webkit-scrollbar-thumb:hover {
 }
 
 /* A handle already draws the rule; don't stack the pane's bar beside it. */
-.bl-pane--divided:has(+ .bl-split-handle) { border-right: 0; }
+/* A big scroll bar is a sibling of its pane, between the pane and the handle. */
+.bl-pane--divided:has(+ .bl-split-handle, + .bl-bigscroll + .bl-split-handle, + .bl-bigscroll__corner + .bl-bigscroll + .bl-bigscroll + .bl-split-handle) { border-right: 0; }
 
 .bl-split--vertical > .bl-pane--divided {
   border-right: 0;
@@ -1339,8 +1345,8 @@ textarea::-webkit-scrollbar-thumb:hover {
 
 /* 11  DROPDOWN MENUS ====================================================== */
 
-/* A floating slab with a 1px rim and a hard offset shadow. Depth comes
-   from the offset, so an open menu separates from a busy grid behind it. */
+/* A 1px rim and a soft shadow separate an open menu from a busy grid
+   behind it. */
 /* Position the menu inside a bl-menu-wrap (position: relative) that holds
    its trigger. Without a wrapper the menu anchors to the page. The menu
    scrolls past --bl-menu-max-h. A menu that holds a submenu cannot scroll,
@@ -2479,7 +2485,7 @@ textarea::-webkit-scrollbar-thumb:hover {
   left: var(--bl-space-5);
   pointer-events: none;
   position: fixed;
-  right: var(--bl-space-5);
+  right: calc(var(--bl-space-5) + var(--bl-bigscroll-page-w));
   z-index: var(--bl-z-toast);
 }
 
@@ -2916,6 +2922,111 @@ textarea::-webkit-scrollbar-thumb:hover {
   /* A mask paints nothing from a forced background, so keep the author colour. */
   :is([data-guard], [data-agent-confirm]):not(.bl-btn--loading)::before {
     background-color: var(--bl-forced-button);
+    forced-color-adjust: none;
+  }
+}
+
+
+/* 33  BIG SCROLL BARS ===================================================== */
+
+/* js/bigscroll.js draws a track and thumb next to each [data-bl-bigscroll]
+   scroller and sets data-bl-bigscroll-ready on it; only then is the native
+   bar hidden, so a page without the script keeps a bar. The drawn bar is
+   rem, so it scales with the page, and it always shows: Firefox cannot size
+   a native bar and macOS hides overlay bars. data-scrollbars="auto" does not
+   remove it, as with bl-scroll. The phone layout keeps native bars. */
+:root:not([data-bl-layout="phone"])[data-bl-bigscroll-ready],
+:root:not([data-bl-layout="phone"]) [data-bl-bigscroll-ready] {
+  scrollbar-width: none;
+}
+
+:root:not([data-bl-layout="phone"])[data-bl-bigscroll-ready]::-webkit-scrollbar,
+:root:not([data-bl-layout="phone"]) [data-bl-bigscroll-ready]::-webkit-scrollbar {
+  display: none;
+}
+
+/* The page bar's room stays while the bar is hidden too, so the page does
+   not move sideways when the bar shows or goes. */
+:root:not([data-bl-layout="phone"])[data-bl-bigscroll-ready] {
+  --bl-bigscroll-page-w: var(--bl-bigscroll-w);
+  padding-inline-end: var(--bl-bigscroll-w);
+}
+
+.bl-bigscroll-host { position: relative; }
+
+.bl-bigscroll {
+  background: var(--bl-surface-control);
+  position: absolute;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: var(--bl-z-bar);
+}
+
+.bl-bigscroll--y { width: var(--bl-bigscroll-w); }
+.bl-bigscroll--x { height: var(--bl-bigscroll-w); }
+.bl-bigscroll--little.bl-bigscroll--y { width: var(--bl-bigscroll-w-little); }
+.bl-bigscroll--little.bl-bigscroll--x { height: var(--bl-bigscroll-w-little); }
+
+.bl-bigscroll--page {
+  inset-block: 0;
+  inset-inline-end: 0;
+  position: fixed;
+  z-index: var(--bl-z-sticky);
+}
+
+/* Where two bars meet, so content does not show between their ends. */
+.bl-bigscroll__corner {
+  background: var(--bl-surface-control);
+  position: absolute;
+  z-index: var(--bl-z-bar);
+}
+
+:root[data-bl-layout="phone"] .bl-bigscroll,
+:root[data-bl-layout="phone"] .bl-bigscroll__corner { display: none; }
+
+/* padding-box: the border is the inset that shows the track round the thumb. */
+.bl-bigscroll__thumb {
+  background-clip: padding-box;
+  background-color: var(--bl-scroll-thumb);
+  border: var(--bl-scroll-inset-lg) solid transparent;
+  border-radius: var(--bl-radius-pill);
+  box-sizing: border-box;
+  cursor: grab;
+  min-block-size: var(--bl-scroll-thumb-min);
+}
+
+.bl-bigscroll--x > .bl-bigscroll__thumb {
+  height: 100%;
+  min-block-size: 0;
+  min-inline-size: var(--bl-scroll-thumb-min);
+}
+
+.bl-bigscroll--little > .bl-bigscroll__thumb {
+  border-width: var(--bl-bigscroll-inset-little);
+  min-block-size: var(--bl-bigscroll-thumb-min-little);
+}
+
+.bl-bigscroll--little.bl-bigscroll--x > .bl-bigscroll__thumb {
+  min-block-size: 0;
+  min-inline-size: var(--bl-bigscroll-thumb-min-little);
+}
+
+.bl-bigscroll__thumb:hover,
+.bl-bigscroll--drag > .bl-bigscroll__thumb {
+  background-color: var(--bl-scroll-thumb-hover);
+}
+
+.bl-bigscroll--drag > .bl-bigscroll__thumb { cursor: grabbing; }
+
+@media (forced-colors: active) {
+  /* Forced colours repaint backgrounds, so the thumb would match the track. */
+  .bl-bigscroll { border: var(--bl-border-w) solid var(--bl-forced-ink); }
+
+  .bl-bigscroll__thumb,
+  .bl-bigscroll__thumb:hover,
+  .bl-bigscroll--drag > .bl-bigscroll__thumb {
+    background-color: var(--bl-forced-ink);
     forced-color-adjust: none;
   }
 }

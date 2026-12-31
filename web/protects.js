@@ -6,7 +6,7 @@
 import { el, S, on, emit, onMsg, wsSend, icon, dstItem, labelNode, routerOfItem, routerData, protectsOf, itemsKnown, LINK_DOWN, setTip } from './core.js';
 import { keyLabel } from './keys.js';
 import { tone } from './tones.js';
-import { levelBar, levelText, allLevels } from './levelview.js';
+import { levelBar, levelsPhrase, allLevels } from './levelview.js';
 import { showResult } from './banner.js';
 import {
   holdsOn,
@@ -369,7 +369,7 @@ function onResult(m) {
     .filter((r) => !r.ok)
     .map((r) => {
       const d = dstOf(r);
-      const still = r.still?.length ? ` Still Protected on levels ${levelText(r.still, routerOfItem(d))}.` : '';
+      const still = r.still?.length ? ` Still Protected on ${levelsPhrase(r.still, routerOfItem(d))}.` : '';
       return `${d?.label ?? r.dst}: ${r.admin ? ADMIN_WHY : r.err || 'refused'}.${still}`;
     });
   const n = rest.length - failed.length;

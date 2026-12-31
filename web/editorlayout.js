@@ -5,8 +5,8 @@ import { btn, labeled, opt, segmented } from './formbits.js';
 import { question } from './modal.js';
 import { createGrid, sizeText, plural } from './gridmodel.js';
 import { sameCells } from './gridundo.js';
-import { LAYOUTS, layoutPlan, fillPips, layoutCells, pipsText } from './multiviewlayouts.js';
-import { multiviewOn, inTakeMode } from './multiviewrules.js';
+import { LAYOUTS, layoutPlan, shrinkPlan, usedSize, fillPips, layoutCells, pipsText } from './multiviewlayouts.js';
+import { multiviewOn, inTakeMode, holdsPip } from './multiviewrules.js';
 import { shapeFactor } from './cellshape.js';
 import { targetChoices } from './panelnav.js';
 import { createDestPick, destEntries, cellEntry } from './editordest.js';
@@ -25,6 +25,8 @@ export function createLayoutButton(ed) {
   };
 }
 
+const sameSize = (a, b) => a.rows === b.rows && a.cols === b.cols;
+
 function openLayouts(ed, back) {
   const grid = ed.grid();
   const pages = ed.pages();
@@ -35,6 +37,11 @@ function openLayouts(ed, back) {
   let dests = [];
   const own = new Map(); // place in the list -> the entry, or null, that the person chose there
   let plan = null;
+  const makePlan = () =>
+    shrinkPlan(
+      layoutPlan(layout.id, { rows: grid.rows, cols: grid.cols, take }),
+      ed.pages().flatMap((p) => (p.id === pages[at].id ? [] : p.cells || [])),
+    );
 
   const kinds = segmented(
     'ed-layout-kind',
@@ -60,19 +67,20 @@ function openLayouts(ed, back) {
 
   const pageSel = el('select', { class: 'bl-select', id: 'ed-layout-page' }, opt('', 'None'));
   const others = targetChoices(pages).filter((_, i) => i !== at);
-  pageSel.append(...others.map((x) => Object.assign(opt(x.value, x.text), { disabled: x.disabled })));
+  pageSel.append(...others.map((x) => opt(x.value, x.text)));
   const pageField = labeled('ed-layout-page', 'All pips open', el('span', 'bl-select-wrap', pageSel));
   pageField.append(
     el(
       'span',
       'bl-hint sode__hint',
-      others.length ? 'Choose the Page with the sources.' : 'This panel has no other Page yet. Set Opens Page later in the Cell tab.',
+      others.length ? 'Choose the Page with the sources.' : 'This panel has no other Page yet. Choose Opens Page later in the menu beside the cells.',
     ),
   );
 
   const drawing = el('div', 'sode-mvlay__pips');
   const room = el('div', { class: 'bl-panel sode-mvlay__drawing', 'aria-hidden': 'true' }, drawing);
   const grow = el('p', { class: tone('warn', 'note'), id: 'ed-layout-grow', hidden: true });
+  const smaller = el('p', { class: tone('info', 'note'), id: 'ed-layout-smaller', hidden: true });
   const few = el('p', { class: tone('warn', 'note'), id: 'ed-layout-few', hidden: true });
   const count = grid.cells.length;
   const replaces = count
@@ -82,7 +90,7 @@ function openLayouts(ed, back) {
         `Page ${at + 1} has ${plural(count, 'cell')}. The layout replaces ${count > 1 ? 'them' : 'it'}.`,
       )
     : null;
-  const notes = el('div', { class: 'sode-mvlay__notes', role: 'status' }, grow, few, replaces);
+  const notes = el('div', { class: 'sode-mvlay__notes', role: 'status' }, grow, smaller, few, replaces);
 
   // A box for each pip of the largest layout, so a press on a layout moves none. The ones it does not use are off.
   const rows = Array.from({ length: Math.max(...LAYOUTS.map((l) => l.pips.length)) }, (_, i) => {
@@ -118,19 +126,19 @@ function openLayouts(ed, back) {
     return n;
   }
 
+  const resized = () => !sameSize(plan, grid);
+
   function fill() {
     const n = layout.pips.length;
     const filled = fillPips(destEntries(ed), first, n);
     dests = filled.map((e, i) => (own.has(i) ? own.get(i) : e));
-    plan = layoutPlan(layout.id, { rows: grid.rows, cols: grid.cols, take });
+    plan = makePlan();
     rows.forEach((r, i) => {
       r.pick.input.disabled = i >= n;
       if (document.activeElement !== r.pick.input) r.pick.set(dests[i] || null);
     });
     // Only the squares that the layout uses, each in the panel's Cell shape. The room is 16:9.
-    const used = plan.take ? [...plan.pips, plan.take] : plan.pips;
-    const down = Math.max(...used.map((c) => c.r + c.rs - 1));
-    const over = Math.max(...used.map((c) => c.c + c.cs - 1));
+    const { rows: down, cols: over } = usedSize(plan);
     drawing.style.gridTemplate = `repeat(${down}, minmax(0, 1fr)) / repeat(${over}, minmax(0, 1fr))`;
     const wide = (over * shapeFactor(ed.fields())) / down;
     drawing.style.aspectRatio = String(wide);
@@ -148,29 +156,45 @@ function openLayouts(ed, back) {
     grow.textContent = plan.fits
       ? ''
       : `This layout needs ${sizeText(plan.rows, plan.cols)}. The panel has ${sizeText(grid.rows, grid.cols)}. All Pages get the new size.`;
+    const shrinks = plan.fits && resized();
+    smaller.hidden = !shrinks;
+    smaller.textContent = shrinks
+      ? `This layout fills ${sizeText(plan.rows, plan.cols)}. The panel has ${sizeText(grid.rows, grid.cols)}. All Pages get the new size. No other Page loses a cell.`
+      : '';
     const lack = first ? filled.map((e, i) => (e || own.has(i) ? 0 : i + 1)).filter(Boolean) : [];
     few.hidden = !lack.length;
     few.textContent = lack.length ? `The router has too few destinations. ${pipsText(lack)} ${lack.length > 1 ? 'have' : 'has'} none.` : '';
-    showSlot(plain, plan.fits);
+    showSlot(plain, !resized());
     showSlot(larger, !plan.fits);
+    showSlot(less, shrinks);
   }
 
   function apply() {
     const page = pageSel.value;
     const now = ed.pages().find((p) => p.id === ed.focus());
-    if (ed.readOnly() || !multiviewOn(ed.fields()) || ed.focus() !== pages[at].id || !sameCells(grid, { ...ed.grid(), cells: now.cells || [] })) {
+    if (
+      ed.readOnly() ||
+      !multiviewOn(ed.fields()) ||
+      ed.focus() !== pages[at].id ||
+      !sameCells(grid, { ...ed.grid(), cells: now.cells || [] }) ||
+      !sameSize(plan, makePlan())
+    ) {
       q.close(null);
       return ed.status('No layout applied: the panel changed.');
     }
     q.close(true);
-    ed.setGrid(createGrid({ rows: plan.rows, cols: plan.cols, cells: layoutCells(plan, dests, page) }), { what: 'ready layout' });
-    ed.status(`Page ${at + 1} has the ${layout.name} layout.${plan.fits ? '' : ` The panel is now ${sizeText(plan.rows, plan.cols)}.`}`);
+    ed.setGrid(createGrid({ rows: plan.rows, cols: plan.cols, cells: layoutCells(plan, dests, page) }), {
+      what: 'ready layout',
+      page: holdsPip(now) ? {} : { defaultArt: false },
+    });
+    ed.status(`Page ${at + 1} has the ${layout.name} layout.${resized() ? ` The panel is now ${sizeText(plan.rows, plan.cols)}.` : ''}`);
   }
 
-  // Both labels are in the button, so it has the width of the longer one.
+  // All the labels are in the button, so it has the width of the longest one.
   const plain = el('span', null, 'Apply');
   const larger = el('span', null, 'Make larger and apply');
-  const go = btn('bl-btn--ok sode-mvlay__go', [plain, larger], apply, 'ed-layout-apply');
+  const less = el('span', null, 'Make smaller and apply');
+  const go = btn('bl-btn--ok sode-mvlay__go', [plain, larger, less], apply, 'ed-layout-apply');
 
   // The Page as it is now gives the first answers.
   const old = grid.cells.filter((c) => c.kind === 'destination').sort((a, b) => a.r - b.r || a.c - b.c);
@@ -187,7 +211,7 @@ function openLayouts(ed, back) {
     cls: 'bl-modal--lg sode-mvlay',
     rootId: 'ed-layout',
     barRoom: true,
-    manual: 'multiview',
+    docs: 'multiview',
     body: [
       el('div', 'bl-field sode__field sode-mvlay__kinds', el('span', 'bl-field__label sode__field-label', 'Layout'), kinds.node),
       el(

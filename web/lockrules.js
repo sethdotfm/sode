@@ -30,13 +30,26 @@ export function actorUser(client, names) {
 // browserOf: the original user or the address, for a take made while stepped in. The server puts A_BROWSER in the place of
 // an address for all but an Administrator (historyaddr.go).
 const A_BROWSER = 'a browser';
+
+// An IPv4 or an IPv6 address, as the server gives it in client.
+const ADDRESS = /^(\d+\.){3}\d+$|^[\da-f]*:[\da-f]*:[\da-f:.]*(%.+)?$/i;
+
+// makerOf: the user who made the entry, else Guest for a person who was not signed in, else ''. With no users nobody can
+// sign in, so there is no Guest to tell apart.
+function makerOf(e, users) {
+  const user = actorUser(e.actor?.kind === 'user' ? e.actor.name : e.client, users);
+  if (user || !users?.length) return user;
+  const guest = e.actor ? e.actor.kind === 'guest' : e.client === A_BROWSER || ADDRESS.test(e.client || '');
+  return guest ? 'Guest' : '';
+}
+
 export function byText(x, users) {
   const list = x.entries || [x];
   const shared = (f) => {
     const all = new Set(list.map(f));
     return all.size === 1 ? [...all][0] : '';
   };
-  const name = shared((e) => actorUser(e.actor?.kind === 'user' ? e.actor.name : e.client, users));
+  const name = shared((e) => makerOf(e, users));
   const of = name ? shared((e) => e.browserOf || '') : '';
   const panel = shared((e) => e.panel || '');
   const instance = panel ? shared((e) => e.instance || '') : '';

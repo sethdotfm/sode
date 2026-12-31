@@ -11,7 +11,6 @@ import {
   armed,
   presetState,
   currentSource,
-  errorOf,
   guardDown,
   guardHeld,
   guardCancel,
@@ -84,13 +83,13 @@ test('a Preset aimed at a Protected destination is refused whole, with nothing s
   const e = env({ protectedDsts: new Set([1]) });
   const st = pressPreset(createState(), P('Studio A'), e, T0);
   assert.equal(st.staged.length, 0);
-  assert.deepEqual(errorOf(st, T0), { code: 'protected', dst: 1, at: T0 });
+  assert.deepEqual(st.error, { code: 'protected', dst: 1 });
 });
 
 test('a Preset the router or the caller does not have is refused', () => {
   const st = pressPreset(createState(), P('Gone'), env(), T0);
   assert.equal(st.staged.length, 0);
-  assert.equal(errorOf(st, T0).code, 'no-preset');
+  assert.equal(st.error.code, 'no-preset');
 });
 
 test('with multi-destination off a Preset may name one destination only, and replaces the plan', () => {

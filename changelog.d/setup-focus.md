@@ -1,0 +1,1 @@
+- The setup wizard puts the focus in its first field when it opens, also after you enter the setup code.

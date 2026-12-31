@@ -4,6 +4,26 @@ All changes that an application can see are in this file. The version numbers fo
 
 ## Unreleased
 
+## 0.2.5
+
+- New folder `panels/`: draft rules for control panels (`SPEC.md`) and a sheet that shows each state (`tiles.html`). The sheet also simulates seven types of colour blindness. `GUIDE.md` rule 10 gives the short version. The classes in `panels/tiles.css` are not public API. Green on a panel key means attention: an important operation is in progress, for example a recorder that records. Only the badge is green, and it pulses slowly.
+- New `data-bl-status="traditional"` scope for graphs and history bars. In it, `--bl-status-ok` and `--bl-lamp-ok` are green, and `--bl-status-idle` and `--bl-lamp-idle` are grey. New token `--bl-hue-green-lamp`. `tools/contrast.mjs` also checks the traditional colours. `GUIDE.md` rule 4: select one scheme, dark cockpit or traditional, for all the graphs in an application.
+- New script `js/bigscroll.js` and attribute `data-bl-bigscroll="y|x|xy"`. The script draws a big scroll bar that always shows and is sized in `rem`. It works in Firefox, which cannot size a native bar, and on macOS, which hides native bars. Add `little` to the value for a small secondary list. Set the attribute on `<html>` for the page bar. New classes `bl-bigscroll`, `bl-bigscroll--y|x|little|page|drag`, `bl-bigscroll__thumb`, `bl-bigscroll__corner` and `bl-bigscroll-host`. New tokens `--bl-bigscroll-w`, `--bl-bigscroll-w-little`, `--bl-bigscroll-inset-little`, `--bl-bigscroll-thumb-min-little`, `--bl-bigscroll-page-w` and `--bl-z-bar`. New attributes `data-bl-bigscroll-room` (your CSS keeps the room of the bar) and `data-bl-bigscroll-ready` (the script sets it). For a scroller that your script makes, call `blBigScroll.attach()`.
+- The toast stack keeps clear of the big page bar.
+- `GUIDE.md` rule 9: give a big scroll bar where the operator must scroll.
+- New scale choice Auto, the default in `js/prefs.js`. With `data-scale="auto"` on `<html>`, the root is 100% up to 2400 px wide. On a wider window it grows to 150% at 3840 by 2160. The window height also limits it. New value `data-scale="auto"` and new token `--bl-scale-auto`. A fixed step still keeps its size on each screen.
+- `js/prefs.js` keeps only the values that the operator selects, so a new default reaches them. An operator with the old saved scale 100% gets Auto, because 100% was the old default. A `[data-scale="150"]` layout rule does not apply in Auto.
+
+## 0.2.4
+
+- The dark theme warn and commit colour, fill and lamp are gold (`#facc15`, hover `#fcd34d`), not lemon. The two themes now use one yellow hue.
+
+## 0.2.3
+
+- The light theme warn and commit colour is a deep gold (`#7e5e01`, hover `#624800`), not olive brown. Text contrast falls from 6.76:1 to 5.04:1 and stays above AA.
+- The overlay shadow is darker in the dark theme, so menus, dialogs, tooltips and toasts stand out from the panels behind them.
+- `llms.txt` describes `--bl-shadow-overlay` correctly: a 1px rim and a soft shadow, not a hard block.
+
 ## 0.2.2
 
 - `js/prefs.js` sets `data-scale` on `<html>` to the scale that the operator selects. A page can change its layout at a large scale with `[data-scale="150"]`.

@@ -11,7 +11,6 @@ import {
   carryView,
   plan,
   armed,
-  errorOf,
   startTake,
   startInstant,
   finishTake,
@@ -34,7 +33,7 @@ const fixed = (dsts, over = {}) => createState({ fixedDests: dsts, ...over });
 
 test('a Source press stages a route to the one fixed destination with nothing viewed first', () => {
   const st = pressSource(fixed([1]), S(4), env(), T0);
-  assert.equal(errorOf(st, T0), null);
+  assert.equal(st.error, null);
   assert.deepEqual(plan(st), [{ src: 4, dst: 1, levels: [1, 2] }]);
   assert.equal(armed(st, env()), true);
 });
@@ -79,7 +78,7 @@ test('a Source every fixed destination already has drops the staged routes and a
   assert.equal(plan(st).length, 2);
   st = pressSource(st, S(5), env(), T0);
   assert.deepEqual(plan(st), []);
-  assert.equal(errorOf(st, T0), null);
+  assert.equal(st.error, null);
   assert.equal(armed(st, env()), false);
 });
 
@@ -97,21 +96,21 @@ test('a second Source replaces the staged routes to the fixed destinations', () 
 test('a Protected fixed destination refuses the whole Source press, and earlier staged routes stay', () => {
   const before = pressSource(fixed([0, 1]), S(4), env(), T0);
   const st = pressSource(before, S(3), env({ protectedDsts: new Set([1]) }), T0);
-  assert.deepEqual(errorOf(st, T0), { code: 'protected', dst: 1, at: T0 });
+  assert.deepEqual(st.error, { code: 'protected', dst: 1 });
   assert.deepEqual(st.staged, before.staged);
   assert.equal(pressSource(fixed([0, 1]), S(3), env({ protectedDsts: new Set([1]) }), T0).staged.length, 0);
 });
 
 test('a fixed destination outside the Rights refuses the whole Source press', () => {
   const st = pressSource(fixed([0, 1]), S(4), env({ rights: { dsts: [0] } }), T0);
-  assert.equal(errorOf(st, T0).code, 'outside-rights');
-  assert.equal(errorOf(st, T0).dst, 1);
+  assert.equal(st.error.code, 'outside-rights');
+  assert.equal(st.error.dst, 1);
   assert.equal(st.staged.length, 0);
 });
 
 test('a source with no level in common with the panel refuses the whole Source press', () => {
   const st = pressSource(fixed([0, 1], { levels: [1] }), S(4, [2]), env(), T0);
-  assert.equal(errorOf(st, T0).code, 'no-common-levels');
+  assert.equal(st.error.code, 'no-common-levels');
   assert.equal(st.staged.length, 0);
 });
 
@@ -139,7 +138,7 @@ test('a Preset whose routes all land on fixed destinations stages them all', () 
 
 test('a Preset stages only its routes to fixed destinations and ignores the rest without an error', () => {
   const st = pressPreset(fixed([1, 0]), P('Wide'), env({ presets }), T0);
-  assert.equal(errorOf(st, T0), null);
+  assert.equal(st.error, null);
   assert.deepEqual(plan(st), [{ src: 3, dst: 0, levels: [1, 2] }]);
   assert.equal(st.view.dst, 1);
   assert.equal(presetState(st, P('Wide'), env({ presets })), 'pending');
@@ -147,9 +146,9 @@ test('a Preset stages only its routes to fixed destinations and ignores the rest
 
 test('a Preset with no route to a fixed destination is refused, naming the preset', () => {
   const st = pressPreset(fixed([0, 1]), P('Elsewhere'), env({ presets }), T0);
-  assert.deepEqual(errorOf(st, T0), { code: 'preset-no-fixed', name: 'Elsewhere', at: T0 });
+  assert.deepEqual(st.error, { code: 'preset-no-fixed', name: 'Elsewhere' });
   assert.equal(st.staged.length, 0);
-  assert.equal(errorText(errorOf(st, T0), namesFrom({})), "Elsewhere has no route to this panel's destinations");
+  assert.equal(errorText(st.error, namesFrom({})), "Elsewhere has no route to this panel's destinations");
 });
 
 test('a refused route among the kept ones refuses the whole Preset', () => {
@@ -229,7 +228,7 @@ test('a panel without the setting still needs a viewed destination, and Clear dr
   for (const settings of [{}, { fixedDests: [] }, { fixedDests: null }]) {
     const st = createState(settings);
     assert.equal(st.view, null);
-    assert.equal(errorOf(pressSource(st, S(4), env(), T0), T0).code, 'no-destination');
+    assert.equal(pressSource(st, S(4), env(), T0).error.code, 'no-destination');
   }
   const viewed = { ...createState(), view: { dst: 0, levels: null } };
   assert.equal(clear(viewed).view, null);
@@ -269,6 +268,6 @@ test('Instant mode sends nothing on a refused press, even with a failed route st
   assert.equal(plan(st).length, 1, 'the failed route stays staged');
   // A Source with no level in common with the panel is refused; the staged route is still a valid one.
   const refused = pressSource(st, S(7, [9]), env(), T0 + 1);
-  assert.notEqual(errorOf(refused, T0 + 1), null);
+  assert.notEqual(refused.error, null);
   assert.equal(startInstant(refused, env()), null);
 });

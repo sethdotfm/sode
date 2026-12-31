@@ -56,7 +56,7 @@ func TestChromePanelInstantPressWhileTakeIsOut(t *testing.T) {
 	b.shot("queued")
 	b.eval(`release(); true`)
 	b.waitFor("the waiting press goes after the answer", fmt.Sprintf(`sent.join(' ') === '%d %d'`, simSrc, simSrc+1))
-	b.waitFor("its source is current", `cell('source', 1).dataset.s === 'current' && !document.querySelector('.sode-panel__staged')`)
+	b.waitFor("its source is current", `cell('source', 1).dataset.s === 'current' && !document.querySelector('[data-state="next"], [data-state="sending"]')`)
 	tallyHas(t, a, ana, simDst, simSrc+1)
 
 	b.eval(`holdOn(); sent.length = 0; window.answer = () => new Response(JSON.stringify({ error: { code: 'locked', message: 'DSM1 is locked' } }), { status: 409 });

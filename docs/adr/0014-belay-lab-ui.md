@@ -1,4 +1,4 @@
-# Sode uses Belay Lab UI 0.2.2 in place of PatchBay
+# Sode uses Belay Lab UI in place of PatchBay
 
 Sode's web UI moves from PatchBay 2.4.0 (`web/vendor/patchbay`, `pb-` classes) to Belay Lab UI 0.2.2 (`web/vendor/belay-ui`, `bl-` classes). The owner chose Belay Lab UI over PatchBay on 2026-12-15. This closes the v2 gate #888. The kit's rules are its `llms.txt` and `GUIDE.md`. AGENTS.md gives the rules for Sode, and docs/color-roles.md gives the color roles.
 
@@ -89,6 +89,24 @@ The owner did not like the Lock as a kit dialog: "I don't like the new lock scre
 - The keys are the kit's buttons with the kit's corners and shadow. Sign in is `bl-btn--ok` and Cancel is `bl-btn--outline`. The old keys were one grey.
 
 New `ALLOW` entry in `web/test/kitlook.test.mjs`: "Pre-refresh Lock" (40). The Lock's motion moved there from "Motion restored". KIT-FEEDBACK.md: The Lock is not a dialog.
+
+## Addendum (2026-12-31): A real PIN field on the Lock
+
+The owner asked for a real PIN field on 2026-12-30. The PIN pad gets one, so that a screen reader, voice control, a paste and a password manager can use it. The field is transparent and lies over the dots at their full size. The look of the Lock does not change, but for the kit's focus ring on the dots row.
+
+The five looks that it needs are a choice of the overnight run, and the owner has not confirmed them yet. The "Pre-refresh Lock" entry goes from 40 to 45: no border, transparent background and text, the text size (iOS zooms in on less than 16 px), and opacity 0 while Chrome shows its own fill colors.
+
+## Update (2026-12-31): the kit is 0.2.5
+
+`web/vendor/belay-ui/` holds the files of the 0.2.5 release as they are. The warn and commit yellow is gold, and the overlay shadow is darker in the dark theme. Two new parts of the kit are not in use yet: the big scroll bar (`js/bigscroll.js`) and Scale Auto. Sode keeps `web/bigscroll.js` and its fixed Scale steps. `panels/` is a draft for control panels and is there for reference. Sode embeds only the kit's `css/`, `fonts/`, `icons/`, `js/` and license files, so a browser gets none of the kit's docs.
+
+## Addendum (2026-12-30): no green on the Multiview picker
+
+- Green is not used on a Multiview Page and a Source Page (run 1 spec, 2026-12-30). The owner approved the picture of these Pages on 2026-12-30. The current source there has a frame in the strongest text color and the words "Showing here". This is for the source that the router confirms.
+- Other panels keep green for the current source and for a good Result.
+- The orange of a viewed or staged destination is on no button of a panel (hard rules 5 to 8, 2026-12-31). See the last addendum of ADR 0015.
+- The orange of a viewed or staged destination and the Role colors of Source, Destination and Preset are not on these buttons either. The Take color is: "Next" has the fill of Take. The Role colors are a choice of the overnight run, not confirmed by the owner.
+- ADR 0015 has the part (`sode-tile`).
 
 ## What does not change
 

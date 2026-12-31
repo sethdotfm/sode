@@ -151,12 +151,14 @@ export function offsetNote(offset, mode) {
   return `Level ${levelLabel(1, mode)} = level ${1 + off} on the router.`;
 }
 
+const levelCount = (n) => `${n} ${n === 1 ? 'level' : 'levels'}`;
+
 // The hint under Default levels, when it has no error.
 export function defaultNote(v) {
   if (v.defaultLevels === '') return 'Blank is every level, also after the level count changes.';
   if (!v.defaultLevels || !Number.isInteger(v.levels)) return '';
   const n = parseLevelsAs(v.defaultLevels, '1', v.levels)?.length || 0;
-  return `${n} of ${v.levels} levels.`;
+  return `${n} of ${levelCount(v.levels)}.`;
 }
 
 export const groupNote = (fireMode) => (fireMode === 'native' ? 'Pick a group that only Sode uses.' : 'Used only with Router salvo.');
@@ -242,7 +244,7 @@ export function valueText(attr, v, all = {}) {
 export function addText(v) {
   const name = v.title || `Router ${v.prefix}`;
   const device = v.protectDevice ? `Sode's device number ${v.protectDevice}` : 'Protect is off';
-  return `${name} at ${v.address || 'no address'}, matrix ${v.matrix}, ${v.levels} levels (${numberingRange(v.levels, v.levelNumbering)}), ${device}`;
+  return `${name} at ${v.address || 'no address'}, matrix ${v.matrix}, ${levelCount(v.levels)} (${numberingRange(v.levels, v.levelNumbering)}), ${device}`;
 }
 
 // The list shows a find box and the problem filter from this many routers.

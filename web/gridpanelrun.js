@@ -26,7 +26,8 @@ import { createPicks, pickName, pickCount, dropPicks, diagonal, extendPick, drag
 import { pieOn, otherRouterLevels } from './gridpanellevels.js';
 import { viaOn, viaText } from './viarules.js';
 import { otherSources, otherText, stageable, skippedText, refusalText, leftOut, keepLive, leftOutText, leftOutLine, leftOutPart } from './gridpanelrights.js';
-import { gridKeyAction, findBoxAction, clearAction } from './gridpanelkeys.js';
+import { gridKeyAction, findBoxAction, clearAction, repeats } from './gridpanelkeys.js';
+import { guardsAll } from './pressguard.js';
 import { sourceJump, holderJump, jumpText } from './gridpaneljump.js';
 import { stageUndo, leaveUndo, afterUndo, undoText } from './gridpanelundo.js';
 import { createFind, typed, currentMatch, stepMatch, switchMode, clearFind, stepBox } from './gridpanelfind.js';
@@ -152,8 +153,8 @@ export function gridBody(ctx, first) {
     heldSrc: (s) => stagedEnds(st).srcs.has(s),
     marks: null, // the press policy's marks and words (gridpaneladd.js) as of the last render
     picked: (kind, n) => picks[kind].includes(n),
-    // Filter shows only matches, so only Find marks them.
-    found: (kind, n) => find.mode === 'find' && matched[kind].has(n),
+    // Filter shows only matches, so only Find marks them. With only a router typed ("B."), a step comes first.
+    found: (kind, n) => find.mode === 'find' && matched[kind].has(n) && !(matches[kind].bare && find[kind].at === null),
     leftOut: (s, d) => out.some((r) => r.src === s && r.dst === d),
     protected: (d) => env.protectedDsts.has(d),
     // Who holds a protected destination, when the host knows ({ icon, text, tip, owner }); the Grid popup does.
@@ -381,7 +382,7 @@ export function gridBody(ctx, first) {
     } catch (e) {
       failed = e;
     }
-    if (ask !== undoAsk || stopped || st.busy || confirm.isOpen()) return;
+    if (ask !== undoAsk || stopped || st.busy || !ctx.ready() || confirm.isOpen()) return;
     if (failed) {
       note = noteOf(failed.status === undefined ? 'Sode did not answer' : failed.message || 'Sode refused the Undo');
       return render();
@@ -470,7 +471,7 @@ export function gridBody(ctx, first) {
       note = noteOf(e.status === undefined ? 'Sode did not answer' : e.message || 'Sode refused the take');
       return render();
     }
-    if (stopped || st.staged !== was || st.busy || confirm.isOpen()) return;
+    if (stopped || st.staged !== was || st.busy || !ctx.ready() || confirm.isOpen()) return;
     confirm.open({ ...plan, tie, tieFor: JSON.stringify(plan.routes), also: affectedLines(tie) });
     render();
   }
@@ -747,6 +748,8 @@ export function gridBody(ctx, first) {
     if (confirm?.isOpen()) return confirm.key(e);
     if (ctx.asking?.()) return;
     if (keyList?.shown()) return listKey(e);
+    // The Offline cover blocks the grid's keys as it blocks the mouse, also for the time after it goes (panelwait.js).
+    if (ui.offline && (!ui.offline.hidden || guardsAll())) return;
     // A dialog over the run (the editor's Icon library) keeps its keys; dialogkeys.js stops them only at its root. The
     // Grid popup is itself the kit's backdrop, so its own run is not under a dialog.
     const over = e.target.closest?.('.bl-modal-backdrop:not([hidden])');
@@ -791,6 +794,7 @@ export function gridBody(ctx, first) {
     // Also stops a focused crosspoint button's own click on Space, which would press it a second time.
     e.preventDefault();
     e.stopPropagation();
+    if (e.repeat && !repeats(act)) return;
     keyed = true;
     if (MOVES.has(act)) {
       if (g) moveTo(act);

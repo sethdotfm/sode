@@ -16,7 +16,7 @@ import { initFind } from './settingsfind.js';
 import { selectRouter, selectedRouter, searchRouters } from './settingsrouterdetail.js';
 import './settingsrouterlist.js';
 import { initRoles } from './settingsroles.js';
-import { manualLinks } from './settingsmanual.js';
+import { docsLinks } from './settingsdocs.js';
 import './mykeys.js';
 import './myclients.js';
 import './users.js';
@@ -24,7 +24,7 @@ import './apisettings.js';
 import './accesspreset.js';
 import './setupagain.js';
 import './profiles.js';
-import './exportdialog.js';
+import { loadBackups } from './scheduledbackup.js';
 import './ownexport.js';
 import './swap.js';
 import './settingsprotects.js';
@@ -70,6 +70,7 @@ function openSettings() {
   $('settings-err').hidden = true;
   root.dataset.view = 'settings';
   roles.apply();
+  loadBackups();
   renderHiddenNote();
   window.scrollTo(0, 0);
   markSection();
@@ -95,7 +96,7 @@ const sections = [...form.querySelectorAll(':scope > fieldset.sode__group')];
 const toc = initToc({ form, sections, toc: $('settings-toc'), isOpen, pickRouter: (uid) => selectRouter(uid) });
 const { showPage, markSection } = toc;
 const roles = initRoles({ form, sections, toc, isOpen });
-manualLinks(sections);
+docsLinks(sections);
 
 // The sidebar's router entries and the search follow the router list (settingsrouterdetail.js).
 function showRouters() {

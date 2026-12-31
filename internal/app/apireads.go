@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"net/http"
+	"runtime/metrics"
 	"sort"
 	"time"
 
@@ -288,7 +289,19 @@ func (a *App) apiStatus(w http.ResponseWriter, _ *http.Request, cl *apiCtx) {
 	a.mu.Lock()
 	m := a.statusBody(cl.has(config.ScopeLog))
 	a.mu.Unlock()
+	if cl.has(config.ScopeLog) { // outside mu: Size waits while a row goes to the disk
+		m["memoryLiveBytes"], m["memoryHeldBytes"] = memoryUse()
+		m["logBytes"], m["logLost"] = a.sent.Size(), a.txLost.Load()
+	}
 	apiJSON(w, m)
+}
+
+// memoryUse: live is the heap that the last garbage collection kept, so a leak shows in it. It is 0 before the first one. held is what Sode has
+// from the operating system. The read does not stop Sode, as runtime.ReadMemStats does.
+func memoryUse() (live, held uint64) {
+	s := []metrics.Sample{{Name: "/gc/heap/live:bytes"}, {Name: "/memory/classes/total:bytes"}, {Name: "/memory/classes/heap/released:bytes"}}
+	metrics.Read(s)
+	return s[0].Value.Uint64(), s[1].Value.Uint64() - s[2].Value.Uint64()
 }
 
 func (a *App) apiLayouts(w http.ResponseWriter, _ *http.Request, _ *apiCtx) {
