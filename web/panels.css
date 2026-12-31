@@ -298,8 +298,7 @@ body {
 
 /* The Instance name form, the note, Sign in, the status line and the update banner share one row between the header and
    the grid. The row is always one control high, so none of them moves a cell (AGENTS.md, Buttons stay in place). A Grid panel shows both in its deck on the desktop
-   layout, so it needs no row there. A kiosk fixes the row to the bottom of the viewport and pads the page for it, so
-   it covers no cell (TestChromePanelKioskAndRefusal). */
+   layout, so it needs no row there. */
 .sode-panel__foot {
   align-items: center;
   display: flex;
@@ -307,21 +306,12 @@ body {
   gap: var(--bl-space-3);
   height: var(--bl-control-h);
 }
-[data-sode-kiosk] .sode-panel__foot:not(:has(> :not([hidden]))),
 :root:not([data-layout="phone"]) :is(.sode-panels, .sode-live):has(.sode-gridpanel) > .sode-panel__foot:not(:has(> :not([hidden]))) {
   display: none;
 }
-[data-sode-kiosk] .sode-panel__foot {
-  bottom: 0;
-  left: 0;
-  padding: 0 var(--bl-space-4);
-  position: fixed;
-  right: 0;
-  z-index: var(--bl-z-sticky);
-}
-[data-sode-kiosk] .sode-panels:has(> .sode-panel__foot):not(:has(.sode-gridpanel)),
-:root[data-sode-kiosk][data-layout="phone"] .sode-panels:has(> .sode-panel__foot) {
-  padding-bottom: var(--sode-foot-h, var(--bl-control-h));
+/* In a kiosk the row is the top of the page, so it clears a notch. */
+[data-sode-kiosk] .sode-panels:not(:has(.sode-gridpanel)) > .sode-panel__foot {
+  margin-top: env(safe-area-inset-top, 0px);
 }
 /* With no title bar the Lock bar floats at the row's start (lock.css). */
 [data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-panels:not(:has(.sode-gridpanel)) > .sode-panels__head[hidden] ~ .sode-panel__foot {
@@ -354,9 +344,6 @@ body {
   flex: none;
   max-width: 100%;
   z-index: var(--bl-z-sticky);
-}
-[data-sode-kiosk] .sode-panel__foot:has(> .sode-panel__note[role]) {
-  align-items: end;
 }
 /* Cut to the row: tooltip.js shows cut text in full. */
 .sode-panel__foot:has(~ .sode-panel__grid:not(:empty)) > .sode-panel__note:not([role]),
@@ -407,17 +394,15 @@ body {
   position: absolute;
   width: auto;
 }
-/* In a phone's row a status and the banner come first, then the form, then the note. What waits keeps its
-   place out of sight, so nothing in the row moves. */
-:root[data-layout="phone"] .sode-panel__foot:not([data-sode-kiosk] *) {
+/* In a phone's row the banner comes first, then the form, then the note. The form is at the bottom, with the
+   status or the line over it: a refusal must not hide Save. What waits keeps its place out of sight, so nothing in the row moves. */
+:root[data-layout="phone"] .sode-panel__foot {
   position: relative;
 }
 :root[data-layout="phone"] .sode-panel__foot > .sode-panel__device {
-  inset: 0;
-  position: absolute;
-}
-:root[data-layout="phone"][data-sode-kiosk] .sode-panel__foot > .sode-panel__device {
-  inset-inline: var(--bl-space-4);
+  flex: none;
+  margin-top: auto;
+  order: 1;
 }
 :root[data-layout="phone"] .sode-panel__device > label {
   flex: 0 1 auto;
@@ -430,10 +415,12 @@ body {
   flex: 1 1 0;
 }
 /* The reason that a run ended wins over all the others. */
-:root[data-layout="phone"] .sode-panel__foot:has(> .sode-panel__note[role]:not([hidden])) > :is(.sode-panel__device, .sode-panel__status, .sode-panel__update) {
+:root[data-layout="phone"] .sode-panel__foot:has(> .sode-panel__note[role]:not([hidden])) > :is(.sode-panel__status, .sode-panel__update) {
   visibility: hidden;
 }
-:root[data-layout="phone"] .sode-panel__foot:has(> :is(.sode-panel__status, .sode-panel__update):not([hidden])) > .sode-panel__device {
+:root[data-layout="phone"] .sode-panel__foot:has(> :is(.sode-panel__note[role], .sode-panel__update):not([hidden])) > .sode-panel__device {
+  inset: auto 0 0;
+  position: absolute;
   visibility: hidden;
 }
 :root[data-layout="phone"]
@@ -452,7 +439,7 @@ body {
 :root[data-layout="phone"] .sode-panel__foot:not(:has(~ .sode-panel__grid:empty)) {
   height: var(--sode-foot-h);
 }
-:root[data-layout="phone"] .sode-panel__foot:has(> :is(.sode-panel__status, .sode-panel__update):not([hidden])) {
+:root[data-layout="phone"] .sode-panel__foot:has(> :is(.sode-panel__status, .sode-panel__update, .sode-panel__device):not([hidden])) {
   align-items: stretch;
   flex-direction: column;
   gap: 0;

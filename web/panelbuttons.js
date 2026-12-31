@@ -110,9 +110,9 @@ export function buttonsBody(ctx, first) {
     render();
   };
   for (const n of [ui.grid, ui.ends]) n?.addEventListener('pointerdown', sayWhy);
-  const target = el('span', 'bl-text-strong');
+  const lead = el('span', 'bl-text-strong');
   const says = el('span');
-  ui.status.replaceChildren(target, says);
+  ui.status.replaceChildren(lead, says);
 
   const render = () => {
     const now = Date.now();
@@ -143,12 +143,15 @@ export function buttonsBody(ctx, first) {
       places: ctx.places(),
       why: why && now - why.at <= UNDONE_MS ? why.text : '',
       ask: asks ? tieAskText(tieAsk.plan) : '',
-      formOpen: !!ui.device && !ui.device.hidden,
+      banner: !ui.update.hidden,
       ended: ctx.ended(),
     });
-    showNote(target, row.target && row.text ? `${row.target} ` : row.target);
+    showNote(lead, row.lead && row.text ? `${row.lead} ` : row.lead);
+    const fresh = says.textContent !== row.text;
     showNote(says, row.text);
-    ui.status.hidden = !row.target && !row.text;
+    ui.status.hidden = !row.lead && !row.text;
+    // A phone scrolls a long row. A refusal under a long name must be in sight.
+    if (fresh) ui.status.scrollTop = row.text ? says.offsetTop - lead.offsetTop : 0;
     ui.status.classList.toggle('sode-panel__status--ok', row.kind === 'ok');
     setTone(ui.status, row.kind, 'text');
   };

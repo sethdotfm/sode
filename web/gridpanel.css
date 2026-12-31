@@ -59,8 +59,8 @@ html:has(.sode-gridpanel) {
   flex: 1 1 auto;
   min-height: 0;
 }
-/* Lines and boxes between the bands have no padding of their own. A kiosk fixes the foot to the bottom instead. */
-:root:not([data-sode-kiosk]) .sode-panels:has(.sode-gridpanel) > .sode-panel__foot {
+/* Lines and boxes between the bands have no padding of their own. */
+.sode-panels:has(.sode-gridpanel) > .sode-panel__foot {
   margin: var(--bl-space-4) var(--bl-space-5);
 }
 .sode-gridpanel__scroll {
