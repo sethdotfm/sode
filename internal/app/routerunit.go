@@ -105,7 +105,8 @@ func (a *App) routerName(u *routerUnit) string {
 }
 
 // keepaliveRowEvery: Sode checks a quiet link each 2 s. A row for each check would push the others out of the
-// Communication Log. It would also count a slow router five times in the uptime graph.
+// Communication Log. It would also count a slow router five times in the uptime graph. A check that was slow or sent
+// again has a row of its own time, so one late answer always shows.
 const keepaliveRowEvery = 10 * time.Second
 
 // link makes the unit's Router link. Its callbacks name the unit, so a message changes only this router's state.
@@ -118,13 +119,17 @@ func (a *App) link(u *routerUnit, r *runtime, debug bool) {
 	u.sw.OnMsg = func(m []byte) { a.onUnitMsg(u, m) }
 	u.sw.OnState = func(s swp08.State, err error) { a.onUnitState(u, s, err) }
 	// Every row the link logs names this router. Only the link's writer calls OnTx, so logged needs no lock.
-	var logged time.Time
+	var logged, loggedLate time.Time
 	u.sw.OnTx = func(e swp08.TxEvent) {
 		if e.Why.Reason == swp08.ReasonKeepalive && e.Result == swp08.TxAck {
-			if e.At.Sub(logged) < keepaliveRowEvery {
+			last := &logged
+			if e.Tries > 1 || e.Ack > logstore.SlowAckMs*time.Millisecond {
+				last = &loggedLate
+			}
+			if e.At.Sub(*last) < keepaliveRowEvery {
 				return
 			}
-			logged = e.At
+			*last = e.At
 		}
 		e.Why.Router = u.uid()
 		a.onTx(e)

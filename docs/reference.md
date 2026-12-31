@@ -136,7 +136,7 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | Anywhere | Ctrl+, | Settings |
 | Anywhere | Ctrl+l | Lock |
 | Anywhere | Ctrl+Shift+l | Sign out, after a Confirm. While stepped in: Step out |
-| Anywhere | Alt+Shift+t | Theme, light or dark |
+| Anywhere | Alt+Shift+t | Theme, light or dark. Not under the Lock |
 | Anywhere | F1 | Manual, in a new tab, at the topic of the open dialog or of the part with the focus. Works on every page but a panel |
 | Anywhere | Ctrl+? | The list of keys |
 | Settings | Ctrl*+j, Ctrl*+k | Next or previous search result or section |
@@ -203,7 +203,7 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | Find | Esc | Go back to the cursor. The box keeps its text. Press again to clear it |
 | Anywhere | `?`, Ctrl+? | The list of keys |
 | Anywhere | Alt+Shift+h | Home. Not on a Kiosk panel |
-| Anywhere | Alt+Shift+t | Theme, light or dark. Not on a Kiosk panel, or on a panel with its own theme |
+| Anywhere | Alt+Shift+t | Theme, light or dark. Not under the Lock, on a Kiosk panel, or on a panel with its own theme |
 | Anywhere | Ctrl+Shift+p | Palette, as your own sign-in. Not on a Kiosk panel |
 | Anywhere | Ctrl+Shift+l | Sign out, after a Confirm. While stepped in: Step out. Not on a Kiosk panel |
 

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"text/tabwriter"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 const memoryLines = 12
@@ -109,7 +111,7 @@ func (w *watcher) report() string {
 		look(len(k.late) > 0, "%s: takes with a Late result: %d.", k.name, len(k.late))
 		look(len(k.failed) > 0, "%s: Failed takes: %d. History has the reason of each.", k.name, len(k.failed))
 		look(k.bad > 0, "%s: messages with no ACK, or only after a retry: %d.", k.name, k.bad)
-		look(k.slow > 0, "%s: messages that needed more than %d ms for the ACK: %d.", k.name, slowAckMs, k.slow)
+		look(k.slow > 0, "%s: messages that needed more than %d ms for the ACK: %d.", k.name, logstore.SlowAckMs, k.slow)
 	}
 	look(w.restarts > 0, "Starts of Sode in this check: %d.", w.restarts)
 	look(w.changed > 0, "Changes of a router in Settings: %d.", w.changed)

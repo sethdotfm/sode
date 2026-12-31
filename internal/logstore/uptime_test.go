@@ -31,7 +31,7 @@ func TestUptimeRangeSlotsAndCurrentMinute(t *testing.T) {
 	u.State(true)
 	c.add(10 * time.Minute) // 12:11
 	u.Note(Sent{Result: "nak", Tries: 3})
-	u.Note(Sent{Result: "ack", Tries: 1, AckMs: slowAckMs + 1})
+	u.Note(Sent{Result: "ack", Tries: 1, AckMs: SlowAckMs + 1})
 	u.Note(Sent{Result: "ack", Tries: 1, AckMs: 5}) // fine: not counted
 	c.add(20 * time.Minute)                         // 12:31
 	u.State(false)

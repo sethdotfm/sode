@@ -98,7 +98,7 @@ func TestChromeSetupTakeControlKeepsAnswers(t *testing.T) {
 }
 
 // With a setup code, the page asks for it before the wizard. A wrong code shows the server's words; the right one
-// opens the wizard.
+// opens the wizard with the focus in its first field.
 func TestChromeSetupAsksTheCode(t *testing.T) {
 	b := startBrowser(t)
 	a := setupApp(t)
@@ -116,7 +116,9 @@ func TestChromeSetupAsksTheCode(t *testing.T) {
 	b.eval(`document.getElementById('setup-code').value = 'apple'; document.getElementById('setup-code-go').click(); true`)
 	b.waitFor("a wrong code is refused", `/wrong setup code/.test(document.getElementById('setup-code-err')?.textContent || '')
 		&& !document.getElementById('setup-dialog').offsetParent`)
-	b.eval(`document.getElementById('setup-code').value = 'orange-17'; document.getElementById('setup-code-go').click(); true`)
+	b.eval(`document.getElementById('setup-code').value = 'orange-17'; document.getElementById('setup-code').focus(); true`)
+	realKeyMods(b, "Enter", "Enter", 13, 0)
 	b.waitFor("the wizard", `!!document.getElementById('setup-dialog').offsetParent && document.getElementById('setup-wait').hidden`)
+	b.waitFor("the focus is in the first field", `document.activeElement?.id === 'setup-name'`)
 	b.check()
 }

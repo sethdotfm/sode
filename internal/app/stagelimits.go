@@ -93,6 +93,7 @@ func (a *App) uploadNewest(w http.ResponseWriter, r *http.Request) stageFunc {
 		b, done, err := stage(h)
 		a.restoring.CompareAndSwap(h, nil)
 		if err != nil && h.ended.Load() {
+			h.wake() // the stage can have set a new deadline after end, and the server still reads the rest of the body
 			err = errUploadReplaced
 		}
 		return b, done, err

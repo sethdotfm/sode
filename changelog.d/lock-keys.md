@@ -1,0 +1,1 @@
+- No key of the page acts under the Lock or a sign-in pad. Before, Ctrl+, under the Lock opened Settings behind it, and Alt+Shift+T changed the theme. The keys of the browser, such as reload and paste, still work.
