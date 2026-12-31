@@ -19,11 +19,6 @@ export const LATER = [
     why: 'Skip on a Drawn line is yellow, and it does not wait for Take. The Grid is outside the ticket of the buttons',
   },
   {
-    file: 'gridpanelconfirm.js',
-    has: /tone\('warn', 'alert'\)/,
-    why: 'The left-out routes in a Confirm are a yellow caution, as on the main page. The two change together',
-  },
-  {
     file: 'panelkeepalive.js',
     has: /bl-btn--commit/,
     why: 'Save of an Instance name is yellow while it waits: unsaved work is yellow in the kit and in AGENTS.md (owner)',

@@ -117,6 +117,10 @@ export function missingNote(missing, shown = 4) {
   return `Not found: ${missing.slice(0, shown).join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
 }
 
+// The match list's note for a text that finds nothing. added: it finds only destinations that are in the boxes already.
+export const noMatchNote = (k, text, added) =>
+  added ? 'This destination is added.' : `No ${k === 'src' ? 'source' : 'destination'} matches "${text.trim()}".`;
+
 // ("Cam 3" → "Cam", "Prmpt A" → "Prmpt", "Mon 2 B" → "Mon"): trailing digits and single letters set apart by a space.
 export function nameStem(name) {
   let s = name.trim();

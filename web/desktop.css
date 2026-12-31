@@ -29,7 +29,7 @@
 }
 .sode__boxes .bl-btn.sode__patch {
   font-size: var(--bl-text-lg);
-  padding-inline: var(--bl-space-8);
+  padding-inline: var(--bl-space-6);
 }
 /* The arrow, the + and the grid have a large glyph, to suit the tall boxes. */
 .sode__boxes .bl-icon.sode__glyph {

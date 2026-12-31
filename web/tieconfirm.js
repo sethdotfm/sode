@@ -13,6 +13,7 @@ import { NO_TAKE, onRouterChange, drawnAs, pinFoot, unpin, redrawBody, changeNot
 import { modal } from './modal.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
+import { takeWord } from './gridpanelphone.js';
 import { keyLabel, isLetter } from './keys.js';
 import { PREVIEW_DRAW, nowOf, rightsNote, planBlocked } from './plans.js';
 import { slider } from './slide.js';
@@ -58,12 +59,15 @@ function build() {
     onEsc: () => goBack(),
   });
   const { root, dialog } = m;
+  // Not in the body, which scrolls: the sentence is always in view, over the buttons.
+  const prompt = el('div', 'sode__prompt sode__confirm-prompt');
+  body.after(prompt);
   const trap = { show: m.show, hide: m.hide };
   dialog.addEventListener('keydown', onKey);
   back.addEventListener('click', () => pressBack());
   cancel.addEventListener('click', () => close());
   take.addEventListener('click', () => sendTake());
-  ui = { root, dialog, count, body, back, cancel, take, slide, handle, track, trap };
+  ui = { root, dialog, count, body, prompt, back, cancel, take, slide, handle, track, trap };
   placeParts();
 }
 
@@ -210,17 +214,16 @@ function draw(o, nodes) {
   const none = nothingGoes(o);
   const stopped = none || !!blockText(o);
   const hint = o.back ? 'Esc goes back to the tie lines and keeps your choices.' : 'Press Esc to cancel.';
-  ui.body.replaceChildren(
-    ...nodes,
-    ...[note.node(tiePreview(o.picks).routes, PREVIEW_DRAW.words)].filter(Boolean),
-    el(
-      'div',
-      'sode__prompt',
-      ...(none ? [el('span', null, 'Nothing to take: each route is left out.')] : stopped ? [] : [el('span', 'sode__keyname', 'Press ', keyEl, ' to take.')]),
-      el('span', 'bl-hint sode__hint sode__keyname', hint),
-    ),
+  ui.body.replaceChildren(...nodes, ...[note.node(tiePreview(o.picks).routes, PREVIEW_DRAW.words)].filter(Boolean));
+  ui.prompt.replaceChildren(
+    ...(none ? [el('span', null, 'Nothing to take: each route is left out.')] : stopped ? [] : [el('span', 'sode__keyname', 'Press ', keyEl, ' to take.')]),
+    el('span', 'bl-hint sode__hint sode__keyname', hint),
   );
-  ui.take.replaceChildren('Take ', cap);
+  const word = takeWord(o.picks.filter((p) => !heldOf(p)).length);
+  ui.take.replaceChildren(word, ' ', cap);
+  const label = `Slide to ${word.toLowerCase()}`;
+  ui.track.querySelector('.sode__slide-label').textContent = label;
+  ui.handle.setAttribute('aria-label', label);
   ui.take.setAttribute('aria-keyshortcuts', key.toUpperCase());
   ui.take.disabled = true;
   commitLook(ui.take, true);

@@ -544,10 +544,6 @@
 .sode-tieconfirm .sode__prompt {
   gap: var(--bl-space-4);
 }
-/* The plan reads from the top, and the key to press sits at the foot, over Take. */
-.sode-tieconfirm__body > .sode__prompt {
-  margin-top: auto;
-}
 
 /* The phone layout (tiepicker.js placeParts): both dialogs fill the screen over the keyboard (--vvh and --vvt from
    mobile.js). The steps are one under the other in one scroll with no wires, since the Path box says the chain. */

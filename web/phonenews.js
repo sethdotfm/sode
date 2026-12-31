@@ -28,7 +28,7 @@ export const newsNow = () => {
   return null;
 };
 
-// onChange: the page's own line over Go says it on the Levels step.
+// onChange: the page's own line over Take says it on the Levels step.
 export function phoneNews(onChange) {
   const view = $('mobile-view');
   const box = $('m-result');

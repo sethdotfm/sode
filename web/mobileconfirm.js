@@ -1,7 +1,21 @@
 // The phone's Confirm sheet: a bottom sheet with a slider to send. It is a dialog as the others are (trapDialog): Esc, a
 // press beside it and a Lock close it, and Tab stays in it.
 import { $, el } from './core.js';
-import { planVerb, showResult, planBlocked, planNow, planStopped, stopWords, planSummary, planRoutes, PREVIEW_DRAW, sendTakes, VERBS } from './plans.js';
+import {
+  planVerb,
+  planTakes,
+  showBlocked,
+  planBlocked,
+  planNow,
+  planStopped,
+  stopWords,
+  planSummary,
+  planRoutes,
+  PREVIEW_DRAW,
+  sendTakes,
+  VERBS,
+} from './plans.js';
+import { takeWord } from './gridpanelphone.js';
 import { lockout } from './widgets.js';
 import { slider } from './slide.js';
 import { trapDialog } from './dialogkeys.js';
@@ -19,7 +33,7 @@ export function mobileConfirm(reset) {
   function openSheet(plan) {
     if (guardTieUndo(plan, openSheet)) return;
     const { block, prot, tie } = planBlocked(plan);
-    if (block) return showResult(block.kind, block.title, block.text, null, block.topic);
+    if (block) return showBlocked(block, plan);
     if (tie) return tieTake(plan, prot, { onSent: (p) => VERBS[p.verb].resets && reset(), confirm: showSheet });
     showSheet(plan);
   }
@@ -30,8 +44,6 @@ export function mobileConfirm(reset) {
     note.reset();
     draw(plan, prot, summary(plan, prot));
     $('m-sheet-title').textContent = `Confirm ${planVerb(plan)}`;
-    $('m-slide-label').textContent = `Slide to ${planVerb(plan)}`;
-    handle.setAttribute('aria-label', `Slide to ${planVerb(plan)}`);
     if ($('m-sheet').hidden) back = document.activeElement;
     trap.show();
     handle.focus({ preventScroll: true });
@@ -48,6 +60,10 @@ export function mobileConfirm(reset) {
     pending?.lock.cancel(); // one replaced: its lockout must not unlock this one
     const text = drawnAs(nodes);
     $('m-sheet-body').replaceChildren(...nodes, ...[note.node(planRoutes(plan, prot), PREVIEW_DRAW.words)].filter(Boolean));
+    const n = planTakes(plan, prot);
+    const label = `Slide to ${n ? takeWord(n).toLowerCase() : planVerb(plan)}`;
+    $('m-slide-label').textContent = label;
+    handle.setAttribute('aria-label', label);
     slide.reset(true);
     pending = { plan, text, lock: planStopped(plan, prot) ? NO_TAKE : lockout(slide.enable) };
   }

@@ -184,6 +184,7 @@
       </div>
       <ul class="sode__staged-list" id="grid-staged-list" aria-label="Staged routes"></ul>
     </section>
+    <span class="bl-sr-only" id="box-say" aria-live="polite"></span>
     <div class="sode__result" id="result" aria-live="polite"></div>
     <!-- The History is not saved banner (historyunsaved.js), then the Broken banner (brokenbanner.js). The phone view has
          its own copies. -->
@@ -915,7 +916,7 @@
       </div>
       <div class="sode-m__picker" id="m-picker" hidden>
         <div class="sode-m__picks" id="m-picks" role="group" aria-label="Pick levels"></div>
-        <!-- Over the box: the composer grows up, so the boxes and Next or Go keep one place on each step. -->
+        <!-- Over the box: the composer grows up, so the boxes and Next or Take keep one place on each step. -->
         <div class="sode-m__ops">
           <div class="sode-m__words" id="m-ops" role="group" aria-label="Level words">
             <button type="button" class="bl-btn bl-btn--sm sode-m__key" data-op="not" tabindex="-1">not</button>
@@ -933,12 +934,12 @@
             <label class="bl-label sode-m__step" id="m-step" for="m-src">Source</label>
             <span class="bl-hint sode-m__nomatch" id="m-nomatch" aria-live="polite"></span>
           </span>
-          <!-- Both keep their room on each step, so Cancel and the field do not move. -->
+          <!-- Both keep their room on each step, so Clear and the field do not move. -->
           <span class="sode-m__routers">
             <span class="sode-m__router--src"><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm sode__box-router" id="m-src-router" tabindex="-1" hidden></button></span>
             <span class="sode-m__router--dst"><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm sode__box-router" id="m-dst-router" tabindex="-1" hidden></button></span>
           </span>
-          <button type="button" class="bl-btn bl-btn--outline bl-btn--sm sode-m__cancel" id="m-cancel" disabled>Cancel</button>
+          <button type="button" class="bl-btn bl-btn--outline bl-btn--sm sode-m__cancel" id="m-cancel" disabled>Clear</button>
         </div>
         <span class="sode-m__field">
           <input id="m-src" class="bl-input sode-role sode-role--src sode-m__input" placeholder="Source" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
@@ -959,9 +960,10 @@
 </main>
 
 <div class="bl-modal-backdrop sode__scrim" id="confirm" hidden>
-  <div class="bl-modal bl-modal--md" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body" tabindex="-1" id="confirm-dialog">
+  <div class="bl-modal bl-modal--md" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body confirm-prompt" tabindex="-1" id="confirm-dialog">
     <div class="bl-modal__header"><span class="bl-modal__title" id="confirm-title">Confirm take</span></div>
     <div class="bl-modal__body sode__confirm" id="confirm-body"></div>
+    <div class="sode__prompt sode__confirm-prompt" id="confirm-prompt"></div>
     <div class="bl-modal__footer sode-foot">
       <button type="button" class="bl-btn bl-btn--outline" id="confirm-cancel">Cancel</button>
       <button type="button" class="bl-btn bl-btn--commit sode__confirm-ok" data-commit id="confirm-ok">Take</button>
@@ -1093,9 +1095,9 @@
         <dt><kbd>?</kbd></dt><dd>This list</dd>
         <dt><kbd>Esc</kbd></dt><dd>Back to Source, at the top of the page</dd>
       </dl>
-      <div class="bl-label sode__label">Add from Patch Boxes (in the preset editor)</div>
+      <div class="bl-label sode__label">Add routes from the patch boxes (in the preset editor)</div>
       <dl>
-        <dt><kbd>Enter</kbd></dt><dd>Add the plan as a row</dd>
+        <dt><kbd>Enter</kbd></dt><dd>Add the routes to the preset</dd>
       </dl>
       <div class="bl-label sode__label">Settings</div>
       <dl>

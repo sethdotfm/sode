@@ -1,0 +1,13 @@
+- Take gives the number of routes when it sends more than one. Home, the Confirm, the Presets dialog and the slider on a phone all do.
+- With no Server link, Take says that nothing was sent and that the boxes keep the route. The routes under the boxes have the badge Last known until the link is back.
+- The routes of a source and of a destination have the same heading, for example "Currently on 2 destinations". It takes the place of Sending to, Feeding and Receiving from.
+- A text that matches nothing in Source or Destination says so in the match list, for example "No source matches". Enter and Take then mark the box.
+- A protected destination has the badge Protected in the Destination match list, on the desktop, on the phone and in the History filter. A take that Sode refuses says that nothing was sent.
+- The empty Source box has the red edge only after a press on Take or Enter with it empty. An Enter that picks a destination does not mark it.
+- The Confirm of an Undo shows the same table as a take, with Destination, Currently and Will get. The sentence with the letter to press is always in view, in each Confirm.
+- On the phone, the heading "Currently on" also has the source that the destination has now. It is over the match list, so the list does not cover it.
+- On the phone, the button that starts a take is Take, with the number of routes, and no longer Go. The button that empties the boxes is Clear, and no longer Cancel.
+- In the History of the phone, the person who made a take has a line of their own.
+- The Presets dialog's Add routes uses one word, route, and gives the total. On the desktop, an empty box that stops Add has the reason under it, and Enter in Source goes to Destination.
+- In a narrow window, Last and Next cut the name of the destination and keep the number and the count, for example "+2". The tip has the full text.
+- The focus ring of a preset on Home shows on all sides.

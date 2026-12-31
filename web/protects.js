@@ -90,6 +90,12 @@ export function holdBadge(h) {
   return b;
 }
 
+// The badge of a protected destination in a match list. null when dst is free.
+export function listHold(dst) {
+  const [h] = stateOf(dst).holds;
+  return h ? el('span', 'bl-badge', icon(holdLook(h).icon), holdWord(h)) : null;
+}
+
 // A Grid name's mark (gridpanelnodes.js paintDstMarks): the first hold's icon and short words, with every hold in
 // the tip. brief: the phone's words, which fit one line of a name. null when n is free.
 export function gridHold(n, brief = false) {

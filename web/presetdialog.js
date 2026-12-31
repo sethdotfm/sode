@@ -13,7 +13,8 @@ import { el, on, emit, icon, nameProblem, setTip, whyTip, commitLook, loadingLoo
 import { btn, emptyBox, labeled } from './formbits.js';
 import { chord, listStep, keyLabel } from './keys.js';
 import { parseLevels } from './levelview.js';
-import { presetPlan } from './plans.js';
+import { presetPlan, planBlocked, planTakes } from './plans.js';
+import { takeWord } from './gridpanelphone.js';
 import { fire, fillBoxes } from './presets.js';
 import { globalSaver, profileSaver, scopeWriter } from './globalsave.js';
 import { profileName, editTarget } from './profile.js';
@@ -38,6 +39,7 @@ import { suggestName } from './presetsaverules.js';
 import { freeName, unsavedGate, listMove, presetRows, NEW_NAME } from './presetdialogrules.js';
 import {
   allPresets,
+  presetNamesRead,
   presetsIn,
   findPreset,
   normPreset,
@@ -157,7 +159,7 @@ const sendBtn = btn(
 );
 const closeBtn = btn('bl-btn--outline', 'Close', () => close(), 'presets-close');
 // Amber is Take's alone here (owner): Save sends nothing. The Not saved badge and the note say what is unsaved.
-const takeBtn = btn('', 'Take', () => takeSel(false), 'presets-take');
+const takeBtn = btn('sode-presets__take', 'Take', () => takeSel(false), 'presets-take');
 commitLook(takeBtn, true);
 const saveBtn = btn('bl-btn--async', 'Save', () => save(), 'presets-save');
 
@@ -322,6 +324,13 @@ function takeSel(fill) {
   else fire(p.scope, p.name);
 }
 
+// Take counts the routes that it would send now.
+function paintTakes() {
+  const p = savedCur();
+  const plan = p && presetNamesRead(p) && presetPlan(p, parseLevels('') || []);
+  takeBtn.textContent = takeWord(plan ? planTakes(plan, planBlocked(plan).prot) : 0);
+}
+
 // The search keeps focus; the list moves under it (combobox with listbox).
 // A press on a row that moves must not stop its drag, so that row gives focus back to the search after the click.
 listEl.addEventListener('mousedown', (e) => {
@@ -462,6 +471,7 @@ function paint() {
   off(linkBtn, none || (onServer ? '' : 'Only a preset for Everyone or Me has an Item link.'));
   off(sendBtn, none);
   off(takeBtn, none);
+  paintTakes();
   commitLook(takeBtn);
   const b = busy();
   saveBtn.disabled = !has || ro || b || !dirty;
@@ -677,6 +687,7 @@ for (const ev of ['presets', 'profile', 'presetOrder']) on(ev, listsChanged);
 on('unsavedAsk', (a) => {
   if (open && dirty) a.unsaved = true;
 });
+on('tally', () => open && paintTakes());
 on('locking', () => {
   if (open) closeNow();
 });

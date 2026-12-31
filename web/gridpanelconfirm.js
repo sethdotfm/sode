@@ -1,68 +1,19 @@
 // A Grid panel's take confirm. It is the main page's churning-letter confirm (keyconfirm.js) over the #confirm markup
 // in panel.html. A take asks "Take 2 routes?" over the preview table (preview.js) that every take Confirm shows, in
 // destination number order.
-// An Undo reads as Home's Confirm (planSummary in plans.js): the same question and item heads (confirmtext.js),
-// numbered ends and Replacing. Levels and labels come from the adapter's GET /tally,
+// An Undo asks as Home's Confirm (planSummary in plans.js) and shows the same table. Levels and labels come from the adapter's GET /tally,
 // since the panel page reads no levels from the hello. Its lockout and Enter come from the panel read. The socket's hello fills
 // S.cfg late, or never when the socket is blocked.
 import { el, S, labelNode } from './core.js';
 import { bigScroll, SCROLLERS } from './bigscroll.js';
-import { strong, takeQuestion, planItemHead, keySentence } from './confirmtext.js';
+import { strong, takeQuestion, keySentence } from './confirmtext.js';
 import { previewNodes, levelSwatches } from './preview.js';
 import { nowRows as previewNow } from './previewrules.js';
 import { keyConfirm } from './keyconfirm.js';
-import { levelSlot } from './levelbox.js';
 import { levelTextOf } from './levels.js';
-import { tone } from './tones.js';
-
-// The main page's level bar (levelview.js levelBar) with the levels passed in: a fixed slot per level.
-function levelBar(tally, on) {
-  const levels = tally.levels;
-  const set = new Set(on);
-  const row = el(
-    'span',
-    'sode__bar',
-    ...levels.map((l) => {
-      const slot = levelSlot(l, set.has(l.level));
-      slot.dataset.hint = `Level ${l.label}`;
-      return slot;
-    }),
-  );
-  const odd = levels.length % 2;
-  if (odd) row.classList.add('sode__bar--odd');
-  row.style.setProperty('--sode-bar-cols', Math.floor(levels.length / 2) + odd);
-  row.setAttribute('role', 'img');
-  row.setAttribute('aria-label', `Levels ${levelTextOf(on, levels, tally.levelNumbering)}`);
-  return row;
-}
 
 // An end as Home's Confirm shows it: number and name, or the plain name for an end with no label item.
 const endText = (label, name) => (label ? labelNode(label) : name);
-// The main page's route end (routes.js endShow): the Sode chip of its role.
-const end = (k, kid) => el('span', `sode-chip sode-chip--${k} sode__end sode__end--${k}`, el('span', 'bl-truncate', kid));
-
-function routeRow(tally, g, item) {
-  return el(
-    'div',
-    'sode__route',
-    levelBar(tally, g.levels),
-    end('src', endText(g.srcLabel, g.srcName)),
-    el('span', 'sode__arrow', '→'),
-    end('dst', endText(item.dstLabel, item.dstName)),
-  );
-}
-
-// What each destination has before the take, as the main page's confirm shows it under Replacing (itemSummary in
-// plans.js). A plan made without the tally has no now.
-function nowRows(tally, item, boxed) {
-  if (!item.now?.length) return [];
-  const rows = [
-    el('div', 'bl-label sode__label', 'Replacing'),
-    ...item.now.map((r) => el('div', 'sode__route', levelBar(tally, r.levels), end('src', endText(r.srcLabel, r.srcName)))),
-  ];
-  return boxed ? [el('div', 'sode__plan-before', ...rows)] : rows;
-}
-
 const routesText = (n) => (n === 1 ? '1 staged route' : `${n} staged routes`);
 
 // Every route of an open Confirm can stop applying, or the tie lines were planned for other routes (livePlan).
@@ -117,7 +68,6 @@ function takeRows(tally, plan) {
 export function gridSummary(plan, tally) {
   if (plan.replace) return [el('div', null, 'Drop ', strong(routesText(plan.replace)), " and stage this panel's Undo?")];
   if (gridStopped(plan)) return [el('div', null, stopText(plan)), ...takeRows(tally, plan).slice(1)];
-  const n = plan.items.length;
   const label = (lbl, name) => lbl || { num: '', name };
   const srcs = new Map();
   for (const g of plan.items.flatMap((i) => i.groups)) if (!srcs.has(g.src)) srcs.set(g.src, label(g.srcLabel, g.srcName));
@@ -127,35 +77,11 @@ export function gridSummary(plan, tally) {
     [...srcs.values()],
     plan.items.map((i) => label(i.dstLabel, i.dstName)),
   );
-  // As the main page's planSummary (plans.js) shows what an undo leaves out. A take lists it in the preview table.
-  const left =
-    plan.warnings?.length && plan.verb === 'undo'
-      ? [
-          el(
-            'div',
-            tone('warn', 'alert'),
-            el('div', null, el('div', 'bl-alert__title', `${plan.warnings.length} left out`), ...plan.warnings.map((l) => el('div', null, l))),
-          ),
-        ]
-      : [];
-  if (plan.verb === 'undo') left.push(el('div', null, "Undo of this instance's last take."));
+  const left = plan.verb === 'undo' ? [el('div', null, "Undo of this instance's last take.")] : [];
   // A take across routers names its Reserved tie lines and the Affected destinations (docs/tielines-design.md, Panels).
   if (plan.also?.length) left.push(el('div', 'sode__plan-also', el('div', 'bl-label sode__label', 'Tie lines'), ...plan.also.map((l) => el('div', null, l))));
   if (plan.verb !== 'undo') return [...left, ...takeRows(tally, plan)];
-  if (n === 1) return [...left, question, ...plan.items[0].groups.map((g) => routeRow(tally, g, plan.items[0])), ...nowRows(tally, plan.items[0], false)];
-  return [
-    ...left,
-    question,
-    ...plan.items.map((item, i) =>
-      el(
-        'section',
-        'sode-role sode-role--dst sode__plan-item',
-        planItemHead(`${i + 1}/${n}`, label(item.dstLabel, item.dstName)),
-        ...item.groups.map((g) => routeRow(tally, g, item)),
-        ...nowRows(tally, item, true),
-      ),
-    ),
-  ];
+  return [...left, question, ...takeRows(tally, plan).slice(1)];
 }
 
 // onTake(plan) sends; onClose(plan) is a cancel. live(plan) reads an open plan again (livePlan, gridpanelplan.js). settings() is the panel read's confirm, or null before a read.
@@ -171,6 +97,7 @@ export function gridConfirm({ tally, settings, live, onTake, onClose }) {
   return keyConfirm({
     cfg,
     verb: (plan) => plan.verb,
+    count: (plan) => (plan.replace ? 0 : plan.items.length),
     now: live,
     polled: true,
     routes: (plan) => (plan.replace ? [] : gridPreview(plan).routes),

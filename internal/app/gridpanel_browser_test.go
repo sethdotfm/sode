@@ -126,7 +126,7 @@ func TestChromeGridPanelTake(t *testing.T) {
 	if lines := strings.Split(rows, "|"); len(lines) != 2 || !strings.HasPrefix(lines[0], "3 DSM1;") || !strings.HasPrefix(lines[1], "4 DSM2;") || !strings.HasSuffix(lines[0], ";bar") {
 		t.Errorf("the preview's rows are %q", rows)
 	}
-	if p := b.eval(`document.querySelector('#confirm-body .sode__prompt').textContent`).(string); !strings.HasSuffix(p, " to take. Press Esc to cancel.") {
+	if p := b.eval(`document.getElementById('confirm-prompt').textContent`).(string); !strings.HasSuffix(p, " to take. Press Esc to cancel.") {
 		t.Errorf("the confirm's foot is %q", p)
 	}
 	b.shot("confirm")

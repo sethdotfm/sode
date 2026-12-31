@@ -275,6 +275,22 @@
 .sode-m__now[hidden] {
   display: none;
 }
+/* While a field has the focus, the card is over the match list, which covers nothing of its heading. Its other rows give
+   the list their room. */
+.sode-m--typing .sode-m__now {
+  order: -1;
+}
+.sode-m--typing .sode-m__now:not([hidden]):has(~ .sode-m__matches:not([hidden])) {
+  flex-shrink: 0;
+}
+.sode-m--typing .sode-m__now:has(~ .sode-m__matches:not([hidden])) .sode-m__now-card > :not(.sode-m__now-head) {
+  display: none;
+}
+.sode-m--typing .sode-m__now:not([hidden]) ~ .sode-m__matches {
+  flex: 0 1 auto;
+  margin-top: auto;
+  position: static;
+}
 .sode-m__now-card {
   align-items: flex-start;
   display: flex;
@@ -285,13 +301,16 @@
   align-items: center;
   align-self: stretch;
   display: flex;
-  gap: var(--bl-space-3);
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--bl-space-1) var(--bl-space-3);
+}
+.sode-m__now-protect {
+  margin-inline-start: auto;
 }
 /* The words give way before the name. */
 .sode-m__now-dst {
   display: flex;
-  flex: 1 1 0;
+  flex: 0 1 auto;
   gap: 0.5ch;
   min-width: 0;
   white-space: nowrap;
@@ -486,10 +505,19 @@
 [data-short] .sode-m__match {
   min-height: var(--bl-control-h);
 }
+/* The words of a row (Protected, Outside rights) are on a line under the name, so + keeps its place on a narrow phone. */
 .sode-m__match {
+  display: grid;
   flex: 0 0 auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.sode-m__match > .sode__menu-tag {
+  grid-column: 1 / -1;
+  justify-self: end;
 }
 .sode-m__match > .sode__menu-add {
+  grid-column: 3;
+  grid-row: 1;
   height: var(--bl-control-h);
   width: var(--bl-control-h-lg);
 }
@@ -612,7 +640,7 @@
 [data-short].sode-m--typing .sode-m__thread:has(~ .sode-m__now:not([hidden])) {
   display: none;
 }
-/* A small phone: room for a result with its help link over the composer. It is the same with no result, so a press on Go
+/* A small phone: room for a result with its help link over the composer. It is the same with no result, so a press on Take
    moves nothing here. */
 @media (max-height: 599.98px) {
   .sode-m__pin {
@@ -671,7 +699,7 @@
 [data-short] .sode-m__bar {
   padding-block: var(--bl-space-2);
 }
-/* Over the bar: the composer grows up, so the field, Cancel and Next stay. Each chip has a fixed half of the row, so
+/* Over the bar: the composer grows up, so the field, Clear and Next stay. Each chip has a fixed half of the row, so
    what one holds moves nothing. */
 .sode-m__last {
   flex: none;
@@ -692,7 +720,7 @@
 .sode-m__composer:has(.sode__router-menu:not([hidden])) {
   overflow: visible;
 }
-/* The router buttons of Source and Destination share one place beside Cancel. */
+/* The router buttons of Source and Destination share one place beside Clear. */
 .sode-m__routers {
   display: grid;
   flex: none;
@@ -751,11 +779,13 @@
 .sode-m__actions > .sode-m__add {
   flex: none;
 }
-/* One width for Next, Go and Add, not the width of the word. */
+/* One width for Next, Take and Add, not the width of the word. */
 .bl-btn.sode-m__go {
   flex: 0 1 auto;
   min-width: min-content;
-  width: calc(var(--bl-control-h) * 2);
+  /* Room for "Take 999". */
+  padding-inline: var(--bl-space-2);
+  width: max(calc(var(--bl-control-h) * 2), 4.25rem);
 }
 
 .sode-m__scrim {
