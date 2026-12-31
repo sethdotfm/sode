@@ -53,7 +53,7 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
     showSlot(err, false);
     go.disabled = false;
     commitLook(go);
-    if (back?.isConnected) back.focus();
+    if (back?.isConnected) back.focus({ preventScroll: true });
     back = null;
     onClose(ok);
   }

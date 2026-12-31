@@ -365,7 +365,7 @@ function closeUsers() {
   isOpen = false;
   clientsTab.shownNow(false);
   dlg.hide();
-  if (back?.isConnected) back.focus();
+  if (back?.isConnected) back.focus({ preventScroll: true });
 }
 manage.addEventListener('click', openUsers);
 

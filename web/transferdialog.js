@@ -137,7 +137,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
     importer.reset();
     exportBtn.textContent = 'Export';
     dlg.hide();
-    if (back?.isConnected) back.focus();
+    if (back?.isConnected) back.focus({ preventScroll: true });
   }
 
   x.openDialog = () => {

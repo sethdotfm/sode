@@ -80,7 +80,7 @@ function show() {
 
 function close() {
   dlg.hide();
-  if (back?.isConnected) back.focus();
+  if (back?.isConnected) back.focus({ preventScroll: true });
 }
 
 const setCheck = (id, v) => ($(id).checked = !!v);

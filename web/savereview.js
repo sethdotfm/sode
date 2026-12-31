@@ -142,7 +142,7 @@ export function reviewSave({
     const end = (send) => {
       step = null;
       ui.dlg.hide();
-      if (back?.isConnected) back.focus();
+      if (back?.isConnected) back.focus({ preventScroll: true });
       resolve(send);
     };
 
