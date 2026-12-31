@@ -6,7 +6,7 @@ import { levelBar, levelsShown, levelsPhrase, oneLevel } from './levelview.js';
 import { srcRow, endShow, endButton } from './routes.js';
 import { viaWordMark } from './viaview.js';
 import { timeNodes, hideHistoryOn } from './device.js';
-import { historyPager, beforeGroups, entryNote, undoneBadge, statusNode, failedClass, groupLevels, groupRouter, groupIds, routeNote } from './history.js';
+import { historyPager, beforeGroups, entryNote, undoneBadge, statusNode, failedClass, groupBars, groupIds, routeNote, setFoot } from './history.js';
 import { planEmpty, showResult } from './plans.js';
 import { forwardStep, redoSteps, keepRedo } from './stepback.js';
 import { undoStep, rowOf, planOf } from './undostep.js';
@@ -297,7 +297,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     const row = tableRow('sode__hist-row' + (arrived.group(f, open) ? ' bl-enter' : '') + failedClass({ f }) + curClass(`f${f.group}`), [
       ['bl-num bl-text-muted sode__hist-id', groupIds(f)],
       histTime(f.entries[0].time),
-      ['sode__hist-bar', gridOf(groupLevels(f), groupRouter(f), groupIds(f))],
+      ['sode__hist-bar', groupGrids(f)],
       [null, el('span', 'sode__hist-route sode__hist-route--boxes', ...routeNodes(view.route(f)), undoneBadge(f.undone), byLabel(f))],
       [null, statusNode({ f })],
       [null, disc],
@@ -318,6 +318,14 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     body.id = kidsId;
     if (open) body.append(...f.shown.flatMap((e) => histRow(e, true)), ...followerRows(f));
     return body;
+  }
+
+  // One grid for each router of the Group. With two or more, each has its router's prefix.
+  function groupGrids(f) {
+    const bars = groupBars(f);
+    const grids = bars.map((b) => gridOf(b.levels, b.router, groupIds(f)));
+    if (bars.length === 1) return grids[0];
+    return el('span', 'sode__hist-bars', ...bars.flatMap((b, i) => [el('span', 'bl-label sode__label', routerData(b.router).prefix), grids[i]]));
   }
 
   // External follows: Externals that seem to follow the confirm. A keyboard cursor stop, as a Group is (key w<group>).
@@ -375,8 +383,13 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       autoOpen.clear();
     }
     // No head over an empty list: Chrome then keeps it a layout table, as before the head.
-    histList.replaceChildren(...(list.length ? [histHead] : []), ...list.map((r) => (r.f ? groupRow(r.f) : el('tbody', null, ...histRow(r.e)))));
-    $('history-more').replaceChildren(...[emptyNote(list, pager.fetching()), pager.button()].filter(Boolean));
+    const bodies = list.map((r) => {
+      const body = r.f ? groupRow(r.f) : el('tbody', null, ...histRow(r.e));
+      if (pager.enters(r)) body.firstChild.classList.add('bl-enter');
+      return body;
+    });
+    histList.replaceChildren(...(list.length ? [histHead] : []), ...bodies);
+    setFoot($('history-more'), [emptyNote(list, pager.fetching()), pager.button()]);
     paintFind();
     if (scroll === true && keyMode()) histList.querySelector('.sode__hist-row--cur')?.scrollIntoView({ block: 'nearest' });
   }

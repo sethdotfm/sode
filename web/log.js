@@ -431,8 +431,9 @@ function shownRows() {
   return newestFirst() ? rows : sortRows(rows, sort, SORTS);
 }
 
+// Rows of a load: they enter, as a live row does.
 function appendRows(es) {
-  tbody.append(...es.map((e) => row(e)));
+  tbody.append(...es.map((e) => row(e, true)));
   shown.push(...es);
 }
 

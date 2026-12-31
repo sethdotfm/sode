@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rowsMoved, rowMark, pressMoved, aimed, AIM_MS } from '../rowguard.js';
+import { rowsMoved, rowMark, pressMoved, aimed, olderRows, AIM_MS } from '../rowguard.js';
 import { whoseText } from '../whosechange.js';
 
 const rows = (...xs) => xs.map((x) => (typeof x === 'string' ? { key: x, mark: x } : x));
@@ -78,4 +78,15 @@ test('an Undo of another change names whose it is', () => {
   );
   // An External is never the person's own, also with an id that an old take had.
   assert.equal(who([{ id: 1, ext: true }], ['k1']), 'Not your change: External');
+});
+
+test('older rows that a load adds come in during a hold, and new rows wait', () => {
+  const ids = (...n) => n.map((id) => ({ e: { id } }));
+  const older = (shown, next) => olderRows(shown, next).map((r) => r.e.id);
+  assert.deepEqual(older(ids(5, 4), ids(5, 4, 3, 2)), [3, 2]);
+  assert.deepEqual(older(ids(5, 4), ids(6, 5, 4, 3)), [3]);
+  // A new row that pushes the last one out of the list adds none.
+  assert.deepEqual(older(ids(5, 4), ids(6, 5)), []);
+  // A stack that changes and pulls one more row into a list of the same length adds none.
+  assert.deepEqual(older(ids(5, 4, 3), ids(6, 4, 2)), []);
 });

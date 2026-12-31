@@ -77,6 +77,13 @@
 .sode__bar-pick[aria-disabled="true"] {
   cursor: default;
 }
+/* A Group across routers: each router's prefix beside its grid. */
+.sode__hist-bars {
+  align-items: center;
+  display: grid;
+  gap: var(--bl-space-2);
+  grid-template-columns: auto minmax(0, 1fr);
+}
 .sode__hist-toggle {
   gap: var(--bl-space-2);
   justify-self: start;

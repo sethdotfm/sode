@@ -345,17 +345,17 @@ export const groupRowEntries = (f) => {
 };
 export const groupPartial = (f) => !!f.shown && f.shown.length < groupRowEntries(f).length;
 
-// The router that the levels bar of a Group shows: the one with the most levels, the first of equals. A router with one
-// level always takes the whole signal, so its bar would say nothing about the other routes.
-export const groupRouter = (f) => {
-  const count = (e) => routerData(e.router || '').levels.length;
-  return f.entries.reduce((best, e) => (count(e) > count(best) ? e : best), f.entries[0])?.router || '';
-};
-// That router's own levels only: level 3 of another router is another level.
-export const groupLevels = (f) => {
-  const r = groupRouter(f);
-  const on = new Set(f.entries.filter((e) => (e.router || '') === r).flatMap((e) => e.levels));
-  return [...on].filter((u) => routerData(r).levelBy.has(u)).sort((a, b) => a - b);
+// The levels of a Group on each of its routers, in router order: level 3 of one router is not level 3 of another.
+export const groupBars = (f) => {
+  const on = new Map();
+  for (const e of f.entries) {
+    const router = e.router || '';
+    on.set(router, [...(on.get(router) || []), ...e.levels]);
+  }
+  const at = (uid) => S.routers.findIndex((r) => r.uid === uid);
+  return [...on]
+    .sort(([a], [b]) => at(a) - at(b))
+    .map(([router, all]) => ({ router, levels: [...new Set(all)].filter((u) => routerData(router).levelBy.has(u)).sort((a, b) => a - b) }));
 };
 
 export function groupIds(f) {
@@ -388,6 +388,10 @@ export const SEARCH_PAGE = 500;
 export function historyPager(step, visible = () => true) {
   const cap = () => (narrowed() ? SEARCH_PAGES : AUTO_PAGES);
   let own = 0; // what pg.shown was before a match further down made it larger
+  let btn = null;
+  let edge = 0; // a row older than this id came by the last Load more
+  const entered = new Set();
+  const rowId = (r) => (r.f ? r.f.entries[0].id : r.e.id);
   const pg = {
     shown: step,
     auto: 0,
@@ -410,33 +414,54 @@ export function historyPager(step, visible = () => true) {
     fetching: () => S.histLoading || (visible() && S.histMore && histRows(S.hist).length < pg.shown && pg.auto < cap()),
     hasMore: () => histRows(S.hist).length > pg.shown || S.histMore,
     more() {
+      const last = histRows(S.hist).slice(0, pg.shown).at(-1);
+      edge = last ? rowId(last) : 0;
       pg.shown += step;
       pg.auto = 0;
       if (histRows(S.hist).length < pg.shown) requestHistory();
       emit('history');
     },
+    // True one time for each row that a load brought, so a later draw does not replay its entry.
+    enters(r) {
+      const id = rowId(r);
+      if (id >= edge || entered.has(id)) return false;
+      entered.add(id);
+      return true;
+    },
+    // The same element at each draw, so the fill of a pull runs back.
     button() {
       if (!S.hist.length || !pg.hasMore()) return null;
-      const b = el('button', 'bl-btn bl-btn--async', 'Load more');
-      b.type = 'button';
-      b.disabled = S.histLoading;
-      loadingLook(b, S.histLoading);
-      b.addEventListener('click', pg.more);
-      return b;
+      if (!btn) {
+        btn = el('button', 'bl-btn bl-btn--async', 'Load more');
+        btn.type = 'button';
+        btn.addEventListener('click', pg.more);
+      }
+      btn.disabled = S.histLoading;
+      loadingLook(btn, S.histLoading);
+      return btn;
     },
   };
   on('filters', () => {
     pg.auto = 0;
+    edge = 0;
   }); // it is possible that a new filter needs older pages
   // First, since the new search can reveal its own match (historyfinder.js).
   onFirst('search', () => {
     pg.auto = 0;
+    edge = 0;
     if (own) pg.shown = own;
     own = 0;
   });
   pagers.add(pg);
   return pg;
 }
+// Puts nodes under a list. A node that is there stays in place, since a move ends its transition.
+export function setFoot(box, nodes) {
+  const want = nodes.filter(Boolean);
+  for (const n of [...box.children]) if (!want.includes(n)) n.remove();
+  want.forEach((n, i) => box.children[i] !== n && box.insertBefore(n, box.children[i] || null));
+}
+
 export function attachFollows(e) {
   const follows = S.hist.filter((x) => x.follow === e.id);
   return follows.length ? { ...e, follows } : e;
