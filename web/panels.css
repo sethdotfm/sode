@@ -2102,9 +2102,19 @@ body {
 .sode-edge__note[hidden] {
   display: none;
 }
-/* The Follow the router note keeps its line while it is hidden. */
+/* The Follow the router note, and what a Clear removed with its Undo. The slot keeps its room while it is empty. */
 .sode-edge__noteslot {
-  min-height: 1lh;
+  align-items: center;
+  display: flex;
+  min-height: var(--bl-control-h-sm);
+}
+.sode-edge__undo {
+  align-items: center;
+  display: flex;
+  gap: var(--bl-space-4);
+}
+.sode-edge__undo[hidden] {
+  display: none;
 }
 .sode-edge__noteslot > .sode-edge__note {
   overflow: hidden;

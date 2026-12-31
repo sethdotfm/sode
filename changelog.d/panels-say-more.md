@@ -3,3 +3,4 @@
 - In the Panel Editor, Find stays where you opened it while you fill cells. It no longer jumps to the next cell, and its list keeps its place.
 - In the Panel Editor, the fields of the Cell tab stay in place when you type the text of a cell.
 - In the editor of a Grid panel, Add from the router keeps its place when you add names. When a search shows nothing, it says why.
+- In the editor of a Grid panel, Clear says how many names it removed and has an Undo button. Control+Z (Command+Z on a Mac) works from each place on the page but a text field.
