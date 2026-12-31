@@ -227,3 +227,12 @@ The simulator starts with destination d routed from source d on every level (`SI
 - `tieconfirmlong_browser_test.go`: `TestChromeTieConfirmLongPlan` opens the tie confirm and the take Confirm with 24 routes at 1440x900 and 1280x713, Scale 100 and 150. It fails when a row of the route table cannot be seen.
 - `tiereview_browser_test.go`: the tie confirm page after a second press in one place, at 100, 450 and 900 ms. It runs on a phone and on the desktop, for 1 route and for 24. It also checks a preset whose stored tie lines need no question. Before a tap after `touchDrag`, call `stillBoxes`: the fling goes on after a script scrolls, and the row moves away from the tap.
 - `phonepopups_browser_test.go`: the popups and dialogs of a phone, at 390x844 and 320x568 and at Scale 100, 130 and 150. They are the Grid popup, the Tie line picker, its confirm page and the sign-in pad. The dialogs are Presets, Protect, Palette, Filters and Save as preset. `phoneFault` fails on cut words, a key name and a scroll box with no height. It also fails on a main button that is under 44 px high, covered or out of view. `phoneKeyboard` sets the marks that mobile.js sets while the keyboard is up. `SODE_BROWSER_SHOTS` gives a picture of each state.
+
+## Real windows on Windows
+
+`.github/workflows/windows-keys.yml` runs `.github/winkeys` on a hosted Windows machine, one job for each of Chrome, Edge and Firefox. It is for what headless Chrome cannot show: the focus of the browser's menu, a switch of the browser's tab, and AltGr. SendInput sends each key as a scan code. DevTools and WebDriver BiDi only read the page. It starts by hand (Actions > windows-keys) or on a push that changes its own files, and it is not a required check. So run it by hand after a change to `presetkeys.js` or `presetstriprules.js`.
+
+- Sode is tab 10 of 11, so no digit can switch to its own tab without a sign.
+- The first step is a control. Ctrl+2 must switch the tab, and a bare Alt on a plain page must move the focus to the menu.
+- Each step is passed, failed or "cannot be done here" (a warning, with the reason). The table is in the run's summary, and the screenshots and logs are the artifact.
+- `break` proves that the check can fail. With `page`, Sode does not handle Alt+digit and a bare Alt. With `tab`, the check presses Ctrl+digit, and the left Alt in the place of AltGr. Both must be red.
