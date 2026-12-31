@@ -176,7 +176,8 @@ func TestChromeUndoShowsTheTable(t *testing.T) {
 		t.Fatalf("take: %d %s", rec.Code, rec.Body)
 	}
 	undo := `[...document.querySelectorAll('#history button')].find((n) => n.textContent.trim() === 'Undo all' && !n.disabled)`
-	b.waitFor("the take in History", `!!`+undo)
+	// Each route comes into the Group with its own answer from the router.
+	b.waitFor("the take in History with its three routes", `!!`+undo+` && document.querySelector('.sode__hist-group [aria-expanded]:not([aria-haspopup])')?.textContent.includes('3')`)
 	b.eval(undo + `.click(); true`)
 	b.waitFor("the Undo Confirm", `!document.getElementById('confirm').hidden && document.getElementById('confirm-title').textContent === 'Confirm undo'`)
 	b.shot("undo")

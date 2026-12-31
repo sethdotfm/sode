@@ -374,7 +374,7 @@ func TestChromeDocsOnPhone(t *testing.T) {
 	b.waitFor("the result's link", `!!`+link)
 	b.eval(link + `.scrollIntoView({ block: 'center', behavior: 'instant' }); true`)
 	b.shot("result")
-	if on := b.eval(`(` + rows + `)(` + link + `, [...document.querySelectorAll('button')].filter((n) => /^(Take|Clear)/.test(n.textContent.trim())))`); on != false {
+	if on := b.eval(`(` + rows + `)(` + link + `, [...document.querySelectorAll('button')].filter((n) => !n.closest('.sode-lock') && /^(Take|Clear)/.test(n.textContent.trim())))`); on != false {
 		t.Error("the result's link is on the row of Take or Clear")
 	}
 	b.check()
