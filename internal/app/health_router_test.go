@@ -5,7 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"runtime"
+	goruntime "runtime"
 	"strings"
 	"testing"
 
@@ -149,7 +149,7 @@ func TestWholeState(t *testing.T) {
 // The memory and the size of the Communication Log are for a caller that can read the log, as the address of a router is.
 func TestStatusGivesMemoryAndLogSize(t *testing.T) {
 	a, _, _, _, _ := healthTwoRouters(t)
-	runtime.GC() // live is 0 before the first one
+	goruntime.GC() // live is 0 before the first one
 	size := func(withLog bool) map[string]any {
 		t.Helper()
 		rec := httptest.NewRecorder()
