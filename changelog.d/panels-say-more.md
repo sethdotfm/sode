@@ -10,3 +10,4 @@
 - The header of a Buttons panel shows the panel name and the instance name with no labels. Only a signed-in person who can edit the panel sees Kiosk mode and Full width.
 - A long name on a cell of a Buttons panel breaks at spaces only, then gets smaller, then loses its middle. So two names that differ at the end stay different. The tip has the full name.
 - On a phone, a cell of a Buttons panel has room for two lines, and the sources of a Multiview window wrap to the width. Back is beside Clear and Take, and the three have one text size.
+- The Panels page and the editor use one name, Open panel, and it opens in the same tab. The buttons of a panel are in three even rows, with Delete alone.

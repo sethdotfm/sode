@@ -189,7 +189,7 @@ test('labels say who a panel acts as and who may use it', () => {
   assert.equal(shareLabel({ mode: 'named', users: [] }), 'Nobody');
 });
 
-test('Launch opens the panel and Edit opens the editor on it, both relative to Sode root', () => {
+test('Open panel opens the panel and Edit opens the editor on it, both relative to Sode root', () => {
   assert.equal(launchHref('p-1'), 'panels/p-1');
   assert.equal(editHref('p-1'), 'panels/editor?panel=p-1');
 });

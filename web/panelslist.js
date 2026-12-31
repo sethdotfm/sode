@@ -136,23 +136,26 @@ function detail(p) {
   box.replaceChildren();
   if (!p && S.gone) box.append(el('p', 'bl-hint', `${S.gone} was deleted, or it is no longer shared with you.`));
   if (!p) return;
-  // The phone keeps Launch and Open now (docs/panels-design.md, Phone and touch).
+  // The phone keeps Open panel and Open now (docs/panels-design.md, Phone and touch).
   const phone = layout() === 'phone';
   const acts = phone ? [] : actionsFor(p);
-  const main = el('div', 'sode-ov__acts-main');
-  main.append(link('Launch', 'play', '', launchHref(p.id), 'mod+enter'));
+  // Three rows of three equal columns: what a person does most, then the ways to give the panel to others, then Delete apart.
+  const rowOf = () => el('div', 'bl-toolbar__group sode-ov__acts-row');
+  const main = rowOf();
+  main.append(link('Open panel', 'play', '', launchHref(p.id), 'mod+enter'));
   if (acts.includes('edit')) main.append(link('Edit', 'pencil', '', editHref(p.id), 'mod+e'));
   if (acts.includes('copy')) main.append(button('Save a copy', 'copy', '', 'copy', p.id));
+  if (acts.includes('share')) main.append(button('Share', 'share-2', '', 'share', p.id));
+  const last = rowOf();
   if (acts.includes('delete')) {
     const armed = S.armed === p.id;
-    main.append(button(armed ? 'Press again to delete' : 'Delete', 'trash-2', `${armed ? 'bl-btn--danger' : 'bl-btn--ghost'} sode-ov__delete`, 'delete', p.id));
+    last.append(button(armed ? 'Press again to delete' : 'Delete', 'trash-2', `${armed ? 'bl-btn--danger' : 'bl-btn--ghost'} sode-ov__delete`, 'delete', p.id));
   }
-  const more = el('div', 'sode-ov__acts-more');
+  const more = rowOf();
   if (acts.includes('push')) more.append(button('Push to panels', 'send', '', 'push', p.id));
   if (!phone && S.me) more.append(button('Send a copy', 'forward', '', 'send', p.id));
   if (!phone && (S.trusted || p.canEdit)) more.append(button('Assign to', 'monitor-smartphone', '', 'assign', p.id));
-  if (acts.includes('share')) more.append(button('Share', 'share-2', '', 'share', p.id));
-  const bar = el('div', 'sode-ov__acts', main, more.childElementCount ? more : null);
+  const bar = el('div', 'sode-ov__acts', ...[main, more, last].filter((x) => x.childElementCount));
   const kv = el(
     'dl',
     'sode-ov__kv',
@@ -460,7 +463,7 @@ export function runPanelsList() {
       e.preventDefault();
       move(step);
     } else if (e.key === 'Enter' && ids.length) {
-      // The highlighted panel is already the chosen one; Enter hands the keyboard to Launch, so the next Enter opens it.
+      // The highlighted panel is already the chosen one; Enter hands the keyboard to Open panel, so the next Enter opens it.
       e.preventDefault();
       if (!ids.includes(S.cur)) choose(ids[0]);
       document.querySelector('#panels-detail a[href]')?.focus();

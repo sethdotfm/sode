@@ -56,10 +56,17 @@ func TestChromePanelsListKeys(t *testing.T) {
 	key(find, "j", "KeyJ", true)
 	b.waitFor("Ctrl+J moves down", cur+` === '`+first+`'`)
 	key(find, "Enter", "Enter", false)
-	b.waitFor("Enter focuses Launch", `document.activeElement?.textContent.includes('Launch')`)
-	b.waitFor("the tips of Launch and Edit give their keys, and the buttons show no key cap", `(() => {
+	b.waitFor("Enter focuses Open panel", `document.activeElement?.textContent.includes('Open panel')`)
+	sizeTo(b, 1440, 900)
+	b.waitFor("three rows of three equal columns: Open panel, Edit, Share, then the ways to give the panel to others, then Delete alone at the right", `(() => {
+		const rows = [...document.querySelectorAll('#panels-detail .sode-ov__acts-row')].map((x) => [...x.children]);
+		const words = rows.map((x) => x.map((n) => n.textContent.trim()).join()).join('|');
+		const at = (n) => { const q = n.getBoundingClientRect(); return [Math.round(q.left), Math.round(q.width)].join(); };
+		return words === 'Open panel,Edit,Share|Push to panels,Send a copy,Assign to|Delete' && at(rows[0][0]) === at(rows[1][0]) && at(rows[0][1]) === at(rows[1][1]) && at(rows[0][2]) === at(rows[1][2]) && at(rows[2][0]) === at(rows[0][2]); })()`)
+	b.shot("actions")
+	b.waitFor("the tips of Open panel and Edit give their keys, and the buttons show no key cap", `(() => {
 		const [launch, edit] = document.querySelectorAll('#panels-detail a[href]');
-		return /^Launch \(.*Enter\)$/.test(launch?.dataset.sodeTip) && /^Edit \(.*e\)$/i.test(edit?.dataset.sodeTip) && !document.querySelector('#panels-detail kbd'); })()`)
+		return /^Open panel \(.*Enter\)$/.test(launch?.dataset.sodeTip) && /^Edit \(.*e\)$/i.test(edit?.dataset.sodeTip) && !document.querySelector('#panels-detail kbd'); })()`)
 
 	b.eval(`document.activeElement.blur()`)
 	key(`document.body`, "e", "KeyE", true)

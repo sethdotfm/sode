@@ -1260,25 +1260,20 @@ body {
   gap: var(--bl-space-3);
   margin-bottom: var(--bl-space-3);
 }
-/* Both rows have one set of columns, each at least 12.5rem (the armed Delete's words), so the buttons line up and a narrow window wraps them
-   before a label is cut. Delete stays apart in the last column of the first row. */
-.sode-ov__acts-main,
-.sode-ov__acts-more {
-  align-items: center;
+/* The rows have one set of three equal columns, so the buttons line up. A column is 12.5rem or more (the armed Delete's words),
+   so a narrow window has fewer of them and no label is cut. Delete is in the last column of its row. */
+.sode-ov__acts-row {
   display: grid;
   gap: var(--bl-space-3);
-  grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(min(12.5rem, 100%), (100% - 2 * var(--bl-space-3)) / 3), 1fr));
 }
 .sode-ov__acts .bl-btn {
   height: var(--sode-h-action);
   min-width: 0;
 }
-/* The armed Delete reads "Press again to delete"; the min-width (the column's) holds both labels, so it does not move. */
+/* The armed Delete reads "Press again to delete"; the column holds both labels, so it does not move. */
 .sode-ov__acts .sode-ov__delete {
   grid-column: -2 / -1;
-  justify-content: flex-end;
-  justify-self: end;
-  min-width: min(12.5rem, 100%);
 }
 /* Room for "Push to 99 panels" and "Press again to delete" (panelpush.js). */
 .sode-ov__push,

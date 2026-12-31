@@ -36,7 +36,7 @@ func TestChromePanelsListLive(t *testing.T) {
 	open := `document.querySelector('.sode-ov__item[aria-current="true"]')?.dataset.id`
 	title := `document.querySelector('.sode-ov__title')?.firstChild.textContent`
 
-	// A new panel that sorts first comes in, and the open panel and its Launch button are the same nodes.
+	// A new panel that sorts first comes in, and the open panel and its Open panel button are the same nodes.
 	b.eval(`window.launch = document.querySelector('#panels-detail a[href]'); launch.focus()`)
 	makePanel(t, a, ana, `{"name":"Alpha desk"}`)
 	b.waitFor("the new panel shows", `document.querySelectorAll('.sode-ov__item').length === 2`)
@@ -58,7 +58,7 @@ func TestChromePanelsListLive(t *testing.T) {
 	b.eval(`document.body.dispatchEvent(new PointerEvent('pointerup', {bubbles: true}))`)
 	b.waitFor("the new name", title+` === 'EVS 1'`)
 	b.waitFor("the new layout", `document.querySelectorAll('#panels-detail .sode-ov__thumb i').length === 7`)
-	b.waitFor("focus stays on Launch", `document.activeElement?.textContent.includes('Launch')`)
+	b.waitFor("focus stays on Open panel", `document.activeElement?.textContent.includes('Open panel')`)
 
 	// A deleted open panel says so. Another panel never takes its place, so no other Delete comes under the pointer.
 	if rec := apiSend(a, "DELETE", "/api/v1/panels/"+desk, ana, ""); rec.Code >= 300 {

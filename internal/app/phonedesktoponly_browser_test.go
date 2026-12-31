@@ -6,7 +6,7 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// The phone layout keeps the panel list, Launch and Preferences. The other actions need a computer or Use desktop layout.
+// The phone layout keeps the panel list, Open panel and Preferences. The other actions need a computer or Use desktop layout.
 func TestChromePhoneDesktopOnly(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -22,7 +22,7 @@ func TestChromePhoneDesktopOnly(t *testing.T) {
 	row := `document.querySelector('[data-id="` + id + `"].sode-ov__item')`
 	b.waitFor("the panel in the list", `!!`+row)
 	b.eval(row + `.click(); true`)
-	b.waitFor("Launch stays", `!!document.querySelector('#panels-detail .sode-ov__acts-main > a.bl-btn:first-child')?.offsetParent`)
+	b.waitFor("Open panel stays", `!!document.querySelector('#panels-detail .sode-ov__acts-row > a.bl-btn:first-child')?.offsetParent`)
 	b.waitFor("the desktop-only message in place of the editor, Assign to, keys and sharing", `(() => {
 		const m = document.querySelector('#panels-detail .sode__desktop-only');
 		return !!m?.offsetParent && m.textContent.includes('Open Sode on a computer to edit, share, assign or delete panels and manage their keys.')
