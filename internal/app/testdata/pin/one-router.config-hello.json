@@ -8,6 +8,7 @@
       "takeCap": 4
     },
     "autoLockMinutes": 0,
+    "backupKeep": 14,
     "browserDefaults": {
       "clock": "24",
       "density": "2",
@@ -48,6 +49,7 @@
     "requireHttps": false,
     "resultDismissSeconds": 8,
     "routerShow": "name",
+    "scheduledBackup": true,
     "sourceColor": "",
     "takeColor": "",
     "tieHopWeight": 1,
@@ -148,6 +150,7 @@
   "versions": {
     "api": "e86e61ed7cd5033e",
     "autoLockMinutes": "af63ad4c86019caf",
+    "backupKeep": "07f88e07b4ba01d8",
     "browserDefaults": "e9bf8c83b0adf251",
     "confirmEnter": "b5fae2c14238b978",
     "confirmLockoutMs": "22c30b18047d0590",
@@ -184,6 +187,7 @@
     "router/a1a1a1a1a1a1a1a1/title": "6865fb43ed8cd273",
     "routerShow": "18b3b613123c71ec",
     "routers/order": "e7918631e070f729",
+    "scheduledBackup": "5b5c98ef514dbfa5",
     "sourceColor": "07cc7607b4949e25",
     "takeColor": "07cc7607b4949e25",
     "tieHopWeight": "af63ac4c86019afc",

@@ -106,3 +106,4 @@ pinsBox.addEventListener('change', () => {
   xi.sizeLater();
 });
 $('xi-open')?.addEventListener('click', xi.openDialog);
+export const openImport = xi.openImport;

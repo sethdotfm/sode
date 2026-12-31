@@ -158,5 +158,11 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
     dlg.show();
     focusBox(dlg.dialog);
   };
+  // The dialog on its Import tab with a file: a restore, so Replace import is picked.
+  x.openImport = (file) => {
+    x.openDialog();
+    tabs.select(`${id}-import-tab`);
+    importer.restore(file);
+  };
   return x;
 }

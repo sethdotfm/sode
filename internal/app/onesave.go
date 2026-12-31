@@ -41,6 +41,7 @@ var sectionRoles = map[string]sectionTag{
 	"panels":            {config.RoleAdministrator, false},
 	"proxy":             {config.RoleAdministrator, false},
 	"export-import":     {config.RoleAdministrator, false},
+	"scheduled-backup":  {config.RoleAdministrator, false},
 	"run-setup-again":   {config.RoleAdministrator, false},
 }
 

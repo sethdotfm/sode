@@ -60,6 +60,12 @@ func (f *inflight) close() <-chan struct{} {
 	return ch
 }
 
+func (f *inflight) closing() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.shut
+}
+
 // left: for the log line when the limit cuts the wait short ("batch 2, config 1").
 func (f *inflight) left() string {
 	f.mu.Lock()

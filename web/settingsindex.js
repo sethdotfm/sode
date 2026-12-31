@@ -107,6 +107,7 @@ export const DICT = {
     'kiosk',
     'wall tablet',
   ],
+  'scheduled-backup': ['backup', 'back up', 'restore', 'nightly', 'automatic', 'schedule', 'recovery', 'disaster', 'data folder', 'zip', 'download'],
   'run-setup-again': ['setup', 'set up', 'wizard', 'first run', 'start again', 'fresh install'],
   locks: [
     'password',

@@ -69,6 +69,8 @@ func TestEverySettingsSectionSaves(t *testing.T) {
 		"newUserDefaults":      config.NewUserDefaults{Persistent: true, NoAutoLock: true},
 		"trustedProxies":       []string{"10.0.0.2"},
 		"publicPanels":         false,
+		"scheduledBackup":      false,
+		"backupKeep":           5,
 		"newPanelActs":         "session",
 	}
 	// Saved only from an HTTPS address through a trusted proxy; settings_https tests cover it.
