@@ -3,7 +3,7 @@
 run: 1
 phase: building
 session: session_01EGyR6Mq3UnVmipbzDiQohn
-last step: 2026-12-31T07:54:01Z Owner's usage cap recorded: 20% in total by the end of run 2
+last step: 2026-12-31T07:56:51Z Owner's goal recorded: UI, UX and consistency first
 heartbeat: 2026-12-31T07:52:20Z
 
 Approved: run 1 with its merge into main after the gate, then run 2 with no merge. Run 3 after the owner merged run 2.
@@ -21,3 +21,4 @@ The owner said: "This project has used 10% of my limit so far. I don't want to u
 - This goes before the plans of run 1 and run 2. A session cannot read the owner's usage meter.
 - No agent that the plan does not need. One builder at a time where it can be. No speculative reviews.
 - After run 1 is merged, stop and ask the owner for the meter. Do not start run 2 before the owner answers. A session that the schedule starts obeys this too: it ends at once if the state is "waits for the owner's meter".
+- The owner's goal, 2026-12-31: "The biggest goal of this work is UI and UX improvements and consistency." When usage is short, that work comes first.
