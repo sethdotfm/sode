@@ -5,3 +5,4 @@
 - In the editor of a Grid panel, Add from the router keeps its place when you add names. When a search shows nothing, it says why.
 - In the editor of a Grid panel, Clear says how many names it removed and has an Undo button. Control+Z (Command+Z on a Mac) works from each place on the page but a text field.
 - On a Buttons panel, the current source says "Showing here" on its green. The dashed edge of the destination that you view no longer crosses the words at the bottom of its cell.
+- The bar of the Live Editor says "A take here changes the router."
