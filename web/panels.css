@@ -835,6 +835,11 @@ body {
 .sode-panel__cell > * {
   --sode-strip: max(1.05rem, min(27cqh, 16cqi));
 }
+/* A cell of a panel with no set shape has no height to measure (cqh), so the strip follows the height of a row. */
+:root:not([data-layout="phone"]) .sode-panel__grid:not([data-cell-shape]) > .sode-panel__cell:not(.sode-tile) > * {
+  --sode-state-max: calc(10vh / var(--sode-rows, 1));
+  --sode-strip: max(1.05rem, min(15vh / var(--sode-rows, 1), 16cqi));
+}
 /* The words of a cell with the kit's crosspoint look stand in the middle of the room over its strip, which has the full
    width of the cell. The words give way before the strip does. */
 .sode-panel__cell:not(.sode-tile):has(> .sode-tile__state) {
@@ -852,6 +857,10 @@ body {
 }
 :root[data-layout="phone"] .sode-panel__cell:not(.sode-tile):has(> .sode-tile__state) > :is(span, small):not(.sode-tile__state, .sode-panel__art) {
   padding-inline: calc(var(--bl-space-1) / 2);
+}
+/* Beside artwork the name is smaller, so that the artwork has a row also with a long name. */
+:root:not([data-layout="phone"]) .sode-panel__grid:not([data-cell-shape]) > .sode-panel__cell[data-label-pos]:has(> .sode-tile__state) {
+  --sode-text-max: calc(12vh / var(--sode-rows, 1));
 }
 /* A name has two lines in a cell of a set shape, and a long one is smaller there (--sode-chars is panelview.js's). Other cells
    are as high as their words. */
@@ -962,8 +971,10 @@ body {
 .sode-panel__cell:has(> .sode-tile__state) > .sode-panel__art {
   inset-block-end: var(--sode-strip);
 }
-.sode-tile[data-label-pos] > .sode-panel__art {
+.sode-panel__cell[data-label-pos]:has(> .sode-tile__state) > .sode-panel__art {
   inset: auto;
+}
+.sode-tile[data-label-pos] > .sode-panel__art {
   padding: var(--bl-space-1) var(--bl-space-2);
 }
 .sode-tile[data-label-pos] > .sode-tile__words {

@@ -281,7 +281,10 @@ button.sode-level:disabled {
   color: var(--bl-text-muted);
 }
 .sode-tile__state {
-  font-size: max(var(--bl-text-2xs), min(8.6cqi * var(--sode-fs), 15cqh * var(--sode-fs), 160cqi / var(--sode-chars), 19cqh, 11cqi));
+  font-size: max(
+    var(--bl-text-2xs),
+    min(8.6cqi * var(--sode-fs), 15cqh * var(--sode-fs), 160cqi / var(--sode-chars), 19cqh, 11cqi, var(--sode-state-max, 100vmax))
+  );
   line-height: 1.1;
 }
 .sode-tile:disabled :is(.sode-tile__main, .sode-tile__name, .sode-tile__state) {
