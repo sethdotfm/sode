@@ -351,8 +351,10 @@ func (b *tab) post(method string, params any) {
 	_ = b.conn.Write(ctx, websocket.MessageText, data)
 }
 
+// The test leaves the page here, so a leave warning (staged routes, unsaved changes) gets Leave.
 func (b *tab) open(url string) {
 	b.t.Helper()
+	defer b.leave.Store(b.leave.Swap(true))
 	b.call("Page.navigate", map[string]any{"url": url})
 }
 
@@ -360,6 +362,7 @@ func (b *tab) open(url string) {
 // so a wait right after location.reload() can pass on it. The next step then runs on a half-parsed page.
 func (b *tab) reload() {
 	b.t.Helper()
+	defer b.leave.Store(b.leave.Swap(true))
 	b.eval(`window.sodeBeforeReload = true; location.reload(); true`)
 	b.waitFor("the page reloads", `!window.sodeBeforeReload && document.readyState !== 'loading'`)
 }

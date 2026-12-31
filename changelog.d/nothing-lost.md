@@ -1,0 +1,1 @@
+- **Staged routes do not go with no warning.** With a route staged, or with a destination added in the Destination box, the browser asks before you leave or reload the main page or a live panel. A reload that Sode starts does not ask, and a panel in kiosk mode does not ask.

@@ -78,8 +78,10 @@ import { tieTake } from './tieflow.js';
 import { guardTieUndo } from './tieundo.js';
 import { guardNext } from './pressguard.js';
 import { picksNow, endNow, sayGone } from './picknow.js';
+import { askWhileStaged } from './leaveguard.js';
 
 let dsts = [];
+askWhileStaged(() => layout() !== 'phone' && dsts.length > 0);
 const chosen = (d) => dsts.some((x) => sameEnd(x, d));
 const MAX_MATCHES = 100;
 // hold is what the box holds (boxpick.js). list(rt) is the box's list on router rt (routerData); with none, on the box's

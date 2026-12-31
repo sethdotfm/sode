@@ -6,6 +6,7 @@
 // When a new one takes over, the page reloads, so it never runs with a newer Sode. A page that started online has its
 // files from Sode already. The hello's build check (core.js) reloads it when Sode changes.
 import { on, once } from './core.js';
+import { selfReload } from './leaveguard.js';
 
 export function registerShell() {
   const sw = navigator.serviceWorker;
@@ -21,6 +22,6 @@ export function registerShell() {
     if (offlineStart) reg.then((r) => r?.update()).catch(() => {});
   });
   sw.addEventListener('controllerchange', () => {
-    if (offlineStart && had) location.reload();
+    if (offlineStart && had) selfReload();
   });
 }

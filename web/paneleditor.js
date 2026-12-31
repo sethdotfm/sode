@@ -1,5 +1,6 @@
 // Runs /panels/editor as the signed-in user. runEditor returns the seams the other editor modules use (see the end).
 import { $, on, S, routerData } from './core.js';
+import { selfReload } from './leaveguard.js';
 import { newPanelActs, actsSavedNote } from './panelsrules.js';
 import { sessionFetch, jsonCall, startSession } from './sessionkey.js';
 import { namesFrom, NO_NAMES, cellNamesFrom, fixedDestsOf, artLeftOut } from './panelrules.js';
@@ -863,7 +864,7 @@ export async function runEditor() {
     leaving = true;
     live.stop();
     document.querySelector('.sode-ed').hidden = true;
-    location.reload();
+    selfReload();
   }
   // Names come from the REST read, which applies the user's Rights. The socket says when the router's names change,
   // so the cells and the Grid lists show a rename at once, as an open panel does.
