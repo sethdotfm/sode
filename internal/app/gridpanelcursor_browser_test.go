@@ -28,7 +28,8 @@ const gridCued = `(() => {
 
 func gridCursorOn(b *tab, what string, i, j int) {
 	b.t.Helper()
-	b.waitFor(what, fmt.Sprintf(`%s === '%d,%d'`, gridCursor, i, j))
+	// A timeout shows the last exception, so it says where the cursor is and what the last pointer move was over.
+	b.waitFor(what, fmt.Sprintf(`(() => { const at = %s; if (at === '%d,%d') return true; throw new Error('the cursor is on "' + at + '", the pointer was at ' + window.__pointer); })()`, gridCursor, i, j))
 }
 
 // The check reports the delay from pointer to cursor and does not assert it.
@@ -128,6 +129,7 @@ func TestChromeGridPanelCursor(t *testing.T) {
 		window.__lag = [];
 		document.addEventListener('pointermove', (e) => {
 			const t0 = e.timeStamp;
+			window.__pointer = [e.pointerType, Math.round(e.clientX), Math.round(e.clientY), e.target.className, e.target.dataset?.src, e.target.dataset?.dst].join(' ');
 			requestAnimationFrame(() => window.__lag.push(performance.now() - t0));
 		});
 		return true;
