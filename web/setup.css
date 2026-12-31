@@ -45,10 +45,12 @@
 .sode-setup__foot {
   flex: none;
 }
+/* position: the kit hides a choice's radio with position absolute. Outside this box, a focus on it scrolls the panel. */
 #setup-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  position: relative;
 }
 .sode-setup__body {
   padding-top: var(--bl-space-5);
