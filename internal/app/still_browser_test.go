@@ -498,7 +498,7 @@ func TestChromeButtonsStayInPlaceMain(t *testing.T) {
 		{"Capture status Save as preset", stillCapture(true), ".sode-gridpop__band", ".sode-gridpop__save", `!!document.getElementById('preset-save-name')?.offsetParent`},
 		{"Capture status Clear", stillCapture(true), ".sode-gridpop__band", ".sode-gridpop__clear", `document.querySelector('.sode-gridpop__save').disabled`},
 		{"Capture status, the end", stillCapture(true), ".sode-gridpop__band", ".sode-gridpop__capture", `!document.querySelector('.sode-gridpop__take').disabled`},
-		{"Grid popup Select All", stillGrid, ".sode-gridpop__band", "#panel-lvl-all", `true`},
+		{"Grid popup All levels", stillGrid, ".sode-gridpop__band", "#panel-lvl-all", `true`},
 		{"History three dots", func(p stillPage) { p.home(false) }, "#patch-view", "#history .sode__hist-more-btn", `!!document.querySelector('.sode-more__menu')`},
 		{"History level grid", func(p stillPage) { p.home(false) }, ".sode__boxes", "#history .sode__hist-bar .sode__bar-pick", `document.getElementById('lvl').value !== ''`},
 		{"History Find or Filter", stillHistoryFind(false), ".sode__recent-tools", "#history-find .bl-switch__input", `document.querySelector('#history-search [data-search-src]').placeholder === 'Filter by Source'`},
@@ -746,7 +746,7 @@ func TestChromeButtonsStayInPlacePhone(t *testing.T) {
 			p.waitFor("Undo", `!document.getElementById('m-undo').disabled`)
 			p.eval(`new Promise((r) => setTimeout(() => r(true), 1100))`) // a tap this soon after the take does nothing
 		}, "#mobile-view", "#m-undo", `!document.getElementById('m-sheet').hidden`},
-		{"Phone Levels, Select None", stillPhone("lvl"), ".sode-m__composer", "#m-all", `document.getElementById('m-lvl').placeholder === 'none'`},
+		{"Phone Levels, No levels", stillPhone("lvl"), ".sode-m__composer", "#m-all", `document.getElementById('m-lvl').placeholder === 'none'`},
 		{"Phone, Dismiss of a result", func(p stillPage) {
 			p.home(true)
 			p.eval(`import('/banner.js').then((m) => { m.showResult('error', 'Take failed', 'DSM1: no answer', null, 'fixFailed'); return true; })`)

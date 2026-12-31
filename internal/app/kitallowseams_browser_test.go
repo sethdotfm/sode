@@ -13,7 +13,7 @@ import (
 // one color for each level on every screen. They also cover the phone at a large Scale.
 
 // composerFault names each fault of the main page's composer, or is empty. Source, Destination, Levels and Take have
-// one top and the composer's tall height. No two level picks overlap, and no pick overlaps Select All, Take or Clear.
+// one top and the composer's tall height. No two level picks overlap, and no pick overlaps All levels, Take or Clear.
 const composerFault = `(() => {
 	const out = [];
 	const r = (n) => n.getBoundingClientRect();
@@ -37,7 +37,8 @@ const composerFault = `(() => {
 	return out.join('; ');
 })()`
 
-// The check uses Density 1 and 3, on a wide and a narrow window. Take and the Source, Destination and Levels boxes stay
+// The check uses Density 1 and 3, on a wide and a narrow window. The narrow one is 1440 px at Density 3, since at
+// 1280 px its boxes are in two rows. Take and the Source, Destination and Levels boxes stay
 // on one row. They have one top and one tall height. The level picks wrap with no overlap, also with Take and Clear.
 func TestChromeSeamComposerAtEachDensity(t *testing.T) {
 	b := startBrowser(t)
@@ -54,7 +55,7 @@ func TestChromeSeamComposerAtEachDensity(t *testing.T) {
 	for _, d := range []string{"1", "3"} {
 		b.eval(`import('./device.js').then((m) => { m.setPref('density', '` + d + `'); return true; })`)
 		b.waitFor("Density "+d, root+`.dataset.density === '`+d+`'`)
-		for _, w := range []int{1920, 1280} {
+		for _, w := range []int{1920, map[string]int{"1": 1280, "3": 1440}[d]} {
 			at := fmt.Sprintf("Density %s at %d px", d, w)
 			sizeTo(b, w, 1080)
 			b.waitFor(at, fmt.Sprintf(`innerWidth === %d`, w))
@@ -175,7 +176,7 @@ const underPhone = `(() => {
 // scroll sideways and no element is past the viewport's edge. No desktop part shows through the phone view. The check
 // runs at rest with a History card. It runs again at each step of a route: Source and Destination with their match
 // lists, and Levels with the level picker. The level picker also cuts nothing off at Scale 130 on 360 px. Where the
-// row has room (Scale 100 on 360, 390 and 430 px), Select All stays beside the picks and does not go under them.
+// row has room (Scale 100 on 360, 390 and 430 px), All levels stays beside the picks and does not go under them.
 func TestChromeSeamPhoneReflowAtScale150(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -243,9 +244,9 @@ func TestChromeSeamPhoneReflowAtScale150(t *testing.T) {
 		b.eval(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`)
 		if got := b.eval(`(() => {
 			const k = document.getElementById('m-picks').getBoundingClientRect(), a = document.getElementById('m-all').getBoundingClientRect();
-			return a.top >= k.bottom - 0.5 && a.right <= innerWidth && document.getElementById('m-all').contains(document.elementFromPoint((a.left + a.right) / 2, (a.top + a.bottom) / 2)) ? '' : 'picks ' + JSON.stringify(k) + ', Select All ' + JSON.stringify(a);
+			return a.top >= k.bottom - 0.5 && a.right <= innerWidth && document.getElementById('m-all').contains(document.elementFromPoint((a.left + a.right) / 2, (a.top + a.bottom) / 2)) ? '' : 'picks ' + JSON.stringify(k) + ', All levels ' + JSON.stringify(a);
 		})()`).(string); got != "" {
-			t.Errorf("at %d px, Scale 100, Select All is not whole under the picks: %s", w, got)
+			t.Errorf("at %d px, Scale 100, All levels is not whole under the picks: %s", w, got)
 			b.shot(fmt.Sprintf("phone-%d-scale-100-levels", w))
 		}
 	}
