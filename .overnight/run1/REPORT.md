@@ -12,6 +12,7 @@
 - **T10:** VoiceOver, a real phone and a real password manager.
 
 - **T22, #1026:** all five Windows steps passed in Chrome, Edge and Firefox on a hosted Windows machine ([run](https://github.com/sethdotfm/sode/actions/runs/52885164379), [proof that it can fail](https://github.com/sethdotfm/sode/actions/runs/52884356854)). Left: the Mac step (Option+digit on an empty key types its character). The keys come from SendInput and not from a physical keyboard. #1026 and #989 stay open until the owner says that this is enough. Nobody looked at the screenshots, since this session cannot reach the artifact host.
+- **T24, #884 and #788:** the two commands for real gear are in `docs/reference.md`, "Checks on real gear": `go run ./cmd/gearcheck watch` (reads Sode only) and `go run ./cmd/gearcheck connect` (one connect, asks two times). They ran on the simulator only. The first one also answers if the 2 s link check of T21 is too strict for the real Ultrix.
 
 ## Choices
 - **T6:** the kit's docs, `templates/` and `panels/` are in the repo and are not embedded. The manual sets Scale 100, since the kit's default is now Auto.
@@ -31,10 +32,13 @@
 - **T23:** the backup runs at 03:00 in the time zone of the server. One that was missed runs a minute after the start, and a failed one again each hour. It needs free space of twice the larger of the last and the new file. Sode keeps 1 to 100 files. "This browser" settings are not in the file. The pages show a failure only to an Administrator, but the server sends its cause to each page.
 - **T21:** the Communication Log gets one row for each 10 s of good link checks, and a row for each check that failed. A take now lets the router be silent for 3 s before the link drops. It was 6 s.
 - **T15:** slow wheel clicks add up until a pause of 1.5 s. Loaded rows come in with the kit's short motion, and the spinner shows only while the server loads. The levels bars of a Group across routers have the router's prefix (A, B).
+- **T24:** `GET /api/v1/status` gives the memory and the log size, for a key with the scope `log` only. `watch` lists what to look at and has no pass or fail, since #884 leaves the limits open.
 
 ## Faults that the run made and fixed
 - **T12** left the boxes of Home 1.3 px off center with Hide History on. T19's builder found it, and it is fixed on T19's branch.
 - **T11** made the setup dialog scroll when a choice out of view was selected. T20's builder found it, and it is fixed on T20's branch.
+- **T23:** a sign-out right after Settings opened left a read of the backups on its way, and it ended in an error in the browser's console. The sign-out ends the read now.
+- Two checks did not fit the window and the speed of the CI machines: the panel editor's menu lay over the square that the check pressed (T1 made the menu smaller, so it goes to a new place), and a banner check counted one frame too many.
 
 ## Left
 - **T14:** `B.cam` in Grid Find finds nothing, as before run 1.
