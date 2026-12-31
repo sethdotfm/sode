@@ -34,6 +34,7 @@ type result struct {
 // check is one run: the Sode tab is tab 10 of 11. Ctrl+1 to Ctrl+8 go to a tab by place and Ctrl+9 to the last one, so
 // no digit that switches the tab can stay on Sode's.
 type check struct {
+	name     string
 	b        browser
 	sode     string // the browser's id of the Sode tab
 	full     string // Sode with nine presets
@@ -91,7 +92,7 @@ func main() {
 	flag.Parse()
 	log.SetFlags(log.Ltime | log.Lmicroseconds)
 
-	c := &check{full: *full, part: *part, out: *out, mods: []key{keyAlt}, altGr: keyAltGr}
+	c := &check{name: *name, full: *full, part: *part, out: *out, mods: []key{keyAlt}, altGr: keyAltGr}
 	if *brk == "tab" {
 		c.mods, c.altGr = []key{keyCtrl}, keyAlt
 	}
@@ -120,7 +121,7 @@ func main() {
 	c.bareAlt()
 	c.altGrKeys()
 	c.emptyKeys()
-	if !c.report(*name) {
+	if !c.report() {
 		os.Exit(1)
 	}
 }
@@ -163,10 +164,12 @@ func (c *check) waitTab(url string) string {
 	return id
 }
 
-// stop ends the run: the check has no result to give.
+// stop ends the run as failed.
 func (c *check) stop(why string) {
 	screenshot(filepath.Join(c.out, "stopped.png"))
-	log.Fatalf("stopped: %s (window in front: %q)", why, frontTitle())
+	c.add(result{"The run stopped, and the steps after it did not run", failed, fmt.Sprintf("%s (window in front: %q)", why, frontTitle()), "stopped.png"})
+	c.report()
+	os.Exit(1)
 }
 
 func (c *check) eval(tab, js string) string {
@@ -225,6 +228,7 @@ func (c *check) waitChips(n int) {
 func (c *check) focusSource() {
 	var p struct{ X, Y float64 }
 	must(json.Unmarshal([]byte(c.eval(c.sode, `(() => {
+		document.getElementById('src').scrollIntoView({ block: 'center' });
 		const r = document.getElementById('src').getBoundingClientRect(), d = devicePixelRatio;
 		return JSON.stringify({ X: (screenX + (outerWidth - innerWidth) / 2 + r.left + r.width / 2) * d, Y: (screenY + outerHeight - innerHeight + r.top + r.height / 2) * d });
 	})()`)), &p))
@@ -357,10 +361,12 @@ func (c *check) previews() {
 				shot = c.shot("1-preview.png")
 			}
 			c.stillOnSode(what)
-			press(keyEsc)
-			if !until(2*time.Second, func() bool { return c.state(c.sode).Confirm == "" }) {
-				c.bad("%s: Esc does not close the preview", what)
-				c.eval(c.sode, `document.getElementById('confirm-cancel').click(), ''`)
+			if c.state(c.sode).Confirm != "" { // with no dialog, Esc starts keyboard mode
+				press(keyEsc)
+				if !until(2*time.Second, func() bool { return c.state(c.sode).Confirm == "" }) {
+					c.bad("%s: Esc does not close the preview", what)
+					c.eval(c.sode, `document.getElementById('confirm-cancel').click(), ''`)
+				}
 			}
 		}
 		c.focusSource()
@@ -511,8 +517,8 @@ func (c *check) emptyKeys() {
 }
 
 // report writes the results and tells if no step failed.
-func (c *check) report(browser string) bool {
-	ok := true
+func (c *check) report() bool {
+	ok, browser := true, c.name
 	md := fmt.Sprintf("### %s %s\n\n| Step | Result | Note |\n|---|---|---|\n", browser, c.b.version())
 	for _, r := range c.results {
 		ok = ok && r.Status != failed
