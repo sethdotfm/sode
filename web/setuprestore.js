@@ -5,9 +5,9 @@
 import { $, el, request } from './core.js';
 import { applyBrowser } from './browserapply.js';
 import { failedLines, lostText } from './importrules.js';
-import { restorePinProblem, pinMistake, restoreFailedText, restoreRefused } from './setupwizardrules.js';
+import { restorePinProblem, pinMistake, pinsDiffer, restoreFailedText, restoreRefused } from './setupwizardrules.js';
 import { pinShow } from './pinshow.js';
-import { pinWarning } from './pinwarning.js';
+import { pinWarning, differNote } from './pinwarning.js';
 import { setTopic } from './docslink.js';
 import { setTone } from './tones.js';
 
@@ -121,6 +121,7 @@ function askPin(file, text) {
   };
   const [pinBox, pin] = field('setup-restore-pin', 'New PIN');
   const [pin2Box, pin2] = field('setup-restore-pin2', 'Repeat PIN');
+  pin2Box.append(differNote('setup-restore-pin2-err', pin, pin2, hooks.max()));
   const problem = () => restorePinProblem(pin.value, pin2.value, hooks.max());
   const check = () => ($('setup-next').disabled = busy || !!problem());
   const go = () => {
@@ -136,7 +137,9 @@ function askPin(file, text) {
   for (const i of [pin, pin2]) {
     i.addEventListener('input', () => {
       check();
-      if (!busy) say(problem(), pinMistake(pin.value, pin2.value, hooks.max()) ? '' : 'hint');
+      if (busy) return;
+      const args = [pin.value, pin2.value, hooks.max()];
+      say(pinsDiffer(...args) ? '' : problem(), pinMistake(...args) ? '' : 'hint');
     });
   }
   showPage(

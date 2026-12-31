@@ -217,6 +217,14 @@ func TestChromeSetupFootStaysInPlace(t *testing.T) {
 		title := b.eval(`document.getElementById('setup-title').textContent`)
 		b.waitFor("Next is on", `!document.getElementById('setup-next').disabled`)
 		b.eval(`document.getElementById('setup-next').click(); true`)
+		if title == "Router setup" {
+			// No router answers here, so Next asks first.
+			b.waitFor("Next asks", `/^The router does not answer/.test(document.getElementById('setup-err').textContent)`)
+			if now := at(); now != was {
+				t.Errorf("the question moved the footer to %s, was %s", now, was)
+			}
+			b.eval(`document.getElementById('setup-next').click(); true`)
+		}
 		b.waitFor(fmt.Sprintf("the step after %v", title), fmt.Sprintf(`document.getElementById('setup-title').textContent !== %q`, title))
 		if now := at(); now != was {
 			t.Errorf("after %v the footer is at %s, was %s", title, now, was)
