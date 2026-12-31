@@ -35,6 +35,13 @@ test('an undo that confirmed every level marks the take Undone', () => {
   assert.equal(mark(list, 2), null);
 });
 
+test('an undo that was itself undone does not mark its take', () => {
+  const list = [take(3, { undo: 2 }), take(2, { undo: 1 }), take(1)];
+  assert.equal(mark(list, 1), null);
+  assert.equal(mark(list, 2).text, 'Undone');
+  assert.equal(mark([take(4, { undo: 3 }), ...list], 1).text, 'Undone');
+});
+
 test('an undo that failed on some levels gives Partly undone with the levels that went back', () => {
   const list = [take(2, { undo: 1, ok: false, failed: [2] }), take(1)];
   const m = mark(list, 1);

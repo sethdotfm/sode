@@ -281,6 +281,8 @@ export function createSmartMenu(host, { facts, toGrid, drop, area = viewport, pl
     const box = { w: root.offsetWidth, h: root.offsetHeight };
     const at = place({ sel, anchor: sel.anchor, box, sub, areas, gap: GAP });
     root.dataset.side = at.side;
+    // At a new Scale the menu has a new size, and the kept place can put it past the window.
+    if (kept && (kept.menu.left + box.w > innerWidth || kept.menu.top + box.h > innerHeight)) kept = null;
     const { left, top } = held() ?? kept?.menu ?? at;
     root.style.left = `${left}px`;
     root.style.top = `${top}px`;

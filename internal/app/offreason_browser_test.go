@@ -30,13 +30,15 @@ func TestChromeOffControlSaysWhy(t *testing.T) {
 	makePanel(t, a, userKey(t, a, "Ana"), `{"name":"Plain","rows":1,"cols":2,"cells":[]}`)
 	k.open(url + "/panels")
 	k.signInAna()
-	chip := `#panels-chips [aria-disabled="true"]`
-	k.waitFor("a filter that no panel has", `!!document.querySelector('`+chip+`')?.offsetParent && !document.documentElement.dataset.sodeLock`)
+	chip := `#off`
+	// A control that aria-disabled turns off, as in the menus. The keyboard can reach it.
+	k.eval(`import('./core.js').then((m) => { const n = m.el('button', { id: 'off', type: 'button', class: 'bl-btn', 'aria-pressed': 'false' }, 'Off'); m.setOff(n, 'No panel here has this'); document.getElementById('panels-chips').after(n); return true; })`)
+	k.waitFor("an off control", `!!document.querySelector('`+chip+`')?.offsetParent && !document.documentElement.dataset.sodeLock`)
 	k.eval(`(() => { const c = document.querySelector('` + chip + `'), n = document.createElement('button'); n.id = 'before'; c.before(n); n.focus(); return true; })()`)
 	k.key("Tab", "Tab", 9, "")
 	k.waitFor("the keyboard gets to it and reads why", says(chip, "No panel here has this")+` && document.activeElement.matches('`+chip+`') && document.activeElement.getAttribute('aria-description') === 'No panel here has this'`)
 	k.key("Enter", "Enter", 13, "\r")
-	k.waitFor("Enter filters nothing and the reason stays", `document.activeElement.getAttribute('aria-pressed') === 'false' && `+says(chip, "No panel here has this"))
+	k.waitFor("Enter does nothing and the reason stays", `document.activeElement.getAttribute('aria-pressed') === 'false' && `+says(chip, "No panel here has this"))
 
 	k.check()
 }

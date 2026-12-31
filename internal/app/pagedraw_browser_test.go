@@ -76,6 +76,7 @@ func TestChromePagesDrawInPlace(t *testing.T) {
 	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": drawWatch})
 
 	const bar = `document.querySelector('.sode-bar__tools') && document.querySelector('.sode__state')`
+	const public = `document.querySelector('.sode-bar__tools') && document.querySelector('.sode-pub__tile')` // it shows no Server or Router state
 	for _, p := range []struct {
 		name, url, ready string
 		phone, signedOut bool
@@ -89,10 +90,10 @@ func TestChromePagesDrawInPlace(t *testing.T) {
 		{"a Buttons panel", "/panels/" + buttons, `document.querySelector('.sode-panel__cell--source .sode-panel__text')?.textContent`, false, false},
 		{"a Grid panel", "/panels/" + grid, `document.querySelector('.sode-gridpanel__xp')`, false, false},
 		{"the phone Grid panel", "/panels/" + grid, `document.querySelector('.sode-gridpanel__xp')`, true, false},
-		{"/panels/public", "/panels/public", bar + ` && document.querySelector('.sode-pub__tile')`, false, false},
-		{"the phone /panels/public", "/panels/public", bar + ` && document.querySelector('.sode-pub__tile')`, true, false},
-		{"/panels/public signed out", "/panels/public", bar + ` && document.querySelector('.sode-pub__tile')`, false, true},
-		{"the phone /panels/public signed out", "/panels/public", bar + ` && document.querySelector('.sode-pub__tile')`, true, true},
+		{"/panels/public", "/panels/public", public, false, false},
+		{"the phone /panels/public", "/panels/public", public, true, false},
+		{"/panels/public signed out", "/panels/public", public, false, true},
+		{"the phone /panels/public signed out", "/panels/public", public, true, true},
 	} {
 		if p.signedOut {
 			b.call("Storage.clearDataForOrigin", map[string]any{"origin": srv.URL, "storageTypes": "cookies,local_storage"})

@@ -360,7 +360,7 @@ export function buttonsBody(ctx, first) {
     },
     // The first names read failed: numbers, not blank cells.
     noNames: () => (names = namesFrom(NO_NAMES)),
-    pending: () => ({ staged: st.staged.length > 0 || st.queue.length > 0, busy: st.busy }),
+    pending: () => ({ staged: st.staged.length > 0 || st.queue.length > 0, busy: st.busy, lost: st.error?.reason === 'network' }),
     // A newer saved copy: rebuild the grid and the state from it, and keep the viewed destination.
     apply(p) {
       clearTimeout(holdTimer);

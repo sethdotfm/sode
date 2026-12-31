@@ -5,6 +5,7 @@ import { fitName } from './namefitrules.js';
 
 const NAMES = '.sode-panel__text, .sode-tile__cut, .sode-tile__name, .sode-ed__text';
 const FLOOR_REM = 0.75;
+const TINY = 0.75; // the part of the floor that two lines in a low cell can go down to
 
 const canvas = globalThis.document?.createElement('canvas').getContext('2d');
 let widths = new Map();
@@ -58,7 +59,7 @@ function measure(b, fixed, rem, from = 0) {
   const box = getComputedStyle(b);
   // A Text size or a Font size under 100% is a choice of the panel's author, so it lowers the floor.
   const chosen = (k) => px(box.getPropertyValue(k)) || 1;
-  const floor = rem * Math.min(1, chosen('--panel-fs') * chosen('--cell-fs'));
+  const rem1 = rem * Math.min(1, chosen('--panel-fs') * chosen('--cell-fs'));
   const words = b.querySelector(':scope > .sode-tile__words');
   const pad = getComputedStyle(words || names[0]);
   const w = b.clientWidth - px(box.paddingLeft) - px(box.paddingRight) - px(pad.paddingLeft) - px(pad.paddingRight);
@@ -73,10 +74,11 @@ function measure(b, fixed, rem, from = 0) {
   if (fixed)
     left =
       (words ? b.clientHeight - high(b.querySelector(':scope > .sode-tile__state')) : b.clientHeight - px(box.paddingTop) - px(box.paddingBottom)) * art -
-      others.reduce((sum, n) => sum + high(n) + gap, 0);
+      (row ? 0 : others.reduce((sum, n) => sum + high(n) + gap, 0));
   const beside = row ? others.reduce((sum, n) => sum + n.offsetWidth + gap, 0) : 0;
   const out = [];
-  // No room for a name and the small line under it: the name stays.
+  // The small line is the source that is on now, so both lines go under the floor before it goes away.
+  const floor = names.length > 1 ? Math.min(rem1, Math.max(left / 2.5, rem1 * TINY)) : rem1;
   const low = left < 2 * floor && names.length > 1;
   // The small line is at the floor where the large name needs the room for its two lines.
   const tight = left < 4 * 1.25 * floor;

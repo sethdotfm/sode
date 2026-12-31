@@ -518,6 +518,9 @@ body {
 :root:not([data-layout="phone"]) .sode-panels > .sode-panel__grid:not(.sode-gridpanel) {
   margin-inline: auto;
   max-width: calc((100dvh - var(--sode-panel-chrome, 6rem)) * var(--sode-cols) * var(--sode-shape, 1) / var(--sode-rows));
+  /* In a narrow window or at a large Scale the shape gives rows with no room for a name, the source under it and the
+     strip. Then the rows take the height that the window has. */
+  min-height: min(var(--sode-rows, 1) * (5.25rem + var(--bl-space-3)), 100dvh - var(--sode-panel-chrome, 6rem));
 }
 .sode-panel__cell {
   flex-direction: column;
@@ -529,6 +532,15 @@ body {
   text-align: center;
   white-space: normal;
   width: 100%;
+}
+/* The same window with many columns: a cell keeps room for a short name, and the panel scrolls sideways, as on a phone. */
+@media (width <= 48rem) {
+  :root:not([data-layout="phone"]) .sode-panels:not(.sode-ed) > .sode-panel__grid:not(.sode-gridpanel) {
+    --sode-cell-min: 3.25rem;
+    min-height: calc(var(--sode-rows, 1) * (5.25rem + var(--bl-space-3))); /* the page scrolls before two lines touch */
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
 }
 /* Hide text keeps the words for screen readers, on the panel page and in the editor's square alike: a 1 px box out
    past the square's start, which clips it (overflow hidden). */
@@ -1040,7 +1052,7 @@ body {
     flex: 1 1 0;
   }
 }
-.sode-panel__grid > .sode-panel__take {
+:is(.sode-panel__grid > .sode-panel__take, .sode-gridpanel__take) {
   --sode-grow: 10; /* the Take word is text-xl, about 1.6 times text-md */
   font-size: calc(var(--bl-text-xl) * var(--panel-fs, 1) * var(--cell-fs, 1));
 }
@@ -1060,6 +1072,23 @@ body {
   display: block;
   flex: none;
   min-inline-size: 4ch;
+}
+/* In a very narrow bar (320 px at Scale 150) the count is under the words, or they get no room at all. */
+.sode-panel__ends {
+  container: sode-ends / inline-size;
+}
+@container sode-ends (max-width: 16rem) {
+  .sode-panel__ends .sode-panel__take:has(> .sode-panel__count) {
+    flex-direction: column;
+    padding-inline: var(--bl-space-1);
+  }
+  .sode-panel__ends .sode-panel__take > .sode-panel__count {
+    min-block-size: 1lh;
+  }
+  /* The step of a guard comes and goes with its count, so the room for all three lines is there before. */
+  .sode-panel__ends > .bl-savebar__row > .sode-panel__take[data-two-lines] {
+    min-height: 2.875rem;
+  }
 }
 /* The step of a guard is always whole under a caption, which gives way to it. Its line is there before it shows. */
 .sode-panel__step {
@@ -1227,13 +1256,14 @@ body {
   gap: var(--bl-space-2);
   white-space: normal;
 }
-/* A narrow list (320 px at Scale 150): the online state goes under the name, so the name keeps the row's width. */
+/* A narrow list (320 px at Scale 150): the picture, the name and the online state are one under the other, so the name has
+   the row's width. */
 @container sode-ovlist (max-width: 16rem) {
   .sode-ov__item {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
-  .sode-ov__item > .sode-ov__online {
-    grid-column: 2;
+  .sode-ov__item > .sode-ov__thumb {
+    justify-self: start;
   }
 }
 .sode-ov__title {
@@ -1277,7 +1307,7 @@ body {
 .sode-ov__acts .sode-ov__delete {
   grid-column: -2 / -1;
   justify-self: end;
-  min-width: min(12.5rem, 88vw);
+  min-width: min(12.5rem, 100%);
   width: 100%;
 }
 /* A dialog's fields, then its buttons at the left with the reason beside them. */
@@ -1301,7 +1331,7 @@ body {
 /* Room for "Push to 99 panels" and "Press again to delete" (panelpush.js). */
 .sode-ov__push,
 .sode-ov__delete-set {
-  min-width: 12.5rem;
+  min-width: min(12.5rem, 100%);
 }
 .sode-ov__kv {
   display: grid;

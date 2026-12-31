@@ -1,0 +1,6 @@
+- A Buttons panel in a narrow window or at a large Scale keeps the name and the current source on each destination. No name is cut through its letters.
+- After a failed take, a panel says that the take failed and that Take tries again. An Offline panel no longer says that the routes are safe while a take has no answer.
+- On a phone, Take shows the whole of "Hold to take" with its count.
+- The list of panels, the Push and Delete buttons and the menu of the panel editor fit a narrow window at a large Scale.
+- When you undo an undo, History no longer marks the first take as Undone, and its Undo works again.
+- In Find of the panel editor, the next name that you type takes the place of the last one.

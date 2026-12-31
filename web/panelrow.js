@@ -18,12 +18,12 @@ function hiddenTargets({ st, cells }) {
   return (st.fixed || (st.view ? [st.view.dst] : [])).filter((dst) => !onPage(cells, dst));
 }
 
-const listed = (dsts, names) => (dsts.length > 3 ? `${dsts.length} destinations: ` : '') + dsts.map(names.destination).join(', ');
+const listed = (said) => (said.length > 3 ? `${said.length} destinations: ` : '') + said.join(', ');
 
 // said: the destinations that the rest of the line names.
 function targetText(ctx, said = []) {
   const dsts = hiddenTargets(ctx);
-  return dsts.every((dst) => said.includes(dst)) ? '' : `Changing ${listed(dsts, ctx.names)}.`;
+  return dsts.every((dst) => said.includes(dst)) ? '' : `Changing ${listed(dsts.map(ctx.names.destination))}.`;
 }
 
 // A failed Result shows in its own cell. This is for one with no cell on this Page.
@@ -36,8 +36,8 @@ function failedElsewhere({ st, cells, names, now }) {
   return `Failed on ${failed.map(names.destination).join(', ')}${why}`;
 }
 
-// What Take sends. A Take that is off says why.
-function stagedText({ st, panel, cells, names, env }) {
+// What Take sends. A Take that is off says why. After a failed take the route is still staged, so the line says that first.
+function stagedText({ st, panel, cells, names, env, now }) {
   if (st.mode !== 'take' || !st.staged.length) return '';
   const one = (x) => `${names.source(x.src)} to ${names.destination(x.dst)}`;
   if (st.busy) return st.sent.length === 1 ? `Sending: ${one(st.sent[0])}.` : `Sending ${st.sent.length} routes.`;
@@ -48,8 +48,10 @@ function stagedText({ st, panel, cells, names, env }) {
     : count
       ? `Staged: ${one(x)}.`
       : `${names.source(x.src)} is staged for ${names.destination(x.dst)}.`;
-  if (!has(cells, 'take')) return what;
-  return `${what} ${armed(st, env) ? `Press Take${count ? ` ${count}` : ''}.` : takeWhy(st, env, panel)}`;
+  const failed = st.staged.filter((s) => resultShown(st, s.dst, now)?.result === 'failed').map((s) => names.destination(s.dst));
+  const all = failed.length ? `The take to ${listed(failed)} failed. ${what}` : what;
+  if (!has(cells, 'take')) return all;
+  return `${all} ${armed(st, env) ? `Press Take${count ? ` ${count}` : ''}${failed.length ? ' to try again' : ''}.` : takeWhy(st, env, panel)}`;
 }
 
 // Only while the router still shows it there: another person can change it before the next press.
@@ -62,7 +64,7 @@ function takenText({ st, names, env }) {
 function chooseText({ st, panel, cells, names, env }, dsts, windows) {
   if (dsts.length) {
     const held = dsts.find((dst) => env.protectedDsts.has(dst));
-    if (held === undefined) return `Choose a source for ${listed(dsts, names)}.`;
+    if (held === undefined) return `Choose a source for ${listed(dsts.map(names.destination))}.`;
     return `${names.destination(held)} is protected.${st.fixed ? '' : ` Choose a different ${windows ? 'window' : 'destination'}.`}`;
   }
   if (windows) return 'Choose a window to change.';

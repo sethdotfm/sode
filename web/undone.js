@@ -39,13 +39,14 @@ export function undoRoot(x, byId) {
 }
 
 // list: all loaded entries, not only the shown ones, so a filter that hides an undo row still marks the take.
-// Answers Map(take id → Map(undo row id → confirmed levels)). A Retry counts toward the undo row it repeats.
+// Answers Map(take id → Map(undo row id → confirmed levels)). A Retry counts toward the undo row it repeats. An undo row
+// that a later undo put back in whole does not count: its take is on the router again. So the newest undo is read first.
 export function undoIndex(list) {
   const byId = new Map(list.map((e) => [e.id, e]));
   const index = new Map();
-  for (const x of list) {
+  for (const x of list.toSorted((a, b) => b.id - a.id)) {
     const root = undoRoot(x, byId);
-    if (!root) continue;
+    if (!root || takeMark(root, index)?.state === 'undone') continue;
     const got = confirmed(x);
     if (!got.length) continue;
     if (!index.has(root.undo)) index.set(root.undo, new Map());

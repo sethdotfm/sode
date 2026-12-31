@@ -273,6 +273,8 @@ export function initFind(editor) {
     quiet = !one;
     editor.setGrid(next, { what: 'fill' });
     if (lost) editor.status(allLevelsNote(lost));
+    // The next name that a person types takes the place of this one. Enter again still places the next match.
+    if (document.activeElement === input) input.select();
   }
 
   list.addEventListener('click', (e) => {
