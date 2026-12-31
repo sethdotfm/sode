@@ -107,6 +107,7 @@ func startBrowser(t *testing.T, flags ...string) *tab {
 		// Chrome's helper processes can still write to the profile after the main one exits. That makes
 		// t.TempDir's single RemoveAll fail with "directory not empty" on a slow runner.
 		dir := settledTempDir(t)
+		noPasswordServices(t, dir)
 		ctx, cancel = context.WithCancel(context.Background())
 		args := append([]string{"--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + dir,
 			"--no-first-run", "--no-default-browser-check", "--disable-gpu", "--window-size=1280,800"}, flags...)
@@ -179,6 +180,19 @@ func startBrowser(t *testing.T, flags ...string) *tab {
 	}
 	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": inputTrace})
 	return b
+}
+
+// noPasswordServices turns off Chrome's own password services in a new profile. After a sign-in Chrome asks a Google service
+// if the PIN is a known leaked password. When the service answers, its warning takes all input from the page.
+func noPasswordServices(t *testing.T, dir string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Join(dir, "Default"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	prefs := `{"credentials_enable_service":false,"profile":{"password_manager_enabled":false,"password_manager_leak_detection":false}}`
+	if err := os.WriteFile(filepath.Join(dir, "Default", "Preferences"), []byte(prefs), 0o600); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // inputTrace keeps the last real presses, keys and pointer moves that reached the page, for the message of a timeout. An

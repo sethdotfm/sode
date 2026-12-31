@@ -222,8 +222,11 @@ function build() {
   nameField.hidden = true;
   // Entry order: who, then the PIN (its dots, count and messages right above the keys), then the keys. The name sits
   // on the pad, so name and digits are typed in one place.
-  padBody = el('form', 'sode-lock__body', nameField, pinField, state, msg, digits);
-  padBody.addEventListener('submit', (e) => {
+  // The name stays out of the form. With a user name beside the PIN, Chrome asks its leak service about the PIN, and its
+  // warning takes all input from the page.
+  const pinForm = el('form', 'sode-lock__pinform', pinField, state, msg, digits);
+  padBody = el('div', 'sode-lock__body', nameField, pinForm);
+  pinForm.addEventListener('submit', (e) => {
     e.preventDefault();
     press('enter');
   });
