@@ -1,5 +1,9 @@
 # Report, run 1 (in progress)
 
+## Before and after
+
+Pictures of the editor popup, the Multiview picker and the panel states: [gallery of run 1](https://github.com/sethdotfm/sode/blob/overnight/gallery/run1/README.md).
+
 ## The owner must confirm
 - **T10:** the PIN field needs five more looks in the Lock's `ALLOW` entry (40 to 45): no border, transparent background and text, text size, and opacity 0 on a filled field. The owner asked for a transparent field over the dots, but did not see these entries. ADR 0014, addendum 2026-12-31.
 - **T10:** the Name box on the Lock is not in the PIN's form. sethdotfm/sode#1071 asks for both in one form. With a name beside the PIN, Chrome sends a check of the PIN to Google's leaked password service after each sign-in. The browser checks lost all mouse and key input when that service could answer. So the PIN has its own form, and Chrome sends nothing. A password manager still finds the field, but it can save the PIN without the name.
