@@ -1,0 +1,1 @@
+- Panel type in the panel editor says what Buttons and Grid are for.

@@ -72,7 +72,8 @@ export function createPanelTab(ed) {
     FULL,
   );
   const typeLabel = el('span', 'sode__field-label', 'Panel type');
-  const typeField = el('div', 'sode__field', typeLabel, type.node);
+  const typeHint = el('span', 'bl-hint sode__hint', 'Buttons: you place each cell. Grid: a table of sources and destinations.');
+  const typeField = el('div', 'sode__field', typeLabel, type.node, typeHint);
   const identity = section('Identity', field('ed-side-name', 'Name', name), typeField, slug.node, sizes.node, shapeField, linkBox);
   identity.firstChild.replaceWith(el('div', 'sode-side__head', el('h3', 'sode-side__h', 'Identity'), ident));
 

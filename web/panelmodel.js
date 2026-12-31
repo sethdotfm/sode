@@ -39,7 +39,7 @@ export function createState(settings = {}) {
     queue: [],
     queuedAt: 0,
     answerFailed: false, // the last take or undo failed, was refused or had no answer
-    results: {}, // dst -> { result, at, error }
+    results: {}, // dst -> { result, src, at, error }
     error: null,
     undone: null, // the Undo cell's last finished undo: { routes, failed, at }.
     undoId: null, // set while the plan is a staged undo: the id GET /panels/<id>/undo answered, which Take sends back
@@ -366,7 +366,7 @@ const anyFailed = (reply) => (reply.results || []).some((r) => r.result === 'fai
 // refusal arrives as failed.
 const resultsOf = (st, reply, now) => {
   const results = { ...st.results };
-  for (const r of reply.results || []) results[r.dst] = { result: r.result, at: now, error: r.error || '' };
+  for (const r of reply.results || []) results[r.dst] = { result: r.result, src: r.src, at: now, error: r.error || '' };
   return results;
 };
 
