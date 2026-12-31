@@ -33,6 +33,7 @@
 - **T21:** the Communication Log gets one row for each 10 s of good link checks, and a row for each check that failed. A take now lets the router be silent for 3 s before the link drops. It was 6 s.
 - **T15:** slow wheel clicks add up until a pause of 1.5 s. Loaded rows come in with the kit's short motion, and the spinner shows only while the server loads. The levels bars of a Group across routers have the router's prefix (A, B).
 - **T24:** `GET /api/v1/status` gives the memory and the log size, for a key with the scope `log` only. `watch` lists what to look at and has no pass or fail, since #884 leaves the limits open.
+- **T2:** the popup's Opens Page has New Source Page first, and leaves out None and the Page that the cells are on (the Cell tab has both). A new Source Page has Back to Multiview in the first square and Take in the last. An undo of it puts the whole Page list back, so a rename made after it goes too, until a redo.
 
 ## Faults that the run made and fixed
 - **T12** left the boxes of Home 1.3 px off center with Hide History on. T19's builder found it, and it is fixed on T19's branch.
@@ -53,3 +54,4 @@
 - #606 is deferred: the release is the owner's step. #889 is deferred: brief 2026-12-24 is built, and the owner edits the words.
 - **T21:** the time until a panel page shows a frozen router was not measured. Home shows it in 3.0 to 4.1 s.
 - **T15:** the touch pull at the end of a list is as before. Loaded rows of the Communication Log do not move in when another column sorts the table.
+- **T2, for run 2:** a long list in the editor's popup has the kit's thin scroll bar and not Sode's big one.
