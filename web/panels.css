@@ -1013,32 +1013,42 @@ body {
   }
 }
 /* A Broken or Name moved mark is in the corner. Room on both sides, so a short name stays in the middle. */
-.sode-tile:has(> .sode-panel__status-mark) > .sode-tile__words {
+.sode-tile:has(> .sode-panel__status-mark) > :is(.sode-tile__words, .sode-panel__art) {
   padding-inline: clamp(1rem, 15cqi, 2.25rem);
 }
-/* Artwork stays over the strip. With Hide text it is under the window's name, in the room of the words. */
-.sode-tile > .sode-panel__art {
+/* Artwork has the row that the words leave (paintLabel in panelview.js). A Source cell with Label at Middle keeps it dimmed
+   behind the words. */
+.sode-tile:has(> .sode-tile__state) > .sode-panel__art {
   inset-block-end: var(--sode-strip);
 }
 .sode-tile[data-label-pos] > .sode-panel__art {
   inset: auto;
+  padding: var(--bl-space-1) var(--bl-space-2);
 }
 .sode-tile[data-label-pos] > .sode-tile__words {
   flex: none;
 }
-.sode-tile[data-label-pos="top"] > .sode-panel__art {
-  order: 1;
+.sode-tile[data-label-pos] > .sode-tile__words:last-child {
+  padding-block: var(--bl-space-1);
 }
-.sode-pip[data-hide-text] > .sode-tile__words {
-  flex: none;
+.sode-tile > .sode-panel__art > .sode-panel__art-b {
+  white-space: nowrap;
 }
-.sode-pip[data-hide-text] > .sode-panel__art {
-  flex: 1 1 0;
-  inset: auto;
-  min-block-size: 0;
-  order: 1;
-  position: relative;
-  width: 100%;
+/* Beside artwork the large text is a little smaller, so that the artwork has a row also with a long name. */
+@container (min-height: 4.5rem) {
+  .sode-tile[data-label-pos] > .sode-tile__words > .sode-tile__main {
+    --sode-one-line: 23cqh;
+    --sode-two-lines: 16cqh;
+  }
+}
+/* In a low cell the artwork goes and the words stay. With Hide text the artwork is what names the source. */
+@container (max-height: 4.5rem) {
+  .sode-tile[data-label-pos]:not([data-hide-text]) > .sode-panel__art {
+    display: none;
+  }
+  .sode-tile[data-label-pos]:not([data-hide-text]) > .sode-tile__words {
+    flex: 1 1 0;
+  }
 }
 .sode-panel__take {
   --sode-grow: 10; /* the Take word is text-xl, about 1.6 times text-md */

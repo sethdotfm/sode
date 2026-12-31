@@ -226,6 +226,16 @@ test('Icon A and Icon B share the row 40 to 60, and each alone fills it', () => 
   assert.match(css, /\.sode-panel__art-b--wide \{[^}]*font-size: min\(/);
 });
 
+test('Back to Multiview never has its artwork behind its words', async () => {
+  const { labelOf } = await import('../panellook.js');
+  const back = { kind: 'backToMultiview', art: 'icon:tv' };
+  assert.deepEqual(
+    [{}, { labelPos: 'middle' }, { labelPos: 'bottom' }, { labelPos: 'top' }, { hideText: true }, { art: '' }].map((c) => labelOf({ ...back, ...c })),
+    ['bottom', 'bottom', 'bottom', 'top', 'hide', ''],
+  );
+  assert.equal(labelOf({ kind: 'source', art: 'icon:tv' }), 'middle');
+});
+
 // With the text hidden, nothing covers the artwork, so it draws at full strength.
 test('artwork is dimmed under text and at full strength when the text is hidden or beside it', () => {
   assert.match(css, /\.sode-panel__art \{[^}]*opacity: 0\.3/);
