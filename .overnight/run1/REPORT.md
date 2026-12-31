@@ -25,11 +25,13 @@
 - T20 and T23 moved to the access stream, which was free. They share no files with the trust stream.
 - **T13:** `Alt+r` changes the router of the box. The phone has no key. A hidden status line names the router for screen readers. Any other key closes the router list. AMD and NVIDIA overlays can use Alt+R on Windows (from memory, not tested).
 - **T20:** the wording of the PIN warning and of the sentence on the Access step.
+- **T1:** the popup for one cell went from 540 x 303 px (4 items, with the row of buttons) to 240 x 188 px. With 4 items it is 224 px high and with 5 items 260 px. The items have no icons. In the Live Editor the row has only Pin and Remove, and Escape drops the picks. The editor has no shortcut list, so the keys are in the tooltips and in `aria-keyshortcuts`.
 
 ## Faults that the run made and fixed
 - **T11** made the setup dialog scroll when a choice out of view was selected. T20's builder found it, and it is fixed on T20's branch.
 
 ## Left
+- **T1, for run 2:** the fill grip in the editor stays at its old place after a window resize. It was so before run 1.
 - **For run 2:** at Density 3 the Access table of the setup wizard is cut off at the right edge. It was so before run 1.
 - The manual's setup picture is the old one.
 - **T22:** comments in `web/presetkeys.js` and `web/presetstriprules.js` say that Firefox switches tabs on Alt+digit. On Windows it does not. Linux was not tested, so the comments stay.
