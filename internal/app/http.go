@@ -100,8 +100,6 @@ func (a *App) Handler(static fs.FS) http.Handler {
 	})
 	// The Docs need no sign-in and say nothing about this install (docs/agents/web-layout.md, The Docs).
 	mux.HandleFunc("/docs/{$}", page("docs/index.html"))
-	mux.HandleFunc("/manual", oldHelpAddress)
-	mux.HandleFunc("/manual/{rest...}", oldHelpAddress)
 	worker := &shellWorker{fsys: static}
 	mux.HandleFunc("GET /sw.js", worker.serve)
 	mux.HandleFunc("/icon.png", serveIcon)
@@ -129,21 +127,6 @@ func (a *App) Handler(static fs.FS) http.Handler {
 	mux.HandleFunc("POST /api/setup/restore", a.serveSetupRestore)
 	a.mountAPI(mux)
 	return a.hostGate(a.httpsGate(secureHeaders(mux)))
-}
-
-// oldHelpAddress sends /manual/... to the same place under /docs/. The browser keeps the anchor. The address is relative
-// and set by hand, since http.Redirect makes it absolute and loses a proxy's path prefix.
-func oldHelpAddress(w http.ResponseWriter, r *http.Request) {
-	rest, below := strings.CutPrefix(r.URL.EscapedPath(), "/manual/")
-	to := "docs/"
-	if below {
-		to = strings.Repeat("../", strings.Count(rest, "/")+1) + "docs/" + rest
-	}
-	if r.URL.RawQuery != "" {
-		to += "?" + r.URL.RawQuery
-	}
-	w.Header().Set("Location", to)
-	w.WriteHeader(http.StatusMovedPermanently)
 }
 
 // notFoundPage answers a page path that does not exist with web/notfound.html, which links back to Sode. Its base

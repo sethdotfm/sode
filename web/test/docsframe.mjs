@@ -2,7 +2,7 @@
 // plain HTML with no build step, so each one holds its own copy of the frame. A person edits only what is inside
 // <main>, under the line with the Sode version. After a change to a page, to PAGES or to the version, run `node web/test/docsframe.mjs`. It writes the copies and the
 // search data (web/docs/search.js). web/test/docs.test.mjs fails while a copy is out of date.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -154,20 +154,7 @@ ${searchEntries(pages)
 ];
 `;
 
-// GitHub Pages cannot redirect, so each old /manual/ address has a page that goes to the same place under docs/. The
-// script keeps the query and the anchor. A meta refresh alone drops the anchor.
-const OLD = 'manual';
-export const oldPage = (name) => {
-  const to = `../docs/${name}.html`;
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>Sode Docs</title><script>location.replace('${to}' + location.search + location.hash)</script><noscript><meta http-equiv="refresh" content="0; url=${to}"></noscript><a href="${to}">Sode Docs</a></html>\n`;
-};
-
-// `node docsframe.mjs old <site>` writes those pages for the Pages workflow. With no argument, it writes the frames.
-if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] === 'old') {
-  const dir = join(process.argv[3], OLD);
-  mkdirSync(dir, { recursive: true });
-  for (const [name] of PAGES) writeFileSync(join(dir, `${name}.html`), oldPage(name));
-} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const pages = PAGES.map(([name]) => [name, bodyOf(readFileSync(join(DIR, `${name}.html`), 'utf8'))]);
   for (const [name, body] of pages) writeFileSync(join(DIR, `${name}.html`), pageHtml(name, body));
   writeFileSync(join(DIR, 'search.js'), searchJs(pages));
