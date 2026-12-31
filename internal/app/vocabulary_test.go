@@ -582,6 +582,24 @@ func TestDocsUseGlossaryWords(t *testing.T) {
 	reportProblems(t, scopeProblems("the docs", func(w retiredWord) string { return w.Docs }, docsPrepared(t)))
 }
 
+// A producer reads "window" for a pip (GLOSSARY.md, Window). A builder reads "pip", so this is not a retired word. These modules hold the words of a running Buttons panel. CSS classes
+// and ids are not words.
+func TestPanelPageSaysWindow(t *testing.T) {
+	pip := regexp.MustCompile(`(?i)(?:^|[^\w-])pips?(?:[^\w-]|$)`)
+	texts := map[string]string{"web/panel.html": htmlText(readRepo(t, "web/panel.html"))}
+	for _, f := range []string{"panelrow", "panelrules", "panelview", "panelbuttons", "panelmodel", "panelqueue", "panelupdate", "panellive", "panelnav", "panelrun", "panelmount", "pipface", "multiviewrules"} {
+		texts["web/"+f+".js"] = strings.Join(jsStrings(readRepo(t, "web/"+f+".js")), "\n")
+	}
+	for f, text := range texts {
+		for _, h := range scanLines("pip", f, text, pip, nil) {
+			t.Errorf("%s says pip to a producer: %q", f, h.Text)
+		}
+	}
+	if len(scanLines("pip", "x.js", "Change this pip.", pip, nil)) == 0 || len(scanLines("pip", "x.js", "sode-pip__name", pip, nil)) != 0 {
+		t.Error("the scan does not tell the word from a class")
+	}
+}
+
 func TestUIStringsUseGlossaryWords(t *testing.T) {
 	reportProblems(t, scopeProblems("the UI strings", func(w retiredWord) string { return w.UI }, uiPrepared(t)))
 }

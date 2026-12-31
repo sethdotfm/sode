@@ -36,12 +36,14 @@
 }
 /* A phone's row has room for the hint under the field. */
 :root[data-layout="phone"] .sode-panel__device {
-  align-content: center;
+  align-content: end;
   flex-wrap: wrap;
   row-gap: var(--bl-space-1);
 }
 :root[data-layout="phone"] .sode-panel__device > .sode-panel__device-more {
   flex-basis: 100%;
+  /* A narrow row has no room for the hint, so it gives its line to the text over the form. */
+  height: max(0px, 1lh - var(--sode-foot-narrow));
 }
 .sode-ov__online:empty {
   display: none;

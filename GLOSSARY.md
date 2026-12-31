@@ -449,8 +449,11 @@ A mode of a Buttons panel, set in the editor. The panel then routes sources to t
 A Page that shows pips in the shape of one multiviewer. A panel can have more than one Multiview Page.
 
 **Pip**:
-A Destination cell that opens a Source Page. It shows its current source large and its own name small.
+A Destination cell that opens a Source Page. It shows its current source large and its own name small. The word is for the panel editor, the docs, the code and stored names. A person at the panel reads **Window**.
 _Avoid_: folder
+
+**Window**:
+The word that a producer reads and hears for a pip on a panel page. A name that comes from the router, such as MV 3 PIP 1, stays as it is.
 
 **Source Page**:
 A Page that a pip opens, with the sources to choose from. It acts on the pip that opened it, so many pips can share one.

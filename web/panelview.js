@@ -26,7 +26,7 @@ import {
 import { NAV_KINDS, navTarget, navText, offPage } from './panelnav.js';
 import { pagesOf } from './panelpages.js';
 import { shapeFactor } from './cellshape.js';
-import { multiviewOn, isPip, pipTarget, backTarget } from './multiviewrules.js';
+import { multiviewOn, isPip, pipOf, pipTarget, backTarget } from './multiviewrules.js';
 import { pipFace, pipLabel, backLabel, pipArt } from './pipface.js';
 
 const RESULT_ICON = { connected: 'check', already: 'equal', failed: 'x' };
@@ -445,12 +445,13 @@ function takeKids(b, cell, ctx) {
 const BUSY = 'Sode waits for the answer to the last take.';
 const offWhy = (b, why) => whyTip(b, b.disabled ? why : '');
 
-function takeWhy(st, env, on) {
+function takeWhy({ st, env, panel }, on) {
   if (on) return '';
   if (st.busy) return BUSY;
   if (st.mode !== 'take') return 'Not used in Instant mode: a press sends the route at once.';
   if (!st.staged.length) return 'Nothing to take: no route is staged.';
-  if (st.staged.some((x) => env.protectedDsts?.has(x.dst))) return 'A staged destination is protected.';
+  const held = st.staged.find((x) => env.protectedDsts?.has(x.dst));
+  if (held) return pipOf(panel, held.dst) ? 'A window with a staged source is protected.' : 'A staged destination is protected.';
   return 'A staged route has no levels.';
 }
 
@@ -491,7 +492,7 @@ export function paintGrid(grid, ctx) {
       b.style.setProperty('--wait-ms', `${ctx.st.holdAt ? GUARD_HOLD_MS : GUARD_DOUBLE_MS}ms`);
       b.disabled = !on;
       commitLook(b, true);
-      whyTip(b, takeWhy(ctx.st, ctx.env, on));
+      whyTip(b, takeWhy(ctx, on));
       b.classList.toggle('sode-panel__take--armed', on);
     }
   });

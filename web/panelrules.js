@@ -226,17 +226,18 @@ export const drawnCells = (panel, i = 0) => {
 };
 
 // unsent: the failure also ended a press that waited for its turn (panelqueue.js).
-export function errorText(err, names) {
-  const text = whyText(err, names);
+// windows: the Page is for the pips of a multiviewer, and a producer reads "window" for a pip (GLOSSARY.md).
+export function errorText(err, names, windows = false) {
+  const text = whyText(err, names, windows);
   return err?.unsent ? [text && (/[.?!]$/.test(text) ? text : `${text}.`), 'The last press was not sent.'].filter(Boolean).join(' ') : text;
 }
 
-function whyText(err, names) {
+function whyText(err, names, windows) {
   switch (err?.code) {
     case 'nothing-to-undo':
       return 'Nothing to undo';
     case 'no-destination':
-      return 'Select a destination first';
+      return windows ? 'Choose a window first' : 'Select a destination first';
     case 'protected':
       return `${names.destination(err.dst)} is protected`;
     case 'across-routers':

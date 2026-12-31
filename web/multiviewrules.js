@@ -16,6 +16,12 @@ const targeted = (cell) => cell.kind === 'destination' && typeof cell.page === '
 // A pip whose Page was deleted or disabled is still a pip, so the panel page can grey it.
 export const isPip = (panel, cell) => multiviewOn(panel) && targeted(cell);
 
+// The first pip of a destination, on any Page.
+export const pipOf = (panel, dst) =>
+  pagesOf(panel)
+    .flatMap((p) => p.cells || [])
+    .find((c) => c.n === dst && isPip(panel, c));
+
 // The Page that a press on the pip opens, or null: no pip, or its Page is deleted or disabled.
 export function pipTarget(panel, cell) {
   if (!isPip(panel, cell)) return null;

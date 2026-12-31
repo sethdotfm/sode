@@ -11,10 +11,10 @@ const S = { kind: 'source', n: 1 };
 const D = (n) => ({ kind: 'destination', n });
 const T0 = 1000;
 const state = (over = {}, settings = {}) => ({ ...createState(settings), ...over });
-const ctx = (st, cells, over = {}) => ({ st, cells, names, now: T0, places: { routers: [] }, down: new Set(), ...over });
+const ctx = (st, cells, over = {}) => ({ st, cells, names, panel: {}, now: T0, places: { routers: [] }, down: new Set(), ...over });
 const says = (...a) => {
-  const { target, text } = rowSays(ctx(...a));
-  return [target, text];
+  const { lead, text } = rowSays(ctx(...a));
+  return [lead, text];
 };
 const route = (dst) => ({ dst, src: 1, levels: [1] });
 const views = (dst) => ({ view: { dst, levels: null } });
@@ -49,12 +49,11 @@ test('a failed Result with no cell on this Page is in the row, with no clock', (
   assert.deepEqual(says(state({ undone }), [D(2)]), ['', ''], 'it ends with the failed Result');
 });
 
-test('an Instant panel says so in the words of the editor, but not over the Instance name form', () => {
+test('an Instant panel says so in the words of the editor', () => {
   assert.equal(INSTANT_LINE, modeChoices(false).find((c) => c.id === 'instant').hint);
   const st = state({}, { mode: 'instant' });
   assert.deepEqual(says(st, [{ kind: 'preset' }]), ['', INSTANT_LINE]);
   assert.deepEqual(says(st, [D(1)]), ['', '']);
-  assert.deepEqual(says(st, [S], { formOpen: true }), ['', '']);
   assert.deepEqual(says(state(), [S]), ['', '']);
 });
 
@@ -67,4 +66,52 @@ test('Take counts more than one route, or one that this Page does not name', () 
   assert.equal(at([1], views(1), []), 1);
   assert.equal(at([1, 2], views(1), [S, D(1), D(2)]), 2);
   assert.equal(takeCount({ st: state({ staged: [route(1)] }, { mode: 'instant' }), cells: [] }), 0);
+});
+
+const pip = (n, caption) => ({ kind: 'destination', n, page: 'cams', caption });
+const wall = [pip(1, 'Window 1'), pip(2), D(4)];
+const cams = [S, { kind: 'backToMultiview' }, { kind: 'take' }];
+const panel = {
+  settings: { multiview: true },
+  pages: [
+    { id: 'wall', cells: wall },
+    { id: 'cams', cells: cams },
+    { id: 'other', cells: [S] },
+  ],
+};
+const onWall = (over, set) => state({ page: 'wall', ...over }, set);
+const onCams = (over, set) => state({ page: 'cams', ...over }, set);
+const mv = (st, cells, over) => says(st, cells, { panel, ...over });
+
+test('a Multiview Page and a Source Page say what to do, with the words of the window', () => {
+  assert.deepEqual(mv(onWall(), wall), ['Choose a window to change.', '']);
+  assert.deepEqual(mv(onWall(views(1)), wall), ['Choose a window to change.', ''], 'after Back');
+  assert.deepEqual(mv(onCams(views(1)), cams), ['Choose a source for Window 1.', '']);
+  assert.deepEqual(mv(onCams(views(2)), cams), ['Choose a source for MON 2.', '']);
+  assert.deepEqual(mv(onCams(), cams), ['Choose a window first.', ''], 'no window is open');
+  assert.deepEqual(mv(onCams(views(2)), [{ kind: 'take' }]), ['', ''], 'no source to choose');
+  assert.deepEqual(mv(onWall(views(4)), [...wall, S]), ['Choose a source for MON 4.', ''], 'one Page for both');
+  assert.deepEqual(mv(state({ page: 'other', ...views(1) }), [S]), ['Changing Window 1.', ''], 'a Page that is neither');
+  assert.deepEqual(says(onCams(views(2)), cams, { panel: { ...panel, settings: {} } }), ['Changing MON 2.', ''], 'Multiview off');
+});
+
+test('a status and the update banner take the place of the line, and the name of the window stays', () => {
+  const error = { code: 'protected', dst: 1 };
+  assert.deepEqual(mv(onCams({ ...views(1), error }), cams), ['Changing Window 1.', 'Window 1 is protected']);
+  assert.deepEqual(mv(onWall({ error }), wall), ['', 'Window 1 is protected']);
+  assert.deepEqual(mv(onCams(views(1)), cams, { why: 'Off.' }), ['Changing Window 1.', 'Off.']);
+  assert.deepEqual(mv(onCams(views(1)), cams, { banner: true }), ['Changing Window 1.', '']);
+  assert.deepEqual(mv(onWall(), wall, { banner: true }), ['', '']);
+  assert.deepEqual(mv(onWall(), wall, { ended: true }), ['', ''], 'the note of a run that ended has the row');
+  const none = { error: { code: 'no-destination' } };
+  assert.deepEqual(mv(onCams(none), cams), ['', 'Choose a window first']);
+  assert.deepEqual(mv(state({ page: 'other', ...none }), [S]), ['', 'Select a destination first']);
+});
+
+test('in Instant mode the line also says what sends', () => {
+  const instant = { mode: 'instant' };
+  assert.deepEqual(mv(onCams(views(1), instant), cams), ['Choose a source for Window 1.', INSTANT_LINE]);
+  assert.deepEqual(mv(onWall({}, instant), wall), ['Choose a window to change.', '']);
+  const both = [...wall, { kind: 'undo' }, { kind: 'preset' }];
+  assert.deepEqual(mv(onWall({}, instant), both), ['Choose a window to change.', 'A press on a preset or Undo sends the route at once.']);
 });
