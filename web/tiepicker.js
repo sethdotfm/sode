@@ -28,7 +28,7 @@ import { el, on, icon, commitLook, request, srcItem, dstItem, labelNode, routerD
 import { chord, keyLabel } from './keys.js';
 import { focusBox } from './dialogkeys.js';
 import { layout, onLayout, keepFocusInView } from './layout.js';
-import { quiet } from './manuallink.js';
+import { quiet } from './docslink.js';
 import { modal } from './modal.js';
 import { lockout } from './lockout.js';
 import { fmtClock, fmtTime } from './device.js';
@@ -133,7 +133,7 @@ function build() {
     rootId: 'tiepick',
     dialogId: 'tiepick-dialog',
     head: [head],
-    manual: 'tiePicker',
+    docs: 'tiePicker',
     body,
     foot: [keyHints(pKey, dKey), split, clear, cancel, take],
     onEsc: () => close(),
@@ -141,7 +141,7 @@ function build() {
   const { root, dialog } = m;
   const trap = { show: m.show, hide: m.hide };
   // A click on the link gives the keys back to the picker.
-  const help = dialog.querySelector('a[data-manual]');
+  const help = dialog.querySelector('a[data-docs]');
   help.addEventListener('click', (e) => e.detail && focusBox(dialog, { preventScroll: true }));
   // The keys go to the picker before the trap on root: Tab moves between steps here.
   dialog.addEventListener('keydown', onKey);
@@ -285,7 +285,7 @@ function onKey(e) {
     return;
   }
   const c = chord(e);
-  // Enter on the Manual link opens it. It is not Review.
+  // Enter on the Docs link opens it. It is not Review.
   if (e.target === ui.help && c === 'enter') return e.stopPropagation();
   const { st, act } = keyStep(cur.st, c, mayShield());
   if ((st === cur.st && !act) || (act === 'split' && !cur.o.split)) return;

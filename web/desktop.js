@@ -65,7 +65,7 @@ import { savePreset } from './presetsave.js';
 import { keyConfirm } from './keyconfirm.js';
 import { showAll } from './showall.js';
 import { shortcutList } from './shortcuts.js';
-import { downLink } from './manuallink.js';
+import { downLink } from './docslink.js';
 import { combobox } from './widgets.js';
 import { desktopHistory } from './desktophistory.js';
 import { desktopKeys } from './desktopkeys.js';

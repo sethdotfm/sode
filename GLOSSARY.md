@@ -575,3 +575,11 @@ _Avoid_: server uptime
 
 **Lost link**:
 The banner a browser shows when the Server link is down or every Router link is down, naming which one.
+
+**Docs**:
+Sode's help pages, at `/docs/`. The word is plural: "the Docs have".
+_Avoid_: manual, user manual
+
+**Manual**:
+Control by a person, in contrast to automatic control.
+_Avoid_: hand mode

@@ -1,6 +1,6 @@
 # Sode reference
 
-The tables and exact rules of Sode: settings, files, keys and variables. The [README](../README.md) has the quickstart. The manual (`web/manual/`, also in Sode at `/manual/`) explains each job step by step. The [API guide](api.md) has the HTTP API and the [MCP guide](mcp.md) has AI assistants.
+The tables and exact rules of Sode: settings, files, keys and variables. The [README](../README.md) has the quickstart. The Docs (`web/docs/`, also in Sode at `/docs/`) explain each job step by step. The [API guide](api.md) has the HTTP API and the [MCP guide](mcp.md) has AI assistants.
 
 In this document: [Deployment](#deployment), [Using it](#using-it), [Keys](#keys), [Settings](#settings), [Data files](#data-files), [Start and stop](#start-and-stop), [Users and locks](#users-and-locks-optional), [Monitoring](#monitoring-uptime-kuma), [Communication log](#communication-log) and [Simulator](#simulator).
 
@@ -137,7 +137,7 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | Anywhere | Ctrl+l | Lock |
 | Anywhere | Ctrl+Shift+l | Sign out, after a Confirm. While stepped in: Step out |
 | Anywhere | Alt+Shift+t | Theme, light or dark. Not under the Lock |
-| Anywhere | F1 | Manual, in a new tab, at the topic of the open dialog or of the part with the focus. Works on every page but a panel |
+| Anywhere | F1 | Docs, in a new tab, at the topic of the open dialog or of the part with the focus. Works on every page but a panel |
 | Anywhere | Ctrl+? | The list of keys |
 | Settings | Ctrl*+j, Ctrl*+k | Next or previous search result or section |
 | Settings | Esc | Clear the search box with the focus, then close Settings |

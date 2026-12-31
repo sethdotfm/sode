@@ -5,7 +5,7 @@ import { statusText } from './statustext.js';
 import { keepSignInToken } from './signin.js';
 import { desktopOnly } from './desktoponly.js';
 import { layout, onLayout } from './layout.js';
-import { manualLink, setTopic } from './manuallink.js';
+import { docsLink, setTopic } from './docslink.js';
 import { restoring, restorePage, leaveRestore, wireRestore } from './setuprestore.js';
 import { pinShow } from './pinshow.js';
 import { levelPicks } from './levelbox.js';
@@ -369,11 +369,11 @@ const KEYS = {
   'setup-protect': 'protect',
 };
 
-// The Manual link of the wizard's header, by step.
+// The Docs link of the wizard's header, by step.
 const HELP = { router: 'routers', access: 'locks', done: 'take' };
-const help = manualLink('setup', 'setup');
+const help = docsLink('setup', 'setup');
 $('setup-title').after(help);
-const waitHelp = manualLink('setup', 'setup');
+const waitHelp = docsLink('setup', 'setup');
 $('setup-wait-title').after(waitHelp);
 
 function render(focus) {

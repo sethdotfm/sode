@@ -30,8 +30,7 @@ function worker(fetch) {
 test('pages and app shell files are kept; the API, the socket, healthz and the worker are not', () => {
   const { ctx } = worker();
   const kind = (path, method = 'GET') => ctx.kindOf(`http://sode.test/${path}`, method, 'http://sode.test/');
-  for (const p of ['', 'panels', 'panels/', 'panels/editor', 'panels/abc123', 'panels/hall-grid', 'manual/', 'manual/take.html'])
-    assert.equal(kind(p), 'page', p);
+  for (const p of ['', 'panels', 'panels/', 'panels/editor', 'panels/abc123', 'panels/hall-grid', 'docs/', 'docs/take.html']) assert.equal(kind(p), 'page', p);
   for (const f of [
     'main.js',
     'base.css',
@@ -39,7 +38,7 @@ test('pages and app shell files are kept; the API, the socket, healthz and the w
     'icon.png',
     'vendor/belay-ui/css/bl.css',
     'vendor/belay-ui/fonts/AtkinsonHyperlegibleNext.ttf',
-    'manual/img/take.webp',
+    'docs/img/take.webp',
   ]) {
     assert.equal(kind(f), 'file', f);
   }
@@ -53,8 +52,8 @@ test('pages and app shell files are kept; the API, the socket, healthz and the w
     'sw.js',
     'manifest.webmanifest',
     'log',
-    'manual',
-    'manual/../api/x.html',
+    'docs',
+    'docs/../api/x.html',
     'panels/abc/key',
   ]) {
     assert.equal(kind(n), '', n);
@@ -144,7 +143,7 @@ test('install keeps the page that a lost link opens, and a miss does not stop th
   let ok = true;
   const { ctx, store } = worker(async () => (ok ? page('help') : new Response('', { status: 404 })));
   await ctx.keepHelp();
-  assert.equal(await store.get(ctx.cacheKey('http://sode.test/manual/troubleshooting.html?theme=dark', 'page')).text(), 'help');
+  assert.equal(await store.get(ctx.cacheKey('http://sode.test/docs/troubleshooting.html?theme=dark', 'page')).text(), 'help');
   store.clear();
   ok = false;
   await ctx.keepHelp();

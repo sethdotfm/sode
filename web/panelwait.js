@@ -3,7 +3,7 @@
 import { offlineOf } from './panelrules.js';
 import { limitFetch, READ_LIMIT_MS } from './fetchlimit.js';
 import { setOffline } from './windowstate.js';
-import { fixLink, keptOffline } from './manuallink.js';
+import { fixLink, keptOffline } from './docslink.js';
 import { guardAll } from './pressguard.js';
 import { closeOpenConfirm } from './keyconfirm.js';
 import { focusBox } from './dialogkeys.js';

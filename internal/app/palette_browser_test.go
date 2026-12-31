@@ -100,7 +100,7 @@ func TestChromePaletteMain(t *testing.T) {
 	b.eval(`document.getElementById('confirm-cancel').click(); true`)
 	b.waitFor("a Guest's picks stay in This browser", `JSON.parse(localStorage.getItem('sode-palette-picks') || '[]')[0] === 'preset:global:p-in'`)
 
-	// Sign in is one action. The manual page of that name comes after it. Enter opens the pad in place, with the focus in the
+	// Sign in is one action. The Docs page of that name comes after it. Enter opens the pad in place, with the focus in the
 	// Name box.
 	b.eval(ctrlShiftP)
 	b.waitFor("the Palette opens", paletteShown)
@@ -373,26 +373,26 @@ func TestChromePaletteHiddenMatches(t *testing.T) {
 	b.check()
 }
 
-// The manual's search data comes after the first query. On a slow line a row's menu can be open by then: it stays, and
-// the manual rows come under the others.
-func TestChromePaletteMenuStaysForManual(t *testing.T) {
+// The Docs' search data comes after the first query. On a slow line a row's menu can be open by then: it stays, and
+// the Docs rows come under the others.
+func TestChromePaletteMenuStaysForDocs(t *testing.T) {
 	b := startBrowser(t)
 	a := paletteApp(t, startSim(t))
 	srv := seamServer(t, a)
 	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
 	b.open(srv.URL + "/")
 	b.waitFor("the boxes", `!!document.getElementById('src')?.offsetParent`)
-	b.eval(`(() => { const h = document.head, add = h.append; h.append = (n) => { if (/manual\/search\.js$/.test(n.src)) window.late = () => add.call(h, n); else add.call(h, n); }; return true; })()`)
+	b.eval(`(() => { const h = document.head, add = h.append; h.append = (n) => { if (/docs\/search\.js$/.test(n.src)) window.late = () => add.call(h, n); else add.call(h, n); }; return true; })()`)
 	b.eval(`import('/palette.js').then((m) => (m.openPalette(), true))`)
 	b.waitFor("the Palette", paletteShown)
 	paletteFind(b, "Communication Log", "page:log")
-	b.waitFor("the page asks for the manual's data", `!!window.late`)
+	b.waitFor("the page asks for the Docs' data", `!!window.late`)
 	b.eval(`document.querySelector('#palette-list [aria-selected="true"] [data-mark]').click(); true`)
 	b.waitFor("the row menu", `!document.getElementById('palette-menu').hidden`)
 	b.eval(`late(); true`)
-	b.waitFor("the manual rows", `[...document.querySelectorAll('#palette-list .sode-palette__head')].some((n) => n.textContent === 'Manual')`)
+	b.waitFor("the Docs rows", `[...document.querySelectorAll('#palette-list .sode-palette__head')].some((n) => n.textContent === 'Docs')`)
 	if b.eval(`document.getElementById('palette-menu').hidden`).(bool) {
-		t.Error("the row menu closed when the manual's data came")
+		t.Error("the row menu closed when the Docs' data came")
 	}
 	b.eval(`import('/core.js').then((c) => { for (const e of ['filters', 'presets', 'pins']) c.emit(e); return true; })`)
 	if got := b.eval(`(() => { const m = document.querySelector('#palette-menu'), r = document.querySelector('#palette-list [aria-selected="true"]'); return [!m.hidden, r.dataset.key, r.querySelector('[data-mark]').getAttribute('aria-expanded')].join(); })()`); got != "true,page:log,true" {

@@ -140,8 +140,8 @@ func TestPagesLoadNothingFromOutside(t *testing.T) {
 			return err
 		}
 		b, _ := fs.ReadFile(web.FS, name)
-		if strings.HasPrefix(name, "manual/") {
-			// The manual links to the long tables on GitHub. A link loads nothing (web/test/manual.test.mjs).
+		if strings.HasPrefix(name, "docs/") {
+			// The Docs link to the long tables on GitHub. A link loads nothing (web/test/docs.test.mjs).
 			b = regexp.MustCompile(`<a [^>]*>`).ReplaceAll(b, nil)
 		}
 		if m := outside.Find(b); m != nil {

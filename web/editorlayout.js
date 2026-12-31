@@ -211,7 +211,7 @@ function openLayouts(ed, back) {
     cls: 'bl-modal--lg sode-mvlay',
     rootId: 'ed-layout',
     barRoom: true,
-    manual: 'multiview',
+    docs: 'multiview',
     body: [
       el('div', 'bl-field sode__field sode-mvlay__kinds', el('span', 'bl-field__label sode__field-label', 'Layout'), kinds.node),
       el(

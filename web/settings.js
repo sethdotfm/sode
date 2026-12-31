@@ -16,7 +16,7 @@ import { initFind } from './settingsfind.js';
 import { selectRouter, selectedRouter, searchRouters } from './settingsrouterdetail.js';
 import './settingsrouterlist.js';
 import { initRoles } from './settingsroles.js';
-import { manualLinks } from './settingsmanual.js';
+import { docsLinks } from './settingsdocs.js';
 import './mykeys.js';
 import './myclients.js';
 import './users.js';
@@ -96,7 +96,7 @@ const sections = [...form.querySelectorAll(':scope > fieldset.sode__group')];
 const toc = initToc({ form, sections, toc: $('settings-toc'), isOpen, pickRouter: (uid) => selectRouter(uid) });
 const { showPage, markSection } = toc;
 const roles = initRoles({ form, sections, toc, isOpen });
-manualLinks(sections);
+docsLinks(sections);
 
 // The sidebar's router entries and the search follow the router list (settingsrouterdetail.js).
 function showRouters() {

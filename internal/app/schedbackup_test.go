@@ -100,7 +100,7 @@ func getBackup(t *testing.T, a *App, tok, path string) *httptest.ResponseRecorde
 // The file of the night is Back up everything without This browser. The setup wizard of a new install restores it, and
 // a second backup there is the same.
 func TestScheduledBackupRestoresOnANewInstall(t *testing.T) {
-	a, manual := backupOf(t, true)
+	a, byHand := backupOf(t, true)
 	backupAt(a, backupNight(2))
 	names := backupNames(t, a)
 	if len(names) != 1 {
@@ -113,7 +113,7 @@ func TestScheduledBackupRestoresOnANewInstall(t *testing.T) {
 	same := func(what string, want, got map[string][]byte) {
 		t.Helper()
 		for name := range want {
-			// The manifest lists the categories, and only the manual file has This browser.
+			// The manifest lists the categories, and only the file from a person has This browser.
 			if name != "browser.yaml" && name != "manifest.yaml" && !bytes.Equal(want[name], got[name]) {
 				t.Errorf("%s: %s differs:\n%s\n---\n%s", what, name, want[name], got[name])
 			}
@@ -124,7 +124,7 @@ func TestScheduledBackupRestoresOnANewInstall(t *testing.T) {
 			}
 		}
 	}
-	same("Back up everything", unzipAll(t, manual), unzipAll(t, file))
+	same("Back up everything", unzipAll(t, byHand), unzipAll(t, file))
 	b := setupApp(t)
 	_, key := restoreKey(t, b)
 	if res := restored(t, postRestore(t, b, key, file, "")); len(res.Failed) != 0 {

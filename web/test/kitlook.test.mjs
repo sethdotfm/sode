@@ -539,7 +539,7 @@ export const ALLOW = [
 ];
 export const allowOf = (d) => ALLOW.find((a) => a.file.test(d.file ?? '') && a.sel.test(`${d.at} ${d.sel}`.trim()) && a.prop.test(d.prop));
 
-const css = [...readdirSync(web), 'manual/manual.css']
+const css = [...readdirSync(web), 'docs/docs.css']
   .filter((f) => f.endsWith('.css'))
   .sort()
   .map((f) => [f, declarations(readFileSync(join(web, f), 'utf8')).map((d) => ({ ...d, file: f }))]);

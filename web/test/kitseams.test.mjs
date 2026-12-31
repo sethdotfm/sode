@@ -15,10 +15,10 @@ const read = (dir, re) =>
     .map((f) => join(dir, f))
     .filter((f) => f !== self)
     .map((f) => [relative(repo, f), readFileSync(f, 'utf8')]);
-const manual = join(web, 'manual');
+const docs = join(web, 'docs');
 const sources = [
   ...read(web, /\.(js|css|html|svg|json)$/),
-  ...read(manual, /\.(js|css|html)$/),
+  ...read(docs, /\.(js|css|html)$/),
   ...read(join(web, 'test'), /\.m?js$/),
   ...read(join(repo, 'internal', 'app'), /\.go$/),
 ];
@@ -42,7 +42,7 @@ test("no page loads the kit's guard.js, and nothing carries its data-guard", () 
 // Sode never overrides a kit class (ADR 0014). A gap is a sode- class beside the bl- class on the element. A selector
 // with no Sode part changes the kit on every page. A bl- part in a Sode container (`.sode__field .bl-input`) lays out
 // a kit part in a Sode box. The count of those in each file can only go down. A new rule puts a sode- class on it.
-const css = [...readdirSync(web), 'manual/manual.css']
+const css = [...readdirSync(web), 'docs/docs.css']
   .filter((f) => f.endsWith('.css'))
   .map((f) => [f, readFileSync(join(web, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '))]);
 // Splits at top level only, so a comma or a space inside :is(…) or […] stays.

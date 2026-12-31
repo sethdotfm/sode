@@ -281,7 +281,7 @@ const offlineText = (what, who) =>
   `${what} Presses send nothing, so the routes on the router stay as they are. ${who} connects again by itself. If it does not, tell your engineer.`;
 
 // No answer from Sode wins: with no answer the router link is unknown.
-// server: the Server link is down, so Sode does not serve the manual either.
+// server: the Server link is down, so Sode does not serve the Docs either.
 export function offlineOf({ failed, routerUp }) {
   if (failed) return { title: 'Offline', server: true, detail: offlineText('Sode does not answer.', 'This page') };
   if (!routerUp) return { title: 'Offline', detail: offlineText('Sode cannot reach the router.', 'Sode') };

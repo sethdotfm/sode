@@ -1,0 +1,21 @@
+// The Docs topic (docsrules.js) of each Settings section (data-section in index.html).
+export const SECTION_TOPICS = Object.freeze({
+  'this-browser': 'preferences',
+  'my-user': 'myUser',
+  'everyone-defaults': 'lookAndFeel',
+  history: 'filters',
+  'level-colors': 'levelColors',
+  'role-colors': 'lookAndFeel',
+  confirm: 'results',
+  routers: 'routers',
+  'tie-lines': 'tieLines',
+  protects: 'freeProtect',
+  locks: 'locks',
+  users: 'roles',
+  api: 'api',
+  panels: 'panelAccess',
+  proxy: 'server',
+  'export-import': 'export',
+  'scheduled-backup': 'scheduledBackup',
+  'run-setup-again': 'setupAgain',
+});
