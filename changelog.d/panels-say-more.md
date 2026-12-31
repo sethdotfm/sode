@@ -2,3 +2,4 @@
 - A source that you press before a destination gives "Choose a destination first." It is no longer red, since nothing failed.
 - In the Panel Editor, Find stays where you opened it while you fill cells. It no longer jumps to the next cell, and its list keeps its place.
 - In the Panel Editor, the fields of the Cell tab stay in place when you type the text of a cell.
+- In the editor of a Grid panel, Add from the router keeps its place when you add names. When a search shows nothing, it says why.

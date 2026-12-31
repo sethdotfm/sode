@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { edgeRows, moveRows, stepRows, pinItems, clearEdge, followRouter, stopFollowing, drawnOrder, numChars } from '../editorgridrules.js';
+import { edgeRows, moveRows, stepRows, pinItems, clearEdge, followRouter, stopFollowing, drawnOrder, numChars, routerEmpty } from '../editorgridrules.js';
 import { namesReply } from './gridpanelfixture.mjs';
 
 const router = namesReply({
@@ -107,4 +107,13 @@ test('numChars is the longest number label, and 1 for no rows', () => {
     6,
   );
   assert.equal(numChars([], String), 1);
+});
+
+test('Add from the router says why it shows no rows', () => {
+  const say = (o) => routerEmpty({ what: 'source', text: 'cam', found: 0, all: 9, left: 4, ...o });
+  assert.equal(say({ found: 5 }), 'All 5 matches are on the panel. Clear the search to see more.');
+  assert.equal(say({ found: 1 }), 'The match is on the panel. Clear the search to see more.');
+  assert.equal(say({}), 'No source matches. Clear the search to see more.');
+  assert.equal(say({ text: '', left: 0 }), 'All sources are on the panel.');
+  assert.equal(say({ all: 0, left: 0 }), 'The router has no sources to add.');
 });

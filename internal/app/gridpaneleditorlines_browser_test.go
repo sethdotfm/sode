@@ -21,7 +21,7 @@ func TestChromeGridPanelEditorListLines(t *testing.T) {
 	signInOnPad(b)
 	b.waitFor("the lock goes", `!document.documentElement.dataset.sodeLock`)
 	asGrid(b, true)
-	b.waitFor("the lists fill", `!!document.querySelector('#ed-sources-list li[data-id="20"]') && !!document.querySelector('#ed-destinations-list li[data-id="4"]')`)
+	b.waitFor("the lists fill", `!!document.querySelector('#ed-sources-list li[data-id="10"]') && !!document.querySelector('#ed-destinations-list li[data-id="4"]')`)
 	b.waitFor("Sources scrolls and Destinations does not", `(() => {
 		const s = document.getElementById('ed-sources-list'), d = document.getElementById('ed-destinations-list');
 		return s.scrollHeight > s.clientHeight && d.scrollHeight <= d.clientHeight;

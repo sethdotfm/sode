@@ -130,6 +130,13 @@ func TestChromeButtonsStayInPlacePanels(t *testing.T) {
 		{"Editor, Show ID", stillCell(1, 1, 1, ""), "main", "label:has(> #ed-cell-showid)", `document.getElementById('ed-cell-showid').checked`},
 		{"Editor, Multi-select", stillCell(1, 1, 2, "Multi-select"), "body", `.sode-ed__menu [data-still=item] .bl-menu__sub li:nth-child(4) .bl-menu__item`, `[...document.querySelectorAll('.sode-ed__sub [aria-current]')].some((x) => x.textContent.includes('Down, then across'))`},
 		{"Editor, Sources follow the router", func(p stillPage) { p.editor(p.grid) }, "main", "label:has(> #ed-sources-all)", `!document.getElementById('ed-sources-all').checked`},
+		{"Editor, Add all", func(p stillPage) {
+			p.editor(p.grid)
+			p.eval(`document.getElementById('ed-sources-all').click(); true`)
+			p.waitFor("its own list", `!document.getElementById('ed-sources-clear').disabled`)
+			p.eval(`document.getElementById('ed-sources-clear').click(); (() => { const f = document.getElementById('ed-sources-find'); f.value = 'cam'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+			p.wait("#ed-sources-add")
+		}, "#ed-sources-col .sode-edge__add", "#ed-sources-add", `/^All \d+ matches are on the panel\. Clear the search to see more\.$/.test(document.getElementById('ed-sources-router-empty').textContent)`},
 		{"Share, Copy link", func(p stillPage) {
 			p.list("share")
 			p.wait(".sode-ov__share .sode-linkrow button")

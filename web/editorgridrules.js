@@ -280,6 +280,15 @@ export function itemsHideText(edge, ns, hide, hasDefault) {
   return changed ? { ...e, items } : edge;
 }
 
+// What Add from the router says when it shows no rows. found is how many of the router's items match text, all how many
+// the router has and left how many the panel does not have.
+export function routerEmpty({ what, text, found, all, left }) {
+  if (!all) return `The router has no ${what}s to add.`;
+  if (!text || !left) return `All ${what}s are on the panel.`;
+  if (!found) return `No ${what} matches. Clear the search to see more.`;
+  return `${found === 1 ? 'The match is' : `All ${found} matches are`} on the panel. Clear the search to see more.`;
+}
+
 // The characters in the longest number label of rows. It sets the lists' number column (--sode-num-ch in
 // panels.css), so every name in a list starts at one edge.
 export const numChars = (rows, num) => rows.reduce((m, r) => Math.max(m, num(r.n).length), 1);

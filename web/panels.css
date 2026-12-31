@@ -1961,7 +1961,7 @@ body {
 .sode-live__tab .sode-edge__on {
   flex: 3 1 0;
 }
-.sode-live__tab .sode-edge__add:has(> .sode-rlist:not([hidden])) {
+.sode-live__tab .sode-edge__add {
   flex: 2 1 0;
 }
 .sode-live__tab :is(.sode-edge__list, .sode-rlist) {
@@ -2006,9 +2006,8 @@ body {
 }
 /* On a desktop the editor is one window high and the page does not scroll: only the sidebar, the Pages list and a
    Grid panel's lists scroll, each inside itself. The status line keeps its height, so a message never moves the grid.
-   The grid fits its room by width and by height (.sode-ed__fit). In a Grid panel's lists the panel's list takes the
-   free height and Add from the router opens only for search results (editorgridlist.js), so an add never moves the
-   rows under the pointer. */
+   The grid fits its room by width and by height (.sode-ed__fit). In a Grid panel's lists the panel's list and Add
+   from the router each have a fixed share of the column, so an add moves nothing. */
 @media (min-width: 64.0625rem) {
   :root:not([data-layout="phone"]) .sode-ed {
     box-sizing: border-box;
@@ -2065,7 +2064,7 @@ body {
   :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] .sode-edge__on {
     flex: 3 1 0;
   }
-  :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] .sode-edge__add:has(> .sode-rlist:not([hidden])) {
+  :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] .sode-edge__add {
     flex: 2 1 0;
   }
   :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] :is(.sode-edge__list, .sode-rlist) {
@@ -2169,11 +2168,20 @@ body {
 }
 .sode-edge__list {
   gap: var(--bl-border-w);
-  max-height: 24rem;
+  height: 24rem;
 }
 .sode-rlist {
   display: block;
   height: 16rem;
+}
+.sode-rlist__empty {
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--bl-space-3);
+}
+/* The width of "Add all 999", so a change of its count moves nothing beside it. */
+.sode-edge__addall {
+  min-width: 7rem;
 }
 .sode-rlist__field {
   height: calc(var(--sode-rows, 0) * 2rem);

@@ -97,7 +97,7 @@ func TestChromeGridPanelEditorChunk(t *testing.T) {
 
 	find("101-140")
 	b.waitFor("the range shows forty rows, from shown number 101", `document.getElementById('ed-sources-shown').textContent.startsWith('40 ') && !!document.querySelector('#ed-sources-router [data-n="100"]:not([hidden])') && !document.querySelector('#ed-sources-router [data-n="99"]:not([hidden])')`)
-	b.waitFor("Add all names the matches", `document.getElementById('ed-sources-add').textContent === 'Add all 40' && !document.getElementById('ed-sources-add').hidden`)
+	b.waitFor("Add all names the matches", `document.getElementById('ed-sources-add').textContent === 'Add all 40' && !document.getElementById('ed-sources-add').disabled`)
 	b.eval(`document.getElementById('ed-sources-add').click(); true`)
 	b.waitFor("Add all appends the range in router order", `(async () => (await `+members+`) === '`+span(100, 139)+`')()`)
 
