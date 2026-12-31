@@ -77,7 +77,7 @@ func TestChromePublicDirectory(t *testing.T) {
 	b.waitFor("the tags", directoryTiles+`.map((x) => [...x.querySelectorAll('.bl-badge')].map((y) => y.textContent).join('+')).join('|') === '|Kiosk mode+Stays awake|Kiosk mode+Full screen'`)
 
 	chip := func(id string) string { return `document.querySelector('#public-chips [data-chip="` + id + `"]')` }
-	b.waitFor("only chips that a listed panel has are enabled", `[...document.querySelectorAll('#public-chips button:not([aria-disabled="true"])')].map((x) => x.dataset.chip).join() === 'kiosk,fullscreen,wake'`)
+	b.waitFor("only chips that a listed panel has show", `[...document.querySelectorAll('#public-chips button')].filter((x) => x.offsetParent).map((x) => x.dataset.chip).join() === 'kiosk,fullscreen,wake'`)
 	b.eval(chip("kiosk") + `.click(); true`)
 	b.waitFor("Kiosk mode filters", directoryNames+` === 'Studio wall|Truck' && `+chip("kiosk")+`.getAttribute('aria-pressed') === 'true'`)
 	b.eval(chip("wake") + `.click(); true`)
@@ -133,6 +133,8 @@ func TestChromePanelChips(t *testing.T) {
 	chip := func(id string) string { return `document.querySelector('#panels-chips [data-chip="` + id + `"]')` }
 	title := `document.querySelector('#panels-detail h1')?.firstChild.textContent`
 	b.waitFor("the first panel is open", title+` === 'Backstage'`)
+	seen := `[...document.querySelectorAll('#panels-chips button')].filter((x) => x.offsetParent).map((x) => x.dataset.chip).join()`
+	b.waitFor("only chips that a panel has show", seen+` === 'kiosk,fullscreen,wake'`)
 	b.eval(chip("fullscreen") + `.click(); true`)
 	b.waitFor("the chip filters the list and the open panel stays", listNames+` === 'Truck' && `+title+` === 'Backstage'`)
 	b.shot("chips")

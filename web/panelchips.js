@@ -23,12 +23,12 @@ export const withChips = (panels, pressed) => {
 
 export const pressChip = (pressed, id) => (pressed.includes(id) ? pressed.filter((x) => x !== id) : [...pressed, id]);
 
-// A chip that no panel has is disabled and keeps its room. A pressed one stays on, so a person can always turn it off.
+// A chip that no panel has does not show. A pressed one stays, so a person can always turn it off.
 // It reads every panel, not the filtered list, so a press never changes another chip.
 export const chipStates = (panels, pressed) =>
   PANEL_CHIPS.map((c) => {
     const on = pressed.includes(c.id);
-    return { id: c.id, label: c.label, on, disabled: !on && !panels.some(c.has) };
+    return { id: c.id, label: c.label, on, shows: on || panels.some(c.has) };
   });
 
 // The empty line when the Find box or the chips leave no panel; '' when neither is in use.

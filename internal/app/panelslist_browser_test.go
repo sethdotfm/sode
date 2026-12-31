@@ -63,6 +63,7 @@ func TestChromePanelsListKeys(t *testing.T) {
 		const words = rows.map((x) => x.map((n) => n.textContent.trim()).join()).join('|');
 		const at = (n) => { const q = n.getBoundingClientRect(); return [Math.round(q.left), Math.round(q.width)].join(); };
 		return words === 'Open panel,Edit,Share|Push to panels,Send a copy,Assign to|Delete' && at(rows[0][0]) === at(rows[1][0]) && at(rows[0][1]) === at(rows[1][1]) && at(rows[0][2]) === at(rows[1][2]) && at(rows[2][0]) === at(rows[0][2]); })()`)
+	b.waitFor("no panel has a property to filter on, so there is no filter row", `document.getElementById('panels-chips').getClientRects().length === 0`)
 	b.shot("actions")
 	b.waitFor("the tips of Open panel and Edit give their keys, and the buttons show no key cap", `(() => {
 		const [launch, edit] = document.querySelectorAll('#panels-detail a[href]');
