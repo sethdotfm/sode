@@ -190,7 +190,12 @@ export function createCellTab(ed, { picked }) {
     const several = cs.length > 1;
     showForm(!!c || several);
     if (!c && !several) {
-      hint.textContent = cs.length === 1 ? 'Select the whole cell to change its settings.' : 'Select a square.';
+      hint.textContent =
+        cs.length === 1
+          ? 'Select the whole cell to change its settings.'
+          : ed.grid().sel
+            ? 'No cell here yet. Choose Type or Find in the menu.'
+            : 'Select a square.';
       return;
     }
     const first = cs[0];

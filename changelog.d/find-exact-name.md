@@ -1,0 +1,1 @@
+- Find in the panel editor puts an exact name first. Before, "MON 1 RIGHT 3" could give "MON 1 TOP RIGHT" first, and Enter used it. Find also opens with its last search selected, so you can type a new one at once.

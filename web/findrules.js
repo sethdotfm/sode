@@ -294,6 +294,10 @@ export function wordScore(e, word) {
   return best;
 }
 
+// The words together, in their order: an exact name comes before all others, then a name that starts with them. Word by
+// word, "MON 1 RIGHT 3" is as good for "MON 1 TOP RIGHT", which has a lower number.
+const phraseScore = (label, phrase) => (label === phrase ? 3000 : label.startsWith(phrase) ? 2000 : label.includes(phrase) ? 1000 : 0);
+
 // Matching entries best first. Every word must match. Ties go to what the Rights allow, then to the
 // category order, then to number (preset: name). categories narrows to those; empty means all.
 export function rankFind(entries, query, categories = []) {
@@ -313,7 +317,7 @@ export function rankFind(entries, query, categories = []) {
       }
       score += s;
     }
-    if (score >= 0) scored.push({ e, score });
+    if (score >= 0) scored.push({ e, score: score + (words.length > 1 ? phraseScore(e.label.toLowerCase(), words.join(' ')) : 0) });
   }
   const order = (e) => CATEGORIES.indexOf(e.category);
   scored.sort(
