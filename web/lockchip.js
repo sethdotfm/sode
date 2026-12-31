@@ -84,7 +84,8 @@ export function buildChip(api) {
   let byHover = false;
   // The focus came by Tab. Other focus on the button (a click, or a dialog giving it back) must not open it.
   let tabbed = false;
-  document.addEventListener('keydown', (e) => (tabbed = e.key === 'Tab'), true);
+  // On the window: a key under the Lock comes no further (lock.js).
+  window.addEventListener('keydown', (e) => (tabbed = e.key === 'Tab'), true);
   document.addEventListener('pointerdown', () => (tabbed = false), true);
   const later = (fn, ms) => {
     clearTimeout(timer);

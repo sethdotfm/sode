@@ -7,7 +7,7 @@ import { applyBrowser } from './browserapply.js';
 import { failedLines, lostText } from './importrules.js';
 import { restorePinProblem, pinMistake, restoreFailedText, restoreRefused } from './setupwizardrules.js';
 import { pinShow } from './pinshow.js';
-import { pinWarning, warnPin } from './pinwarning.js';
+import { pinWarning } from './pinwarning.js';
 import { setTopic } from './manuallink.js';
 import { setTone } from './tones.js';
 
@@ -136,7 +136,6 @@ function askPin(file, text) {
   for (const i of [pin, pin2]) {
     i.addEventListener('input', () => {
       check();
-      warnPin($('setup-pin-simple'), pin.value);
       if (!busy) say(problem(), pinMistake(pin.value, pin2.value, hooks.max()) ? '' : 'hint');
     });
   }
@@ -144,7 +143,7 @@ function askPin(file, text) {
     'Restore from a backup',
     [
       el('p', 'bl-text-muted sode-setup__lead', text),
-      el('div', 'sode-setup__section', el('div', 'sode-setup__row', pinBox, pin2Box), pinWarning('setup-pin-simple', '')),
+      el('div', 'sode-setup__section', el('div', 'sode-setup__row', pinBox, pin2Box), pinWarning('setup-pin-simple', pin)),
     ],
     { label: 'Restore', go, check },
     back,

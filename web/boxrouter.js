@@ -179,6 +179,7 @@ export function wireBoxRouter(k, b, { shown = () => boxRouter(k), typed = () => 
     true,
   );
   window.addEventListener('blur', close);
+  on('locking', close);
   const other = () => S.routers.length === 2 && pick(nextRouter(shown()));
   b.addEventListener('click', other);
   on('hello', () => {
