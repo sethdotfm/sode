@@ -380,9 +380,10 @@ const KEYS = {
 // The Docs link of the wizard's header, by step.
 const HELP = { router: 'routers', access: 'locks', done: 'take' };
 const help = docsLink('setup', 'setup');
-$('setup-title').after(help);
+// After the header and not in it: the kit writes a panel's header in capitals.
+$('setup-title').parentElement.after(help);
 const waitHelp = docsLink('setup', 'setup');
-$('setup-wait-title').after(waitHelp);
+$('setup-wait-title').parentElement.after(waitHelp);
 
 function render(focus) {
   leaveRestore();

@@ -18,6 +18,10 @@ func TestChromeSetupNoRouterYet(t *testing.T) {
 		getComputedStyle(document.getElementById('conn-routers')).visibility, document.querySelectorAll('#conn .bl-conn--error').length].join()`); got != "up,false,hidden,0" {
 		t.Errorf("with no address, the page shows %v", got)
 	}
+	if got := b.eval(`(() => { const a = document.querySelector('#setup-dialog a[data-docs]'), h = document.querySelector('#setup-dialog .bl-header').getBoundingClientRect(), r = a.getBoundingClientRect();
+		return a.innerText + ',' + (Math.abs((r.top + r.bottom) / 2 - (h.top + h.bottom) / 2) <= 1 && h.right - r.right < 30); })()`); got != "Docs,true" {
+		t.Errorf("the Docs link of the wizard (its words as shown, at the end of the header): %v", got)
+	}
 	b.shot("C22-after")
 	b.check()
 }

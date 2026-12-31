@@ -87,11 +87,10 @@ func TestChromeSettingsRest(t *testing.T) {
 
 	// B2-22: key facts are hints under their control, not tips.
 	for id, want := range map[string]string{
-		"cfg-lockout":     "Delay before the Confirm letter and OK work.",
-		"cfg-dismiss":     "0 keeps it open. A failure banner always stays.",
-		"cfg-auto-lock":   "0 is off.",
-		"api-rate":        "0 is off.",
-		"cfg-locks-label": "Needs a user with a PIN.",
+		"cfg-lockout":   "Delay before the Confirm letter and OK work.",
+		"cfg-dismiss":   "0 keeps it open. A failure banner always stays.",
+		"cfg-auto-lock": "0 is off.",
+		"api-rate":      "0 is off.",
 	} {
 		got := text(`(() => {
 			const c = document.getElementById('` + id + `');
@@ -103,6 +102,11 @@ func TestChromeSettingsRest(t *testing.T) {
 		if got != want {
 			t.Errorf("%s: %q, want the hint %q", id, got, want)
 		}
+	}
+
+	// A user with a PIN is there, so Page locks does not say that one is missing.
+	if b.eval(`document.getElementById('cfg-locks-why').hidden`) != true {
+		t.Error("Page locks asks for a user with a PIN, and Ana has one")
 	}
 
 	// B2-30: Settings labels in sentence case, with the words the glossary uses.

@@ -42,7 +42,7 @@ func TestChromeSettingsRoutersLayout(t *testing.T) {
 	}
 
 	// B1-10, B1-14: the name and the head's buttons share one centre line, and the buttons are normal buttons.
-	routersShot(b, "B1-10", "#routers-broken", ".sode__rhead")
+	routersShot(b, "B1-10", ".sode__rhead", "")
 	b.sameMiddle("router name and its buttons", "#router-detail-name", "#router-detail .sode__racts > .bl-btn")
 	if n := b.eval(`document.querySelectorAll('#router-detail .sode__racts .bl-btn--sm').length`); n != 0.0 {
 		t.Errorf("%v head buttons keep bl-btn--sm", n)
@@ -50,7 +50,7 @@ func TestChromeSettingsRoutersLayout(t *testing.T) {
 	want("head button text size", `getComputedStyle(document.getElementById('router-swap')).fontSize`, text(`getComputedStyle(document.getElementById('router-add')).fontSize`))
 
 	// B1-21: the bar's words.
-	want("Broken count", `document.getElementById('routers-broken').textContent`, "No item is Broken or Name moved.")
+	want("no Broken count with nothing to report", `String(document.getElementById('routers-broken').hidden)`, "true")
 	want("Connection hint", `document.querySelector('[data-group="connection"] .sode__rgroup-head .sode__hint').textContent`, "A change here reconnects only this router.")
 	want("Prefix hint", `document.querySelector('#cfg-rt-prefix-field .sode__hint').textContent`, "One or two letters. For example, B.69 is number 69 on router B.")
 
