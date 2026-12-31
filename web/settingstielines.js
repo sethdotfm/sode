@@ -29,6 +29,7 @@ import {
 } from './tielinerules.js';
 import { tone } from './tones.js';
 import { guardNext } from './pressguard.js';
+import { glideTo } from './glide.js';
 
 const section = $('tielines-app').closest('fieldset');
 const app = $('tielines-app');
@@ -485,7 +486,7 @@ export function showTieLinesFor(routerUid = '') {
   F.router = routerUid || S.routers[0]?.uid || ALL_ROUTERS;
   F.q = find.value = '';
   draw();
-  requestAnimationFrame(() => section.scrollIntoView({ block: 'start' }));
+  requestAnimationFrame(() => glideTo(section, 'start'));
 }
 on('tieLinesFor', (uid) => showTieLinesFor(uid || ''));
 

@@ -15,6 +15,7 @@ import { layout } from './layout.js';
 import { openFilters } from './filters.js';
 import { emptyNote } from './searchbox.js';
 import { findNow } from './historyfinder.js';
+import { glide, glideTo } from './glide.js';
 import { paintFound, showFound } from './historyfound.js';
 import { stickTools } from './historystick.js';
 import { rowView, rowActions, disclosureAria, followersHead } from './historyrows.js';
@@ -391,7 +392,8 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     histList.replaceChildren(...(list.length ? [histHead] : []), ...bodies);
     setFoot($('history-more'), [emptyNote(list, pager.fetching()), pager.button()]);
     paintFind();
-    if (scroll === true && keyMode()) histList.querySelector('.sode__hist-row--cur')?.scrollIntoView({ block: 'nearest' });
+    const cur = scroll === true && keyMode() && histList.querySelector('.sode__hist-row--cur');
+    if (cur) glideTo(cur, 'nearest');
   }
 
   // The marks of a search (historyfound.js). toMatch waits for a draw that has the row, since an open menu holds one back.
@@ -498,7 +500,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     from?.classList.remove('sode__hist-row--cur');
     to.classList.add('sode__hist-row--cur');
     paintCur();
-    if (keyMode() && !still) to.scrollIntoView({ block: 'nearest' });
+    if (keyMode() && !still) glideTo(to, 'nearest');
   }
 
   function loadMore() {
@@ -574,13 +576,12 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
   // Keyboard mode puts History at the top of the window, or its cursor row on the screen when that is further down. It
   // only scrolls down here. A focus on a box scrolls back up (desktop.js). With History at the top already, only a
   // cursor row out of view scrolls.
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   function toHistory() {
     const row = histList.querySelector('.sode__hist-row--cur');
     const low = row ? row.getBoundingClientRect().bottom - document.documentElement.clientHeight : 0;
     const by = Math.max(histList.closest('.sode__history').getBoundingClientRect().top, low);
-    if (by > 0) window.scrollBy({ top: by, behavior: calm.matches ? 'auto' : 'smooth' });
-    else row?.scrollIntoView({ block: 'nearest' });
+    if (by > 0) glide(document.scrollingElement, () => window.scrollBy({ top: by, behavior: 'instant' }));
+    else if (row) glideTo(row, 'nearest');
   }
 
   const BOXES = { s: 'src', d: 'dst', f: 'lvl' };

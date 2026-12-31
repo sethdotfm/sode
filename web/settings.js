@@ -72,7 +72,7 @@ function openSettings() {
   roles.apply();
   loadBackups();
   renderHiddenNote();
-  window.scrollTo(0, 0);
+  window.scrollTo({ top: 0, behavior: 'instant' });
   markSection();
   markClean(false);
   if (layout() === 'desktop') $('settings-find').focus({ preventScroll: true });

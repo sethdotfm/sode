@@ -12,6 +12,7 @@ import { btn, opt } from './formbits.js';
 import { churnKey, lockoutMs } from './lockrules.js';
 import { isLetter } from './keys.js';
 import { dialogShown } from './dialogkeys.js';
+import { glideTo } from './glide.js';
 import {
   KINDS,
   ALL_ROUTERS,
@@ -516,5 +517,5 @@ on('protectsFor', (uid) => {
   F.router = S.routers.length > 1 ? uid || '' : ALL_ROUTERS;
   F.q = find.value = '';
   draw();
-  requestAnimationFrame(() => host.closest('fieldset')?.scrollIntoView({ block: 'start' }));
+  requestAnimationFrame(() => glideTo(host.closest('fieldset'), 'start'));
 });

@@ -4,6 +4,7 @@
 import { $, el, on, labelText } from './core.js';
 import { buildIndex, find, hitWhere } from './settingsindex.js';
 import { resultStep } from './keys.js';
+import { glideTo } from './glide.js';
 
 // The settings of one section (a fieldset), as [{ id, label, node }]. The Palette reads them too (palettesettings.js),
 // also from a copy of index.html on another page.
@@ -70,30 +71,19 @@ export function initFind({ sections, toc, routers }) {
   let hits = [];
   let cur = 0;
   let flashTimer = 0;
-  let flashStart = null;
   let flashed = null;
 
   function unflash() {
     clearTimeout(flashTimer);
-    if (flashStart) window.removeEventListener('scrollend', flashStart);
-    flashStart = null;
     if (!flashed) return;
     flashed.node.classList.remove('sode__is-found');
     flashed = null;
   }
-  // Starts after the scroll ends, so a far target pulses on screen; the timeout covers a scroll that never fires scrollend.
-  function flash(node, smooth) {
+  function flash(node) {
     unflash();
-    const start = () => {
-      unflash();
-      node.classList.add('sode__is-found');
-      flashed = { node };
-      flashTimer = setTimeout(unflash, 2500);
-    };
-    if (!smooth) return start();
-    flashStart = start;
-    window.addEventListener('scrollend', start, { once: true });
-    flashTimer = setTimeout(start, 1000);
+    node.classList.add('sode__is-found');
+    flashed = { node };
+    flashTimer = setTimeout(unflash, 2500);
   }
 
   // A [data-find] row or button is hidden while it does not apply (Sign in, My API keys), so search skips it. So does
@@ -151,9 +141,8 @@ export function initFind({ sections, toc, routers }) {
     findBox.value = '';
     showHits();
     toc.pick(i);
-    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    node.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: h.kind === 'section' ? 'start' : 'center' });
-    flash(node, smooth);
+    unflash();
+    glideTo(node, h.kind === 'section' ? 'start' : 'center', { done: () => flash(node) });
     if (h.kind === 'setting') document.getElementById(h.id)?.focus({ preventScroll: true });
     else findBox.blur();
   }

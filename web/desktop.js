@@ -35,6 +35,7 @@ import { levelRouterOf } from './levels.js';
 import { fedBy, bySource, currentlyNodes, pickEnd, fedThroughTies, endShow } from './routes.js';
 import { viaMark } from './viaview.js';
 import { scrollTopPref, flipped, setFlip } from './device.js';
+import { glide } from './glide.js';
 import {
   resultNode,
   showResult,
@@ -747,7 +748,6 @@ function showList(k, at, keepMoved = false) {
   else b.cb.refresh(keepMoved);
 }
 // A focus on a box scrolls to the top (Settings, This browser).
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 // From down the page, skip the browser's own jump so the scroll animates all the way.
 function focusBox(input) {
   input.focus({ preventScroll: scrollTopPref() });
@@ -755,15 +755,10 @@ function focusBox(input) {
 for (const input of [boxes.src.input, boxes.dst.input, lvlInput]) {
   input.addEventListener('focus', () => {
     input.select();
-    // Not while the Lock goes up or away: the page keeps its scroll. At the top too, as this stops a scroll down to
+    // Not while the Lock goes up or away: the page keeps its scroll. At the top too, as this ends a scroll down to
     // History that started a moment ago (desktophistory.js toHistory).
-    if (active() && scrollTopPref() && !document.documentElement.dataset.sodeLock) {
-      const up = () => window.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
-      const atTop = window.scrollY === 0;
-      up();
-      // A scroll down that started a moment ago can be some pixels on while scrollY is still 0. Then the page stops there.
-      if (atTop) requestAnimationFrame(() => requestAnimationFrame(() => document.activeElement === input && window.scrollY > 0 && up()));
-    }
+    if (active() && scrollTopPref() && !document.documentElement.dataset.sodeLock)
+      glide(document.scrollingElement, () => window.scrollTo({ top: 0, behavior: 'instant' }));
   });
 }
 
