@@ -23,11 +23,11 @@ import {
   GUARD_HOLD_MS,
   GUARD_DOUBLE_MS,
 } from './panelmodel.js';
-import { NAV_KINDS, navTarget, navText } from './panelnav.js';
+import { NAV_KINDS, navTarget, navText, offPage } from './panelnav.js';
+import { pagesOf } from './panelpages.js';
 import { shapeFactor } from './cellshape.js';
 import { multiviewOn, isPip, pipTarget, backTarget } from './multiviewrules.js';
 import { pipFace, pipLabel, backLabel, pipArt } from './pipface.js';
-import { takeWord } from './gridpanelphone.js';
 
 const RESULT_ICON = { connected: 'check', already: 'equal', failed: 'x' };
 
@@ -56,8 +56,8 @@ export function artNode(cell, art) {
 }
 
 // Where the label of a cell is, on the panel's cell, the editor's square and the Cell tab's preview alike (panels.css).
-// Middle has no mark: it is the look of a cell that stores no place. withId: the node shows its ID, which stays under the
-// artwork when the text is hidden.
+// Middle has no mark: it is the look of a cell that stores no place. withId: the node shows its ID, or a Take the step of its
+// guard, which stays under the artwork when the text is hidden.
 export function paintLabel(node, drawn, withId = false) {
   const label = labelOf(drawn);
   if (label === 'hide') node.dataset.hideText = '1';
@@ -122,10 +122,12 @@ function paintDown(b, cell, down) {
     b._down.setAttribute('aria-label', 'Router down');
     b.append(b._down);
     b.setAttribute('aria-disabled', 'true');
+    whyTip(b, 'The router of this cell is down.');
   } else {
     b._down.remove();
     b._down = null;
     b.removeAttribute('aria-disabled');
+    whyTip(b, '');
   }
 }
 
@@ -170,7 +172,8 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
     b._status = statusIcon(cellStatus(panel, cell));
     if (b._status) b.append(b._status);
     if (cell.kind === 'source' || cell.kind === 'destination') b.append((b._mark = markIcon()));
-    if (!pip) paintLabel(b, cell, showsId(cell));
+    const step = cell.kind === 'take' && panel.settings?.mode !== 'instant' && ['hold', 'double'].includes(panel.settings?.guard);
+    if (!pip) paintLabel(b, cell, showsId(cell) || step);
     b.style.gridArea = `${cell.r} / ${cell.c} / span ${cell.rs} / span ${cell.cs}`;
     if (!label) b.addEventListener('click', () => onPress(cell));
     // Off from the start: the grid is measured before its first paint, and the kit would fade the look from on to off.
@@ -332,6 +335,7 @@ function paintDestination(b, cell, ctx) {
   const { st, env, names, now, panel } = ctx;
   const pip = isPip(panel, cell);
   b.disabled = pip && pipTarget(panel, cell) === null;
+  if (!b._down) offWhy(b, offPage(pagesOf(panel), cell));
   b.dataset.s = destinationState(st, cell.n);
   b.dataset.v = st.view?.dst === cell.n ? '1' : '';
   b.classList.toggle('bl-xpt--protected', env.protectedDsts.has(cell.n));
@@ -359,6 +363,7 @@ function paintPreset(b, cell, { st, env, names }) {
   b.dataset.s = presetState(st, cell, env);
   fill(b, el('span', 'sode-panel__text', names.of(cell)));
   b.disabled = !env.presets?.has(presetKey(cell.scope, presetName(env, cell)));
+  offWhy(b, 'This preset is not available to this panel.');
 }
 
 function paintCurrent(b, cell, { st, env, names }) {
@@ -381,6 +386,7 @@ function paintPageCell(b, cell, ctx) {
 // Greyed and unpressable when the press would go nowhere: a disabled or deleted target, or an end without wrap.
 function paintNav(b, cell, { st, pages = [], wrap = true }) {
   b.disabled = navTarget(pages, st.page, cell, wrap) === null;
+  offWhy(b, cell.kind === 'goToPage' ? offPage(pages, cell) : 'There is no other Page this way.');
   fill(b, el('span', 'sode-panel__text', navText(cell, pages)));
 }
 
@@ -388,6 +394,7 @@ function paintNav(b, cell, { st, pages = [], wrap = true }) {
 function paintBack(b, cell, ctx) {
   const { st, names, panel } = ctx;
   b.disabled = backTarget(panel, st.page, st.trail) === null;
+  offWhy(b, multiviewOn(panel) ? 'There is no other Page to go back to.' : 'Multiview is off on this panel.');
   const words = names.of(cell);
   const f = st.view && !b.disabled ? pipFace({ kind: 'destination', n: st.view.dst, levels: st.view.levels }, ctx) : null;
   sayLabel(b, f ? backLabel(words, f) : words);
@@ -407,33 +414,41 @@ function paintUndo(b, cell, { st, names, undo }) {
   b.disabled = !on;
   b.dataset.s = undoState(st);
   fill(b, el('span', 'sode-panel__text', names.of(cell)));
-  whyTip(b, on || st.busy ? '' : undo === null ? 'Nothing to undo.' : undo?.reason || '');
+  offWhy(b, st.busy ? BUSY : undo === null ? 'Nothing to undo.' : undo?.reason || 'Sode has no undo for this panel now.');
 }
 
-function takeLabel(st, cell, now) {
-  if (cell.caption) return cell.caption;
-  if (st.mode === 'instant') return 'Take';
+// The next step of a guard, or ''. asks: a take on a tie line waits for its second Take (panelbuttons.js askTies).
+function guardStep({ st, now, asks }) {
+  if (st.mode !== 'take') return '';
   if (st.holdAt) return 'Continue to hold';
-  if (guardWaiting(st, now)) return 'Press again';
-  return st.guard === 'hold' ? 'Hold to take' : 'Take';
+  if (st.guard === 'hold') return 'Hold to take';
+  return asks || guardWaiting(st, now) ? 'Press again' : '';
 }
 
-// With Multiview on, Take counts its routes when it sends more than one: some are on pips that this Page does not show.
-// Beside other words the count is apart, in brackets: "Press again 3" would read as an order. Hide text hides the words
-// only. An empty count keeps its room in the phone's bar, which is as high as its text (panels.css).
-function takeKids(b, cell, { st, now, panel }) {
-  const label = takeLabel(st, cell, now);
-  const counts = multiviewOn(panel) && st.mode === 'take';
-  const n = counts ? st.staged.length : 0;
-  b.toggleAttribute('data-two-lines', counts && st.guard !== 'none');
-  if (label === 'Take' && !b.dataset.hideText) return [el('span', 'sode-panel__text', takeWord(n))];
-  const words = el('span', 'sode-panel__text', label);
-  return counts ? [words, el('small', 'bl-num sode-panel__count', n > 1 ? `(${n})` : '')] : [words];
+// count is takeCount's (panelrow.js). Beside other words it is apart, in brackets: "Press again 3" would read as an order.
+// A caption keeps its place. The step and the count are one line under it, with its room there before it shows. Hide text
+// hides the name only. An empty count keeps its room in the phone's bar, which is as high as its text (panels.css).
+function takeKids(b, cell, ctx) {
+  const { st, count } = ctx;
+  const step = guardStep(ctx);
+  const own = !!cell.caption || !!b.dataset.hideText;
+  const guarded = st.mode === 'take' && st.guard !== 'none';
+  b.toggleAttribute('data-two-lines', guarded);
+  if (!own && !step) return [el('span', 'sode-panel__text', count ? `Take ${count}` : 'Take')];
+  const words = el('span', 'sode-panel__text', own ? cell.caption || 'Take' : step);
+  const number = count ? `(${count})` : '';
+  if (own && (guarded || step)) return [words, el('small', 'sode-panel__step', step && number ? `${step} ` : step, el('span', 'bl-num', number))];
+  return st.mode === 'take' ? [words, el('small', 'bl-num sode-panel__count', number)] : [words];
 }
 
-// Why a Take cell is off (core.js whyTip). In Instant mode the cell has nothing to say, since a press of a source takes.
+// The reason that a cell is off, as its tip. The row over the cells says it on a press (panelbuttons.js sayWhy).
+const BUSY = 'Sode waits for the answer to the last take.';
+const offWhy = (b, why) => whyTip(b, b.disabled ? why : '');
+
 function takeWhy(st, env, on) {
-  if (on || st.busy || st.mode !== 'take') return '';
+  if (on) return '';
+  if (st.busy) return BUSY;
+  if (st.mode !== 'take') return 'Not used in Instant mode: a press sends the route at once.';
   if (!st.staged.length) return 'Nothing to take: no route is staged.';
   if (st.staged.some((x) => env.protectedDsts?.has(x.dst))) return 'A staged destination is protected.';
   return 'A staged route has no levels.';

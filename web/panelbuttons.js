@@ -1,7 +1,7 @@
 // The Buttons panel body of a panel run (panelrun.js): cells, the state model, the Undo cell and the hold guard.
 // ctx is the run's adapter: { ui, art, embedded, page, id, call, callJSON, post, poll, ready, instance, touched }.
-import { showNote } from './core.js';
-import { envFrom, namesFrom, NO_NAMES, drawnCells, errorText, undoneText, undoMoved, downPlaces, cellDown, routersDownText } from './panelrules.js';
+import { el, showNote } from './core.js';
+import { envFrom, namesFrom, NO_NAMES, drawnCells, undoMoved, downPlaces, cellDown } from './panelrules.js';
 import {
   createState,
   pressDestination,
@@ -24,14 +24,14 @@ import {
   pressPage,
   pressPip,
   pressBack,
-  errorOf,
-  undoneOf,
   guardDown,
   guardHeld,
   guardCancel,
   GUARD_HOLD_MS,
+  UNDONE_MS,
 } from './panelmodel.js';
 import { startQueued, expireQueue } from './panelqueue.js';
+import { rowSays, takeCount } from './panelrow.js';
 import { buildGrid, paintGrid, pinEnds } from './panelview.js';
 import { onLayout } from './layout.js';
 import { bigScroll } from './bigscroll.js';
@@ -101,11 +101,24 @@ export function buttonsBody(ctx, first) {
   // The places of the routers that are down (GET /status), while Sode has two or more.
   let down = new Set();
   const tieKey = (s) => JSON.stringify(s.staged);
+  // The reason that the last pressed control is off, for a finger, which gets no tooltip.
+  let why = null; // { text, at }
+  const sayWhy = (e) => {
+    const off = e.target.closest('button:disabled');
+    if (!off?.dataset.sodeTip) return;
+    why = { text: off.dataset.sodeTip, at: Date.now() };
+    render();
+  };
+  for (const n of [ui.grid, ui.ends]) n?.addEventListener('pointerdown', sayWhy);
+  const target = el('span', 'bl-text-strong');
+  const says = el('span');
+  ui.status.replaceChildren(target, says);
 
   const render = () => {
     const now = Date.now();
     st = expireQueue(st, now, ctx.ready());
-    paintGrid(grid, {
+    const asks = !st.busy && tieAsk?.key === tieKey(st);
+    const ctxOf = {
       st,
       env,
       names,
@@ -120,14 +133,24 @@ export function buttonsBody(ctx, first) {
       defaults,
       uidOf,
       art,
+      asks,
+      count: takeCount({ st, cells }),
+    };
+    paintGrid(grid, ctxOf);
+    const row = rowSays({
+      ...ctxOf,
+      cells,
+      places: ctx.places(),
+      why: why && now - why.at <= UNDONE_MS ? why.text : '',
+      ask: asks ? tieAskText(tieAsk.plan) : '',
+      formOpen: !!ui.device && !ui.device.hidden,
+      ended: ctx.ended(),
     });
-    const err = errorOf(st, now);
-    const undone = err ? null : undoneOf(st, now);
-    const ask = !err && !st.busy && tieAsk?.key === tieKey(st) ? tieAskText(tieAsk.plan) : '';
-    showNote(ui.status, err ? errorText(err, names) : ask || undoneText(undone, names) || routersDownText(ctx.places(), down, cells));
-    const ok = !!undone && !undone.failed.length;
-    ui.status.classList.toggle('sode-panel__status--ok', ok);
-    setTone(ui.status, ok ? 'info' : 'error', 'text');
+    showNote(target, row.target && row.text ? `${row.target} ` : row.target);
+    showNote(says, row.text);
+    ui.status.hidden = !row.target && !row.text;
+    ui.status.classList.toggle('sode-panel__status--ok', row.kind === 'ok');
+    setTone(ui.status, row.kind, 'text');
   };
   const build = () => {
     const g = buildGrid(ui.grid, panel, cells, onPress, { down: holdDown, cancel: holdCancel }, art);
@@ -154,7 +177,7 @@ export function buttonsBody(ctx, first) {
       if (ask !== undoAsk) return;
       undoNext = next;
       // History's own Undo, another tab or a rename moved the target: Take would only get 409.
-      if (st.undoId !== null && !st.busy && undoNext?.id !== st.undoId) st = failTake(st, 'conflict', UNDO_MOVED, Date.now());
+      if (st.undoId !== null && !st.busy && undoNext?.id !== st.undoId) st = failTake(st, 'conflict', UNDO_MOVED);
     } catch (e) {
       // A refusal (a key without the take scope) greys the cell; a lost link keeps what it knew.
       if (ask === undoAsk && e.status !== undefined) undoNext = undefined;
@@ -172,12 +195,14 @@ export function buttonsBody(ctx, first) {
   // status shows what they also change. A second Take with the same routes sends that plan. Instant mode sends with no
   // confirm. tieAsk is declared before the first render.
   async function askTies(started) {
+    // This Take is an answer to the last failure.
+    st = { ...dropFailed(st), error: null };
     const key = tieKey(st);
     let tiePlan;
     try {
       tiePlan = await ctx.tiePlan(started.routes);
     } catch (e) {
-      st = failTake(st, e.code || String(e.status), e.status === undefined ? 'Sode did not answer' : e.message || 'Sode refused the take', Date.now());
+      st = failTake(st, e.code || String(e.status), e.status === undefined ? 'Sode did not answer' : e.message || 'Sode refused the take');
       return render();
     }
     if (tieKey(st) === key && !st.busy) tieAsk = { key, plan: tiePlan };
@@ -207,8 +232,8 @@ export function buttonsBody(ctx, first) {
       const why = (e.code === 'conflict' && onConflict) || e.message;
       st =
         e.status === undefined
-          ? failTake(st, 'network', `Sode did not answer. ${word[0].toUpperCase()}${word.slice(1)} not confirmed.`, Date.now())
-          : failTake(st, e.code || String(e.status), why || `Sode refused the ${word}`, Date.now());
+          ? failTake(st, 'network', `Sode did not answer. ${word[0].toUpperCase()}${word.slice(1)} not confirmed.`)
+          : failTake(st, e.code || String(e.status), why || `Sode refused the ${word}`);
     }
     // Instant mode: the presses made while this one was out.
     const next = startQueued(st, env, Date.now(), ctx.ready() && !ctx.late() && !stopped);
@@ -245,6 +270,7 @@ export function buttonsBody(ctx, first) {
     const nav = back || NAV_KINDS.includes(cell.kind);
     if (!ctx.ready() && !nav) return;
     ctx.touched();
+    why = null;
     // A double tap must not press what comes under the pointer: a pip after Back, a source after a pip.
     if (back) {
       guardNext();
@@ -266,7 +292,7 @@ export function buttonsBody(ctx, first) {
       if (down.go) send(startTake(st, env));
       return render();
     }
-    if (cell.kind === 'undo') st = pressUndo(st, undoNext, env, now, panel);
+    if (cell.kind === 'undo') st = pressUndo(st, undoNext, env, panel);
     else if (cell.kind === 'destination') st = pressDestination(st, cell);
     else if (cell.kind === 'source') {
       st = pressSource(st, cell, env, now);
@@ -345,6 +371,7 @@ export function buttonsBody(ctx, first) {
       clearTimeout(resultTimer);
       clearTimeout(holdTimer);
       stopLayout();
+      for (const n of [ui.grid, ui.ends]) n?.removeEventListener('pointerdown', sayWhy);
       bars?.stop();
     },
   };

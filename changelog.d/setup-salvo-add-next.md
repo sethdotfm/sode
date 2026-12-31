@@ -1,0 +1,2 @@
+- Setup wizard: a press on Router salvo or One after another does not move the dialog.
+- Tie lines: the tooltip of Add next does not cover the message under the button.

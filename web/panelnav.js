@@ -47,6 +47,14 @@ export function goToState(pages, cell) {
   return p.cells?.length ? 'ok' : 'empty';
 }
 
+// Why a cell with a target Page is off, or '' when it is on.
+const OFF_PAGE = {
+  unassigned: 'This cell has no Page to open.',
+  missing: 'The Page of this cell was deleted.',
+  disabled: 'The Page of this cell is disabled.',
+};
+export const offPage = (pages, cell) => OFF_PAGE[goToState(pages, cell)] || '';
+
 export function navTarget(pages, current, cell, wrap) {
   if (cell.kind === 'nextPage') return stepPage(pages, current, 1, wrap);
   if (cell.kind === 'previousPage') return stepPage(pages, current, -1, wrap);

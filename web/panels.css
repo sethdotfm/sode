@@ -1079,6 +1079,16 @@ body {
   flex: none;
   min-inline-size: 4ch;
 }
+/* The step of a guard is always whole under a caption, which gives way to it. Its line is there before it shows. */
+.sode-panel__step {
+  flex: none;
+  min-height: 1lh;
+}
+.sode-panel__take:has(> .sode-panel__step) > .sode-panel__text {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
 /* A guard's words change on a press on Take, and with the count they can take two lines. */
 .sode-panel__ends .sode-panel__take[data-two-lines] {
   min-height: calc(2lh + 2 * var(--bl-space-2));

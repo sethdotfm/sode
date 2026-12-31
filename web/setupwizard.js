@@ -1,6 +1,6 @@
 // The setup wizard (docs/agents/server.md, setup.go): a config file with no users opens it in
 // place of the patch page. Nothing is sent but the Router step's address until Finish.
-import { $, S, el, on, emit, onMsg, wsSend, icon, LINK_DOWN, routerData, routerSetting } from './core.js';
+import { $, S, el, on, emit, onMsg, wsSend, icon, LINK_DOWN, routerData, routerSetting, showSlot } from './core.js';
 import { statusText } from './statustext.js';
 import { keepSignInToken } from './signin.js';
 import { desktopOnly } from './desktoponly.js';
@@ -147,6 +147,7 @@ const helpButton = (id, label, tip) =>
     el('span', { class: 'bl-sr-only', id: `${id}-text` }, tip),
   );
 const row = (...kids) => el('div', { class: 'sode-setup__row' }, ...kids);
+const slot = (on, node) => (showSlot(node, on), node);
 const row3 = (...kids) => el('div', { class: 'sode-setup__row sode-setup__row--3' }, ...kids);
 const strong = (text) => el('span', { class: 'bl-text-strong' }, text);
 
@@ -271,21 +272,20 @@ const VIEW = {
         ],
         hint('fireMode'),
       ),
-      // Its own row under the choice, so the buttons do not move when it shows.
-      ...(d.fireMode === 'native'
-        ? [
-            row(
-              field(
-                'setup-group',
-                'Router salvo group',
-                d.group,
-                { type: 'number', min: '0', max: '127' },
-                hint('group', 'Use a group that nothing else on the router uses.'),
-              ),
-              field('setup-protect', "Sode's device number", protectOf(d), { type: 'number', min: '0', max: String(PROTECT_MAX) }, protectHint(d)),
-            ),
-          ]
-        : []),
+      // The row keeps its room, so a press on the choice moves nothing.
+      slot(
+        d.fireMode === 'native',
+        row(
+          field(
+            'setup-group',
+            'Router salvo group',
+            d.group,
+            { type: 'number', min: '0', max: '127' },
+            hint('group', 'Use a group that nothing else on the router uses.'),
+          ),
+          field('setup-protect', "Sode's device number", protectOf(d), { type: 'number', min: '0', max: String(PROTECT_MAX) }, protectHint(d)),
+        ),
+      ),
     ),
   ],
   access: () => ['Access', ...(hint('preset') ? [el('p', { class: 'bl-hint sode__hint', id: 'setup-preset-hint' }, hint('preset'))] : []), sheet()],
@@ -439,7 +439,7 @@ $('setup-body').addEventListener('input', (e) => {
     tryRouter();
     paintRouter();
   }
-  if (t.type === 'radio' || k === 'levels') render(t.type === 'radio' ? null : t.id);
+  if (t.type === 'radio' || k === 'levels') render(t.id);
   else check();
   if (!finishing) showProblem();
 });
