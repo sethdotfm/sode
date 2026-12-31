@@ -16,7 +16,6 @@ import {
   dots,
   wrongFeedback,
   padCap,
-  WELCOME_MS,
   churnKey,
   localIdleLock,
   signInOffered,
@@ -283,7 +282,8 @@ function build() {
 // no icon. The header is the kit toolbar of panelsbar.js, or a Buttons panel's own (panelfull.js). Under a Lock it goes to
 // the body, where lock.css puts it inside the overlay's border. A page with no such header (a Grid panel, or a panel with
 // no title bar) keeps it on the body, where it floats (lock.css).
-// While a Lock holds it, an empty box of its size keeps its place, so the rest of the header does not move.
+// While a Lock holds it, an empty box of its size keeps its place, so the rest of the header does not move. It is back in
+// its place in the first frame of the way out, so no control of the header moves under the pointer.
 let chipRoom = null;
 function dockChip() {
   if (!chip) return;
@@ -372,6 +372,7 @@ function showLock() {
   sayOffline();
   clearTimeout(hideTimer);
   if (!root.hidden && root.classList.contains('is-on')) {
+    welcoming = false;
     // A Lock came over a sign-in or Step in pad that kept Settings open.
     if (keptOpen && !padAsked(V)) {
       keptOpen = false;
@@ -388,7 +389,7 @@ function showLock() {
   say('');
   // The page keeps its scroll; focus moves must not scroll it (desktop.js leaves its
   // focus-scroll alone while this is set).
-  if (root.hidden) scrolled = { x: window.scrollX, y: window.scrollY };
+  scrolled = { x: window.scrollX, y: window.scrollY };
   document.documentElement.dataset.sodeLock = 'on';
   setHand(true);
   root.hidden = false;
@@ -478,28 +479,31 @@ function hideLock() {
   setPin('');
   // Digits typed on the way out must not start a new try.
   if (root.contains(document.activeElement)) document.activeElement.blur();
-  // The way out is slower (OUT_FACTOR); the root is hidden after the site name's flight is over.
-  const out = motionMs() * OUT_FACTOR;
+  // The way out is slower (OUT_FACTOR). It is only a look: the page takes each press and key from here on. The root is
+  // hidden after the site name's flight is over.
   if (wasOn) moveBrand(brand, 'out');
   clearTimeout(hideTimer);
-  hideTimer = setTimeout(() => {
-    root.hidden = true;
-    for (const a of brand.getAnimations()) a.cancel();
-    delete document.documentElement.dataset.sodeLock;
-    dockChip();
-    setHand(false);
-    settleFocus(opener); // the chip moved, which drops the focus
-  }, out + 100);
+  hideTimer = setTimeout(
+    () => {
+      root.hidden = true;
+      for (const a of brand.getAnimations()) a.cancel();
+    },
+    motionMs() * OUT_FACTOR + 100,
+  );
   // Signed in from the chip: the page is what the person came for.
   const opener = before;
   giveFocus(L.user && chip?.root.contains(opener) ? null : opener);
   before = null;
+  // After the focus, which must not scroll the page (desktop.js).
+  delete document.documentElement.dataset.sodeLock;
+  dockChip();
+  setHand(false);
+  settleFocus(opener); // the chip moved, which drops the focus
   if (scrolled && (window.scrollX !== scrolled.x || window.scrollY !== scrolled.y)) window.scrollTo({ left: scrolled.x, top: scrolled.y, behavior: 'instant' });
 }
 
 let fbTimer = 0;
 let welcoming = false;
-let settle = null;
 
 // Fade in; a wrong PIN also shakes (restarts each time). Reduced motion: only the text.
 function feedback(text, kind, ms = 0, shake = false) {
@@ -546,6 +550,7 @@ function showDots() {
 }
 
 function paint() {
+  if (welcoming) return; // the words stay while the Lock fades
   const pin = pinNow();
   dotsEl.textContent = dots(pin);
   // With no Name box (a held user), the empty line says whose PIN the pad asks for, so the dialog is not blank.
@@ -648,10 +653,19 @@ onMsg('userSignInResult', (m) => {
     unlocked = true;
     say('');
     keepSignInToken(m);
+    if (L.user) endSignInPad();
     return;
   }
   refused(m.err);
 });
+
+// A sign-in that worked ends the Lock with nobody signed in for good; other states say nothing about this pad. The
+// lockState of a sign-in can come before its result or after it.
+function endSignInPad() {
+  V = signInWon(V, { enforced: L.enforced, unlocked, user: L.user });
+  unlocked = false;
+  render();
+}
 
 // The step-in's lockState comes before its result and closes the pad (stepInKept), so only a refusal is left here.
 on('stepInResult', (m) => {
@@ -673,7 +687,6 @@ onMsg('lockState', (m) => {
   const wasStepped = steppedIn();
   noteStepState(m);
   if (owed.arrived(m)) return;
-  if (settle) settle();
   const stepWon = stepInWon(V, wasStepped, steppedIn());
   const was = lockCovers(L) || V.mode === MODE.SIGN_IN || stepWon;
   const ended = heldEnded(L, m);
@@ -694,29 +707,15 @@ onMsg('lockState', (m) => {
   // Only the answer to our `hi` says whether the token was honored; a state sent for another
   // reason says nothing. A token the server no longer honors is forgotten.
   if (tokenStale(m, L.user)) forgetTokens();
-  const done = () => {
-    settle = null;
-    welcoming = false;
-    // A sign-in that worked ends the Lock with nobody signed in for good; other states say nothing about this pad.
-    V = signInWon(V, { enforced: L.enforced, unlocked, user: L.user });
-    unlocked = false;
-    render();
-    emit('access', { ...L });
-    if (was && !stepWon && !lockCovers(L)) emit('unlocked');
-  };
-  if (was && !L.locked && L.user && root && !root.hidden && root.classList.contains('is-on') && !welcoming) {
-    welcoming = true;
+  if (was && !L.locked && L.user && root?.classList.contains('is-on')) {
     clearTimeout(timer);
-    feedback(`Welcome, ${L.user}`, 'ok');
     say('');
-    const t = setTimeout(() => done(), WELCOME_MS);
-    settle = () => {
-      clearTimeout(t);
-      done();
-    };
-    return;
+    feedback(`Welcome, ${L.user}`, 'ok');
+    welcoming = true;
   }
-  done();
+  endSignInPad();
+  emit('access', { ...L });
+  if (was && !stepWon && !lockCovers(L)) emit('unlocked');
 });
 
 // enforced and locked from m, as a Public panel's page sees them. A lock that covers ends the Lock with nobody signed in.

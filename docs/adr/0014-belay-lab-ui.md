@@ -108,6 +108,15 @@ The five looks that it needs are a choice of the overnight run, and the owner ha
 - The orange of a viewed or staged destination and the Role colors of Source, Destination and Preset are not on these buttons either. The Take color is: "Staged" has the fill of Take. The Role colors are a choice of the overnight run, not confirmed by the owner.
 - ADR 0015 has the part (`sode-tile`).
 
+## Addendum (2026-12-31): The Lock holds nothing back
+
+The owner asked for an audit of the motions: they "can also be pointless delay" (docs/research/motion-2026-12-31.md). The motion of the pre-refresh Lock stays, with these changes. They are choices of the overnight run, not confirmed by the owner.
+
+- The page takes each press and key in the first frame of the way out. "Welcome" shows while the Lock fades, not before it.
+- The blur goes in 220 ms. The frame and the site name keep 1.5 times the time.
+- The pad fades in with the frame, not after it.
+- The chip slides in with the frame. On the way out it is in its place at once.
+
 ## What does not change
 
 - The dark cockpit: a normal, healthy state shows no color.
