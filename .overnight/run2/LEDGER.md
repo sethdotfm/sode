@@ -5,7 +5,7 @@ Spec: #1113. The notes column starts with the ticket name.
 | # | stream | status | branch | notes |
 |---|---|---|---|---|
 | #1114 | kit | deferred |  | R1 |
-| #1115 | kit | running | work/1115 | R2 |
+| #1115 | kit | merged | work/1115 | R2 |
 | #1116 | kit | deferred |  | R3 |
 | #1117 | kit | todo |  | R4 |
 | #1118 | design | todo |  | R5 |
