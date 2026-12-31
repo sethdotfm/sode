@@ -35,7 +35,7 @@ import {
 
 const ROWS_AT_START = 30; // rows drawn before the list has a height
 const NONE = () => ({ selected: new Set(), anchor: null });
-export const MOVE_KEYS = { top: keyLabel('alt+home'), up: keyLabel('alt+up'), down: keyLabel('alt+down'), end: keyLabel('alt+end') };
+const MOVE_KEYS = { top: keyLabel('alt+home'), up: keyLabel('alt+up'), down: keyLabel('alt+down'), end: keyLabel('alt+end') };
 
 // key is the panel field and the /names list ('sources' or 'destinations'). rights is the Rights key, what the item
 // word, side the edge of the grid it is drawn on. onPick(list) runs when the selection changes.

@@ -8,10 +8,11 @@ import { gridCommand } from './gridchords.js';
 import { createSmartMenu } from './editormenu.js';
 import { createPasteReader } from './editorclip.js';
 import { createRouterList } from './editorrouterlist.js';
-import { MOVE_KEYS } from './editorgridlist.js';
 import { edgeListKey } from './editorgridrules.js';
 import { pickAfterRemove } from './edgeclip.js';
-import { menuArea } from './editorrules.js';
+import { menuArea, kindLabel } from './editorrules.js';
+import { createFactsLine } from './editorfacts.js';
+import { numText } from './routerids.js';
 import { placeBox, placeAbove } from './editorplace.js';
 import { myItemRights } from './editorrights.js';
 import { plural } from './gridmodel.js';
@@ -32,8 +33,12 @@ export function createLiveMenu(ed, lists, { kind, openArt, drawer }) {
   let picks = { srcs: [], dsts: [] };
   let frame = 0;
   const vp = () => ({ w: document.documentElement.clientWidth, h: document.documentElement.clientHeight });
+  const facts = createFactsLine();
   const menu = createSmartMenu(null, {
-    onEscape: () => grid?.querySelector('.sode-gridpanel__scroll')?.focus({ preventScroll: true }),
+    facts: facts.node,
+    toGrid: () => grid?.querySelector('.sode-gridpanel__scroll')?.focus({ preventScroll: true }),
+    drop: () => run?.pick(kind(), []),
+    box: () => (open() ? anchor() : null),
     // Over the header too: the menu of a source is above its name.
     area: () => ({ ...menuArea(vp(), drawer()?.getBoundingClientRect() || null, grid?.getBoundingClientRect() || null), top: 0 }),
     place: (o) => (kind() === 'srcs' ? placeAbove(o.sel, o.box, o.areas[0], o.gap) : placeBox(o)),
@@ -100,23 +105,40 @@ export function createLiveMenu(ed, lists, { kind, openArt, drawer }) {
     tell(`Removed ${plural(ns.length, list().what)} from the panel.`);
   }
 
-  function items() {
+  function line() {
+    const rows = list().picked();
+    const { what } = list();
+    if (rows.length !== 1) return [plural(rows.length, what), ''];
+    const [{ n, name }] = rows;
+    return [`${numText(ed.routerNames() || {})(n)} ${name || 'No name'}`, kindLabel(what)];
+  }
+
+  function acts() {
     const rows = list().picked();
     const pinned = rows.length > 0 && rows.every((r) => r.pinned);
-    const out = [
-      { label: 'Artwork', icon: 'image', run: () => openArt() },
+    return [
       pinned
-        ? { label: 'Unpin', icon: 'pin-off', chord: 'p', run: () => list().pin(picked(), false) }
-        : { label: 'Pin', icon: 'pin', chord: 'p', run: () => list().pin(picked(), true) },
+        ? { id: 'pin', label: 'Unpin', icon: 'pin-off', chord: 'p', run: () => list().pin(picked(), false) }
+        : { id: 'pin', label: 'Pin', icon: 'pin', chord: 'p', run: () => list().pin(picked(), true) },
+      {
+        id: 'remove',
+        label: 'Remove from the panel',
+        icon: 'trash-2',
+        keys: 'delete',
+        why: following() ? 'Follow the router is on, so the router sets the list.' : '',
+        run: removePicked,
+      },
     ];
-    // Follow the router: the router sets the order and the members, so only Artwork and Pin apply.
+  }
+
+  function items() {
+    const out = [{ label: 'Artwork', run: () => openArt() }];
+    // Follow the router: the router sets the order and the members, so only Artwork applies, and Pin in the row.
     if (following()) return out;
-    const move = (label, dir) => ({ label, hint: MOVE_KEYS[dir], run: () => list().move(dir) });
+    const move = (label, dir, key = dir) => ({ label, keys: `alt+${key}`, run: () => list().move(dir) });
     out.push(
-      { label: 'Move', icon: 'arrow-up-down', sub: [move('To the top', 'top'), move('Up', 'up'), move('Down', 'down'), move('To the end', 'end')] },
-      { label: 'Insert', icon: 'list-plus', chord: 'i', panel: insertPanel(kind()), run: openInsert },
-      { divider: true },
-      { label: 'Remove from the panel', icon: 'trash-2', keys: 'Delete', run: removePicked },
+      { label: 'Move', sub: [move('To the top', 'top', 'home'), move('Up', 'up'), move('Down', 'down'), move('To the end', 'end')] },
+      { label: 'Insert', chord: 'i', panel: insertPanel(kind()), run: openInsert },
     );
     return out;
   }
@@ -146,7 +168,8 @@ export function createLiveMenu(ed, lists, { kind, openArt, drawer }) {
     if (!open()) return menu.hide();
     const had = menu.root.contains(document.activeElement) ? document.activeElement : null;
     const box = anchor();
-    menu.show(box || OFF, items());
+    facts.update(line());
+    menu.show(box || OFF, acts(), items());
     if (!box) menu.move(null);
     if (had && had.closest('.sode-live__insert') && !menu.root.contains(document.activeElement)) had.focus({ preventScroll: true });
   }
@@ -224,7 +247,7 @@ export function createLiveMenu(ed, lists, { kind, openArt, drawer }) {
       const c = chord(e);
       if (c === 'enter') {
         e.preventDefault();
-        menu.focus();
+        if (!e.repeat) menu.focus(); // a repeat is still held from a pick in the menu
         return true;
       }
       if (c === 'delete' || c === 'backspace') {

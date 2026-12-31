@@ -406,7 +406,7 @@ export function initFind(editor) {
       if (had && !panel.contains(document.activeElement)) input.focus({ preventScroll: true });
       draw();
     });
-    return [{ label: 'Find', icon: 'search', panel, run: () => open(null) }];
+    return [{ label: 'Find', panel, run: () => open(null) }];
   });
   editor.refresh();
 

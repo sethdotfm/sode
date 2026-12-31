@@ -17,7 +17,8 @@ import (
 // stillLists are the lists, the only parts the rule leaves out. The [data-still-list] marker is for a list that has no
 // class of its own. A button beside a list is not in it: never add a dialog, a toolbar or a footer here.
 var stillLists = []string{
-	"[role=listbox]", "[role=menu]", "[data-still-list]",
+	"[role=listbox]", "[role=menu]:not(.sode-ed__menu)", "[data-still-list]",
+	".sode-ed__menu > li:has(> .bl-menu__item)", // the smart menu's items; its row of buttons holds still
 	"#history", "#m-recent-list", ".sode__sets-run", ".sode__staged-list",
 	"#result", ".sode__below", // the result and the routes under the patch boxes
 	".sode__filters-ed", // the rules in the Filters dialog

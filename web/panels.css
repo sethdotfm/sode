@@ -1447,10 +1447,6 @@ body {
   min-width: 14rem;
   padding-block: var(--bl-space-2);
 }
-.sode-ed__keys + .bl-menu__hint {
-  margin-left: 0;
-  padding-left: var(--bl-space-2);
-}
 /* One line, also while it is empty: Copied comes and goes. */
 .sode-linkrow > [role="status"] {
   min-height: 1lh;
@@ -1594,52 +1590,40 @@ body {
   padding: var(--bl-space-1);
 }
 
-/* The box that editormenu.js places beside the selection. */
-.sode-ed__pop {
-  /* The window less the gap at each side (EDGE_GAP in editorplace.js). */
-  max-width: calc(100vw - 16px);
-  pointer-events: none;
-  position: fixed;
-  width: max-content;
-  z-index: var(--bl-z-dropdown);
-}
+/* The smart menu, which editormenu.js places beside the selection. One width, so no name and no item moves the buttons. */
 .sode-ed__menu {
   list-style: none;
-  /* The facts and every item are taller than the kit's limit at a large Scale. */
+  /* The items are taller than the kit's limit at a large Scale. */
   max-height: calc(100dvh - var(--bl-overlay-margin) * 2);
-  position: static;
-  width: fit-content;
+  /* The window less the gap at each side (EDGE_GAP in editorplace.js). */
+  max-width: calc(100vw - 16px);
+  position: fixed;
+  width: 15rem;
 }
-/* Left of the selection the list is at the right end of the box, beside the selection (editorplace.js listIn). */
-.sode-ed__menu[data-side="left"] {
-  margin-left: auto;
-}
-/* The empty room beside the narrow list is for the squares under it. */
-.sode-ed__pop:not([data-shift]) > * {
-  pointer-events: auto;
-}
-.sode-ed__clip {
+/* As high as an item, and its text starts where theirs does. */
+.sode-ed__facts {
+  align-items: center;
   display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: var(--bl-space-2);
-  margin-top: var(--bl-space-2);
-  padding: var(--bl-space-2);
-  width: fit-content;
+  height: var(--bl-control-h);
+  padding-inline: var(--bl-space-4);
 }
-/* The facts block keeps one width, so a long name never widens the menu. */
-.sode-ed__head {
-  padding: var(--bl-space-2) var(--bl-space-3);
-  width: 17rem;
+.sode-ed__facts > p {
+  margin: 0;
 }
-.sode-ed__head:has(> [hidden]) {
-  display: none;
+/* Five places, so a button keeps its place when the row has fewer. */
+.sode-ed__acts {
+  display: grid;
+  grid-template-columns: repeat(5, var(--bl-icon-btn-w));
+  justify-content: space-between;
 }
 /* Shift is held (editormenu.js giveWay). */
-.sode-ed__pop[data-shift] :is(.sode-ed__sub, .sode-find) {
+.sode-ed__menu[data-shift] {
+  pointer-events: none;
+}
+.sode-ed__menu[data-shift] :is(.sode-ed__sub, .sode-find) {
   pointer-events: auto;
 }
-.sode-ed__pop[data-shift="away"] {
+.sode-ed__menu[data-shift="away"] {
   visibility: hidden;
 }
 /* A closed flyout, laid out unseen for its size (editormenu.js). */
@@ -1654,7 +1638,7 @@ body {
   display: block;
 }
 /* The menu lets a drag pass through it. It stays in view, since a hidden menu would lose its focus. */
-[data-ed-drag] :is(.sode-ed__pop, .sode-ed__pop > *) {
+[data-ed-drag] .sode-ed__menu {
   pointer-events: none;
 }
 
@@ -2619,11 +2603,6 @@ body {
 }
 .sode-facts {
   margin: 0;
-}
-/* The block at the top of the smart menu: every row keeps its line, so the items under it never move. */
-.sode-facts--fixed {
-  grid-template-columns: max-content minmax(0, 1fr);
-  grid-template-rows: repeat(var(--sode-fact-rows), 1lh);
 }
 .sode-side__inline,
 .sode-side__sizerow {

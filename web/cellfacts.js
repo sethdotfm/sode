@@ -1,12 +1,10 @@
-// What the selected cells hold, as rows of [key, value]: the read-only block of the Cell tab and the smart menu
-// (editorfacts.js). Pure (test/cellfacts.test.mjs). There are four rows or fewer (FACT_ROWS), so a block of fixed height
-// holds every answer.
+// What the selected cells hold, for editorfacts.js: rows of [key, value] in the Cell tab, and one line in the smart
+// menu. Pure (test/cellfacts.test.mjs).
 import { kindLabel } from './editorrules.js';
 import { goToState } from './panelnav.js';
 import { pageLabel } from './panelpages.js';
-import { LEVEL_KINDS } from './gridmodel.js';
+import { LEVEL_KINDS, plural } from './gridmodel.js';
 
-export const FACT_ROWS = 4;
 const NONE = 'Not chosen';
 
 function pageOf(cell, pages) {
@@ -67,4 +65,16 @@ export function cellFacts(cells, { names, pages = [] }) {
     if (ids) rows.push([kinds.size > 1 ? `${kindLabel(kind)} IDs` : 'IDs', ids]);
   }
   return rows;
+}
+
+// The smart menu's line, as [main, more]: the item and its kind, else the kind and its text or Page.
+export function factsLine(cells, { names, pages = [] }) {
+  if (!cells.length) return ['Empty', ''];
+  const kind = new Set(cells.map((c) => c.kind)).size > 1 ? 'Mixed' : kindLabel(cells[0].kind);
+  if (cells.length > 1) return [plural(cells.length, 'cell'), kind];
+  const [c] = cells;
+  if (LEVEL_KINDS.includes(c.kind))
+    return [Number.isInteger(c.n) ? `${names.id(c)} ${names.routerName(c.kind, c.n, c.router) || 'No name'}`.trim() : NONE, kind];
+  if (c.kind === 'goToPage') return [kind, pageOf(c, pages)];
+  return [kind, (c.kind === 'preset' ? c.name || NONE : c.caption) || ''];
 }
