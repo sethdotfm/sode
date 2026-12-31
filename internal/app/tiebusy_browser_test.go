@@ -45,6 +45,8 @@ func TestChromeTieTakeShowsTaking(t *testing.T) {
 			window.__said = [];
 			const t0 = performance.now();
 			const look = () => {
+				// The end of the banner's entry: Chrome can draw it one frame before the entry starts.
+				for (const x of document.querySelectorAll('.sode__banner')) x.getAnimations().forEach((a) => a.finish());
 				const n = [...document.querySelectorAll('.sode__banner')].find((x) => { const r = x.getBoundingClientRect(); return r.height > 10 && r.top >= 0 && r.bottom <= innerHeight && x.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.sode__banner'); });
 				const s = n?.querySelector('.sode__banner-title').textContent || 'nothing';
 				if (window.__said.at(-1)?.s !== s) window.__said.push({ s, at: Math.round(performance.now() - t0) });
