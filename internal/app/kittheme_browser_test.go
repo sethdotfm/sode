@@ -44,3 +44,18 @@ func TestChromeKitThemeFirstPaint(t *testing.T) {
 	b.eval(`new Promise((r) => setTimeout(() => r(true), 500))`)
 	b.check()
 }
+
+// The kit's default Scale is Auto, which grows a window over 2400 px. Sode has fixed steps only, on each page and in
+// the manual, which has no Sode prefs.
+func TestChromeKitScaleStaysFixed(t *testing.T) {
+	b := startBrowser(t)
+	srv := seamServer(t, simApp(t, startSim(t)))
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 3840, "height": 2160, "deviceScaleFactor": 1, "mobile": false})
+	const root = `document.documentElement`
+	// The manual comes first, while no Sode page has written the kit's stored copy.
+	for _, path := range []string{"/manual/", "/", "/log", "/panels"} {
+		b.open(srv.URL + path)
+		b.waitFor(path+" at Scale 100", root+`.dataset.scale === '100' && getComputedStyle(`+root+`).fontSize === '16px'`)
+	}
+	b.check()
+}
