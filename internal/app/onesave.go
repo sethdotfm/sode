@@ -467,7 +467,7 @@ func (a *App) removedUsersPanels(c *client, live config.Config, edits map[string
 		kept = kept && !removed[v.Owner]
 		if n := a.panels.ownedBy(id); n > 0 && !kept {
 			u, _ := live.FindUserByID(id)
-			refuse(key, reasonInvalid, fmt.Errorf("%s owns %d panels: choose a new owner for them from the users you keep", u.Name, n))
+			refuse(key, reasonInvalid, fmt.Errorf("%s owns %d %s: choose a new owner from the users you keep", u.Name, n, plural(n, "panel", "panels")))
 			continue
 		}
 		to := v.Owner

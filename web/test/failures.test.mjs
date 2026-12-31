@@ -53,7 +53,7 @@ test('failed takes: reasons, undo and changedSince', async () => {
   assert.deepEqual(texts({ failed: [1, 2], now: undefined, unsent: [1, 2], err: 'not sent: the hop to TIE 1 failed' }), [
     [[1, 2], 'not sent: the hop to TIE 1 failed'],
   ]);
-  assert.deepEqual(texts({ failed: [1, 2, 3], now: undefined, unsent: [3], sendErr: 'link down', err: 'levels 3 not sent: link down' }), [
+  assert.deepEqual(texts({ failed: [1, 2, 3], now: undefined, unsent: [3], sendErr: 'link down', err: 'level 3 not sent: link down' }), [
     [[1, 2], 'no answer'],
     [[3], 'not sent: link down'],
   ]);
@@ -296,4 +296,12 @@ test('failure banner: grouped lines, shrinks as takes resolve', async () => {
   const many = [1, 2, 3, 4, 5].map((i) => mk(30 + i, { failed: [1], now: [[1, i]] }));
   const t2 = { verb: 'patch', total: 5, items: many.map((e) => ({ entry: e.id, dst: dst(e.id), err: 'x' })) };
   assert.match(failureBanner(t2, many).key, /and 2 more; see History/);
+  // A take that stopped in the middle names each level: changed, already there and not changed.
+  const part = mk(40, { levels: [1, 2, 3], failed: [2, 3], now: [[2, 0]], already: [] });
+  const one = { verb: 'patch', total: 1, items: [{ entry: 40, dst: dst(40), err: 'x' }] };
+  assert.equal(failureBanner(one, [part]).key, 'Take partly failed\nD40: level 1 changed; level 2 still on CAM 1; level 3 no answer');
+  const same = { ...part, already: [1] };
+  assert.equal(failureBanner(one, [same]).key, 'Take failed\nD40: level 1 was already there; level 2 still on CAM 1; level 3 no answer');
+  assert.equal(failureBanner(one, [{ ...part, failed: [1, 2, 3] }]).title, 'Take failed');
+  assert.equal(failureBanner({ ...one, verb: 'undo' }, [part]).title, 'Undo partly failed');
 });

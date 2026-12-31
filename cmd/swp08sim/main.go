@@ -34,6 +34,8 @@ type sim struct {
 	deaf       map[int]bool          // dsts: the simulator ACKs a connect but does not do it
 	silent     map[int]bool          // dsts: the simulator does a connect but does not announce it
 	slow       map[int]time.Duration // dsts: the simulator does a connect but announces it late
+	stall      map[int]int           // dsts: the connects that the simulator still does there, before it stops answering
+	stalled    bool                  // the simulator reads and sends nothing, as a frozen router does
 	follows    map[int][]int         // dst → dsts that follow it, like a multiviewer PiP
 	staged     map[int][]swp08.Staged
 	noSalvo    bool
@@ -92,6 +94,16 @@ func main() {
 		d, err2 := strconv.Atoi(strings.TrimSpace(ms))
 		if ok && err1 == nil && err2 == nil && d > 0 {
 			s.slow[n] = time.Duration(d) * time.Millisecond
+		}
+	}
+	// SIM_STALL_DSTS=5:4 (0-based dst:connects): after that many connects to the dst, the simulator freezes. It keeps its
+	// connections and sends nothing more, not even an ACK, also to a new client. This stops a take in the middle.
+	for _, f := range strings.Split(os.Getenv("SIM_STALL_DSTS"), ",") {
+		dst, n, ok := strings.Cut(strings.TrimSpace(f), ":")
+		d, err1 := strconv.Atoi(dst)
+		left, err2 := strconv.Atoi(strings.TrimSpace(n))
+		if ok && err1 == nil && err2 == nil && left >= 0 {
+			s.stall[d] = left
 		}
 	}
 	// SIM_EXTERNAL_FOLLOW=2>40,3>41 (0-based): dst 40 follows dst 2 to the same source a moment later.
@@ -174,7 +186,7 @@ func (s *sim) held(l, dst int) bool {
 }
 
 func newSim(ns, nd, nl int) *sim {
-	s := &sim{tally: map[int][]int{}, clients: map[net.Conn]*sync.Mutex{}, spoke: map[net.Conn]bool{}, protect: map[[2]int]hold{}, deaf: map[int]bool{}, silent: map[int]bool{}, follows: map[int][]int{}, slow: map[int]time.Duration{}, staged: map[int][]swp08.Staged{}}
+	s := &sim{tally: map[int][]int{}, clients: map[net.Conn]*sync.Mutex{}, spoke: map[net.Conn]bool{}, protect: map[[2]int]hold{}, deaf: map[int]bool{}, silent: map[int]bool{}, stall: map[int]int{}, follows: map[int][]int{}, slow: map[int]time.Duration{}, staged: map[int][]swp08.Staged{}}
 	named := []string{"Black", "Bars", "CG1 Fill", "CG1 Key", "CG2 Fill", "CG2 Key", "CG3 Fill", "CG3 Key", "Replay A", "Replay B", "Zoom 1", "Zoom 2"}
 	for i := 0; i < ns; i++ {
 		switch {
@@ -290,9 +302,9 @@ func (s *sim) announce(mx, l, dst, src int) {
 
 func (s *sim) write(c net.Conn, b []byte) {
 	s.mu.Lock()
-	wmu := s.clients[c]
+	wmu, stalled := s.clients[c], s.stalled
 	s.mu.Unlock()
-	if wmu == nil {
+	if wmu == nil || stalled {
 		return
 	}
 	wmu.Lock()
@@ -326,11 +338,35 @@ func (s *sim) serve(c net.Conn) {
 			case swp08.KindBad:
 				s.write(c, swp08.NakFrame)
 			case swp08.KindMsg:
+				if s.stalls(f.Msg) {
+					return
+				}
 				s.write(c, swp08.AckFrame)
 				s.handle(c, f.Msg)
 			}
 		})
 	}
+}
+
+// stalls: the simulator does not do or answer m, since it is frozen or freezes on it (SIM_STALL_DSTS).
+func (s *sim) stalls(m []byte) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.stalled || len(m) < 7 || m[0] != swp08.CmdExtConnect {
+		return s.stalled
+	}
+	dst := int(m[3])<<8 | int(m[4])
+	left, ok := s.stall[dst]
+	if !ok {
+		return false
+	}
+	if left == 0 {
+		s.stalled = true
+		log.Printf("stalled at a connect to dst %d: no more answers (SIM_STALL_DSTS)", dst)
+		return true
+	}
+	s.stall[dst] = left - 1
+	return false
 }
 
 func (s *sim) handle(c net.Conn, m []byte) {

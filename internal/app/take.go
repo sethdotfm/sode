@@ -249,6 +249,11 @@ func levelList(lv *routerLevels, ls []int) string {
 	return strings.Join(parts, ", ")
 }
 
+// levelWords is levelList with its noun: "level 2", "levels 1, 3".
+func levelWords(lv *routerLevels, ls []int) string {
+	return plural(len(ls), "level ", "levels ") + levelList(lv, ls)
+}
+
 func uis(ls []*routeLevel) []int {
 	out := make([]int, len(ls))
 	for i, l := range ls {
@@ -386,7 +391,7 @@ func (a *App) prepare(r *runtime, u *routerUnit, c *caller, req routeReq, ext *e
 		l.native = req.Stage[l.wire]
 	}
 	if protected := a.guardPhase(w, e); len(protected) > 0 {
-		a.finish(c, res, e, fmt.Errorf("destination is protected on levels %s", levelList(r.levelsOf(u.uid()), protected)))
+		a.finish(c, res, e, fmt.Errorf("destination is protected on %s", levelWords(r.levelsOf(u.uid()), protected)))
 		return nil
 	}
 	if req.PutBack {
@@ -492,7 +497,7 @@ func entryErr(r *runtime, names map[int]string, e *logstore.Entry) string {
 		out = append(out, "no confirmation from router: "+strings.Join(parts, "; "))
 	}
 	if e.SendErr != "" {
-		out = append(out, fmt.Sprintf("levels %s not sent: %s", levelList(r.levelsOf(e.Router), slices.Clone(e.Unsent)), e.SendErr))
+		out = append(out, fmt.Sprintf("%s not sent: %s", levelWords(r.levelsOf(e.Router), slices.Clone(e.Unsent)), e.SendErr))
 	}
 	return strings.Join(out, "; ")
 }

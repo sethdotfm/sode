@@ -222,7 +222,7 @@ async function accept() {
   if (!r.ok) return setNote(r.err, true);
   const failed = Object.keys(r.failed || {}).length;
   endReview();
-  setNote(failed ? `Accepted. ${failed} panels were not written.` : 'Accepted.');
+  setNote(failed ? `Accepted. ${failed === 1 ? '1 panel was' : `${failed} panels were`} not written.` : 'Accepted.');
 }
 
 export function openDialog() {

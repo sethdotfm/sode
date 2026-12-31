@@ -551,7 +551,7 @@ func (x *mcpRun) noPath(body apiTieBody) error {
 		lines = append(lines, fmt.Sprintf("%s to %s: %s.", src, dst, strings.Join(why, "; ")))
 	}
 	if left > 0 {
-		lines = append(lines, fmt.Sprintf("%d more routes have no path.", left))
+		lines = append(lines, fmt.Sprintf("%d more %s no path.", left, plural(left, "route has", "routes have")))
 	}
 	return toolRefuse("no_path", "Nothing was sent. A route from one router to another has no path that can go. %s", strings.Join(lines, " "))
 }

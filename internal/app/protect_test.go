@@ -184,7 +184,7 @@ func TestProtectFailedRollbackKeepsWhatIsStillProtected(t *testing.T) {
 	a, f := protectApp(t)
 	f.prot.deafSet[1], f.prot.deafClear[2] = true, true
 	e := protEntry(t, a.protectSet(signedClient(t, a, "Ana", "1234"), 4, nil))
-	if e.OK || !slices.Equal(e.Still, []int{3}) || !strings.Contains(e.Err, "levels 3 are still Protected") {
+	if e.OK || !slices.Equal(e.Still, []int{3}) || !strings.Contains(e.Err, "level 3 is still Protected") {
 		t.Fatalf("entry %+v", e)
 	}
 	rec, ok := a.protects.get(a.r().cfg.Routers[0].UID, 4)
@@ -326,9 +326,9 @@ func TestProtectRefusals(t *testing.T) {
 
 	ana := signedClient(t, a, "Ana", "1234")
 	a.onUnitMsg(a.firstUnit(), swp08.ExtProtectChange(swp08.CmdExtProtectTally, 0, 1, 2, 6, 9))
-	protRefused(t, a.protectSet(ana, 6, nil), "protected", "Router lock by another system (device 9) on levels 2")
+	protRefused(t, a.protectSet(ana, 6, nil), "protected", "Router lock by another system (device 9) on level 2")
 	a.onUnitMsg(a.firstUnit(), swp08.ExtProtectChange(swp08.CmdExtProtectTally, 0, 0, 1, 7, 112))
-	protRefused(t, a.protectSet(ana, 7, nil), "protected", "Protected by another system (device 112) on levels 1")
+	protRefused(t, a.protectSet(ana, 7, nil), "protected", "Protected by another system (device 112) on level 1")
 	if n := f.sends(); n != 0 {
 		t.Fatalf("%d messages sent for refusals", n)
 	}
