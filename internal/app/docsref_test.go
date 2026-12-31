@@ -121,7 +121,7 @@ func TestReferenceNamesEveryVariable(t *testing.T) {
 			}
 			return true
 		})
-	}, "cmd/sode", "cmd/swp08sim", "internal/app", "internal/config", "internal/logstore", "internal/swp08")
+	}, "cmd/gearcheck", "cmd/sode", "cmd/swp08sim", "internal/app", "internal/config", "internal/logstore", "internal/swp08")
 	for _, n := range name.FindAllString(readDoc(t, "reference.md"), -1) {
 		doc[n] = true
 	}
