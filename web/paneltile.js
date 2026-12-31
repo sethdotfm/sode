@@ -33,12 +33,12 @@ const waits = (sending, name = '') => {
 };
 
 // The first that applies is the one that shows: what stops the button, then what waits, then what is.
-function destinationMark(cell, ctx, colon) {
+function destinationMark(cell, ctx) {
   const { st, env, names, now } = ctx;
   const result = resultShown(st, cell.n, now);
   if (result?.result === 'failed') return mark('failed', result.text);
   const x = pendingRoutes(st).find((r) => r.dst === cell.n);
-  if (x) return waits(isSending(st, x), `${colon} ${names.source(x.src)}`);
+  if (x) return waits(isSending(st, x), `: ${names.source(x.src)}`);
   if (env.protectedDsts.has(cell.n)) return mark('held');
   return result && { ...mark(result.result, result.text), s: 'done', label: result.word };
 }
@@ -50,9 +50,9 @@ function presetDown(cell, env, down) {
 }
 
 export function markOf(cell, ctx) {
-  const { st, env, down, panel } = ctx;
+  const { st, env, down } = ctx;
   if (cellDown(cell, down) || presetDown(cell, env, down)) return mark('down');
-  if (cell.kind === 'destination') return destinationMark(cell, ctx, isPip(panel, cell) ? ':' : '');
+  if (cell.kind === 'destination') return destinationMark(cell, ctx);
   if (cell.kind === 'source') {
     const s = sourceState(st, cell.n, env);
     // The last answer of a router that is down is no confirmation.

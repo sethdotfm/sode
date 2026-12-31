@@ -115,7 +115,7 @@ export function buttonsBody(ctx, first) {
   };
   for (const n of [ui.grid, ui.ends]) n?.addEventListener('pointerdown', sayWhy);
   const lead = el('span', 'bl-text-strong');
-  const says = el('span');
+  const says = el('span', 'bl-text-strong');
   ui.status.replaceChildren(lead, says);
 
   const render = () => {
@@ -156,6 +156,8 @@ export function buttonsBody(ctx, first) {
     ui.status.hidden = !row.lead && !row.text;
     // A phone scrolls a long row. A refusal under a long name must be in sight.
     if (fresh) ui.status.scrollTop = row.text ? says.offsetTop - lead.offsetTop : 0;
+    says.classList.toggle('bl-text-strong', row.kind !== 'error');
+    ui.status.style.setProperty('--sode-chars', Math.max(1, ui.status.textContent.length));
     ui.status.classList.toggle('sode-panel__status--ok', row.kind === 'ok');
     setTone(ui.status, row.kind, 'text');
   };
@@ -278,6 +280,7 @@ export function buttonsBody(ctx, first) {
     if (!ctx.ready() && !nav) return;
     ctx.touched();
     why = null;
+    st = { ...st, taken: [] };
     // A double tap must not press what comes under the pointer: a pip after Back, a source after a pip.
     if (back) {
       guardNext();

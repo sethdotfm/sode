@@ -238,7 +238,7 @@ function whyText(err, names, windows) {
     case 'nothing-to-undo':
       return 'Nothing to undo';
     case 'no-destination':
-      return windows ? 'Choose a window first' : 'Select a destination first';
+      return windows ? 'Choose a window first.' : 'Choose a destination first.';
     case 'protected':
       return `${names.destination(err.dst)} is protected`;
     case 'across-routers':

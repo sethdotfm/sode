@@ -1,0 +1,2 @@
+- **A Buttons panel says what Take sends.** In Take mode, a line over the cells of each Page says what to do next. When a route is staged, the line names its source and its destination, also when the destination is on a different Page. After a take, it says what is on, until your next press. The letters are about as large as the names on the cells.
+- A source that you press before a destination gives "Choose a destination first." It is no longer red, since nothing failed.

@@ -251,6 +251,7 @@ function lookApplier(ui, embedded) {
     }
     ui.title.textContent = p.name;
     for (const n of [ui.grid, ui.ends]) n?.style.setProperty('--panel-fs', look.scale);
+    ui.status.parentElement.style.setProperty('--sode-line-scale', look.scale);
     setTheme(look.theme);
     return look;
   };

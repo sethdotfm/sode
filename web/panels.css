@@ -292,14 +292,29 @@ body {
 }
 
 /* The Instance name form, the note, Sign in, the status line and the update banner share one row between the header and
-   the grid. The row is always one control high, so none of them moves a cell (AGENTS.md, Buttons stay in place). A Grid panel shows both in its deck on the desktop
-   layout, so it needs no row there. */
+   the grid. The row always has one height, so none of them moves a cell (AGENTS.md, Buttons stay in place). A Grid panel shows both in its deck on the desktop
+   layout, so it needs no row there. --sode-line-fs is about the size of a cell name. It comes from the window and not from
+   the grid, since the height of the row changes the grid (panelfull.js fitHeight). */
+.sode-panels:not(:has(.sode-gridpanel)) > .sode-panel__foot {
+  --sode-line-cell: min((100vw - 2rem) / var(--sode-cols, 8), (100vh - 9rem) * var(--sode-shape, 1) / var(--sode-rows, 4));
+  --sode-line-fs: min(5vh, max(1.15rem, 0.12 * var(--sode-line-cell)) * var(--sode-line-scale, 1));
+}
 .sode-panel__foot {
   align-items: center;
   display: flex;
   flex: none;
   gap: var(--bl-space-3);
-  height: var(--bl-control-h);
+  height: max(var(--bl-control-h), 1.6 * var(--sode-line-fs, 0px));
+}
+/* A long line gets smaller letters before it is cut: --sode-chars is its length. A phone has two lines for it. */
+.sode-panel__foot > .sode-panel__status {
+  container-type: inline-size;
+}
+.sode-panel__foot > .sode-panel__status > span {
+  font-size: max(var(--bl-text-sm), min(var(--sode-line-fs, var(--bl-text-md)), var(--sode-line-fit, 175cqi) / var(--sode-chars, 1)));
+}
+:root[data-layout="phone"] .sode-panel__foot > .sode-panel__status > span {
+  --sode-line-fit: 320cqi;
 }
 :root:not([data-layout="phone"]) :is(.sode-panels, .sode-live):has(.sode-gridpanel) > .sode-panel__foot:not(:has(> :not([hidden]))) {
   display: none;
@@ -937,7 +952,7 @@ body {
 /* The line starts where the cells do, which are in the middle of the page (the max-width of the grid). The Instance name form takes that room. */
 :root:not([data-layout="phone"])
   .sode-panels
-  > .sode-panel__foot:has(~ .sode-panel__grid > .sode-tile):not(:has(> .sode-panel__device:not([hidden])))
+  > .sode-panel__foot:has(~ .sode-panel__grid:not(.sode-gridpanel)):not(:has(> .sode-panel__device:not([hidden])))
   > .sode-panel__status {
   padding-inline-start: max(0px, (100% - (100dvh - var(--sode-panel-chrome, 6rem)) * var(--sode-cols) * var(--sode-shape, 1) / var(--sode-rows)) / 2);
 }
