@@ -113,7 +113,7 @@ export function makeClientsTab({ users, touched, adopt }) {
   onMsg('keyRevokeAllResult', async (m) => {
     const was = revoking?.id === m.id ? revoking : null;
     revoking = null;
-    if (!m.ok && m.recheck && was && (await askRecheck('Revoking all keys'))) return revokeAll(was.owner);
+    if (!m.ok && m.recheck && was) return (await askRecheck('Revoking all keys')) && revokeAll(was.owner);
     if (!m.ok) say(m.err);
     load();
   });
@@ -155,7 +155,7 @@ export function makeClientsTab({ users, touched, adopt }) {
   onMsg('keyCreateForResult', async (m) => {
     if (m.id !== seq || !open) return;
     make.disabled = false;
-    if (!m.ok && m.recheck && (await askRecheck('Making a key'))) return makeKey(making);
+    if (!m.ok && m.recheck) return (await askRecheck('Making a key')) && makeKey(making);
     if (!m.ok) return say(m.err);
     kname.value = kexp.value = '';
     shown.replaceChildren(secretNode(m.key));

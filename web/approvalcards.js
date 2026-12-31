@@ -1,6 +1,6 @@
 // The server sends cards only to pages that called showApprovalCards(); a panel page does not.
 
-import { el, S, on, emit, onMsg, wsSend, sentence, LINK_DOWN } from './core.js';
+import { el, S, on, emit, onMsg, wsSend, sentence, showSlot, LINK_DOWN } from './core.js';
 import { btn } from './formbits.js';
 import { pinShow } from './pinshow.js';
 import { changeText, leftText, endText } from './approvalcardrules.js';
@@ -150,14 +150,10 @@ onMsg('approvalEnded', (m) => {
 function answer(request, approve) {
   const c = cards.get(request);
   if (!c) return;
-  if (approve && !c.pin.value) {
-    c.err.textContent = 'Enter your PIN.';
-    c.err.hidden = false;
-    return c.pin.focus();
-  }
+  if (approve && !c.pin.value) return c.pin.focus();
   if (!wsSend({ t: 'approvalAnswer', request, approve, pin: approve ? c.pin.value : '' })) return;
   for (const b of c.buttons) b.disabled = true;
-  c.err.hidden = true;
+  showSlot(c.err, false);
 }
 
 onMsg('approvalCard', (m) => {
@@ -173,7 +169,8 @@ onMsg('approvalCard', (m) => {
   });
   const err = el('div', tone('error', 'note'));
   err.setAttribute('role', 'alert');
-  err.hidden = true;
+  showSlot(err, false);
+  pin.addEventListener('input', () => showSlot(err, false));
   const deny = btn('bl-btn--sm', 'Deny', () => answer(m.request, false));
   const approve = btn('bl-btn--sm bl-btn--ok', 'Approve', () => answer(m.request, true));
   deny.dataset.approvalDeny = approve.dataset.approvalApprove = m.request;
@@ -202,7 +199,7 @@ onMsg('approvalAnswerResult', (m) => {
   for (const b of c.buttons) b.disabled = false;
   c.pin.value = '';
   c.err.textContent = sentence(m.err);
-  c.err.hidden = false;
+  showSlot(c.err, true);
 });
 
 onMsg('approvalCardClosed', (m) => {

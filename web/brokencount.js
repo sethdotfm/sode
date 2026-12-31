@@ -55,10 +55,10 @@ function row(it) {
 
 function paint(box, r) {
   if (!box) return;
-  if (!r || (!r.broken && !r.moved)) {
-    box.replaceChildren(el('span', 'bl-hint sode__hint', 'No item is Broken or Name moved.'));
-    return;
-  }
+  const none = !r || (!r.broken && !r.moved);
+  // In the Profile a heading asks the question, so it gets the answer. In Settings > Routers nothing asks.
+  box.hidden = none && box.id === 'routers-broken';
+  if (none) return box.replaceChildren(el('span', 'bl-hint sode__hint', 'No item is Broken or Name moved.'));
   const list = el('ul', 'sode__broken-list', ...r.items.map(row));
   list.hidden = true;
   const toggle = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', countText(r));
@@ -87,18 +87,14 @@ onMsg('brokenCountResult', (m) => {
   if (!m.ok) return;
   const r = (m.routers || [])[0];
   if (m.id === asked.all) paint($('routers-broken'), r);
-  if (m.id === asked.mine) {
-    const box = $('account-broken');
-    if (box) box.hidden = false;
-    paint(box, r);
-  }
+  if (m.id === asked.mine) paint($('account-broken'), r);
 });
 
 on('access', (a) => {
   role = a.role || '';
   // The count of Settings > Routers covers everyone's items: Administrator only.
   const all = $('routers-broken');
-  if (all) all.hidden = role !== 'administrator';
+  if (all && role !== 'administrator') all.hidden = true;
   const box = $('account-broken');
   if (box && !a.user) box.hidden = true;
   askBrokenCounts();

@@ -329,9 +329,25 @@ func forReader(es []logstore.Sent, admin bool) []logstore.Sent {
 			}
 		}
 		s.HiddenInterruptions, s.Interruptions = len(s.Interruptions), nil
+		if s.Import != nil {
+			s.Import = importForReader(*s.Import)
+		}
 		out[i].Save = &s
 	}
 	return out
+}
+
+// importForReader takes out the reasons, since they can name a router or an item.
+func importForReader(im logstore.ImportSave) *logstore.ImportSave {
+	im.Categories = slices.Clone(im.Categories)
+	for i := range im.Categories {
+		c := &im.Categories[i]
+		c.Why, c.Left = "", slices.Clone(c.Left)
+		for j := range c.Left {
+			c.Left[j].Why = ""
+		}
+	}
+	return &im
 }
 
 // mergeSaves adds to a Communication Log page (newest first, seqs from before-1 down) the

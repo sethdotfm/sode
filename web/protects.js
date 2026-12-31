@@ -414,7 +414,7 @@ onMsg('protectClearResult', onResult);
 const clearing = new Map(); // id → { done, routers }
 // Free Sode's Protects (Settings > Routers > Protects): Critical, so a refusal asks the PIN again and sends once more.
 // routers: the router UIDs to act on (none: every router). done(m) gets the protectClearAllResult, or { ok: false, err }
-// when nothing went.
+// when nothing went, with cancelled after Cancel in the PIN recheck.
 export function clearSodeProtects(done, routers = null) {
   const id = ++seq;
   const msg = { t: 'protectClearAll', id };
@@ -429,7 +429,7 @@ onMsg('protectClearAllResult', (m) => {
   if (m.recheck) {
     import('./recheck.js')
       .then(({ askRecheck }) => askRecheck("Freeing Sode's Protects"))
-      .then((ok) => (ok ? clearSodeProtects(c.done, c.routers) : c.done({ ok: false, err: m.err })));
+      .then((ok) => (ok ? clearSodeProtects(c.done, c.routers) : c.done({ ok: false, cancelled: true })));
     return;
   }
   c.done(m);

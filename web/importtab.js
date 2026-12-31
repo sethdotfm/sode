@@ -1,6 +1,6 @@
 // The server plans every step (POST api/import, docs/agents/profiles.md); the page sends ticks and choices.
 
-import { el, S, sentence } from './core.js';
+import { el, S, sentence, showSlot } from './core.js';
 import { call } from './exportcalls.js';
 import { recheckPin } from './recheck.js';
 import { check as checkBox, segmented, btn, emptyBox } from './formbits.js';
@@ -19,9 +19,9 @@ const MODES = [
   ['replace', 'Replace import'],
 ];
 
-// opts: setNote(text, error), setReview(title or ''), backup() downloads Back up everything. own: My user's own items
+// opts: setNote(text, error), setTitle(title or '', tabs: they show), backup() downloads Back up everything. own: My user's own items
 // (api/own/import), with the file's other categories shown as Administrators only.
-export function importTab({ setNote, setReview, backup, own = false }) {
+export function importTab({ setNote, setTitle, backup, own = false }) {
   const route = own ? 'api/own/import' : 'api/import';
   const cats = own ? OWN_CATEGORIES : CATEGORIES;
   const ids = own ? 'own-xi' : 'xi'; // both dialogs are in the page
@@ -51,21 +51,26 @@ export function importTab({ setNote, setReview, backup, own = false }) {
   let step = 'file'; // file, list, review, done
   let seq = 0;
   let done = null; // what the apply did not write: { lines, unfinished, lost }
-  let reviewing = false;
+  let shownTitle = '';
+  let fromBackup = false; // opened by Restore of Scheduled backup
   const expanded = new Set();
 
   const showActs = () => {
     chooseBtn.hidden = step !== 'file';
     reviewBtn.hidden = step !== 'list';
     backBtn.hidden = importBtn.hidden = step !== 'review';
-    anotherBtn.hidden = step !== 'done';
+    anotherBtn.hidden = step !== 'done' || fromBackup;
     const broken = step === 'list' ? R.brokenItems(check.plan).filter((it) => pick.items[it.cat]?.has(it.key) && brk(it).length).length : 0;
     brokenBadge.hidden = !broken;
     brokenBadge.textContent = `${broken} Broken`;
     reviewBtn.disabled = step === 'list' && !R.importReq(pick).categories.length;
     importBtn.disabled = step === 'review' && !!planned?.refused;
-    importBtn.textContent = own ? 'Import' : pick?.mode === 'replace' ? 'Replace and import' : 'Import (add)';
+    importBtn.textContent = own ? 'Import' : pick?.mode !== 'replace' ? 'Import (add)' : fromBackup ? 'Replace and restore' : 'Replace and import';
+    importBtn.classList.toggle('bl-btn--danger', restores());
   };
+
+  // A restore that turns to Add import is an import again.
+  const restores = () => fromBackup && pick?.mode === 'replace';
 
   // In the list the plan is the check's. Later remap choices remove references from it.
   const brk = (it) => stillBroken(it.broken, remap.rowsBy, remap.targets, remap.choices);
@@ -117,14 +122,14 @@ export function importTab({ setNote, setReview, backup, own = false }) {
       cat,
       it,
       ticked,
-      disabled: !!c.refused || !!it.refused,
+      disabled: !!c.refused || !!it.refused || !!it.kept,
       onTick: (on) => {
         if (on) pick.items[cat].add(it.key);
         else pick.items[cat].delete(it.key);
         render();
       },
       broken: broken.length > 0,
-      hint: it.refused ? it.refused : it.same ? 'No change' : it.note || '',
+      hint: it.refused || it.kept ? it.refused || it.kept : it.same ? 'No change' : it.note || '',
       size: it.size || 0,
       choice: ticked &&
         R.hasChoice(c, it, pick) && {
@@ -224,7 +229,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
         'sode__xi-file',
         el('strong', null, file.name),
         el('span', 'bl-text-muted bl-num sode__xi-size', sizeText(file.size)),
-        btn('bl-btn--ghost bl-btn--sm', 'Change', () => fileInput.click()),
+        fromBackup ? '' : btn('bl-btn--ghost bl-btn--sm', 'Change', () => fileInput.click()),
         el('span', 'bl-hint sode__hint sode__xi-sub', fileHint()),
       ),
       modeRow(),
@@ -264,9 +269,15 @@ export function importTab({ setNote, setReview, backup, own = false }) {
     e.preventDefault();
     apply();
   });
-  const pinErr = el('span', 'bl-hint sode__hint sode__error-text');
+  pinInput.addEventListener('input', () => showSlot(pinErr, false));
+  const pinErr = el('div', tone('error', 'note'));
   pinErr.id = `${ids}-pin-err`;
   pinErr.setAttribute('role', 'alert');
+
+  const sayPin = (text) => {
+    pinErr.textContent = sentence(text);
+    showSlot(pinErr, true);
+  };
 
   const needsPin = () => planned?.critical && S.users.length > 0;
   const label = (cat) => cats.find(([c]) => c === cat)?.[1] || cat;
@@ -326,7 +337,8 @@ export function importTab({ setNote, setReview, backup, own = false }) {
 
   async function apply() {
     if (step !== 'review' || importBtn.disabled) return;
-    pinErr.textContent = '';
+    if (needsPin() && !pinInput.value) return pinInput.focus();
+    showSlot(pinErr, false);
     importBtn.disabled = true;
     const my = ++seq;
     try {
@@ -334,12 +346,13 @@ export function importTab({ setNote, setReview, backup, own = false }) {
         const r = await recheckPin(pinInput.value);
         if (my !== seq) return;
         if (!r.ok) {
-          pinErr.textContent = r.err;
-          pinInput.select();
+          sayPin(r.err);
+          pinInput.value = '';
+          pinInput.focus();
           return;
         }
       }
-      setNote('Importing…');
+      setNote(restores() ? 'Restoring…' : 'Importing…');
       const res = await call(`${route}/apply`, { method: 'POST', body: form(fullReq()) });
       const got = await res.json();
       if (my !== seq) return;
@@ -354,7 +367,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
       if (my !== seq) return;
       if (e.code === 'recheck') {
         setNote('');
-        pinErr.textContent = e.message;
+        sayPin(e.message);
       } else setNote(e.message, true);
     } finally {
       importBtn.disabled = false;
@@ -365,7 +378,12 @@ export function importTab({ setNote, setReview, backup, own = false }) {
     const counts = R.reviewCounts(planned);
     const { lines, unfinished, lost } = done;
     const n = lines.length;
-    const text = ['Imported.', n && `${n} ${n === 1 ? 'item was' : 'items were'} not written.`, unfinished && sentence(unfinished), lost].filter(Boolean);
+    const text = [
+      restores() ? 'Restored.' : 'Imported.',
+      n && `${n} ${n === 1 ? 'item was' : 'items were'} not written.`,
+      unfinished && sentence(unfinished),
+      lost,
+    ].filter(Boolean);
     return [
       el('div', tone(text.length > 1 ? 'warn' : 'done', 'alert'), text.join(' ')),
       n ? el('ul', 'sode__xi-list', ...lines.map((t) => el('li', null, t))) : '',
@@ -384,10 +402,9 @@ export function importTab({ setNote, setReview, backup, own = false }) {
       else if (step === 'list') panel.replaceChildren(...listView(), fileInput);
       else if (step === 'review') panel.replaceChildren(...reviewView());
       else panel.replaceChildren(...doneView());
-      if (reviewing !== (step === 'review')) {
-        reviewing = step === 'review';
-        setReview(reviewing ? 'Import from file?' : '');
-      }
+      const title = fromBackup ? 'Restore from a backup' : step === 'review' ? 'Import from file?' : '';
+      if (title !== shownTitle) setTitle(title, !title);
+      shownTitle = title;
       showActs();
     });
     if (step === 'review') (needsPin() ? pinInput : importBtn).focus();
@@ -398,12 +415,20 @@ export function importTab({ setNote, setReview, backup, own = false }) {
     file = check = pick = planned = remap = null;
     done = null;
     step = 'file';
+    fromBackup = false;
     pinInput.value = '';
     hidePin(pinInput);
-    pinErr.textContent = '';
+    showSlot(pinErr, false);
     render();
   }
 
+  // A restore is a Replace import with its own words.
+  function restore(f) {
+    fromBackup = true;
+    render();
+    return load(f, false, 'replace');
+  }
+
   reset();
-  return { panel, acts, reset, restore: (f) => load(f, false, 'replace') };
+  return { panel, acts, reset, restore };
 }

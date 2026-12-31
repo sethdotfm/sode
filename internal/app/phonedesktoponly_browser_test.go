@@ -56,6 +56,8 @@ func TestChromePhoneDesktopOnly(t *testing.T) {
 		f.value = ''; f.dispatchEvent(new Event('input'));
 		return none;
 	})()`)
+	b.waitFor("a full-height button, Back, and no Exit or Save", `document.querySelector('#settings-desktop-only [data-desktop-layout]').getBoundingClientRect().height >= 36
+		&& !!document.getElementById('settings-back').offsetParent && !document.getElementById('settings-exit').offsetParent && !document.getElementById('settings-save').offsetParent`)
 	b.shot("phone-settings")
 	b.eval(`document.querySelector('#settings-desktop-only [data-desktop-layout]').click(); true`)
 	b.waitFor("Use desktop layout switches the layout for this browser", `document.documentElement.dataset.layout === 'desktop' && localStorage.getItem('sode-layout') === 'desktop'`)
