@@ -131,9 +131,6 @@ func TestChromeSeamScaleDensityAndHeldTheme(t *testing.T) {
 		t.Errorf("at Density 3 Undo is %.1f px high, want control-h (%.1f px)", h, ctl)
 	}
 	b.noClip("the patch row's words at Density 3", "#lvl-all", "#patch", "#clear-all")
-	if one := b.eval(`(() => { const a = document.getElementById('lvl-all'); return a.getClientRects().length > 0 && [...a.childNodes].every((n) => n.nodeType !== 1 || n.getBoundingClientRect().top === a.firstElementChild.getBoundingClientRect().top); })()`); one != true {
-		t.Error("at Density 3 Select All's words are on two lines")
-	}
 	if fits := b.eval(`(() => { const i = document.getElementById('lvl'), cs = getComputedStyle(i), c = document.createElement('canvas').getContext('2d'); c.font = cs.font; return i.placeholder !== '' && c.measureText(i.placeholder).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) <= i.clientWidth; })()`); fits != true {
 		t.Error("at Density 3 the Levels placeholder is cut")
 	}

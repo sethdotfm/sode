@@ -10,7 +10,7 @@ import (
 // The desktop main page's patch row and top bar at 1920x1080, with the layout checks. The Last and Next chips are the
 // kit's small button, and have the flex gap between them. "Last 0–10" fits even on a narrow window. Every box
 // head has one height. The space from Source to Destination is the space from + to Levels, and Levels has the row's
-// gap to Take. Select All ends under Clear on one line. The boxes keep no key note room out of keyboard mode. A
+// gap to Take. All levels ends at or before the end of Clear. The boxes keep no key note room out of keyboard mode. A
 // disabled Clear has the kit's disabled look, as a disabled Take has. The routes under Source and under Destination
 // start on one line. In the top bar, the Server and Router words have one size, and the Inbox icon has the status
 // icons' size. The status ends on the bar's right edge. When the link is lost, the rule before the status goes too.
@@ -77,12 +77,11 @@ func TestChromeMainPatchRow(t *testing.T) {
 	b.gapX("Source to Destination", "calc(2 * var(--bl-space-6) + var(--sode-h-action))", "#src", "#dst")
 	b.gapX("+ to Levels", "calc(2 * var(--bl-space-6) + var(--sode-h-action))", "#dst-add", "#lvl")
 
-	// Select All is the kit's button at its own width, its words on one line, and ends no further out than Clear.
+	// All levels is the kit's button at its own width, a word on each line, and ends no further out than Clear.
 	if x := b.boxes("#lvl-all", "#clear-all"); len(x) != 2 || x[0].Right > x[1].Right+layoutTol {
-		t.Errorf("Select All and Clear end at %v, want Select All to end at or before Clear", x)
+		t.Errorf("All levels and Clear end at %v, want All levels to end at or before Clear", x)
 	}
-	b.sameMiddle("Select None on one line", "#lvl-all > span")
-	b.noClip("Select None", "#lvl-all")
+	b.noClip("No levels", "#lvl-all")
 
 	// Out of keyboard mode the boxes keep no room for the hidden key note.
 	for _, id := range []string{"src", "dst", "lvl"} {
@@ -124,11 +123,11 @@ func TestChromeMainPatchRow(t *testing.T) {
 	b.waitFor("1100 px", `innerWidth === 1100`)
 	b.noClip("Last 0–10 at 1100 px", `[data-last="lvl"] .sode__last-text`)
 
-	// At 3840x2160 the Levels text box stops at 18rem, and Take keeps its gap.
+	// At 3840x2160 the Levels text box stops at 19rem (desktop.css: 18rem, or 9 picks and All levels), and Take keeps its gap.
 	size(3840, 2160)
 	b.waitFor("3840 px", `innerWidth === 3840`)
-	if w, max := b.boxes("#lvl")[0], b.tokenPx(".sode__boxes", "18rem"); w.Right-w.Left > max+layoutTol {
-		t.Errorf("at 3840 px the Levels text box is %.1f px wide, want at most 18rem (%.1f px)", w.Right-w.Left, max)
+	if w, max := b.boxes("#lvl")[0], b.tokenPx(".sode__boxes", "19rem"); w.Right-w.Left > max+layoutTol {
+		t.Errorf("at 3840 px the Levels text box is %.1f px wide, want at most 19rem (%.1f px)", w.Right-w.Left, max)
 	}
 	b.gapX("Levels to Take at 3840 px", "--bl-space-6", "#lvl", "#patch")
 

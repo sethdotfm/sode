@@ -10,7 +10,9 @@ export { levelColor, levelSlot };
 // of the router of its destination.
 
 // What levelBox reads: null before the hello has the config. prev is the first router's numbering before the last hello.
-export const levelSource = (uid = '') => (S.cfg ? { ...parseCtx(uid), prev: isDefaultRouter(routerData(uid)) ? S.prevNumbering : null } : null);
+const mostLevels = () => Math.max(0, ...S.routers.map((r) => routerData(r.uid).levels.length));
+export const levelSource = (uid = '') =>
+  S.cfg ? { ...parseCtx(uid), most: mostLevels(), prev: isDefaultRouter(routerData(uid)) ? S.prevNumbering : null } : null;
 
 export const allLevels = (uid = '') => routerData(uid).levels.map((l) => l.ui);
 

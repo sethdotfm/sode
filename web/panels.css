@@ -2807,7 +2807,7 @@ body {
   gap: var(--bl-space-4);
 }
 /* The level picker as in the main page's Levels box (desktop.css .sode__box--levels): when the sidebar is too narrow
-   for every level, the picks scroll sideways and Select All keeps its size beside them. */
+   for every level, the picks scroll sideways and All levels keeps its size beside them. */
 .sode-ed__side .sode__picker .sode__levels {
   flex: 0 1 auto;
   min-width: 0;
@@ -2815,7 +2815,7 @@ body {
   overscroll-behavior-x: contain;
   padding-bottom: var(--bl-space-1);
 }
-/* Select All is as high as the two rows of picks, without the room their little scroll bar keeps under them. Where the
+/* All levels is as high as the two rows of picks, without the room their little scroll bar keeps under them. Where the
    sidebar has no room for it beside the picks, it goes under them. */
 .sode-ed__side .sode__picker {
   align-items: stretch;

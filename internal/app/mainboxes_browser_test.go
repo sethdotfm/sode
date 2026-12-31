@@ -15,7 +15,7 @@ import (
 // Destination with +, Levels with Take and Clear) have one width. On a narrow window the last group keeps the room of
 // its controls. The picks are in two rows, never wider than the Levels box. Only an odd number of levels makes the
 // first pick two rows high. 17 levels fit with no scroll from 850 to 1600 px: the picks get narrower, down to 24 px.
-// More levels scroll inside the picks, and Select All stays in its place. A click from All selects only that level.
+// More levels scroll inside the picks, and All levels stays in its place. A click from All selects only that level.
 // No router with more than one level gives no Levels box. The arrow, +, Levels, Take and Clear line up with the Source and Destination boxes. They also
 // line up with a second router. Its router buttons are under the left side of the Source and Destination boxes, level
 // with Show all. The Levels box names no router.
@@ -74,14 +74,14 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 	b.waitFor("Show all sources lists every source", `!document.getElementById('src-menu').hidden && document.querySelectorAll('#src-menu [role=option]').length >= 12`)
 	b.eval(`document.getElementById('src').blur(); true`)
 
-	// widths gives Source, Destination and Levels box widths. inside: the picks' scroller ends with the Levels text box,
-	// and Select All is inside the group.
+	// widths gives Source, Destination and Levels box widths. inside: the picks' scroller starts with the Levels text box,
+	// and All levels ends inside the box.
 	widths := func() (src, dst, lvl float64, inside bool) {
 		r := b.eval(`(() => {
 			const w = (s) => document.querySelector(s).getBoundingClientRect();
 			const box = w('.sode__box--levels');
 			const all = w('#lvl-all'), pick = w('#lvl-pick'), text = w('#lvl');
-			const inside = all.right <= box.right + 0.5 && Math.abs(pick.left - text.left) <= 0.5 && Math.abs(pick.right - text.right) <= 0.5;
+			const inside = all.right <= box.right + 0.5 && Math.abs(pick.left - text.left) <= 0.5 && all.right <= text.right + 0.5;
 			return [w('.sode__box--src').width, w('.sode__box--dst').width, box.width, inside];
 		})()`).([]any)
 		return r[0].(float64), r[1].(float64), r[2].(float64), r[3].(bool)
@@ -90,12 +90,12 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 	groups := func() [3]float64 {
 		r := b.eval(`(() => {
 			const w = (s) => document.querySelector(s).getBoundingClientRect();
-			return [w('.sode__box--src').width, w('.sode__box--add').right - w('.sode__box--dst').left, w('#clear-all').right - w('.sode__box--levels').left];
+			return [w('.sode__box--src').width, w('.sode__box--add').right - w('.sode__box--dst').left, w('.sode__group--levels').width];
 		})()`).([]any)
 		return [3]float64{r[0].(float64), r[1].(float64), r[2].(float64)}
 	}
 	// Source and Destination have one width. Levels has the same width, or more where its 9 columns of picks and
-	// Select All need it (desktop.css, .sode__group--levels).
+	// All levels need it (desktop.css, .sode__group--levels).
 	sameGroups := func(w int) {
 		t.Helper()
 		// A 64th of a px apart is layout rounding.
@@ -138,7 +138,7 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 			t.Fatalf("at %s the picks are on %d rows, want 2", at, got)
 		}
 		if _, _, _, inside := widths(); !inside {
-			t.Fatalf("at %s the picks or Select All are outside the Levels box", at)
+			t.Fatalf("at %s the picks or All levels are outside the Levels box", at)
 		}
 		if scrolls() {
 			t.Fatalf("at %s the picks scroll, want every pick in view", at)
@@ -150,7 +150,7 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 	fits(1600, 17)
 	all17 := allLeft()
 
-	// A click from All selects only that level, as typing "2" does. Further clicks add or remove; Select All is All again.
+	// A click from All selects only that level, as typing "2" does. Further clicks add or remove; All levels is All again.
 	pickLevel := func(ui int) {
 		b.eval(`document.querySelector('#lvl-pick > button[data-ui="` + strconv.Itoa(ui) + `"]').click(); true`)
 	}
@@ -162,9 +162,9 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 	pickLevel(2)
 	lvlIs("a click on a selected level removes it", "3")
 	b.eval(`document.getElementById('lvl-all').click(); true`)
-	lvlIs("Select All selects every level", "1-17")
+	lvlIs("All levels selects every level", "1-17")
 	pickLevel(5)
-	lvlIs("a click after Select All selects only level 5", "5")
+	lvlIs("a click after All levels selects only level 5", "5")
 	b.eval(`(() => { const i = document.getElementById('lvl'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); })(); true`)
 	lvlIs("the box is empty again", "")
 
@@ -175,7 +175,7 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 	}
 
 	// Narrow: two rows (desktop.css). Source and Destination with + share the first line. Levels with Take and Clear is
-	// on the next line, with the room of 17 picks and Select All.
+	// on the next line, with the room of 17 picks and All levels.
 	width(850)
 	if b.eval(`(() => { const t = (s) => document.querySelector(s).getBoundingClientRect().top; return Math.abs(t('#src') - t('#dst')) < 0.5 && t('#lvl') > t('#src') + 10 && Math.abs(t('#lvl') - t('#patch')) < 0.5; })()`) != true {
 		t.Fatal("at 850 px the boxes are not in two rows: Source and Destination, then Levels with Take")
@@ -203,7 +203,7 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		}
 		lined(strconv.Itoa(n) + " levels")
 	}
-	// 24 levels: the picks scroll sideways in two rows with a big bar, and Select All stays where it is with 17.
+	// 24 levels: the picks scroll sideways in two rows with a big bar, and All levels stays where it is with 17.
 	setLevels(24, "1-24")
 	b.waitFor("24 level picks", `document.querySelectorAll('#lvl-pick > button').length === 24`)
 	for _, w := range []int{1440, 1600} {
@@ -213,14 +213,14 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		}
 		b.waitFor("the picks' big bar shows", barShown)
 		if _, _, _, inside := widths(); !inside {
-			t.Fatalf("at %d px with 24 levels the picks or Select All are outside the Levels box", w)
+			t.Fatalf("at %d px with 24 levels the picks or All levels are outside the Levels box", w)
 		}
 		if msg, _ := pickShape(b); msg != "" {
 			t.Fatalf("at %d px with 24 levels: %s", w, msg)
 		}
 	}
 	if l := allLeft(); math.Abs(l-all17) > 0.5 {
-		t.Fatalf("with 24 levels Select All is at %v px, want %v px as with 17", l, all17)
+		t.Fatalf("with 24 levels All levels is at %v px, want %v px as with 17", l, all17)
 	}
 	setLevels(1, "1")
 	b.waitFor("the Levels box hides", `document.querySelector('.sode__box--levels').hidden && !document.getElementById('lvl').offsetParent`)
@@ -284,10 +284,20 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		}
 		b.eval(`document.getElementById('` + k + `').blur(); true`)
 	}
+	// All levels keeps its place when the boxes move to a router with fewer levels: the strip keeps the room.
+	all17 = allLeft()
+	if err := a.commit(func(c *config.Config) error { c.Routers[1].Levels, c.Routers[1].DefaultLevels = 4, "1-4"; return nil }, commitOpts{}); err != nil {
+		t.Fatal(err)
+	}
+	b.eval(`(() => { const t = document.getElementById('dst'); t.focus(); t.value = 'B.1'; t.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`)
+	b.waitFor("router B's 4 picks", `document.querySelectorAll('#lvl-pick > button').length === 4`)
+	if l := allLeft(); math.Abs(l-all17) > 0.5 {
+		t.Fatalf("with router B's 4 levels All levels is at %v px, want %v px", l, all17)
+	}
 	if b.eval(`!!document.getElementById('lvl-router')`) == true {
 		t.Fatal("the Levels box still names its router")
 	}
-	sizeTo(b, 1140, 900)
+	sizeTo(b, 1224, 900)
 	b.waitFor("narrow: Show all is one line lower", `['src', 'dst'].every((k) => {
 		const r = (s) => document.querySelector(s).getBoundingClientRect();
 		const btn = r('#' + k + '-router'), input = r('#' + k), all = r('#' + k + '-all button');
@@ -298,7 +308,7 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 
 // pickShape says what is wrong with the level picks, or "", and the width of a pick in px. Each pick is as high as
 // a small control, as wide at most, and never under 24 px wide. The first is two rows high (two squares and the gap) only when
-// the number of picks is odd. Select All is beside the picks, at their top, and two rows high.
+// the number of picks is odd. All levels is beside the picks, at their top, and two rows high.
 func pickShape(b *tab) (string, float64) {
 	r := b.eval(`(() => {
 		const picks = [...document.querySelectorAll('#lvl-pick > button')].map((n) => n.getBoundingClientRect());
@@ -315,8 +325,8 @@ func pickShape(b *tab) (string, float64) {
 		}
 		const all = document.getElementById('lvl-all').getBoundingClientRect();
 		const box = document.getElementById('lvl-pick').getBoundingClientRect();
-		if (!near(all.top, picks[0].top) || all.left < box.right) return ['Select All is not beside the picks', side];
-		if (!near(all.height, 2 * tall + gap)) return ['Select All is ' + all.height + ' px high, want ' + (2 * tall + gap), side];
+		if (!near(all.top, picks[0].top) || !near(all.left - box.right, gap)) return ['All levels is ' + (all.left - box.right) + ' px from the picks, want the gap of the picks', side];
+		if (!near(all.height, 2 * tall + gap)) return ['All levels is ' + all.height + ' px high, want ' + (2 * tall + gap), side];
 		return ['', side];
 	})()`).([]any)
 	return r[0].(string), r[1].(float64)
