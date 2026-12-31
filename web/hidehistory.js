@@ -29,10 +29,11 @@ function update() {
   const ox = parseFloat(cs.left) || 0;
   const oy = parseFloat(cs.top) || 0;
   const shift = (r) => ({ left: r.left - ox, right: r.right - ox, top: r.top - oy, bottom: r.bottom - oy });
-  // The groups fill the row from edge to edge; the text boxes give the height to centre.
-  const r = row.getBoundingClientRect();
+  // The row can be wider than its controls, so the last one on a line (+ or Clear) gives the right edge. The text boxes
+  // give the height to centre.
+  const right = Math.max(...[...row.querySelectorAll('.sode__box--add, #clear-all')].map((n) => n.getBoundingClientRect().right));
   const a = src.getBoundingClientRect();
-  const box = shift({ left: r.left, right: r.right, top: a.top, bottom: a.bottom });
+  const box = shift({ left: row.getBoundingClientRect().left, right, top: a.top, bottom: a.bottom });
   const n = centreNudge(box, shift(view.getBoundingClientRect()), innerWidth, innerHeight, floorOf(sode, view));
   root.style.setProperty('--sode-centre-x', `${n.x}px`);
   root.style.setProperty('--sode-centre-y', `${n.y}px`);

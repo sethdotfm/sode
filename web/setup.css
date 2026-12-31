@@ -142,6 +142,9 @@
 .sode-setup__sheet td {
   vertical-align: middle;
 }
+.sode-setup__who {
+  margin: var(--bl-space-5) 0 0;
+}
 /* One line for each row label, so every row has the compact height. The heads take only the room they need, so the
    labels have the rest and the table fits the panel with no sideways scroll. */
 .sode-setup__sheet tbody th {

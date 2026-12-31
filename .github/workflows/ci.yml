@@ -77,6 +77,11 @@ jobs:
       - run: npx --yes prettier@3.3.3 --check 'web/*.js' 'web/manual/*.js' 'web/test/*.mjs' 'web/*.css' 'web/manual/*.css'
       - run: node --test 'web/test/*.test.mjs'
       - run: npx --yes eslint@10.14.0 web
+      - name: compose needs a setup code
+        run: |
+          docker compose --env-file sim.env --profile sim config -q
+          if out=$(docker compose config -q 2>&1); then echo "::error::compose.yaml passes with no setup code"; exit 1; fi
+          grep -q 'Set SODE_SETUP_CODE' <<<"$out"
 
   go:
     needs: changes

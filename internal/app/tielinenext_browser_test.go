@@ -34,6 +34,10 @@ func TestChromeButtonsStayInPlaceTieLineAddNext(t *testing.T) {
 
 	b.eval(`document.getElementById('tieline-new').click(); true`)
 	b.waitFor("the form", `document.activeElement?.id === 'tieline-from'`)
+	// A router with no number is not an end: number 1 must not save.
+	b.eval(tieType + `('tieline-from', 'A.')`)
+	b.eval(tieEnter + `('tieline-from')`)
+	b.waitFor("Enter after A. saves nothing", `document.querySelector('.sode__tedit-err').textContent === 'Not saved: choose a destination from the list.' && document.getElementById('tieline-from').value === 'A.'`)
 	b.eval(`document.getElementById('tielines-app').scrollIntoView({ block: 'start', behavior: 'instant' }); true`)
 
 	// The name that Sode filled follows the next source.

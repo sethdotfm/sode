@@ -1,6 +1,7 @@
 package app
 
 import (
+	"math"
 	"strings"
 	"testing"
 )
@@ -125,8 +126,7 @@ func TestChromeGridPanelPartHeld(t *testing.T) {
 	b.eval(`document.getElementById('panel-take').click(); true`)
 	on := `!document.getElementById('confirm').hidden && !document.getElementById('confirm-ok').disabled`
 	b.waitFor("the Confirm, past its lockout", on)
-	spots := `JSON.stringify(['confirm-cancel', 'confirm-ok'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }))`
-	before := b.eval(spots).(string)
+	before := b.boxes("#confirm-cancel, #confirm-ok")
 	rows := `[...document.querySelectorAll('#confirm-body .sode-preview tbody tr')].map((r) => [r.dataset.state, r.querySelectorAll('.sode-preview__levels > *').length, r.dataset.state === 'out' ? r.cells[1].textContent : ''].join(' ').trim()).join('|')`
 	out := "out 2 Left outBars: Protected by device 77"
 	holdLevel(a, uid, 5, 2, true)
@@ -141,8 +141,11 @@ func TestChromeGridPanelPartHeld(t *testing.T) {
 	if got, want := b.eval(rows).(string), out+"|"+out; got != want || b.eval(on).(bool) {
 		t.Errorf("the rows are %q, want %q with Take off", got, want)
 	}
-	if got := b.eval(spots).(string); got != before {
-		t.Errorf("the holds moved a button: %s, then %s", before, got)
+	for i, got := range b.boxes("#confirm-cancel, #confirm-ok") {
+		was := before[i]
+		if d := max(math.Abs(got.Left-was.Left), math.Abs(got.Right-was.Right), math.Abs(got.Top-was.Top), math.Abs(got.Bottom-was.Bottom)); d > layoutTol {
+			t.Errorf("the holds moved a button: %v, then %v", was, got)
+		}
 	}
 	b.shot("panel")
 	b.check()

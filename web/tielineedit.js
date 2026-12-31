@@ -102,11 +102,18 @@ function endBox(kind, id, text, end0, { def, onChange, onEnter, onEscape }) {
       cb.close();
       set(next);
     },
-    // The end to save: the pick, else the first match of the typed text. null with no match.
+    // The end to save: the pick, else the first match of the typed text. null with no match, or with only a router typed.
     resolve() {
       if (end) return end;
-      const top = input.value.trim() ? boxSearch(kind, input.value, { def: def(), n: 1 })[0] : null;
-      return endOfItem(top, firstUid());
+      const found = boxSearch(kind, input.value, { def: def(), n: 1 });
+      return endOfItem(found.browse ? null : found[0], firstUid());
+    },
+    // Why resolve gave null.
+    get why() {
+      const what = kind === 'src' ? 'source' : 'destination';
+      const typed = input.value.trim();
+      if (!typed) return `Not saved: find the ${what}.`;
+      return boxSearch(kind, typed).length ? `Not saved: choose a ${what} from the list.` : `Not saved: no ${what} matches "${typed}".`;
     },
     // The source name at the picked end, for the Tie line name.
     name: () => (itemOf(end, kind)?.name || '').trim(),
@@ -184,8 +191,8 @@ export function tieEditor(t, { defRouter = '', onSave, onNext, tieLines, onClose
     if (busy) return;
     const f = from.resolve();
     const s = to.resolve();
-    if (!f) return say(from.input.value.trim() ? `Not saved: no destination matches "${from.input.value.trim()}".` : 'Not saved: find the destination.');
-    if (!s) return say(to.input.value.trim() ? `Not saved: no source matches "${to.input.value.trim()}".` : 'Not saved: find the source.');
+    if (!f) return say(from.why);
+    if (!s) return say(to.why);
     const srcName = (itemOf(s, 'src')?.name || '').trim();
     const tie = { id: editing, name: nameBox.value.trim() || srcName, from: f, to: s };
     // A blank name box saves the source name, so that is a name that Sode filled.

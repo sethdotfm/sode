@@ -1,0 +1,4 @@
+- The result of a take is in view with no scroll, also in a low window. A refusal for a protected destination no longer shows below the edge of the window.
+- When a take changes only some levels, the result says which levels changed and which did not. The title is then "Take partly failed", also for one route.
+- A sign-out empties the Source, Destination and Levels boxes and the staged routes, on the desktop and on the phone. The Lock keeps them.
+- Counts and levels are right for one: "1 route, 1 change" and "protected on level 2".

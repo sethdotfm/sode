@@ -206,7 +206,7 @@ func holdText(lv *routerLevels, hs map[int]protHold) string {
 	for _, k := range sortedKeys(byKind) {
 		ls := byKind[k]
 		sort.Ints(ls)
-		parts = append(parts, fmt.Sprintf("%s on levels %s", k, levelList(lv, ls)))
+		parts = append(parts, fmt.Sprintf("%s on %s", k, levelWords(lv, ls)))
 	}
 	return strings.Join(parts, "; ")
 }
@@ -493,9 +493,9 @@ func (a *App) setOne(r *runtime, u *routerUnit, ext *extTracker, c *caller, act 
 		e.Still = slices.Clone(held)
 		sort.Ints(e.Still)
 		if len(e.Still) == 0 {
-			e.Err = fmt.Sprintf("the router did not confirm levels %s; Sode freed the other levels again", levelList(r.levelsOf(u.uid()), failed))
+			e.Err = fmt.Sprintf("the router did not confirm %s; Sode freed the other levels again", levelWords(r.levelsOf(u.uid()), failed))
 		} else {
-			e.Err = fmt.Sprintf("the router did not confirm levels %s, and levels %s are still Protected", levelList(r.levelsOf(u.uid()), failed), levelList(r.levelsOf(u.uid()), e.Still))
+			e.Err = fmt.Sprintf("the router did not confirm %s, and %s %s still Protected", levelWords(r.levelsOf(u.uid()), failed), levelWords(r.levelsOf(u.uid()), e.Still), plural(len(e.Still), "is", "are"))
 		}
 	}
 	e.OK = len(failed) == 0
@@ -545,7 +545,7 @@ func (a *App) clearOne(r *runtime, u *routerUnit, ext *extTracker, c *caller, ds
 	e.OK = len(failed) == 0
 	if !e.OK {
 		e.Failed, e.Still = failed, failed
-		e.Err = fmt.Sprintf("the router did not confirm levels %s; they are still Protected", levelList(r.levelsOf(u.uid()), failed))
+		e.Err = fmt.Sprintf("the router did not confirm %s; %s still Protected", levelWords(r.levelsOf(u.uid()), failed), plural(len(failed), "it is", "they are"))
 	}
 	next := protectRec{Router: r.routerOf(u.uid()).UID, Dst: dst, DstName: e.DstName, Device: r.routerOf(u.uid()).ProtectDevice, By: c.who(), At: e.Time}
 	if rec != nil {

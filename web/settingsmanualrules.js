@@ -16,5 +16,6 @@ export const SECTION_TOPICS = Object.freeze({
   panels: 'panelAccess',
   proxy: 'server',
   'export-import': 'export',
+  'scheduled-backup': 'scheduledBackup',
   'run-setup-again': 'setupAgain',
 });

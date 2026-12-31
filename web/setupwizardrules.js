@@ -23,6 +23,14 @@ export const PRESET_ROWS = [
   ['appsTake', 'Take from another app, without a key'],
 ];
 
+// The sentence under the table, from the same rows. preset: {name, rows}.
+export function whoTakes({ name, rows }) {
+  if (!rows.takeNoSignIn) return `With ${name}, nobody can make takes with no sign-in.`;
+  const apps = rows.appsTake ? ', and so can other apps without a key' : '';
+  const tie = rows.tieNoSignIn ? '' : ', but not across routers';
+  return `With ${name}, each person who can open Sode can make takes with no sign-in${tie}${apps}.`;
+}
+
 const NAME_MAX = 24;
 const TITLE_MAX = 32; // a Router title, as config.Router.problems checks it
 const PIN_MIN = 4;
@@ -138,6 +146,14 @@ export function restorePinProblem(pin, pin2, max = 8) {
   if (pin !== pin2) return 'The PINs differ.';
   return '';
 }
+
+// One digit again and again, or each digit one up or one down from the last, also past 9 and 0.
+export function simplePin(pin) {
+  if (!/^\d+$/.test(pin) || pin.length < PIN_MIN) return false;
+  const steps = new Set([...pin].slice(1).map((c, i) => (+c - +pin[i] + 10) % 10));
+  return steps.size === 1 && [0, 1, 9].includes([...steps][0]);
+}
+export const SIMPLE_PIN = 'This PIN is easy to guess. You can still use it.';
 
 // The footer shows a problem as a muted hint until it is a mistake: its field has text that is wrong. A field
 // still empty, or a PIN still being typed, is no mistake yet.

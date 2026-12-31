@@ -125,7 +125,7 @@ func (a *App) putBackHeld(r *runtime, w *waiter, e *logstore.Entry, req routeReq
 			now = srcName(s)
 		}
 	}
-	return fmt.Sprintf("not sent: %s now carries %s, not %s, on levels %s", name, now, srcName(hop.Src), levelList(r.levelsOf(w.u.uid()), levels))
+	return fmt.Sprintf("not sent: %s now carries %s, not %s, on %s", name, now, srcName(hop.Src), levelWords(r.levelsOf(w.u.uid()), levels))
 }
 
 // putBackLevels keeps, in each put-back item of a page, only the levels that its hop changed, as planPutBack does

@@ -14,14 +14,14 @@ export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many
 export function headParts({ routes, change = 0, there = 0, part = 0, out = 0 }) {
   return [
     [routes, routes === 1 ? 'route' : 'routes'],
-    change ? [change, change === 1 ? 'changes' : 'change'] : null,
+    change ? [change, change === 1 ? 'change' : 'changes'] : null,
     there ? [there, 'already there'] : null,
     part ? [part, 'partly left out'] : null,
     out ? [out, 'left out'] : null,
   ].filter(Boolean);
 }
 
-// "5 routes, 3 change, 2 already there, 1 partly left out, 1 left out".
+// "5 routes, 3 changes, 2 already there, 1 partly left out, 1 left out".
 export const headLine = (counts) =>
   headParts(counts)
     .map(([n, words]) => `${n} ${words}`)

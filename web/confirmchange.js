@@ -31,7 +31,9 @@ export function changesSince(seen, rows, levelWords) {
           levels.sort((a, b) => a - b),
           row,
         )}`;
-    out.push(`The current route changed on ${row.dst}${on}: it was ${words([...was])}, now it is ${words([...now])}.`);
+    const [before, after] = [words([...was]), words([...now])];
+    const what = before === after ? 'Currently shows the new sources' : `it was ${before}, now it is ${after}`;
+    out.push(`The current route changed on ${row.dst}${on}: ${what}.`);
   }
   return out;
 }

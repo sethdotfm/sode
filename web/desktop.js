@@ -158,7 +158,9 @@ function matchesOf(k) {
     const rt = named != null ? routerData(named) : null;
     const on = rt && `router ${rt.prefix}${rt.title ? ` (${rt.title})` : ''}`;
     const note = !rt ? '' : queryRest(hold.text).trim() ? `Searches ${on} first.` : `Type a name or number on ${on}.`;
-    return hints.length || note ? Object.assign([...hints, ...found], { total: found.total, start: found.length ? hints.length : 0, note }) : found;
+    return hints.length || note
+      ? Object.assign([...hints, ...found], { total: found.total, browse: found.browse, start: found.length ? hints.length : 0, note })
+      : found;
   }
   if (k === 'src') return Object.assign([], { note: `One source only. For many routes, use the Grid (${keyLabel('ctrl+e')}).` });
   if (list.tooMany) return Object.assign([], { note: `A list can have ${LIST_MAX} destinations or fewer.` });
@@ -207,7 +209,6 @@ function renderConn() {
 needsLink($('patch'));
 
 function select(k, it) {
-  sent(false);
   if (k === 'dst') lastAdd = null;
   const b = boxes[k];
   b.hold.put(it);
@@ -662,12 +663,6 @@ function tryConfirm() {
   openConfirm(patchPlan(sel.src, allDsts(), levels));
 }
 
-// A tie take keeps the boxes until the router answers. What is under them can push "Taking" and a refusal below the
-// window's edge. So it goes out of sight (desktop.css) until the next press or edit in the boxes.
-const boxRow = document.querySelector('.sode__boxes');
-const sent = (on) => boxRow.toggleAttribute('data-sent', on);
-for (const ev of ['input', 'click']) boxRow.addEventListener(ev, () => sent(false));
-
 function openConfirm(plan) {
   // The Undo of a tie take asks the server first (tieundo.js); it comes back here with the plan to confirm.
   if (guardTieUndo(plan, openConfirm)) return;
@@ -678,7 +673,6 @@ function openConfirm(plan) {
     // The pickers come first. In a take of tie routes only, the last picker sends: a send clears the boxes as a patch
     // does. A take with a plain route then opens the confirm.
     return tieTake(plan, prot, {
-      onSending: () => sent(true),
       onSent: (p) => (VERBS[p.verb].resets ? clearAll() : back?.isConnected && back.focus()),
       onClose: () => (plan.verb === 'patch' ? toLevels() : back?.isConnected && back.focus()),
       confirm: (p, pr) => showConfirm(p, pr, back),

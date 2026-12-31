@@ -121,6 +121,7 @@ type App struct {
 
 	disk    config.WriteQueue // the saves of flush
 	unsaved historyUnsaved    // what the pages know of tellUnsaved. Guarded by App.mu.
+	backup  backupState       // schedbackup.go
 
 	histGen atomic.Int64 // counts the changes in History that the pages were told of (hello)
 
@@ -240,6 +241,7 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 		drainLimit: defaultDrainLimit,
 		now:        time.Now,
 		idleEvery:  defaultIdleEvery,
+		backup:     backupState{free: freeSpace},
 	}
 	a.stageSlot = make(chan struct{}, 1)
 	a.userPins, a.pinFirstWait, a.recheckFor = map[string]*pinPool{}, pinFirstWait, recheckFor
@@ -419,6 +421,7 @@ func (a *App) periodic() {
 	a.flushAuthFails(time.Now())
 	a.apiS.idemSweep(time.Now())
 	a.tellUnsaved()
+	a.backupTick()
 	for _, u := range names {
 		a.refreshNames(u)
 	}

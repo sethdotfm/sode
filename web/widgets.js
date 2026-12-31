@@ -22,7 +22,8 @@ let boxSeq = 0;
 // click so a scroll does not pick. reverse: drawn bottom-up, ↑ moves to the next match. foot:
 // hidden element for the count line. add: + button on every row; canAdd() says whether the list
 // has them now. The array from source can have a note: one line over the rows, also with no rows. With all set,
-// every row is selected, and Enter, Tab and accept give them all to onPickAll. addTip: the row +'s tip.
+// every row is selected, and Enter, Tab and accept give them all to onPickAll. With browse set, it opens as browse()
+// does: no row is picked before a move. addTip: the row +'s tip.
 export function combobox(
   input,
   menu,
@@ -164,8 +165,10 @@ export function combobox(
   }
   menu.addEventListener('scroll', () => {
     if (!browsed || !matches.length) return;
-    const below = menu.scrollTop + menu.clientHeight >= menu.scrollHeight - 40;
-    if (!below && menu.scrollTop > 40) return;
+    // A bottom-up list (column-reverse) counts its scroll from the bottom, in negative numbers.
+    const from = Math.abs(menu.scrollTop);
+    const below = from + menu.clientHeight >= menu.scrollHeight - 40;
+    if (!below && from > 40) return;
     const next = growEdge(win, matches.length, below);
     if (next === win) return;
     const was = menu.scrollHeight;
@@ -176,7 +179,7 @@ export function combobox(
     } else {
       menu.prepend(...added);
       rows.unshift(...added);
-      menu.scrollTop += menu.scrollHeight - was;
+      menu.scrollTop += (menu.scrollHeight - was) * (reverse ? -1 : 1);
     }
     win = next;
   });
@@ -242,6 +245,10 @@ export function combobox(
       const top = menu.scrollTop;
       // start: the row Enter picks first; rows before it are hints (desktop.js router rows).
       const items = source(box().value);
+      if (items.browse) {
+        if (!keep) menu.scrollTop = 0;
+        return this.browse(items, keep ? matches[hi]?.n : undefined, { keepMoved: keep });
+      }
       const at = was ? items.findIndex((it) => rowId(it) === was) : -1;
       show(items, at < 0 ? items.start || 0 : at, false);
       menu.scrollTop = at < 0 ? 0 : top;

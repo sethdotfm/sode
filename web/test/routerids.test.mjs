@@ -122,7 +122,12 @@ test('a typed prefix finds only that router, on the Grid panel and in the editor
   assert.deepEqual(findMatches(order, nm.sources, 'B.12', nm), [SPAN + 12]);
   assert.deepEqual(findMatches(order, nm.sources, 'b12', nm), [SPAN + 12]);
   assert.deepEqual(findMatches(order, nm.sources, 'stage', nm), [SPAN + 12]);
+  assert.deepEqual([...findMatches(order, nm.sources, 'b.', nm)], [SPAN + 12]);
   const rows = nm.sources.map((x) => ({ n: x.n, name: x.name }));
+  assert.deepEqual(
+    findRows(rows, 'B.', nm).map((r) => r.n),
+    [SPAN + 12],
+  );
   assert.deepEqual(
     findRows(rows, 'B.12', nm).map((r) => r.n),
     [SPAN + 12],

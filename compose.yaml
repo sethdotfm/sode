@@ -1,7 +1,8 @@
 # Checkout compose file: builds from this directory. To run the published
 # image instead, use the compose.yaml in README.md.
-# Real router:   SODE_ROUTER=10.0.0.50:8910 docker compose up -d --build
-# Simulator:     docker compose --profile sim up --build
+# Real router:   put SODE_ROUTER=10.0.0.50:8910 and SODE_SETUP_CODE with a code
+#                of your own in a file .env, then docker compose up -d --build
+# Simulator:     docker compose --env-file sim.env --profile sim up --build
 # SODE_ROUTER only seeds /data/config.yaml on first start; after that, change
 # it (and everything else) from the Settings dialog.
 services:
@@ -13,8 +14,8 @@ services:
     volumes: ["sode-data:/data"]
     environment:
       SODE_ROUTER: ${SODE_ROUTER:-swp08sim:8910}
-      # Optional: the setup wizard asks for this code first (docs/reference.md).
-      # SODE_SETUP_CODE: ${SODE_SETUP_CODE:-}
+      # The setup wizard asks for this code first (docs/reference.md).
+      SODE_SETUP_CODE: ${SODE_SETUP_CODE:?Set SODE_SETUP_CODE}
       # Optional: answer only these host names (docs/reference.md).
       # SODE_ALLOWED_HOSTS: ${SODE_ALLOWED_HOSTS:-}
 

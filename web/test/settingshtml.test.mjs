@@ -47,7 +47,7 @@ test('each topic holds its sections in order', () => {
     'look-and-feel': ['everyone-defaults', 'history', 'level-colors', 'role-colors', 'confirm'],
     routers: ['routers', 'tie-lines', 'protects'],
     access: ['locks', 'users', 'api', 'panels'],
-    server: ['proxy', 'export-import', 'run-setup-again'],
+    server: ['proxy', 'export-import', 'scheduled-backup', 'run-setup-again'],
   });
   const order = [...view.matchAll(/data-topic="([^"]+)"/g)].map((m) => m[1]);
   const firsts = [...new Set(order)];
@@ -99,7 +99,15 @@ test('one Export & Import section opens the Export & Import dialog', () => {
   const g = group('Export & Import');
   assert.match(g.body, /id="xi-open"/);
   assert.doesNotMatch(g.body, /config-file|transfer-open/);
-  assert.equal(groups.filter((x) => /export|backup/i.test(x.title)).length, 1);
+  assert.equal(groups.filter((x) => /export/i.test(x.title)).length, 1);
+});
+
+test('the Scheduled backup section says what a backup has, and has its two settings', async () => {
+  const g = group('Scheduled backup');
+  for (const id of ['cfg-scheduled-backup', 'cfg-backup-keep', 'backup-pick', 'backup-download', 'backup-restore'])
+    assert.match(g.body, new RegExp(`id="${id}"`));
+  const { scheduleText } = await import('../backuprules.js');
+  assert.match(scheduleText('03:00 UTC'), /at 03:00 UTC.*API clients and users with their PIN hashes.*no History and no logs/);
 });
 
 test('no module adds a Settings section of its own', () => {

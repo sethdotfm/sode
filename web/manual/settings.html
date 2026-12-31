@@ -151,6 +151,12 @@
 <li>To put a full install back, start a new Sode and <a href="setup.html#restore">restore the file in the setup wizard</a>.</li>
 <li>To put back one part, use Import and tick only that part.</li>
 </ul>
+<p>Each night, Sode also makes a <strong>Scheduled backup</strong> in its data directory and keeps the newest 14. In Settings &gt; Server &gt; <strong>Scheduled backup</strong>, an Administrator can turn it off and change how many Sode keeps. The time of the last good one shows there too.</p>
+<ul>
+<li>To keep a copy on a different computer, select a backup and press <strong>Download</strong>. A backup on the disk of Sode does not help when that disk fails.</li>
+<li>To go back to a backup, select it and press <strong>Restore…</strong>. Examine the review, and then import.</li>
+<li>If the Server status shows that a backup failed, make room on the disk of Sode or correct the permissions of <code>/data</code>. Sode tries again each hour.</li>
+</ul>
 <p>The file does not have History, the logs or API keys. To copy those too, copy the <a href="setup.html#files">files of Sode</a>.</p>
 <p>For the settings that are not on this page, refer to <a href="setup.html#variables">Variables of the server</a>.</p>
 </main>

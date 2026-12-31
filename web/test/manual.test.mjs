@@ -136,6 +136,18 @@ test('the compose file of First setup is the one of the README', () => {
   assert.equal(fromHtml(read('setup.html').match(/<pre id="compose">([\s\S]*?)<\/pre>/)[1]), yaml);
 });
 
+// `latest` can be a release from before the setup wizard, and a compose file with a code in it gives each reader the same code.
+test('the Quickstart names one exact version and stops with no setup code', () => {
+  const needsCode = /^ +SODE_SETUP_CODE: \$\{SODE_SETUP_CODE:\?Set SODE_SETUP_CODE\}$/m;
+  const readme = readFileSync(join(root, 'README.md'), 'utf8');
+  assert.match(readme, needsCode);
+  assert.match(readFileSync(join(root, 'compose.yaml'), 'utf8'), needsCode);
+  const images = [...(readme + read('setup.html')).matchAll(/ghcr\.io\/sethdotfm\/sode:([\w.-]+)/g)].map((m) => m[1]);
+  assert.ok(images.length >= 4);
+  assert.equal(new Set(images).size, 1, `one version in each place: ${images}`);
+  assert.match(images[0], /^\d+\.\d+\.\d+(-rc\.\d+)?$/);
+});
+
 test('the Access table of First setup has the words of the wizard', () => {
   const [, ...rows] = tableOf(read('setup.html'), 'Access preset table');
   assert.ok(read('setup.html').includes(` ${SHEET_CORNER}</p>`));

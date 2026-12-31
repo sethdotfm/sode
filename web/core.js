@@ -4,7 +4,7 @@
 import './tooltip.js';
 import { iconHref, adoptIcons } from './sprite.js';
 import { fuzzyScore } from './fuzzy.js';
-import { searchText, prefixOf, typedPrefix, labelPrefix, routerQuery, routerSuggest } from './routerprefix.js';
+import { searchText, prefixOf, typedPrefix, labelPrefix, bareRouter, routerQuery, routerSuggest } from './routerprefix.js';
 import { buildChanged } from './buildrules.js';
 import { propRefusal, tagRefusal } from './elrules.js';
 import { routerLinks, wholeState, lost, routerName, LINK_WORDS, lostTitle } from './routerlinkrules.js';
@@ -74,6 +74,7 @@ export const S = {
   installUid: '', // from the hello; Item links name it
   noAdministrator: false, // users and no Administrator: the page shows the recovery banner
   notSaved: false,
+  backupFailed: null, // { at, why } after a scheduled backup that was not made (backupstatus.js)
   historyUnsaved: null, // { n, err } while the History file does not take entries (historyunsaved.js)
   setup: null, // setupwizard.js
   levelDefaults: [],
@@ -482,6 +483,7 @@ function handle(m) {
       S.noAdministrator = !!m.noAdministrator;
       S.notSaved = !!m.notSaved;
       S.historyUnsaved = m.historyUnsaved || null;
+      S.backupFailed = m.backupFailed || null;
       S.setup = m.setup || null;
       S.levelDefaults = m.levelDefaults || [];
       setRouters(m.routers || []);
@@ -814,8 +816,8 @@ on('conn', () => {
 // tells the state apart by its shape, also in greyscale. data-state is one of STATE_GLYPH's keys; the HTML leaves it
 // out until the first paint. label is the spoken name with the state; count shows after the glyph, so it stays where
 // the words hide. The icons are made only on a change: panel pages repaint often.
-const STATE_GLYPH = { ok: 'circle-check', warn: 'loader-circle', error: 'circle-x', idle: 'circle-minus', info: 'circle-dot' };
-const STATE_COLOR = { warn: 'bl-icon--warn', error: 'bl-icon--error' };
+const STATE_GLYPH = { ok: 'circle-check', warn: 'loader-circle', caution: 'triangle-alert', error: 'circle-x', idle: 'circle-minus', info: 'circle-dot' };
+const STATE_COLOR = { warn: 'bl-icon--warn', caution: 'bl-icon--warn', error: 'bl-icon--error' };
 export function setDot(dotEl, textEl, [state, text], { base, label = text, count = '' } = {}) {
   if (dotEl.dataset.base !== base) {
     dotEl.dataset.base = base;
@@ -870,6 +872,7 @@ export function search(list, q, n = 8) {
 // box (a routerData UID). Other text searches the names of every router; on a tie, def comes first. keep drops items.
 // An edited label of a pick ("A.23 cam", from "A.23 Cam 1") searches its router for the number and the rest ("23 cam").
 // A prefix or router title before a name (B.cam, B cam, Truck cam) searches that router first, then every router.
+// A router with nothing after it ("B.") gives all its items in number order, past n, as a list to browse (combobox).
 // For the History search, more(uid) adds items to a router's list, and every makes a bare number search every router.
 // name is a router (a routerData UID): the text is a name on it that a person edits (boxpick.js). Then digits and
 // prefixes in the text are part of the name. That router's matches come first, then those of the others.
@@ -883,6 +886,11 @@ export function boxSearch(kind, text, { def = '', n = 8, keep = () => true, more
       [...routerMap.values()].flatMap((rt) => (rt === home ? scored(listOf(rt), q, 0, 10000, true) : scored(listOf(rt), q, 1, 0, true))),
       n,
     );
+  }
+  const bare = bareRouter(text, S.routers);
+  if (bare) {
+    const all = listOf([...routerMap.values()].find((rt) => rt.prefix === bare)).sort((a, b) => a.n - b.n);
+    return Object.assign(all, { total: all.length, browse: true });
   }
   const lp = labelPrefix(text, prefixes());
   const p = lp ? { ...lp, text: lp.text.toLowerCase() } : prefixOf(text);
@@ -898,7 +906,6 @@ export function boxSearch(kind, text, { def = '', n = 8, keep = () => true, more
   if (rq) {
     // Matches on the named router first, then the name matches of the whole text, so "B CAM 1" on A still shows.
     const rest = rq.text.toLowerCase();
-    if (!rest) return Object.assign([], { total: 0 });
     const first = scored(listOf(routerData(routerNamed(text))), rest, 0, 10000);
     const seen = new Set(first.map((x) => x[1]));
     return best([...first, ...everyRouter(listOf, q, def).filter((x) => !seen.has(x[1]))], n);

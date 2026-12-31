@@ -23,7 +23,7 @@ import {
 import { protectedText, refusedGroups } from './protectrules.js';
 import { protectSummary, sendProtect, holdsAt, holdBadge } from './protects.js';
 import { tieHeld } from './tieheld.js';
-import { levelText, oneLevel, levelBar, parseLevels, levelLabel } from './levelview.js';
+import { levelText, levelsPhrase, oneLevel, levelBar, parseLevels, levelLabel } from './levelview.js';
 import { allowed, planOutside } from './rightsrules.js';
 import { bySource, srcRow, routeRow } from './routes.js';
 import { fmtClock, pref } from './device.js';
@@ -36,6 +36,7 @@ import { onMyRights } from './editorrights.js';
 import { nextAfter, nextAdd } from './boxlist.js';
 import { strong, destPart, takeQuestion, planItemHead } from './confirmtext.js';
 import { noteSent, noteOwn, ownTakes, entryKey } from './stepback.js';
+import { confirmed } from './undone.js';
 import { whoseText } from './whosechange.js';
 import { profileName } from './profile.js';
 import { tone } from './tones.js';
@@ -255,13 +256,10 @@ export const VERBS = {
 export const planVerb = (plan) => VERBS[plan.verb].word;
 export const planEmpty = (plan) => !plan.protect && !plan.items.some((i) => i.groups.length);
 
-// "levels 1–4" of a route, or "all levels" on a router with one level.
-const routeLevels = (list, uid) => (oneLevel(uid) ? 'all levels' : `levels ${levelText(list, uid)}`);
-
 function routeText(t, already = []) {
   const uid = routerOfItem(t.dst);
   return (
-    `${t.g.src.label} → ${t.dst.label} (${routeLevels(t.g.levels, uid)}` +
+    `${t.g.src.label} → ${t.dst.label} (${levelsPhrase(t.g.levels, uid)}` +
     (already.length ? `; ${levelText(already, uid)} ${already.length === 1 ? 'was' : 'were'} already on ${t.g.src.label}` : '') +
     ')'
   );
@@ -301,21 +299,30 @@ function takeResult(m) {
   showResult(banner.kind, banner.title, banner.text, track, failTopic(banner.kind));
 }
 
-// Levels grouped by outcome ("levels 0–16 no answer"), at most two groups; entries without
-// outcomes give a clipped err.
-function outcomeText(e, err) {
+// The levels that a failed take changed all the same. Its other confirmed levels had the source before it.
+const changedLevels = (e) => (e ? confirmed(e).filter((u) => !e.already?.includes(u)) : []);
+
+// Every level of a failed take by its outcome ("levels 1–4 changed; levels 5–17 no answer"), so the reader knows what is on
+// now. Entries without outcomes give a clipped err.
+export function outcomeText(e, err) {
   const why = e ? failureGroups(e) : [];
   if (why.length) {
-    const shown = why.slice(0, 2).map((g) => `level${g.levels.length === 1 ? '' : 's'} ${levelText(g.levels, e.router)} ${g.text}`);
-    return shown.join('; ') + (why.length > 2 ? '; …' : '');
+    const say = (levels, text) => (levels.length ? [`${levelsPhrase(levels, e.router)} ${text}`] : []);
+    const there = e.already || [];
+    return [
+      ...say(changedLevels(e), 'changed'),
+      ...say(there, there.length === 1 ? 'was already there' : 'were already there'),
+      ...why.flatMap((g) => say(g.levels, g.text)),
+    ].join('; ');
   }
   const t = e?.err || err || 'failed';
   return t.length > 90 ? `${t.slice(0, 87)}…` : t;
 }
 
-// The banner's title for n failed routes of total. The tie take has it too (tieflow.js).
-export const failTitle = (what, n, total, still = false) =>
-  `${what} ${n < total ? 'partly failed' : 'failed'}${total > 1 ? ` (${n} of ${total}${still ? ' still' : ''})` : ''}`;
+// The banner's title for n failed routes of total. entries: those of the failed routes, since one can have changed some of
+// its levels. The tie take has it too (tieflow.js).
+export const failTitle = (what, n, total, entries, still = false) =>
+  `${what} ${n < total || entries.some((e) => changedLevels(e).length) ? 'partly failed' : 'failed'}${total > 1 ? ` (${n} of ${total}${still ? ' still' : ''})` : ''}`;
 
 // One line per distinct outcome. A take is resolved after its entry is ok (confirmed late) or a
 // retry went through; with none left the banner turns into a confirmation.
@@ -341,7 +348,13 @@ export function failureBanner(t, hist = S.hist) {
   const rows = [...lines].map(([k, dsts]) => `${dsts.slice(0, 3).join(', ')}${dsts.length > 3 ? ` +${dsts.length - 3}` : ''}: ${k}`);
   const shown = rows.slice(0, 3);
   if (rows.length > 3) shown.push(`and ${rows.length - 3} more; see History`);
-  const title = failTitle(what, open.length, t.total, open.length < t.items.length);
+  const title = failTitle(
+    what,
+    open.length,
+    t.total,
+    open.map((it) => byId.get(it.entry)),
+    open.length < t.items.length,
+  );
   return { kind: 'error', title, key: [title, ...shown].join('\n'), text: () => el('div', null, ...shown.map((l) => el('div', null, l))) };
 }
 
@@ -925,7 +938,7 @@ export function sendTakes(p) {
   const dsts = countEnds(list.map((t) => t.dst));
   const text =
     dsts > 1 && countEnds(list.map((t) => t.g.src)) === 1
-      ? `${list[0].g.src.label} → ${dsts} destinations (${routeLevels(list[0].g.levels, routerOfItem(list[0].dst))})`
+      ? `${list[0].g.src.label} → ${dsts} destinations (${levelsPhrase(list[0].g.levels, routerOfItem(list[0].dst))})`
       : capped(list.map((t) => routeText(t)));
   showResult('info', VERBS[p.verb].busy, text);
   return true;

@@ -315,7 +315,7 @@ func TestTakeProtected(t *testing.T) {
 	a.mu.Unlock()
 	n := f.sends()
 	e := routeOne(t, a, 7, 5, 1, 2, 3)
-	if e.OK || !strings.Contains(e.Err, "protected on levels 2") {
+	if e.OK || !strings.Contains(e.Err, "protected on level 2") {
 		t.Fatalf("take %+v", e)
 	}
 	if f.sends() != n {
@@ -453,7 +453,7 @@ func TestLateConfirmNames(t *testing.T) {
 	a.record(e)
 	a.lateConfirm(a.firstUnit(), e.ID, []int{3})
 	got, _ := a.hist.Page(-1, 1)
-	want := "no confirmation from router: level 1 still on CAM; level 3 no answer; level 2 still on level 1 B; levels 4 not sent: busy; level 1 no"
+	want := "no confirmation from router: level 1 still on CAM; level 3 no answer; level 2 still on level 1 B; level 4 not sent: busy; level 1 no"
 	if len(got) != 1 || got[0].Err != want {
 		t.Fatalf("got %+v", got)
 	}
@@ -541,7 +541,7 @@ func TestTakeSendFails(t *testing.T) {
 	f.seed(5, 1, 0, 1, 2)
 	f.failAt = f.sends() + 3 + 3 // the third connect, after an interrogate per level
 	e := routeOne(t, a, 7, 5, 1, 2, 3)
-	if e.OK || !strings.HasPrefix(e.Err, "levels 3 not sent:") {
+	if e.OK || !strings.HasPrefix(e.Err, "level 3 not sent:") {
 		t.Fatalf("take %+v", e)
 	}
 	f.mu.Lock()

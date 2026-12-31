@@ -11,7 +11,7 @@
 
 import { S, emit, request, routerData, routerOfItem, numText } from './core.js';
 import { showResult } from './banner.js';
-import { noteLast, takeAnswerLost, failTitle } from './plans.js';
+import { noteLast, takeAnswerLost, failTitle, outcomeText } from './plans.js';
 import { noteSent, noteOwn } from './stepback.js';
 import { pickRoute } from './tiepicker.js';
 import { reviewTake } from './tieconfirm.js';
@@ -53,7 +53,7 @@ function routesOf(plan) {
 }
 
 // tieTake runs the questions and the confirm of plan (planBlocked gave tie). prot: the Protects of its plain routes.
-// opts: onSending(plan) as the take goes out. onSent(plan) after the server ran the take, onClose() after a cancel,
+// opts: onSent(plan) after the server ran the take, onClose() after a cancel,
 // confirm(plan, prot) opens the churning-letter confirm (its plan sends with send).
 // f.protect: the tie lines that the person wants Protected. f.oneOffs: the Other routes that the person stated.
 // f.split: the questions opened per destination. f.prev: the tie lines of each route before a reopen or a Back.
@@ -298,7 +298,6 @@ async function send(f) {
   }
   const text = textOf(f, at);
   showResult('info', 'Taking', text);
-  f.opts.onSending?.(f.plan);
   // A preset's take names it, for History and the preset right (tiepage.go).
   const preset = f.plan.verb === 'preset' ? { preset: f.plan.preset, presetId: f.plan.presetId || '' } : {};
   const m = await request('tieTakeResult', { t: 'tieTake', routes, ...preset });
@@ -339,8 +338,17 @@ function answer(f, m, text, at) {
       if (unsaved) return showResult('warn', 'Success, Protect not saved', `${text}. ${unsaved.tieName || unsaved.tie}: ${unsaved.error}.`);
       return showResult('ok', 'Success', text);
     }
-    const bad = rs.flatMap((r, i) => (r.result === 'failed' ? [`${f.routes[at[i]].label}: ${failedText(r)}`] : []));
-    return showResult('error', failTitle('Take', bad.length || rs.length, rs.length), bad.join('; ') || text);
+    // The entry of the last hop says which levels changed. A hop before it that failed has its own words.
+    const entryOf = (r) => S.hist.find((e) => e.id === r.entry);
+    const why = (r) => (r.hops?.some((h) => h.result === 'failed') ? failedText(r) : outcomeText(entryOf(r), failedText(r)));
+    const failed = rs.flatMap((r, i) => (r.result === 'failed' ? [{ r, label: f.routes[at[i]].label }] : []));
+    const title = failTitle(
+      'Take',
+      failed.length || rs.length,
+      rs.length,
+      failed.map((x) => entryOf(x.r)),
+    );
+    return showResult('error', title, failed.map((x) => `${x.label}: ${why(x.r)}`).join('; ') || text);
   }
   if (m.body?.error?.code === 'tie_line_changed') return reopen(f, m.body, at);
   showResult('error', 'Not sent', m.body?.error?.message || m.err || 'The server refused the take.');
