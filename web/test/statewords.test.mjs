@@ -1,4 +1,4 @@
-// Hard rules 5 and 7 (AGENTS.md): one state has one word, one icon and one color on each page, and on a panel yellow is Take
+// Hard rules 5, 7 and 8 (AGENTS.md): one state has one word, one icon and one color on each page. On a panel, yellow is Take
 // or what waits for it. The scan reads the text of the panel pages. falsesignals.mjs has the places that wait for a fix.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +22,10 @@ const later = (file, text) => {
 const RUN = /^(panel(view|tile|buttons|row|rules|run|model|queue|keepalive|update|stopped|wait)|pipface|gridpanel\w*)\.js$/;
 const scripts = readdirSync(web).filter((f) => RUN.test(f));
 const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' ')).replace(/(^|\s)\/\/.*$/gm, '$1');
-const lines = (f) => code(read(f)).split('\n').map((text, i) => ({ text: text.trim(), at: `${f}:${i + 1}` }));
+const lines = (f) =>
+  code(read(f))
+    .split('\n')
+    .map((text, i) => ({ text: text.trim(), at: `${f}:${i + 1}` }));
 
 const COLORS = ['yellow', 'green', 'red', 'white', 'gray', 'orange'];
 const FAILURES = ['failed', 'down'];
@@ -30,7 +33,9 @@ const FAILURES = ['failed', 'down'];
 test('each page gives a word and an icon to one state only', () => {
   for (const [page, states] of Object.entries(PAGE_STATES)) {
     for (const part of ['word', 'icon']) {
-      const seen = Object.values(states).map((s) => s[part].toLowerCase()).filter(Boolean);
+      const seen = Object.values(states)
+        .map((s) => s[part].toLowerCase())
+        .filter(Boolean);
       assert.deepEqual(seen, [...new Set(seen)], `${page}: a second use of one ${part}`);
     }
   }
@@ -62,13 +67,27 @@ test('yellow waits for Take, red is a failure, and no state is orange', () => {
 });
 
 test('the scripts of a panel page read the words and the icons of a state from the table', () => {
-  const words = new Set(Object.values(PAGE_STATES).flatMap((p) => Object.values(p).map((s) => s.word).filter(Boolean)));
-  const icons = new Set(Object.values(PAGE_STATES.multiview).map((s) => s.icon).filter(Boolean));
+  const words = new Set(
+    Object.values(PAGE_STATES).flatMap((p) =>
+      Object.values(p)
+        .map((s) => s.word)
+        .filter(Boolean),
+    ),
+  );
+  const icons = new Set(
+    Object.values(PAGE_STATES.multiview)
+      .map((s) => s.icon)
+      .filter(Boolean),
+  );
   const quoted = (list, pre = '') => new RegExp(`${pre}['"\`](${[...list].join('|')})['"\`]`);
   const word = quoted(words);
   const glyph = quoted(icons, String.raw`\bicon\(`);
   const bad = scripts.flatMap(lines).filter(({ text, at }) => (word.test(text) || glyph.test(text)) && !later(at.split(':')[0], text));
-  assert.deepEqual(bad.map((x) => `${x.at} ${x.text}`), [], 'a state word or a state icon outside statewords.js');
+  assert.deepEqual(
+    bad.map((x) => `${x.at} ${x.text}`),
+    [],
+    'a state word or a state icon outside statewords.js',
+  );
 });
 
 // The jobs of yellow: Take, and the state that waits for it.
@@ -101,7 +120,31 @@ test('yellow on a panel page is Take or what waits for it, and nothing is orange
   assert.equal(jobs.size, TAKE.length, 'an entry of TAKE has no use');
 });
 
+// Rule 8. The files that draw an item of a router or a Take, and what shows that the router is down.
+const DOWN = [
+  ['paneltile.js', 'an item', /cellDown\(/],
+  ['panelview.js', 'an item', /cellDown\(/],
+  ['panelview.js', 'Take', /takeWhy\(/],
+  ['routes.js', 'an item', /downNote\(/],
+  ['mobilenow.js', 'an item', /downNote\(/],
+  ['desktop.js', 'Take', /stopOf\(/],
+  ['mobile.js', 'Take', /stopOf\(/],
+  ['gridpopup.js', 'Take', /state\.why/],
+  ['gridpanelnodes.js', 'an item', /isDown\(/],
+  ['gridpaneltake.js', 'Take', /isDown\(/],
+  ['widgets.js', 'an item', /isDown\(/],
+  ['presetstrip.js', 'an item', /isDown\(/],
+];
+test('each place that draws an item or a Take knows when the router is down', () => {
+  const bad = DOWN.filter(([file, what, sees]) => !sees.test(code(read(file))) && !later(file, `draws ${what}`));
+  assert.deepEqual(bad, []);
+});
+
 test('each entry of falsesignals.mjs has a reason and still has a place that needs it', () => {
   for (const e of LATER) assert.ok(e.why.length > 40, `${e.file} ${e.has}: say why`);
-  assert.deepEqual(LATER.filter((e) => !used.has(e)).map((e) => `${e.file} ${e.has}`), [], 'take these off the list');
+  assert.deepEqual(
+    LATER.filter((e) => !used.has(e)).map((e) => `${e.file} ${e.has}`),
+    [],
+    'take these off the list',
+  );
 });

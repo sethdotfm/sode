@@ -3,7 +3,7 @@
 // its words from here (sode-tile, ADR 0015). Pure but for its nodes: panelview.js puts them in the button.
 import { el, icon } from './core.js';
 import { sourceState, presetState, currentOfDestination, pendingRoutes, resultShown, isSending, undoState } from './panelmodel.js';
-import { cellDown } from './panelrules.js';
+import { cellDown, presetKey, presetName } from './panelrules.js';
 import { isPip, pageRole } from './multiviewrules.js';
 import { NAV_KINDS, navText } from './panelnav.js';
 import { pipFace, pipLabel, lower } from './pipface.js';
@@ -43,9 +43,15 @@ function destinationMark(cell, ctx, colon) {
   return result && { ...mark(result.result, result.text), s: 'done', label: result.word };
 }
 
+// A preset with no route that can go: the router of each destination is down.
+function presetDown(cell, env, down) {
+  const items = cell.kind === 'preset' && down?.size ? env.presets?.get(presetKey(cell.scope, presetName(env, cell))) : null;
+  return !!items?.length && items.every((it) => it.dsts.every((n) => cellDown({ kind: 'destination', n }, down)));
+}
+
 export function markOf(cell, ctx) {
   const { st, env, down, panel } = ctx;
-  if (cellDown(cell, down)) return mark('down');
+  if (cellDown(cell, down) || presetDown(cell, env, down)) return mark('down');
   if (cell.kind === 'destination') return destinationMark(cell, ctx, isPip(panel, cell) ? ':' : '');
   if (cell.kind === 'source') {
     const s = sourceState(st, cell.n, env);

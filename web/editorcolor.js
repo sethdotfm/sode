@@ -6,6 +6,7 @@ import { SHOW_KINDS } from './panelrules.js';
 import { colorPatch } from './cellcolor.js';
 import { isHeading } from './pagecells.js';
 import { isHex, toHex } from './hexcolor.js';
+import { statusWarning } from './statuscolor.js';
 
 // patch(fields, join, kinds) changes the selected cells of those kinds.
 export function createColorField({ ed, patch }) {
@@ -20,7 +21,7 @@ export function createColorField({ ed, patch }) {
   const clear = el('button', 'bl-btn', 'No color');
   clear.type = 'button';
   clear.id = 'ed-cell-color-clear';
-  const note = el('span', 'bl-hint sode__hint');
+  const note = el('span', 'bl-hint bl-text-strong sode__hint sode__colornote');
   note.setAttribute('role', 'status');
   const tone = el('input', 'bl-switch__input');
   tone.type = 'checkbox';
@@ -49,7 +50,7 @@ export function createColorField({ ed, patch }) {
     const t = input.value.trim();
     const bad = t !== '' && !toHex(t);
     input.classList.toggle('bl-input--invalid', bad);
-    note.textContent = bad ? 'A color is hex, like #3a7bd5.' : '';
+    note.textContent = bad ? 'A color is hex, like #3a7bd5.' : statusWarning(toHex(t));
     if (!bad) send({ color: toHex(t) });
   });
   clear.addEventListener('click', () => {
@@ -71,7 +72,7 @@ export function createColorField({ ed, patch }) {
       if (fresh || input !== document.activeElement) {
         input.value = color;
         input.classList.remove('bl-input--invalid');
-        note.textContent = '';
+        note.textContent = statusWarning(color);
       }
       input.placeholder = colors.size > 1 ? 'Several values' : 'No color';
       toneNow = !none && cs.every((x) => x.tone === 'solid') ? 'solid' : 'muted';

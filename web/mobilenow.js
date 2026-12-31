@@ -1,8 +1,8 @@
 // What a destination has now, over the phone's composer: the source first, on one line when all levels agree. And the line
 // over Go, which says before the press why the take stops (docs/agents/web-layout.md, Phone main page).
-import { el, S, routerData, routerOfItem, tallyText, endSrcLabel } from './core.js';
+import { el, S, routerOfItem, tallyText, endSrcLabel } from './core.js';
 import { allLevels, levelsPhrase } from './levelview.js';
-import { bySource, endShow } from './routes.js';
+import { bySource, endShow, isDown, prefixOf, downNote } from './routes.js';
 import { originText, viaText } from './viarules.js';
 import { viaMark } from './viaview.js';
 import { planBlocked } from './plans.js';
@@ -13,9 +13,6 @@ import { nowRows, nowLine, goStop } from './mobilenowrules.js';
 export const levelWords = (levels, uid) => (levels.length === allLevels(uid).length ? 'all levels' : levelsPhrase(levels, uid));
 
 const groupsOf = (dst) => bySource(dst.n, allLevels(routerOfItem(dst)), routerOfItem(dst));
-
-const isDown = (uid) => routerData(uid).link !== 'up';
-const prefixOf = (uid) => (S.routers.length > 1 ? routerData(uid).prefix : '');
 
 function sourceRow(g, uid) {
   const text = g.via ? originText(g.via, endSrcLabel) : tallyText(g.src, uid);
@@ -55,7 +52,7 @@ export function nowCard(dst, { more = 0, confirm = null, open = false, onToggle 
   }
   for (const h of protectState(dst.n, uid).holds)
     out.append(el('div', 'sode-m__now-row', holdBadge(h), el('span', 'bl-text-muted sode-m__now-levels', levelWords(h.levels, uid))));
-  if (isDown(uid)) out.append(el('div', 'bl-text-strong', `${prefixOf(uid) ? `Router ${prefixOf(uid)}` : 'The router'} is down. You cannot patch it now.`));
+  out.append(...[downNote(uid)].filter(Boolean));
   return out;
 }
 

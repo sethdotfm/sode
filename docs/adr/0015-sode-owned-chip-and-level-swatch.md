@@ -69,3 +69,17 @@ Choices of the overnight run, not confirmed by the owner:
 - On a phone the strip has room for two lines.
 
 The part reads only `--bl-*` tokens. Its kitlook ALLOW entry is "Multiview picker buttons". The panel spec of the kit (`panels/SPEC.md`) is a draft for keys with a tile and a badge. The differences are in KIT-FEEDBACK.md, so that the kit can take the part.
+
+## Addendum (2026-12-31): the state strip and the dashed ring on each Buttons panel
+
+Hard rules 5 to 8 (AGENTS.md) take the rust fill of a viewed and a staged destination away. In its place, each Source, Destination, Preset and Undo cell of a Buttons panel has the state strip of `sode-tile`. The other parts of `sode-tile` stay on the Multiview Pages.
+
+Choices of the overnight run, not confirmed by the owner:
+
+- The strip on plain Buttons panels, with the words of the Multiview picker. It replaces the arrow line and the pulse of a staged cell.
+- The dashed gray ring of a viewed destination on each of these panels.
+- "Protected" in words, without the kit's dashed look. That look is almost the same as the dashed ring.
+- The check of a good take is in the lower corner, in the room of the strip.
+- The Broken icon and the "Panel updated" alert are gray. Yellow means Take only.
+
+The kitlook ALLOW entry "Multiview picker buttons" also has the strip and the ring of these cells.

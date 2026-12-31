@@ -1,8 +1,8 @@
 // The one table of the states that a page shows: the word, the icon and the color of each (docs/color-roles.md, One word for
 // one state). Pure. The panel pages read their words from it. test/statewords.test.mjs fails on a second word, icon or color
 // for a state, and on a word or an icon with two jobs. What still breaks the rule is in test/falsesignals.mjs.
-// Colors: yellow is Take and what waits for it, green is routed, red is a failure, white is the frame of Showing here, and
-// gray is all others.
+// Colors: yellow is Take and what waits for it, green is routed and red is a failure. White is the frame of Showing here.
+// Gray is all others.
 const state = (word, icon, color) => Object.freeze({ word, icon, color });
 
 const COMMON = {

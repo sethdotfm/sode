@@ -11,7 +11,9 @@ const tokens = readFileSync(join(web, 'vendor/belay-ui/css/bl.tokens.css'), 'utf
 
 test('the hues are the hues of the kit, in both themes', () => {
   for (const { hue, hexes } of STATUS_HUES) {
-    const kit = [...tokens.matchAll(new RegExp(`--bl-hue-${hue}(?:-lamp|-fill)?:\\s*([^;]*);`, 'g'))].flatMap((m) => m[1].match(/#[0-9a-f]{6}\b/gi) || []).map((h) => h.toLowerCase());
+    const kit = [...tokens.matchAll(new RegExp(`--bl-hue-${hue}(?:-lamp|-fill)?:\\s*([^;]*);`, 'g'))]
+      .flatMap((m) => m[1].match(/#[0-9a-f]{6}\b/gi) || [])
+      .map((h) => h.toLowerCase());
     assert.ok(kit.length >= 2, hue);
     for (const h of kit) assert.ok(hexes.includes(h), `${hue} ${h}`);
   }

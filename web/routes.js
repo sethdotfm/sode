@@ -1,6 +1,6 @@
 // Routing views: who feeds a destination and what a source feeds.
 
-import { el, routerData, routerOfItem, tallyText, endSrcLabel, viaByRouter, setTip } from './core.js';
+import { el, S, routerData, routerOfItem, tallyText, endSrcLabel, viaByRouter, setTip } from './core.js';
 import { protectNodes } from './protects.js';
 import { levelBar, allLevels } from './levelview.js';
 import { viaGroups, originText, fedThrough } from './viarules.js';
@@ -68,6 +68,12 @@ export function pickEnd(side, text, title, onPick) {
   return b;
 }
 
+export const isDown = (uid) => routerData(uid).link !== 'up';
+export const prefixOf = (uid) => (S.routers.length > 1 ? routerData(uid).prefix : '');
+// The words of a destination whose router is down, or null. What Sode shows for it is the last answer of the router.
+export const downNote = (uid) =>
+  isDown(uid) ? el('div', 'bl-text-strong', `${prefixOf(uid) ? `Router ${prefixOf(uid)}` : 'The router'} is down. You cannot patch it now.`) : null;
+
 // confirm: the route view of one destination with no source offers Protect or Free Protect through it. onPick gets the
 // source number and the router of dst.
 export function currentlyNodes(dst, onPick, confirm = null) {
@@ -80,5 +86,11 @@ export function currentlyNodes(dst, onPick, confirm = null) {
   // A hold is first: a lock stops the take, so it must not be under a long list. The offer of a Protect is last.
   const nodes = protectNodes(dst, confirm);
   const isHold = (n) => n.classList.contains('sode__hold');
-  return [el('div', 'bl-label sode__label', `Currently on ${dst.label}`), ...nodes.filter(isHold), ...rows, ...nodes.filter((n) => !isHold(n))];
+  return [
+    el('div', 'bl-label sode__label', `Currently on ${dst.label}`),
+    ...[downNote(uid)].filter(Boolean),
+    ...nodes.filter(isHold),
+    ...rows,
+    ...nodes.filter((n) => !isHold(n)),
+  ];
 }

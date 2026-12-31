@@ -244,7 +244,7 @@ export const ALLOW = [
     sel: /^\.sode-panel__cell:where\(:not\(\.sode-tile\)\)\[data-result=/,
     prop: /^box-shadow$/,
     max: 3,
-    why: "The Result ring after a take. The kit has no ring for a cell",
+    why: 'The Result ring after a take. The kit has no ring for a cell',
     ref: 'KIT-FEEDBACK.md: No selected look for a button in a grid of buttons',
   },
   {

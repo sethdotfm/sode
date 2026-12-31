@@ -325,10 +325,11 @@ function paintPreset(b, cell, ctx) {
   offWhy(b, 'This preset is not available to this panel.');
 }
 
-function paintCurrent(b, cell, { st, env, names }) {
-  const src = currentSource(env, st);
+function paintCurrent(b, cell, { st, env, names, down }) {
+  const off = st.view && cellDown({ kind: 'destination', n: st.view.dst }, down);
+  const src = off ? -1 : currentSource(env, st);
   const label = currentLabel(cell, st.view ? names.destination(st.view.dst) : '');
-  fill(b, el('small', 'sode-panel__text', label), el('span', 'sode-panel__text', src >= 0 ? names.source(src) : ''));
+  fill(b, el('small', 'sode-panel__text', label), el('span', 'sode-panel__text', off ? PANEL_STATES.down.word : src >= 0 ? names.source(src) : ''));
 }
 
 function paintName(b, cell, ctx) {

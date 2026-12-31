@@ -18,8 +18,8 @@ const cellStateJS = `(() => {
 	window.strip = (c) => c.querySelector('.sode-tile__state')?.textContent ?? 'no strip';
 })(); true`
 
-// Hard rules 5, 7 and 8 (AGENTS.md) on a panel with no Multiview: a state is a word in a strip that always has its room, so
-// no word moves. A cell keeps its role fill, and 5 seconds after a good take only the current source looks different.
+// Hard rules 5, 7 and 8 (AGENTS.md) on a panel with no Multiview: a state is a word in a strip. The strip always has its
+// room, so no word moves. A cell keeps its role fill, and 5 seconds after a good take only the current source looks different.
 func TestChromePanelStateWords(t *testing.T) {
 	b := startBrowser(t)
 	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": sightJS})

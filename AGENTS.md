@@ -58,7 +58,7 @@ Without SODE_CONFIG, config comes from SODE_* env and is not persisted. The web 
   - A press can close a dialog or open the next step. Then no Take and no Delete is under the pointer.
   - A button that asks for a second press in the same place calls `guardNext()` (pressguard.js) when it arms. So does a Remove whose next row comes under the pointer. A second press then does nothing for 400 ms.
   - The `TestChromeButtonsStayInPlace*` checks hold the rule. Add a case for each new button that changes something on its screen (docs/agents/browser-checks.md, Buttons stay in place). A new exception needs the owner.
-- **Hard rules: Sode never sends a false signal (owner, 2026-12-30).** An engineer acts on a look or a word before thinking. A break is a must-fix, and each rule gets a check in CI. Buttons panels: `web/panelrow.js`, `TestChromePanelNeverActsOutOfSight`, `TestChromePanelGuardSaysItsNextStep`.
+- **Hard rules: Sode never sends a false signal (owner, 2026-12-30).** An engineer acts on a look or a word before thinking. A break is a must-fix, and each rule gets a check in CI. Buttons panels: `web/panelrow.js`, `TestChromePanelNeverActsOutOfSight`, `TestChromePanelGuardSaysItsNextStep`, `TestChromePanelStateWords`. The words of the states: `web/statewords.js`. What still breaks a rule, with its reason: `web/test/falsesignals.mjs`. Only make that list shorter.
   1. A press changes only what the page names. When this Page does not show the destination that a source press changes, the row over the grid names it.
   2. Take says how many routes it sends when it sends more than one, or one that this Page does not name.
   3. A failure stays until a person acts on it. No clock and no other text takes it away.
