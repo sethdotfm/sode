@@ -688,6 +688,8 @@ Besides messages to the router, the log has event rows. They show in the default
 
 ACKed messages also show how long the router needed.
 
+Sode checks a quiet router link each 2 seconds. The log has one row for each 10 seconds of good checks, and a row for each check that failed. A router that stops answering shows as down in 6 seconds or less.
+
 ### Router uptime graph
 
 The **Router uptime** graph at the top of the log is one strip with toggles for 1 hour, 24 hours, 7 days and 30 days. The default view is 24 hours. Each toggle shows its bar length, for example "24 hours (15 min)". A toggle also sets the log's From time to that long ago, so the table shows the same period, and Clear times undoes it. Setting From or To by hand shows that range instead. Click a bar to see only that slot. The log's times become the bar's, the table is sorted newest first, and a banner says so. **Back** restores the times and sort you had.

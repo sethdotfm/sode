@@ -3,6 +3,9 @@ package app
 import (
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/sethdotfm/sode/internal/config"
 )
 
 // Link state with two routers (docs/tielines-design.md, Link state on the page). Router B's simulator stops: Sode is
@@ -70,4 +73,46 @@ func TestChromeDegradedRouter(t *testing.T) {
 			t.Errorf("page error: %s", e)
 		}
 	}
+}
+
+// frozenSeen: the page says that a frozen router does not answer in 6 s. The rest is room for a busy machine.
+const frozenSeen = 8 * time.Second
+
+// A router that stops answering and keeps its connection open: a quiet page says so soon.
+func TestChromeFrozenRouterShowsWhileIdle(t *testing.T) {
+	b := startBrowser(t)
+	sim := startSim(t, "SIM_STALL_DSTS=40:0")
+	a := simApp(t, sim)
+	srv := seamServer(t, a)
+	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
+	b.open(srv.URL + "/")
+	b.waitFor("the link up", `document.documentElement.dataset.conn === 'up' && document.getElementById('conn-down')?.hidden`)
+	from := time.Now()
+	simConnect(t, sim, 40, 1, 0) // the simulator freezes on it
+	b.waitFor("the Lost link banner", `!document.getElementById('conn-down').hidden`)
+	took := time.Since(from)
+	t.Logf("the page says it after %v", took)
+	if took > frozenSeen {
+		t.Errorf("the page says it after %v, want at most %v", took, frozenSeen)
+	}
+	b.check()
+}
+
+// The same in the middle of a take: the take ends with the link and not at its own limit.
+func TestChromeFrozenRouterShowsInATake(t *testing.T) {
+	b := startBrowser(t)
+	a := simApp(t, startSim(t, "SIM_STALL_DSTS=2:4"), func(c *config.Config) { c.Users[0].Role = config.RoleAdministrator })
+	srv := seamServer(t, a)
+	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
+	stillPage{tab: b, url: srv.URL}.home(false)
+	openConfirmOn(b)
+	b.eval(`document.getElementById('confirm-ok').click(); true`)
+	from := time.Now()
+	b.waitFor("the failure and the Lost link banner", `document.getElementById('result').textContent.includes('levels 5–17 no answer') && !document.getElementById('conn-down').hidden`)
+	took := time.Since(from)
+	t.Logf("the page says it after %v", took)
+	if took > frozenSeen {
+		t.Errorf("the page says it after %v, want at most %v", took, frozenSeen)
+	}
+	b.check()
 }

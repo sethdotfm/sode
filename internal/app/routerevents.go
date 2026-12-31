@@ -47,6 +47,9 @@ func (a *App) onUnitState(u *routerUnit, s swp08.State, err error) {
 	if (s == swp08.StateUp) != (u.status.Router == string(swp08.StateUp)) {
 		a.viaTouchRouter(u, a.r())
 	}
+	if s == swp08.StateDown {
+		u.endWaits()
+	}
 	if s != swp08.StateUp && u.status.Router == string(swp08.StateUp) {
 		u.protAt = time.Now()
 	}
