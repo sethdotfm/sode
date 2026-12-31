@@ -60,7 +60,7 @@ A rule marked **must** makes a finding a must. A later round cannot add or softe
 
 ### Owner decisions since 2026-12-19
 
-- **O10 Staged.** "Staged" is the one word for a route that waits for Take, on each page and on each button (owner, 2026-12-31). "Next" stays only as the name of the chip that steps a box and in "Next Page". **must**
+- **O10 Staged.** "Staged" is the one word for a route that waits for Take, on each page and on each button (owner, 2026-12-31). "Next" stays for the next step, the next page and the next value of a box. **must**
 - **O11 Public.** A new panel is Public by default, with no question (owner, 2026-12-31). It is not a finding. A place that hides which panels are Public is one.
 - **O12 Groups.** Each screen is judged for its group: Producer, Operator, Builder or Engineer (`.overnight/AUDIENCE.md`). A producer screen with engineer detail on its first view is a **must**. An engineer screen that hides an exact value is a **must**.
 
