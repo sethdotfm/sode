@@ -9,6 +9,7 @@ import {
   acrossRouters,
   wireRoutes,
   undoIn,
+  undoResultsIn,
   rightsIn,
   mergeTally,
   mergeProtected,
@@ -190,4 +191,19 @@ test('a Buttons panel page reads its cells and Fixed destination on item numbers
   assert.deepEqual(placesUsed(panel), [0, 1]);
   // Read again, as the Live Editor's show does, it stays the same.
   assert.deepEqual(panelIn(panel, places()), panel);
+});
+
+test('the results of an undo land on the router of their route', () => {
+  const [a, b] = [
+    { src: itemId(0, 9), dst: itemId(0, 3) },
+    { src: itemId(1, 9), dst: itemId(1, 3) },
+  ];
+  const got = (results, routes) => undoResultsIn(results, routes).map((r) => [placeOf(r.dst), placeOf(r.src), r.result]);
+  const x = (result) => ({ src: 9, dst: 3, result });
+  assert.deepEqual(got([x('connected')], [b]), [[1, 1, 'connected']]);
+  assert.deepEqual(got([x('connected'), x('failed')], [a, b]), [
+    [0, 0, 'connected'],
+    [1, 1, 'failed'],
+  ]);
+  assert.deepEqual(undoResultsIn([{ src: 7, dst: 8 }], [b]), [{ src: 7, dst: 8 }], 'no route is like it');
 });

@@ -4,6 +4,7 @@
 // does nothing, since route Undo is the panel page's. The phone layout has no Smart menu, only the drawer.
 import { el } from './core.js';
 import { chord } from './keys.js';
+import { guardNext } from './pressguard.js';
 import { gridCommand } from './gridchords.js';
 import { createSmartMenu } from './editormenu.js';
 import { createPasteReader } from './editorclip.js';
@@ -102,6 +103,7 @@ export function createLiveMenu(ed, lists, { kind, openArt, drawer }) {
     const next = pickAfterRemove(list().shown(), new Set(ns));
     list().remove(ns);
     run?.pick(k, next === null ? [] : [next]);
+    guardNext(); // the next name is picked under the pointer
     tell(`Removed ${plural(ns.length, list().what)} from the panel.`);
   }
 

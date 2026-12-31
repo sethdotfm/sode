@@ -3,7 +3,7 @@
 // each of them, since no other text is allowed to hide it. On a Multiview Page and a Source Page the line says what to do.
 import { errorText, undoneText, routersDownText } from './panelrules.js';
 import { isPip, pipOf, pageRole } from './multiviewrules.js';
-import { undoneOf, resultShown } from './panelmodel.js';
+import { undoneOf, resultShown, currentSource } from './panelmodel.js';
 
 // The words of the Instant hint in sidebarrules.js (test/panelrow.test.mjs).
 export const INSTANT_LINE = 'A press sends the route at once.';
@@ -42,7 +42,9 @@ function stepText({ st, panel, cells, names, env, now }) {
   if (sources && st.view) {
     const name = names.destination(st.view.dst);
     const result = resultShown(st, st.view.dst, now)?.result;
-    if (result === 'connected' || result === 'already') return `${names.source(st.results[st.view.dst].src)} is now in ${name}.`;
+    const { src } = st.results[st.view.dst] || {};
+    // Only while the router still shows it there: another person can change it in the same seconds.
+    if ((result === 'connected' || result === 'already') && currentSource(env, st) === src) return `${names.source(src)} is now in ${name}.`;
     return env?.protectedDsts.has(st.view.dst) ? `${name} is protected. Choose a different window.` : `Choose a source for ${name}.`;
   }
   if (multiview) return 'Choose a window to change.';

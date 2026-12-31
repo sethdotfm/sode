@@ -18,7 +18,7 @@ import { buttonsBody } from './panelbuttons.js';
 import { gridBody } from './gridpanelrun.js';
 import { isGridPanel } from './gridpaneledges.js';
 import { panelIn, placesUsed } from './panelitems.js';
-import { makePlaces, mergeTally, mergeProtected, mergeNames, wireRoutes, undoIn, presetsIn } from './routerids.js';
+import { makePlaces, mergeTally, mergeProtected, mergeNames, wireRoutes, undoIn, undoResultsIn, presetsIn } from './routerids.js';
 import { crossing, planOf as tiePlanOf, withTies, storedClash, bare } from './paneltierules.js';
 import { lookOf } from './panellook.js';
 import { holdTheme } from './device.js';
@@ -526,9 +526,12 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
     return plan;
   };
   // sent.plan is the plan that the confirm showed; without one (Instant mode, no confirm), the take asks it first.
-  // An undo sends an id only, so its routes come apart (undoes), for the time limit.
+  // An undo sends an id only, so its routes come apart (undoes), for the time limit and the item numbers of its results.
   const postTake = async (path, { plan, ...sent }, init, undoes) => {
-    if (path !== 'api/v1/takes' || !Array.isArray(sent.routes)) return callJSON(path, { ...init, limitMs: takeLimitMs(undoes), body: JSON.stringify(sent) });
+    if (path !== 'api/v1/takes' || !Array.isArray(sent.routes)) {
+      const r = await callJSON(path, { ...init, limitMs: takeLimitMs(undoes), body: JSON.stringify(sent) });
+      return Array.isArray(r?.results) && undoes ? { ...r, results: undoResultsIn(r.results, undoes) } : r;
+    }
     const ties = plan || (crossing(sent.routes) ? await tiePlan(sent.routes) : null);
     const routes = withTies(wireRoutes(bare(sent.routes), places), ties);
     const r = await callJSON(path, { ...init, limitMs: takeLimitMs(routes), body: JSON.stringify({ ...sent, routes }) });
