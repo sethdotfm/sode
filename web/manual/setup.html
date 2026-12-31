@@ -73,37 +73,39 @@
 <ol>
 <li>Make a directory. In it, make a file with the name <code>compose.yaml</code> and the text below.</li>
 <li>In that file, set <code>SODE_ROUTER</code> to your router, such as <code>10.0.0.50:8910</code>.</li>
+<li>Pick a <a href="#code">setup code</a>. In the same directory, make a file with the name <code>.env</code> and the line <code>SODE_SETUP_CODE=</code>, with your code after the <code>=</code>.</li>
 <li>In that directory, run <code>docker compose up -d</code>.</li>
 <li>Open <code>http://localhost:8080</code> on that computer, or its address from a different one.</li>
 </ol>
 <pre id="compose"><code>services:
   sode:
-    image: ghcr.io/sethdotfm/sode:latest
+    image: ghcr.io/sethdotfm/sode:2.0.0-rc.2
     restart: unless-stopped
     ports: ["8080:8080"]
     volumes: ["sode-data:/data"]
     environment:
       SODE_ROUTER: 10.0.0.50:8910   # your router's SW-P-08 host:port
+      SODE_SETUP_CODE: ${SODE_SETUP_CODE:?Set SODE_SETUP_CODE}
       # SODE_ALLOWED_HOSTS: sode.example.com # optional: answer only these host names
-      # SODE_SETUP_CODE: pick-a-code # optional: the setup wizard asks for it
 
 volumes:
   sode-data:
 </code></pre>
-<p>The variable only fills the wizard. After setup, you change the router in <a href="settings.html#routers">Settings</a>.</p>
+<p>With no setup code, Docker Compose stops and says "Set SODE_SETUP_CODE". Keep the <code>.env</code> file, since each <code>docker compose</code> command reads it.</p>
+<p><code>SODE_ROUTER</code> only fills the wizard. After setup, you change the router in <a href="settings.html#routers">Settings</a>.</p>
 <h2 id="offline">On a computer with no internet</h2>
 <p>Docker must get the Sode image from the internet one time. If the computer has no internet, bring the image as a file:</p>
 <ol>
-<li>On a computer that has internet and the same type of processor, run <code>docker pull ghcr.io/sethdotfm/sode:latest</code>.</li>
-<li>There, run <code>docker save -o sode-image.tar ghcr.io/sethdotfm/sode:latest</code>.</li>
+<li>On a computer that has internet and the same type of processor, run <code>docker pull ghcr.io/sethdotfm/sode:2.0.0-rc.2</code>.</li>
+<li>There, run <code>docker save -o sode-image.tar ghcr.io/sethdotfm/sode:2.0.0-rc.2</code>.</li>
 <li>Copy <code>sode-image.tar</code> to the computer for Sode. Run <code>docker load -i sode-image.tar</code> there.</li>
 <li>Do the steps of <a href="#start">Start Sode</a>. Docker uses the image that you loaded.</li>
 </ol>
-<p>To update Sode on that computer, bring the new image in the same way. Then run <code>docker compose up -d</code>.</p>
+<p>To update Sode on that computer, bring the new image in the same way. Put its version in <code>compose.yaml</code>, then run <code>docker compose up -d</code>.</p>
 <h2 id="wizard">The setup wizard</h2>
-<p>The first browser that opens Sode gets the wizard. A phone does not run it. If a different browser runs it now, you can take control.</p>
+<p>The wizard asks for your setup code first. The first browser with the code gets the wizard. A phone does not run it. If a different browser runs it now, you can take control.</p>
 <ol>
-<li><strong>User.</strong> Type your name and a PIN of 4 to 8 digits, two times. This user is the first Administrator.</li>
+<li><strong>User.</strong> Type your name and a PIN of 4 to 8 digits, two times. Sode warns you about a PIN that is easy to guess, such as 1111 or 1234, and accepts it. This user is the first Administrator.</li>
 <li><strong>Router.</strong> Check the address and the number of levels. The page says "Connected" with the count of sources and destinations.</li>
 <li><strong>Access.</strong> Select what a person can do without sign-in. Press <strong>Finish</strong> to save the setup.</li>
 <li><strong>Done.</strong> Press <strong>Open Sode</strong>. You are signed in.</li>
@@ -139,7 +141,7 @@ volumes:
 <h2 id="again">Run setup again</h2>
 <p>An Administrator can open Settings &gt; Server &gt; <strong>Run setup again</strong>. The wizard then has two steps, Router and Access. It changes the first router only, and it adds no user.</p>
 <h2 id="code">Setup code and host names</h2>
-<p>Any browser on the network can run the wizard before you do. To prevent this, set <code>SODE_SETUP_CODE</code> in <code>compose.yaml</code> before the first start. The wizard then asks for that code first.</p>
+<p>Any browser on the network can open the wizard before you do. So the wizard asks for the code in <code>SODE_SETUP_CODE</code> first. Pick a code that nobody can guess. After setup, Sode does not ask for it again.</p>
 <p>To make Sode answer only to its own names, set <code>SODE_ALLOWED_HOSTS</code>, such as <code>sode.example.com</code>. Put a comma between two names. Include each name or address that people type.</p>
 <h2 id="proxy">HTTPS and a proxy</h2>
 <p>Sode serves HTTP only. For HTTPS, put a proxy in front of it. The proxy must do all of this:</p>
@@ -170,7 +172,7 @@ volumes:
 <tr><td><code>SODE_ROUTER</code></td><td>The address and port of the router. It fills the wizard</td></tr>
 <tr><td><code>SODE_ACCESS_PRESET</code></td><td><code>open</code>, <code>standard</code> or <code>secured</code>. It fills the wizard</td></tr>
 <tr><td><code>SODE_TRUSTED_PROXIES</code></td><td>The addresses of your proxies, with commas. It fills the setting at the first start</td></tr>
-<tr><td><code>SODE_SETUP_CODE</code></td><td>The wizard asks for this code</td></tr>
+<tr><td><code>SODE_SETUP_CODE</code></td><td>The wizard asks for this code. Put it in <code>.env</code></td></tr>
 <tr><td><code>SODE_ALLOWED_HOSTS</code></td><td>The only names and addresses that Sode answers to</td></tr>
 <tr><td><code>SODE_HISTORY_MB</code></td><td>The limit of the History files, <code>128</code> MB at the start</td></tr>
 <tr><td><code>SODE_COMMLOG_MB</code></td><td>The limit of the router messages in the log, <code>64</code> MB at the start</td></tr>
@@ -207,6 +209,7 @@ volumes:
 <h2 id="update">Update Sode</h2>
 <ol>
 <li>Make a backup with <a href="settings.html#restore">Back up everything</a>.</li>
+<li>In <code>compose.yaml</code>, put the new version in the image name. The <a href="https://github.com/sethdotfm/sode/releases">releases</a> have the versions.</li>
 <li>Run <code>docker compose pull</code>.</li>
 <li>Run <code>docker compose up -d</code>. Each open page loads again by itself.</li>
 </ol>
@@ -232,8 +235,8 @@ volumes:
 <h2 id="try">Try it without a router</h2>
 <ol>
 <li>Get a copy of the <a href="https://github.com/sethdotfm/sode">Sode repository</a>.</li>
-<li>In that directory, run <code>docker compose --profile sim up --build</code>.</li>
-<li>Open <code>http://localhost:8080</code>. The simulator has 200 sources, 120 destinations and 17 levels.</li>
+<li>In that directory, run <code>docker compose --env-file sim.env --profile sim up --build</code>.</li>
+<li>Open <code>http://localhost:8080</code>, and type the setup code <code>test</code>. The simulator has 200 sources, 120 destinations and 17 levels.</li>
 </ol>
 </main>
 <nav class="sode-manual__toc" aria-label="On this page">

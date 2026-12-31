@@ -29,24 +29,34 @@ Save this as `compose.yaml`:
 ```yaml
 services:
   sode:
-    image: ghcr.io/sethdotfm/sode:latest
+    image: ghcr.io/sethdotfm/sode:2.0.0-rc.2
     restart: unless-stopped
     ports: ["8080:8080"]
     volumes: ["sode-data:/data"]
     environment:
       SODE_ROUTER: 10.0.0.50:8910   # your router's SW-P-08 host:port
+      SODE_SETUP_CODE: ${SODE_SETUP_CODE:?Set SODE_SETUP_CODE}
       # SODE_ALLOWED_HOSTS: sode.example.com # optional: answer only these host names
-      # SODE_SETUP_CODE: pick-a-code # optional: the setup wizard asks for it
 
 volumes:
   sode-data:
 ```
 
+Any browser on the network can open the setup wizard until setup is complete, so the wizard asks for a setup code first. Pick a code of your own. Make a file with the name `.env` beside `compose.yaml`, and type your code after the `=`:
+
+```sh
+SODE_SETUP_CODE=
+```
+
+With no code, Docker Compose stops and says "Set SODE_SETUP_CODE". Keep the file, since each `docker compose` command reads it.
+
 ```sh
 docker compose up -d     # then open http://localhost:8080
 ```
 
-The setup wizard opens in the browser. It asks for your user, the router and an Access preset, and `SODE_*` variables such as `SODE_ROUTER` fill its fields. Any browser on the network can run the wizard until it is complete. To stop that, set `SODE_SETUP_CODE`.
+The setup wizard opens in the browser. After the code, it asks for your user, the router and an Access preset. `SODE_*` variables such as `SODE_ROUTER` fill its fields.
+
+`2.0.0-rc.2` is a release candidate, and it is the first published image with the setup wizard. `latest` is still Beta 1.4, which has no wizard.
 
 All data is in the `sode-data` volume. You change settings in Sode, and a save applies immediately.
 
@@ -59,8 +69,10 @@ A simulator comes with the source. It has 200 sources, 120 destinations and 17 l
 ```sh
 git clone https://github.com/sethdotfm/sode.git
 cd sode
-docker compose --profile sim up --build    # then open http://localhost:8080
+docker compose --env-file sim.env --profile sim up --build    # then open http://localhost:8080
 ```
+
+`sim.env` sets the setup code `test`, which the wizard asks for.
 
 With Go, in two terminals:
 

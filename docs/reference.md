@@ -269,7 +269,7 @@ The second table fills the config. With `SODE_CONFIG` set and no config file yet
 | `SODE_MAX_PIN_LEN` | `maxPinLen` |
 | `SODE_ACCESS_PRESET` | Many: an [Access preset](#access-presets), `open`, `standard` or `secured`. The full names also work |
 
-**Setup code.** While setup is pending, any browser can run the setup wizard. Setup is pending on a first start, and after a v1 install moves to `/data/v1/`. With a code set, the wizard asks for it before it starts. A browser without the code cannot run setup, take control of it or restore a backup. Wrong codes wait as wrong PINs do. Use the variable, because other users of the host can see a flag in the process list.
+**Setup code.** While setup is pending, any browser can run the setup wizard. Setup is pending on a first start, and after a v1 install moves to `/data/v1/`. With a code set, the wizard asks for it before it starts. The compose files need a code: with none, Docker Compose stops and says "Set SODE_SETUP_CODE". Put it in a file `.env` beside `compose.yaml`. A browser without the code cannot run setup, take control of it or restore a backup. Wrong codes wait as wrong PINs do. Use the variable, because other users of the host can see a flag in the process list.
 
 **Allowed hosts.** Give the names and addresses that people use to open Sode, separated by commas, for example `sode.example.com,10.0.0.20`. Do not add a scheme, port or path. Sode then refuses a request whose `Host` header names another host, which stops DNS rebinding. `/healthz` and `/api/health` stay open. A proxy must pass the original `Host` header; nginx needs `proxy_set_header Host $host;`.
 
