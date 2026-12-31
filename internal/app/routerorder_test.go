@@ -184,7 +184,7 @@ func TestUptimeFileFollowsItsRouter(t *testing.T) {
 	}
 	trans, _, _ := up2.Snapshot()
 	n := len(trans)
-	if n != 1 {
+	if n != 0 {
 		t.Errorf("the history of a gone router stays: %d transitions", n)
 	}
 	if b, _ := os.ReadFile(path2 + ".router"); strings.TrimSpace(string(b)) != a2.firstUnit().uid() {

@@ -128,7 +128,7 @@ func TestUptimeOverWebSocket(t *testing.T) {
 		if oldest := time.Now().Add(-logstore.KeepAge).UnixMilli(); m.From < oldest-1000 {
 			t.Fatalf("from %d was not cut to what is kept", m.From)
 		}
-		if m.Start != "" || len(m.Trans) != 2 || m.Trans[1].S != logstore.StateUp {
+		if m.Start != "" || len(m.Trans) != 1 || m.Trans[0].S != logstore.StateUp {
 			t.Fatalf("trans = %+v start=%q", m.Trans, m.Start)
 		}
 		if len(m.Counts) != 1 || m.Counts[0].Bad != 1 {

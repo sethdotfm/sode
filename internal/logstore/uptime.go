@@ -72,6 +72,7 @@ type Uptime struct {
 	pend  []byte // lines not yet in the file
 	size  int    // bytes
 	cap   int
+	began int64 // when this run started, until the first known state; then 0
 
 	fileMu sync.Mutex // held for a whole write, before mu
 	stale  bool       // the last write failed; under fileMu
@@ -117,7 +118,7 @@ func openUptimeCap(path string, now func() time.Time, capBytes int) (*Uptime, er
 		u.trans = append(u.trans, UptimeTrans{min(at, t.UnixMilli()), StateOff})
 	}
 	u.prune(t)
-	u.trans = append(u.trans, UptimeTrans{t.UnixMilli(), StateDown})
+	u.began = t.UnixMilli()
 	u.cur = UptimeMinute{M: t.Unix() / 60}
 	if path != "" {
 		if err := u.rewrite(); err != nil {
@@ -236,7 +237,7 @@ func (u *Uptime) Snapshot() (trans []UptimeTrans, mins []UptimeMinute, cur Uptim
 func (u *Uptime) Clear() {
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	u.trans = []UptimeTrans{{u.now().UnixMilli(), StateDown}}
+	u.trans, u.began = nil, u.now().UnixMilli()
 	u.mins, u.pend = nil, nil
 	u.cur = UptimeMinute{M: u.now().Unix() / 60}
 	if u.path != "" {
@@ -319,17 +320,26 @@ func (u *Uptime) writeAlive() {
 	}
 }
 
+// State records the link. A run's record starts at its first connect, since the connect time after a start is no drop.
+// A link that fails first was down from the start.
 func (u *Uptime) State(up bool) {
-	s := StateDown
 	if up {
-		s = StateUp
+		u.setState(StateUp, u.now())
+		return
 	}
-	u.setState(s, u.now())
+	at := u.now()
+	u.mu.Lock()
+	if u.began != 0 {
+		at = time.UnixMilli(u.began)
+	}
+	u.mu.Unlock()
+	u.setState(StateDown, at)
 }
 
 func (u *Uptime) setState(s string, at time.Time) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
+	u.began = 0
 	if n := len(u.trans); n > 0 && u.trans[n-1].S == s {
 		return
 	}

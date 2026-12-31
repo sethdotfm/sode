@@ -119,7 +119,7 @@ func TestUptimeFileBytes(t *testing.T) {
 	u.Note(Sent{Result: "ack", Tries: 1, AckMs: 400})
 	c.add(time.Minute)
 	u.Stop()
-	want := `{"t":1772600767000,"s":"down"}` + "\n" + `{"t":1772600768000,"s":"up"}` + "\n" +
+	want := `{"t":1772600768000,"s":"up"}` + "\n" +
 		`{"t":1772600828000,"s":"off"}` + "\n" + `{"m":29543346,"bad":1,"slow":1}` + "\n"
 	if got := readFile(t, path); got != want {
 		t.Fatalf("uptime file\n got %s\nwant %s", got, want)

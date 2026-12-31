@@ -1,0 +1,1 @@
+- The uptime of a router counts from the first connect after Sode starts. Before, the minute of the start had an amber bar and "99.9% up" with no drops.
