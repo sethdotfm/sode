@@ -3,7 +3,7 @@
 run: 2
 phase: building
 session: session_01EGyR6Mq3UnVmipbzDiQohn
-last step: 2026-12-31T12:20:43Z R6a merged. R7 and R10 started. A motion audit (owner) follows R6b
+last step: 2026-12-31T12:43:31Z R6 merged
 heartbeat: 2026-12-31T12:34:58Z
 
 Approved: run 1 with its merge into main after the gate, then run 2 with no merge. Run 3 after the owner merged run 2.
