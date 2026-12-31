@@ -7,6 +7,7 @@ import { artNode, paintLabel } from './panelview.js';
 import { cellScale, withDefault } from './panellook.js';
 import { goToState, navText } from './panelnav.js';
 import { isPip } from './multiviewrules.js';
+import { defaultsOn } from './panelpages.js';
 import { opensNoPage } from './multiviewwarnings.js';
 import { shapeFactor } from './cellshape.js';
 import { PAGE_KINDS, pageCellText } from './pagecells.js';
@@ -82,6 +83,10 @@ export function createEditorGrid(host, on) {
     // dashed like an unassigned one. page is the id of the Page drawn, for Page Name and Info cells.
     paint(g, names, { readOnly = false, art: artSource = null, defaults = null, panel = null, page = '' } = {}) {
       const pages = panel?.pages || [];
+      const shownDefaults = defaultsOn(
+        pages.find((p) => p.id === page),
+        defaults,
+      );
       const lost = (cell) => (cell.kind === 'goToPage' || isPip(panel, cell)) && goToState(pages, cell) === 'missing';
       host.replaceChildren();
       host.style.gridTemplate = `repeat(${g.rows}, minmax(0, 1fr)) / repeat(${g.cols}, minmax(0, 1fr))`;
@@ -123,7 +128,7 @@ export function createEditorGrid(host, on) {
             if (rs * cs > 1) b.classList.add('is-merged');
             // A pip never shows its destination's Default artwork, and Hide text never hides its name (pipface.js).
             const pip = isPip(panel, cell);
-            const drawn = pip ? cell : withDefault(cell, defaults);
+            const drawn = pip ? cell : withDefault(cell, shownDefaults);
             const art = artNode(drawn, artSource);
             if (art) b.append(art);
             if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));

@@ -36,7 +36,7 @@ import { buildGrid, paintGrid, pinEnds } from './panelview.js';
 import { onLayout } from './layout.js';
 import { bigScroll } from './bigscroll.js';
 import { withDefault, defaultsBy } from './panellook.js';
-import { pagesOf } from './panelpages.js';
+import { pagesOf, defaultsOn } from './panelpages.js';
 import { NAV_KINDS, landingPage, pageIndex, wrapOf } from './panelnav.js';
 import { isPip, openingPage } from './multiviewrules.js';
 import { savedPage, savedMultiview, keepPage } from './pagekeep.js';
@@ -51,7 +51,11 @@ const tieAskText = (plan) => `${affectedLines(plan).join('. ')}. Press Take agai
 const UNDO_MOVED = 'Undo target changed. Press again.';
 
 // A pip shows its source's artwork, so its own Default artwork stays off (pipface.js).
-const cellsOf = (p, page) => drawnCells(p, pageIndex(pagesOf(p), page)).map((c) => (isPip(p, c) ? c : withDefault(c, defaultsBy(p.artDefaults))));
+const cellsOf = (p, id) => {
+  const at = pageIndex(pagesOf(p), id);
+  const defaults = defaultsOn(pagesOf(p)[at], defaultsBy(p.artDefaults));
+  return drawnCells(p, at).map((c) => (isPip(p, c) ? c : withDefault(c, defaults)));
+};
 // Every Page, so a live update keeps a Destination viewed on another Page.
 const everyPage = (p) => pagesOf(p).map((page, i) => ({ id: page.id, cells: drawnCells(p, i) }));
 const stateOf = (p) => {
@@ -130,7 +134,7 @@ export function buttonsBody(ctx, first) {
       pages: pagesOf(panel),
       wrap: wrapOf(panel),
       undo: undoNext,
-      defaults,
+      defaults: defaultsOn(pagesOf(panel)[pageIndex(pagesOf(panel), st.page)], defaults),
       uidOf,
       art,
       asks,
@@ -156,7 +160,7 @@ export function buttonsBody(ctx, first) {
     setTone(ui.status, row.kind, 'text');
   };
   const build = () => {
-    const g = buildGrid(ui.grid, panel, cells, onPress, { down: holdDown, cancel: holdCancel }, art);
+    const g = buildGrid(ui.grid, panel, st.page, cells, onPress, { down: holdDown, cancel: holdCancel }, art);
     pinEnds(ui.ends, ui.grid, g.nodes, cells);
     return g;
   };
@@ -328,7 +332,8 @@ export function buttonsBody(ctx, first) {
 
   // The pip that was open, else the first cell that takes a press.
   function focusOnPage() {
-    const pip = cells.findIndex((c) => isPip(panel, c) && c.n === st.view?.dst);
+    const at = st.viewAt;
+    const pip = cells.findIndex((c) => at?.page === st.page && c.r === at.r && c.c === at.c);
     (grid.nodes[pip] || grid.nodes.find((n) => n.matches('button:enabled')))?.focus();
   }
 

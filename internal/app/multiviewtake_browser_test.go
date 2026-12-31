@@ -43,12 +43,12 @@ func TestChromeMultiviewKeepsThePip(t *testing.T) {
 	waitRouted(t, a, ana, 5, 3)
 	press(1, 3)
 	press(1, 1)
-	pip := `cell(1, 3).textContent.includes('DSM1')`
+	pip := `/(Choose a source for|Changing) DSM1\./.test(document.getElementById('panel-status').textContent)`
 	onThePip := func(after string) {
 		t.Helper()
 		b.waitFor(after+" keeps the pip", pip)
 		press(1, 1)
-		b.waitFor("a source press after "+after+" goes to the pip", pip+` && cell(1, 3).textContent.includes('→ Zoom 1') && cell(1, 1).dataset.s === 'pending'`)
+		b.waitFor("a source press after "+after+" goes to the pip", pip+` && cell(1, 1).dataset.state === 'next'`)
 	}
 	b.waitFor("Undo is ready", pip+` && !cell(2, 3).disabled && cell(1, 4).textContent === 'Take'`)
 	press(2, 3)

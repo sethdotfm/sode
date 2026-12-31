@@ -35,11 +35,14 @@ function failedElsewhere({ st, cells, names, now }) {
 }
 
 // The next step on a Page of Multiview. With no window open, a Source Page cannot take a source press.
-function stepText({ st, panel, cells, names }) {
+function stepText({ st, panel, cells, names, env }) {
   const { multiview, source } = pageRole(panel, st.page);
   if (!multiview && !source) return '';
   const sources = has(cells, 'source');
-  if (sources && st.view) return `Choose a source for ${names.destination(st.view.dst)}.`;
+  if (sources && st.view) {
+    const name = names.destination(st.view.dst);
+    return env?.protectedDsts.has(st.view.dst) ? `${name} is protected. Choose a different window.` : `Choose a source for ${name}.`;
+  }
   if (multiview) return 'Choose a window to change.';
   return sources ? 'Choose a window first.' : '';
 }

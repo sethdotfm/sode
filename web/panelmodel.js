@@ -33,6 +33,7 @@ export function createState(settings = {}) {
     viewAt: null,
     staged: [], // [{ dst, src, levels }] in the order staged
     busy: false,
+    sent: [], // the staged routes of the take that is out; a press since then only stages
     // The routes pressed while an Instant take is out (panelqueue.js). queuedAt is the newest press.
     queue: [],
     queuedAt: 0,
@@ -77,9 +78,10 @@ export function pressPip(st, cell, panel) {
   return { ...openPage(viewCell(dropFailed(st, cell.n), cell, to), to), multiviewFrom: st.page, trail: [...before(st.trail, st.page), st.page] };
 }
 
+// Back ends the change, so no window is open. viewAt stays: the focus goes to that window (panelbuttons.js).
 export function pressBack(st, panel) {
   const to = backTarget(panel, st.page, st.trail);
-  return to === null ? st : { ...openPage(st, to), trail: st.trail.includes(to) ? before(st.trail, to) : [] };
+  return to === null ? st : { ...openPage(st, to), view: null, trail: st.trail.includes(to) ? before(st.trail, to) : [] };
 }
 
 // On a Source Page only a pip press changes the pip, so the next source press never goes to another one. With no pip
@@ -156,6 +158,9 @@ const overUndo = (st, press) => {
 
 // The routes a cell shows as pending: what waits for its turn stands in front of what is on its way.
 export const pendingRoutes = (st) => (st.queue.length ? [...st.staged.filter((x) => !st.queue.some((q) => q.dst === x.dst)), ...st.queue] : st.staged);
+
+// On its way, or in Instant mode behind one that is: no press is left to send it.
+export const isSending = (st, x) => st.busy && (st.mode === 'instant' || st.sent.includes(x));
 
 const queues = (st) => st.busy && st.mode === 'instant';
 
@@ -304,7 +309,7 @@ export const plan = (st) => st.staged.map((x) => ({ src: x.src, dst: x.dst, leve
 export const start = (st) => ({
   routes: plan(st),
   undoId: st.undoId,
-  state: { ...dropFailed(st), busy: true, answerFailed: false, error: null, undone: null },
+  state: { ...dropFailed(st), busy: true, sent: st.staged, answerFailed: false, error: null, undone: null },
 });
 
 export function startTake(st, env) {

@@ -532,7 +532,7 @@ body {
 }
 /* Hide text keeps the words for screen readers, on the panel page and in the editor's square alike: a 1 px box out
    past the square's start, which clips it (overflow hidden). */
-.sode-panel__cell[data-hide-text] .sode-panel__text,
+.sode-panel__cell[data-hide-text] :is(.sode-panel__text, .sode-tile__main),
 .sode-ed__sq[data-hide-text] .sode-ed__text {
   block-size: 1px;
   inline-size: 1px;
@@ -584,43 +584,44 @@ body {
   cursor: not-allowed;
 }
 
-/* Cell states (docs/color-roles.md, Panels). Solid --bl-view is a dark rust in light that reads as failure red, so no
+/* Cell states (docs/color-roles.md, Panels). The buttons of a Multiview Page and a Source Page have their own (sode-tile,
+   sodeparts.css). Solid --bl-view is a dark rust in light that reads as failure red, so no
    cell fill passes half of it. Viewed destination: the orange tint with an orange ring. Current source: solid routed
    green, with a check for a short time after a change. A staged route, its destination and its source (pending, also a preset or an Undo that
    is staged) alike: the ring plus a fill that swells from the tint to half orange, so staged never looks routed. An idle cell keeps the kit's crosspoint fill for its role (bl-xpt--source or
    bl-xpt--dest, panelview.js). */
-.sode-panel__cell[data-s="view"] {
+.sode-panel__cell:where(:not(.sode-tile))[data-s="view"] {
   background-color: var(--bl-view-idle);
   box-shadow: inset 0 0 0 var(--bl-space-1) var(--bl-view);
   color: var(--bl-text-strong);
 }
-.sode-panel__cell[data-s="current"] {
+.sode-panel__cell:where(:not(.sode-tile))[data-s="current"] {
   background-color: var(--bl-confirm);
   color: var(--bl-text-on-accent);
 }
-.sode-panel__cell[data-s="staged"],
-.sode-panel__cell[data-s="pending"] {
+.sode-panel__cell:where(:not(.sode-tile))[data-s="staged"],
+.sode-panel__cell:where(:not(.sode-tile))[data-s="pending"] {
   background-color: color-mix(in oklab, var(--bl-view) calc(var(--pulse) * 50%), var(--bl-view-idle));
   box-shadow: inset 0 0 0 var(--bl-space-1) var(--bl-view);
   color: var(--bl-text-strong);
 }
 /* Small text keeps its full color on a pulsing fill: at 85% it would drop under 4.5:1. */
-.sode-panel__cell[data-s="staged"] small,
-.sode-panel__cell[data-s="pending"] small {
+.sode-panel__cell:where(:not(.sode-tile))[data-s="staged"] small,
+.sode-panel__cell:where(:not(.sode-tile))[data-s="pending"] small {
   opacity: 1;
 }
-.sode-panel__cell[data-v="1"] {
+.sode-panel__cell:where(:not(.sode-tile))[data-v="1"] {
   outline: var(--bl-state-border-w) solid var(--bl-text-strong);
   outline-offset: calc(var(--bl-space-1) * -1);
 }
-.sode-panel__cell[data-result="connected"] {
+.sode-panel__cell:where(:not(.sode-tile))[data-result="connected"] {
   box-shadow: inset 0 0 0 var(--bl-space-2) var(--bl-confirm);
 }
-.sode-panel__cell[data-result="already"] {
+.sode-panel__cell:where(:not(.sode-tile))[data-result="already"] {
   box-shadow: inset 0 0 0 var(--bl-space-2) var(--bl-text-muted);
 }
 /* A base-colored line inside the red ring keeps the red apart from an orange cell. */
-.sode-panel__cell[data-result="failed"] {
+.sode-panel__cell:where(:not(.sode-tile))[data-result="failed"] {
   box-shadow:
     inset 0 0 0 var(--bl-space-2) var(--bl-status-error),
     inset 0 0 0 calc(var(--bl-space-2) + var(--bl-border-w)) var(--bl-surface-base);
@@ -790,11 +791,9 @@ body {
 }
 /* A 16:9 or 4:3 cell is short for its width, so its height caps the text too, for about three lines. The Text size and
    the Font size multiply the -high caps as they do the others, but not the -max caps. Lines that still do not fit go at
-   the end. Square cells, also of a panel from before the shapes, keep their text. A pip and Back to Multiview have
-   rules of their own. */
-:root:not([data-layout="phone"])
-  :is(.sode-panel__grid, .sode-ed__grid)[data-cell-shape]
-  > :is(.sode-panel__cell, .sode-ed__sq):not(.sode-pip, .sode-panel__cell--backToMultiview) {
+   the end. Square cells, also of a panel from before the shapes, keep their text. A sode-tile has rules
+   of its own. */
+:root:not([data-layout="phone"]) :is(.sode-panel__grid, .sode-ed__grid)[data-cell-shape] > :is(.sode-panel__cell, .sode-ed__sq):not(.sode-tile) {
   --sode-text-high: 24cqh;
   --sode-small-high: 19cqh;
   container-type: size;
@@ -826,30 +825,24 @@ body {
   }
 }
 /* A staged Destination needs the height of the cell for its lines, so a size over 100% does not lift their caps. */
-:root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination:not(.sode-pip):has(> .sode-panel__staged) {
+:root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination:has(> .sode-panel__staged) {
   --sode-small-max: 19cqh;
 }
 /* A staged Destination in such a cell has one line each for its name and its present source, so the staged source always
    has room, on two lines if it needs them. --sode-chars is panelview.js's. */
 :root:not([data-layout="phone"])
   .sode-panel__grid[data-cell-shape]
-  > .sode-panel__cell--destination:not(.sode-pip):has(> .sode-panel__staged)
+  > .sode-panel__cell--destination:has(> .sode-panel__staged)
   :is(span.sode-panel__text, small:not(.sode-panel__staged)) {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-:root:not([data-layout="phone"])
-  .sode-panel__grid[data-cell-shape]
-  > .sode-panel__cell--destination:not(.sode-pip):has(> .sode-panel__staged)
-  > .sode-panel__withid {
+:root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination:has(> .sode-panel__staged) > .sode-panel__withid {
   flex-wrap: nowrap;
 }
-:root:not([data-layout="phone"])
-  .sode-panel__grid[data-cell-shape]
-  > .sode-panel__cell--destination:not(.sode-pip):has(> .sode-panel__staged)
-  span.sode-panel__text {
+:root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination:has(> .sode-panel__staged) span.sode-panel__text {
   --sode-text-max: min(24cqh, 160cqi / var(--sode-chars, 1));
 }
 /* A staged destination: the staged source under the present one, both the same size and centered. The arrow hangs at its
@@ -861,11 +854,11 @@ body {
 /* A low cell has one line for the staged source too. The arrow's room is on its own side only, so the name has more of
    the line. It is after the rule above, which it changes. */
 @container (max-height: 7rem) {
-  :root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination:not(.sode-pip) > .sode-panel__staged {
+  :root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination > .sode-panel__staged {
     margin-inline-start: 1.3em;
     max-inline-size: calc(100% - 1.3em);
   }
-  :root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination:not(.sode-pip) .sode-panel__stagedname {
+  :root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination .sode-panel__stagedname {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -915,152 +908,135 @@ body {
 [data-layout="phone"] .sode-panel__cell {
   padding: var(--bl-space-1);
 }
-/* When the lines do not fit, the top ones stay. */
-.sode-pip,
-.sode-panel__cell--backToMultiview {
-  justify-content: safe center;
-}
-/* A phone's row holds the four lines of a Back to Multiview cell (two of them its pip's name), at each Density. So a
-   panel of many rows scrolls sooner. */
-:root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed) > .sode-panel__grid:has(.sode-pip, .sode-panel__cell--backToMultiview) {
-  --sode-cell-min: 5rem; /* a name of 16 characters in two lines */
+/* A button of a Multiview Page or a Source Page (sode-tile; paneltile.js): the words, and under them a strip for one state.
+   The strip has its room in each state, so no word moves when a state comes or goes. The text sizes are in
+   sodeparts.css. */
+:root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed) > .sode-panel__grid:has(.sode-tile) {
+  --sode-cell-min: 5rem;
   flex-basis: calc(var(--sode-rows, 1) * (var(--bl-control-h-lg) * 1.5 + var(--bl-space-3)));
 }
-/* A pip (paintPip in panelview.js): its own name is a small line at the top, and its current source is the large line in
-   the middle of the rest. A name is cut, never the cell's size. The pip and Back to Multiview are size containers, so their
-   text follows a wide cell's height, and a low cell drops lines: the lines that matter most stay whole. */
-.sode-pip,
-.sode-panel__cell--backToMultiview {
+.sode-panel__cell.sode-tile {
+  align-items: stretch;
   container-type: size;
-  padding: var(--bl-space-1);
+  gap: 0;
+  padding: 0;
 }
-.sode-pip > *,
-.sode-panel__cell--backToMultiview > * {
-  --sode-grow: calc(14 * var(--sode-flat, 1));
+.sode-tile > * {
+  --sode-strip: max(1.05rem, min(27cqh, 16cqi));
+}
+.sode-tile__words {
+  align-items: center;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: safe center;
+  min-height: 0;
+  overflow: hidden;
+  padding-inline: var(--bl-space-1);
+}
+.sode-tile__words > * {
   flex: none;
+  max-inline-size: 100%;
 }
-/* A long line is smaller, so that all of it shows: names often differ only at the end. */
-.sode-panel__cell > .sode-pip__line {
-  --sode-small-max: calc(160cqi / var(--sode-chars, 1));
+/* The room of a line that is still empty: a source that the router did not name yet. */
+.sode-tile__words > :empty,
+.sode-tile__cut:empty {
+  min-block-size: 1lh;
 }
-.sode-panel__cell .sode-pip__icon {
+.sode-tile__back {
+  align-items: center;
+  display: flex;
+  gap: 0.4em;
+}
+.sode-tile__back > .sode-tile__icon {
+  flex: none;
+  height: 0.8em;
+  width: 0.8em;
+}
+.sode-tile__state {
+  align-items: center;
+  block-size: var(--sode-strip);
+  display: flex;
+  flex: none;
+  gap: 0.3em;
+  justify-content: center;
+  order: 2;
+  overflow: hidden;
+  padding-inline: var(--bl-space-1);
+}
+.sode-tile__state > .sode-tile__icon {
+  flex: none;
   height: 1.1em;
   width: 1.1em;
 }
-.sode-panel__cell > :is(.sode-pip__line, .sode-pip__words) {
-  --sode-grow: calc(8 * var(--sode-flat, 1));
+.sode-tile__say {
+  min-inline-size: 0;
 }
-.sode-panel__cell > .sode-pip__name {
-  --sode-grow: calc(5 * var(--sode-flat, 1));
+:root:not([data-layout="phone"]) .sode-tile__say {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.sode-panel__cell > .sode-pip__pip {
-  --sode-grow: calc(17 * var(--sode-flat, 1));
+/* A phone's strip has room for two lines, since its cells are narrow. */
+:root[data-layout="phone"] .sode-panel__grid > .sode-tile > * {
+  --sode-strip: 1.75rem;
 }
-@container (min-aspect-ratio: 3 / 2) {
-  .sode-pip > *,
-  .sode-panel__cell--backToMultiview > * {
-    --sode-flat: 0.6;
+/* Take has the size of the words beside it. */
+.sode-panel__grid:has(> .sode-tile) > .sode-panel__take {
+  --sode-grow: 13;
+}
+/* The line starts where the cells do, which are in the middle of the page (the max-width of the grid). The Instance name form takes that room. */
+:root:not([data-layout="phone"])
+  .sode-panels
+  > .sode-panel__foot:has(~ .sode-panel__grid > .sode-tile):not(:has(> .sode-panel__device:not([hidden])))
+  > .sode-panel__status {
+  padding-inline-start: max(0px, (100% - (100dvh - var(--sode-panel-chrome, 6rem)) * var(--sode-cols) * var(--sode-shape, 1) / var(--sode-rows)) / 2);
+}
+/* A very low cell has room for the large name and the state. This follows the cell's height only, never the state. */
+@container (max-height: 3.4rem) {
+  .sode-tile__name {
+    display: none;
+  }
+  .sode-tile__cut {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
-@container (min-aspect-ratio: 5 / 2) {
-  .sode-pip > *,
-  .sode-panel__cell--backToMultiview > * {
-    --sode-flat: 0.36;
+/* The same with the higher strip of a phone, where the name still has room. */
+@container (max-height: 5.2rem) {
+  :root[data-layout="phone"] .sode-tile__cut {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
-@container (min-aspect-ratio: 4 / 1) {
-  .sode-pip > *,
-  .sode-panel__cell--backToMultiview > * {
-    --sode-flat: 0.22;
-  }
-}
-/* The room that is left goes above and under the source and its states in equal parts. */
-.sode-pip__name {
-  margin-block: var(--bl-space-2) auto; /* clear of the Result ring */
-  order: -1;
-}
-.sode-pip__last {
-  margin-block-end: auto;
-}
-/* A corner mark is beside the name. Room on both sides, so a short name stays in the middle. */
-.sode-pip:is([data-landed], :has(> .sode-panel__status-mark)) > .sode-pip__name {
+/* A Broken or Name moved mark is in the corner. Room on both sides, so a short name stays in the middle. */
+.sode-tile:has(> .sode-panel__status-mark) > .sode-tile__words {
   padding-inline: clamp(1rem, 15cqi, 2.25rem);
 }
-.sode-panel__cell .sode-pip__low {
-  display: none;
+/* Artwork stays over the strip. With Hide text it is under the window's name, in the room of the words. */
+.sode-tile > .sode-panel__art {
+  inset-block-end: var(--sode-strip);
 }
-@container (max-height: 7rem) {
-  .sode-pip__extra,
-  .sode-pip__words {
-    display: none;
-  }
-  .sode-pip__name {
-    margin-block-start: 0;
-  }
-  .sode-panel__cell > .sode-pip__line {
-    --sode-small-max: min(19cqh, 160cqi / var(--sode-chars, 1));
-  }
-  .sode-panel__cell > .sode-pip__name {
-    --sode-small-max: min(16cqh, 160cqi / var(--sode-chars, 1));
-  }
-  .sode-pip__source:has(+ .sode-pip__state) {
-    --sode-text-max: 21cqh;
-  }
-  .sode-panel__cell .sode-pip__low {
-    display: inline-block;
-  }
-  .sode-panel__cell .sode-pip__pip .sode-pip__low {
-    height: 1.1em;
-    margin-inline-end: 0.15em;
-    width: 1.1em;
-  }
-  /* Small, so a name of 16 characters fits its two lines on a 320 px phone. */
-  [data-layout="phone"] .sode-panel__cell .sode-pip__pip .sode-pip__low {
-    height: 0.75em;
-    width: 0.75em;
-  }
+.sode-tile[data-label-pos] > .sode-panel__art {
+  inset: auto;
 }
-@container (max-height: 5.5rem) {
-  :root:not([data-layout="phone"]) .sode-panel__cell > .sode-pip__pip {
-    --sode-small-max: min(28cqh, 160cqi / var(--sode-chars, 1));
-  }
-  .sode-pip__source:has(+ .sode-pip__state) > .sode-pip__cut,
-  :root:not([data-layout="phone"]) .sode-pip__pip > .sode-pip__cut {
-    display: block;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .sode-pip__source:has(+ .sode-pip__state) {
-    --sode-text-max: min(34cqh, 160cqi / var(--sode-chars, 1));
-  }
+.sode-tile[data-label-pos] > .sode-tile__words {
+  flex: none;
 }
-@container (max-height: 5rem) {
-  .sode-pip__source {
-    --sode-text-max: min(34cqh, 160cqi / var(--sode-chars, 1));
-  }
-  .sode-pip__source > .sode-pip__cut {
-    display: block;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+.sode-tile[data-label-pos="top"] > .sode-panel__art {
+  order: 1;
 }
-/* No room for three lines: a state takes the place of a pip's own name, and a staged source that of the present source
-   of a plain Destination and of Back to Multiview. */
-@container (max-height: 3rem) {
-  .sode-pip__pip + .sode-pip__line:has(+ .sode-pip__line),
-  .sode-pip__name:has(~ .sode-pip__state),
-  :root:not([data-layout="phone"])
-    .sode-panel__grid[data-cell-shape]
-    > .sode-panel__cell--destination:not(.sode-pip):has(> .sode-panel__staged)
-    > small:not(.sode-panel__staged, .sode-panel__result) {
-    display: none;
-  }
+.sode-pip[data-hide-text] > .sode-tile__words {
+  flex: none;
 }
-/* With Hide text the artwork is the source, so it is under the name and not behind the words. */
 .sode-pip[data-hide-text] > .sode-panel__art {
   flex: 1 1 0;
   inset: auto;
   min-block-size: 0;
+  order: 1;
   position: relative;
   width: 100%;
 }

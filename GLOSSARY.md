@@ -459,7 +459,7 @@ The word that a producer reads and hears for a pip on a panel page. A name that 
 A Page that a pip opens, with the sources to choose from. It acts on the pip that opened it, so many pips can share one.
 
 **Back to Multiview** (cell kind):
-A cell that shows the Multiview Page that the person came from. It names the pip that the Source Page acts on. Do not call it Home, which is the main page.
+A cell that shows the Multiview Page that the person came from, and ends the change of the pip. On the panel it reads "Back". Do not call it Home, which is the main page.
 
 **Armed**:
 Describes a Take cell after a Source and a Destination are selected. It lights or blinks until a person presses it, and pressing it is the Confirm.

@@ -1,5 +1,6 @@
-// What a pip shows (ADR 0017): its own name, its current source, what is staged and its states. Pure. ctx is paintGrid's.
-import { sourcesOfDestination, pendingRoutes, resultShown } from './panelmodel.js';
+// What a pip shows (ADR 0017): its own name, its current source and its artwork. Pure. ctx is paintGrid's. Its state is
+// paneltile.js's.
+import { sourcesOfDestination } from './panelmodel.js';
 import { pipTarget } from './multiviewrules.js';
 import { pagesOf, pageLabel } from './panelpages.js';
 import { artOf, artBOf, withDefault } from './panellook.js';
@@ -8,10 +9,9 @@ import { routerN } from './routerids.js';
 const hasArt = (cell) => !!artOf(cell) || !!artBOf(cell);
 
 // src is the one current source, or -1. source is blank until the tally has the destination: no answer is not "No source".
-export function pipFace(cell, { st, env, names, now, panel }) {
+export function pipFace(cell, { st, env, names, panel }) {
   const srcs = sourcesOfDestination(st, env, cell);
   const known = !!env.tally.get(cell.n)?.size;
-  const staged = pendingRoutes(st).find((x) => x.dst === cell.n);
   const pages = pagesOf(panel);
   const to = pages.findIndex((p) => p.id === pipTarget(panel, cell));
   return {
@@ -20,40 +20,29 @@ export function pipFace(cell, { st, env, names, now, panel }) {
     src: srcs.length === 1 ? srcs[0] : -1,
     source: srcs.length > 1 ? 'Mixed sources' : srcs.length ? names.source(srcs[0]) : known ? 'No source' : '',
     mixed: srcs.length > 1 ? srcs.map(names.source) : [],
-    staged: staged ? names.source(staged.src) : '',
-    viewed: st.view?.dst === cell.n,
     held: env.protectedDsts.has(cell.n),
-    result: resultShown(st, cell.n, now),
     opens: to < 0 ? '' : pageLabel(pages[to], to),
   };
 }
 
-const sourcesText = (f) => [
-  f.mixed.length ? `mixed sources ${f.mixed.join(' and ')}` : f.src >= 0 ? `current source ${f.source}` : lower(f.source),
-  f.staged && `staged source ${f.staged}`,
-];
+export const lower = (s) => s && s[0].toLowerCase() + s.slice(1);
 
-const lower = (s) => s && s[0].toLowerCase() + s.slice(1);
+const sourcesText = (f) => (f.mixed.length ? `mixed sources ${f.mixed.join(' and ')}` : f.src >= 0 ? `current source ${f.source}` : lower(f.source));
 
-// The pip's accessible name. It takes the place of the cell's words and of the labels of its icons, so it has every state.
-export function pipLabel(f, { down = false, status = '' } = {}) {
-  const result = f.result && lower(f.result.result === 'failed' ? f.result.text : f.result.word);
+// The pip's accessible name. It takes the place of the cell's words. state is the words of its strip. A protected pip says
+// so also under another state, since the strip shows one.
+export function pipLabel(f, { state = '', status = '' } = {}) {
   return [
     f.id ? `${f.id} ${f.name}` : f.name,
-    ...sourcesText(f),
-    f.viewed && 'viewed',
-    f.held && 'protected',
-    down && 'router down',
+    sourcesText(f),
+    state,
+    f.held && state !== 'protected' && 'protected',
     lower(status),
-    result,
     f.opens && `opens Page ${f.opens}`,
   ]
     .filter(Boolean)
     .join(', ');
 }
-
-// Back to Multiview's accessible name: a low cell shows an arrow for its words.
-export const backLabel = (words, f) => [words, f.name, ...sourcesText(f), f.held && 'protected'].filter(Boolean).join(', ');
 
 // The artwork a pip draws, or null (docs/panels-design.md, Multiview, has the order). Hide text applies only to artwork that
 // names the source. defaults is a defaultsBy Map, and uidOf(n) the UID of the router of item number n.

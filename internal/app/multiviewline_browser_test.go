@@ -132,7 +132,7 @@ func TestChromeMultiviewSaysWhatToDo(t *testing.T) {
 			b.eval(`press('backToMultiview'); true`)
 			b.waitFor("Back", `row() === 'Choose a window to change.'`)
 			b.eval(`press('destination', 1); true`)
-			b.waitFor("a long name", `row() === 'Choose a source for `+mvLineHeld+`.' && rowFits()`)
+			b.waitFor("a long name", `row() === '`+mvLineHeld+` is protected. Choose a different window.' && rowFits()`)
 			b.shot("long")
 			held("a long name")
 			b.eval(`press('source'); true`)
@@ -144,7 +144,7 @@ func TestChromeMultiviewSaysWhatToDo(t *testing.T) {
 				sub.Errorf("the refusal went with no press: %v", b.eval(`row()`))
 			}
 			b.eval(`press('clear'); true`)
-			b.waitFor("the line again", `row() === 'Choose a source for `+mvLineHeld+`.'`)
+			b.waitFor("the line again", `row() === '`+mvLineHeld+` is protected. Choose a different window.'`)
 
 			if rec := apiSend(a, "PUT", "/api/v1/panels/"+id, ana, mvLinePanel("After", v)); rec.Code != 200 {
 				sub.Fatalf("save: %d %s", rec.Code, rec.Body.String())
@@ -153,7 +153,7 @@ func TestChromeMultiviewSaysWhatToDo(t *testing.T) {
 			b.shot("banner")
 			held("the banner")
 			b.eval(`document.getElementById('panel-apply').click(); true`)
-			b.waitFor("the line after the update", `document.getElementById('panel-update').hidden && row() === 'Choose a source for `+mvLineHeld+`.'`)
+			b.waitFor("the line after the update", `document.getElementById('panel-update').hidden && row() === '`+mvLineHeld+` is protected. Choose a different window.'`)
 			held("the update")
 		})
 	}
@@ -170,10 +170,10 @@ func TestChromeButtonsStayInPlaceMultiviewLine(t *testing.T) {
 			p := stillPage{tab: b, url: url}
 			b.waitFor("the line", `row() === 'Choose a window to change.'`)
 			b.eval(`press('destination', 1); true`)
-			b.waitFor("the Source Page", `row() === 'Choose a source for `+mvLineHeld+`.'`)
+			b.waitFor("the Source Page", `row() === '`+mvLineHeld+` is protected. Choose a different window.'`)
 			b.eval(`after(500)`)
 			p.pressHoldsStill("a refused source", "main", ".sode-panel__cell--source", `row().endsWith('is protected')`)
-			p.pressHoldsStill("Clear", "main", ".sode-panel__cell--clear", `row() === 'Choose a source for `+mvLineHeld+`.'`)
+			p.pressHoldsStill("Clear", "main", ".sode-panel__cell--clear", `row() === '`+mvLineHeld+` is protected. Choose a different window.'`)
 		})
 	}
 	b.check()

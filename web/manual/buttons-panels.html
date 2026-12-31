@@ -169,7 +169,7 @@
 <ol>
 <li>Press the pip. Its Page of sources opens.</li>
 <li>Press a source. This stages it for the pip. To unstage it, press it again.</li>
-<li>Press <strong>Back to Multiview</strong>. This cell also shows the name of the pip and its source.</li>
+<li>Press <strong>Back</strong>. This ends the change of the pip. The staged route stays.</li>
 <li>Change more pips in the same way, if you want.</li>
 <li>Press <strong>Take</strong>. It sends all the staged routes together. <strong>Take 3</strong> means that three routes are staged.</li>
 </ol>
@@ -177,12 +177,14 @@
 <p>In Instant mode, you do not press Take. A press on a source sends the route at once.</p>
 <figure>
 <a href="img/multiview-sources.webp"><img src="img/multiview-sources.webp" width="1280" height="660" alt="A Source Page with cameras, the Back to Multiview cell and Take" loading="lazy"></a>
-<figcaption class="bl-hint">A Source Page. Back to Multiview shows the pip that you change.</figcaption>
+<figcaption class="bl-hint">A Source Page. The line at the top names the pip that you change.</figcaption>
 </figure>
-<p>On a pip, the large words are its source now. The small words at the top are the name of the pip.</p>
+<p>On a pip, the large words are its source now. The small words over it are the name of the pip. The bottom of each button has room for one state.</p>
 <ul>
-<li>A line with an arrow is the staged source.</li>
-<li>An eye shows the pip that you opened last.</li>
+<li><strong>Next</strong> on yellow is the staged source. It waits for <strong>Take</strong>.</li>
+<li><strong>Showing here</strong> with a frame is the source that the router has on the pip now.</li>
+<li><strong>Sending</strong> means that the take is on its way to the router.</li>
+<li><strong>Failed</strong> on red means that the router did not confirm the route.</li>
 <li><strong>Protected</strong> means that the panel does not take to this pip.</li>
 <li><strong>Mixed sources</strong> means that the levels of the pip have different sources.</li>
 <li><strong>No source</strong> means that nothing is routed to the pip.</li>
@@ -220,7 +222,7 @@
 <li>One undo takes a new Source Page away again. A panel holds at most 16 Pages.</li>
 <li>If your multiviewer has a different layout, apply the nearest one. Then move, merge or delete its cells.</li>
 <li>A layout makes the panel smaller only when no other Page loses a cell. If the pips are small on the panel, set fewer <strong>Columns</strong> and <strong>Rows</strong> in the Panel tab. The pips then fill the page. All Pages have the same size, and Sode removes the cells that no longer fit.</li>
-<li>For artwork on the pips, give artwork to the Source cells. A pip shows the artwork of its source.</li>
+<li>For artwork on the pips, give artwork to the Source cells. A pip shows the artwork of its source. A new Source Page and a ready layout show no Default artwork. To turn it on, select a cell. In the <strong>Cell</strong> tab, turn on <strong>Show Default artwork on this Page</strong>.</li>
 <li>A list under the Pages names each Page that has no Take or no Back to Multiview. You can save while it shows. If no Page has a Take cell, the editor asks before it saves.</li>
 <li>Multiview and <strong>Fixed destinations</strong> do not work together. The editor lets you turn on only one of them.</li>
 </ul>

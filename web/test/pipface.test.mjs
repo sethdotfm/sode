@@ -68,16 +68,13 @@ test('no source is not the same as no answer yet', () => {
   assert.equal(pipLabel(f), 'DSM1, opens Page Cameras');
 });
 
-test('the label has each state in words', () => {
-  const st = { ...createState(), staged: [{ dst: 2, src: 11, levels: [1] }], view: { dst: 2, levels: null } };
-  const f = pipFace(pip, ctx({ st, env: envOf([{ dst: 2, level: 1, src: 10 }], [2]) }));
-  assert.equal(pipLabel(f), 'DSM1, current source Zoom 1, staged source CAM 2, viewed, protected, opens Page Cameras');
+test('the label has the state of the strip, and protected also beside another state', () => {
+  const f = pipFace(pip, ctx({ env: envOf([{ dst: 2, level: 1, src: 10 }], [2]) }));
+  assert.equal(pipLabel(f, { state: 'protected' }), 'DSM1, current source Zoom 1, protected, opens Page Cameras');
   assert.equal(
-    pipLabel(f, { down: true, status: 'Name moved' }),
-    'DSM1, current source Zoom 1, staged source CAM 2, viewed, protected, router down, name moved, opens Page Cameras',
+    pipLabel(f, { state: 'Next: CAM 2', status: 'Name moved' }),
+    'DSM1, current source Zoom 1, Next: CAM 2, protected, name moved, opens Page Cameras',
   );
-  const done = { ...createState(), results: { 2: { result: 'failed', at: 0, error: 'timeout' } } };
-  assert.match(pipLabel(pipFace(pip, ctx({ st: done }))), /, failed: timeout, /);
 });
 
 test('a greyed pip opens no Page', () => {

@@ -758,3 +758,13 @@ Types:
 - **Workaround:** The Sode class sets `height: auto` and `white-space: normal`, with the small control height as the minimum. A button whose words fit keeps the kit's height.
 - **Found by:** agent
 - **Reported:** no
+
+### 2026-12-30 · gap · No button with a state strip for a panel
+
+- **Kit version:** 0.2.5
+- **Where:** web/sodeparts.css (`.sode-tile`), web/paneltile.js
+- **What happened:** The buttons of the Multiview picker have a small name, one large text and a strip at the bottom for one state. The kit's `panels/SPEC.md` has rules for such keys, but it is a draft and the kit has no CSS for them. `bl-xpt` has a role fill, no place for a state and no text that grows with the button.
+- **What was expected:** A button for a touch panel with a name area and a badge along the bottom, with text that follows the size of the button.
+- **Workaround:** The Sode-owned part `sode-tile` reads the kit's tokens (ADR 0015 addendum, 2026-12-30). It differs from `panels/SPEC.md` in these points. The confirmed source says "Showing here" and not ACTIVE. The way back says "Back" and not EXIT. A strip with no state is not drawn, and the button's fill goes on through its room. The words are not in capital letters. Its kitlook `ALLOW` entry is "Multiview picker buttons".
+- **Found by:** person
+- **Reported:** no

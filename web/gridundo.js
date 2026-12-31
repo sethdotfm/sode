@@ -47,26 +47,29 @@ const cellsKey = (g) =>
 // True when an edit changed nothing that is stored: a selection move is not an edit.
 export const sameCells = (a, b) => a.rows === b.rows && a.cols === b.cols && (a.cells === b.cells || cellsKey(a) === cellsKey(b));
 
-// Every Page's cells by Page id, so an undo never brings back a Page name, order, enable or deletion (those are not
-// undo steps). list: a step that changed the Page list itself (a template, New Source Page), so its undo puts the whole list back.
+// Every Page's cells by Page id, and the Pages with Default artwork off. An undo never brings back a Page name, order,
+// enable or deletion (those are not undo steps). list: a step that changed the Page list itself (a template, New Source Page), so its undo puts the whole list back.
 // extra rides along for the editor (focus and selection).
 export const pageSnap = (pages, rows, cols, { list = false, ...extra } = {}) => ({
   ...extra,
   rows,
   cols,
   cells: Object.fromEntries(pages.map((p) => [p.id, p.cells || []])),
+  noArt: pages.filter((p) => p.defaultArt === false).map((p) => p.id),
   ...(list ? { list: pages } : {}),
 });
 
 export function samePages(a, b) {
   if (a.rows !== b.rows || a.cols !== b.cols) return false;
+  if (String(a.noArt) !== String(b.noArt)) return false;
   const ka = Object.keys(a.cells);
   if (ka.length !== Object.keys(b.cells).length) return false;
   return ka.every((id) => id in b.cells && (a.cells[id] === b.cells[id] || cellsKey({ cells: a.cells[id] }) === cellsKey({ cells: b.cells[id] })));
 }
 
 // pages with a step's cells put back by id. A Page added since keeps its cells and one deleted since stays deleted.
-export const restorePages = (pages, snap) => snap.list || pages.map((p) => (p.id in snap.cells ? { ...p, cells: snap.cells[p.id] } : p));
+export const restorePages = (pages, snap) =>
+  snap.list || pages.map((p) => (p.id in snap.cells ? { ...p, cells: snap.cells[p.id], defaultArt: snap.noArt.includes(p.id) ? false : undefined } : p));
 
 // A Grid panel's step: the lists an edit changed, as the panel stores them (members, hide, items with pins and
 // artwork). keys names them ('sources', 'destinations'). Only those go back, so an undo never undoes a Follow the

@@ -74,7 +74,8 @@ func TestChromeMultiviewLayoutApply(t *testing.T) {
 	b.waitSaved("the save")
 	var p struct {
 		Pages []struct {
-			Cells []struct {
+			DefaultArt *bool
+			Cells      []struct {
 				Kind, Page string
 				N          *int
 			}
@@ -83,6 +84,9 @@ func TestChromeMultiviewLayoutApply(t *testing.T) {
 	raw := apiSend(a, "GET", "/api/v1/panels/"+id, ana, "").Body.Bytes()
 	if err := json.Unmarshal(raw, &p); err != nil {
 		t.Fatal(err)
+	}
+	if on := p.Pages[0].DefaultArt; on == nil || *on {
+		t.Error("the new Multiview Page shows Default artwork")
 	}
 	var got []string
 	for _, c := range p.Pages[0].Cells {

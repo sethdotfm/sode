@@ -3,7 +3,7 @@
 // Copy to (docs/panels-design.md). Pages are named by id, which never changes, so Go to Page cells keep their target.
 import { PAGE_MAX, PAGE_NAME_MAX, newPageId } from './panelpages.js';
 import { moveItem } from './orderedlistrules.js';
-import { isPip } from './multiviewrules.js';
+import { isPip, holdsPip } from './multiviewrules.js';
 
 export const OPEN_MAX = 4;
 
@@ -19,8 +19,10 @@ export function addSourcePage(pages, from, at, { rows, cols, take }, id = newPag
   if (take && rows * cols > 1) cells.push(cell(rows, cols, 'take'));
   const opens = (c) => at.some((x) => x.r === c.r && x.c === c.c);
   return added.map((p) => {
-    if (p.id === id) return { ...p, cells };
-    return p.id === from ? { ...p, cells: p.cells.map((c) => (opens(c) ? { ...c, page: id } : c)) } : p;
+    if (p.id === id) return { ...p, cells, defaultArt: false };
+    if (p.id !== from) return p;
+    // With its first pips it is a new Multiview Page.
+    return { ...p, cells: p.cells.map((c) => (opens(c) ? { ...c, page: id } : c)), ...(holdsPip(p) ? {} : { defaultArt: false }) };
   });
 }
 

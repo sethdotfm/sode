@@ -16,6 +16,10 @@ export const pageCells = (panel, i = 0) => (Array.isArray(panel?.cells) ? panel.
 // The panel with cells as a view onto Page i, for code that reads a panel's cells.
 export const pageView = (panel, i = 0) => ({ ...panel, cells: pagesOf(panel)[i]?.cells || [] });
 
+// Default artwork as the Page draws it. New Source Page and the ready layouts make Pages with defaultArt false, which show
+// names only. Absent is on.
+export const defaultsOn = (page, defaults) => (page?.defaultArt === false ? null : defaults);
+
 export const pageLabel = (page, i) => page?.name?.trim() || `Page ${i + 1}`;
 
 // 8 hex digits, the shape the server makes for a Page sent with no id.
