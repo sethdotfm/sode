@@ -90,11 +90,11 @@ The owner did not like the Lock as a kit dialog: "I don't like the new lock scre
 
 New `ALLOW` entry in `web/test/kitlook.test.mjs`: "Pre-refresh Lock" (40). The Lock's motion moved there from "Motion restored". KIT-FEEDBACK.md: The Lock is not a dialog.
 
-## Owner decision (2026-12-30): A real PIN field on the Lock
+## Addendum (2026-12-31): A real PIN field on the Lock
 
-The PIN pad gets a real field, so that a screen reader, voice control, a paste and a password manager can use it. The field is transparent and lies over the dots at their full size. The look of the Lock does not change, but for the kit's focus ring on the dots row.
+The owner asked for a real PIN field on 2026-12-30. The PIN pad gets one, so that a screen reader, voice control, a paste and a password manager can use it. The field is transparent and lies over the dots at their full size. The look of the Lock does not change, but for the kit's focus ring on the dots row.
 
-The "Pre-refresh Lock" entry goes from 40 to 45: no border, transparent background and text, the text size (iOS zooms in on less than 16 px), and opacity 0 while Chrome shows its own fill colors.
+The five looks that it needs are a choice of the overnight run, and the owner has not confirmed them yet. The "Pre-refresh Lock" entry goes from 40 to 45: no border, transparent background and text, the text size (iOS zooms in on less than 16 px), and opacity 0 while Chrome shows its own fill colors.
 
 ## Update (2026-12-31): the kit is 0.2.5
 
