@@ -13,3 +13,9 @@
 - Detail for a different group is one step away and not on the first view. Never remove a safeguard or a failure to make a screen simple.
 - A label comes before a color. Color can repeat what the words say.
 - The panel builder can add detail that Sode has today, such as Show ID and artwork. The default is the simple one.
+
+## Color that names something (owner, 2026-12-30)
+
+- A bare color on a button or a tile never looks like a status of the kit: warn, error, info, override or no data. An engineer reads purple as "no data" and goes to look for the fault.
+- Context decides. A numbered level swatch among its set explains itself, so the level colors stay as they are.
+- Group with words and position first.
