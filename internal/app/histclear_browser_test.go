@@ -107,3 +107,25 @@ func TestChromeHistoryUndoneRow(t *testing.T) {
 	b.shot("undone-phone")
 	b.check()
 }
+
+// A search with no result says so one time. The words about filter sets show only while a filter is on, one time.
+func TestChromeHistoryNoMatchWords(t *testing.T) {
+	b := startBrowser(t)
+	histClearPage(t, b, func(rec func(logstore.Entry)) { rec(logstore.Entry{Src: 3, Dst: 4}) })
+	b.waitFor("the row", `!!document.querySelector('#history [data-key="e0"]')`)
+	words := func(root, want string) {
+		t.Helper()
+		b.waitFor(root+": "+want, `[...document.querySelectorAll('`+root+` :is(.bl-empty p, .bl-empty button, [data-search-note])')].filter((n) => n.offsetParent && n.textContent).map((n) => n.textContent).join('|') === '`+want+`'`)
+	}
+	find := `(() => { const f = document.querySelector('#history-search [data-search-src]'); f.value = '999-999'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`
+	b.eval(find)
+	words(".sode__history", "No take matches|Clear the search to see all of History.")
+	b.shot("no-match")
+	b.eval(`import('./filterstore.js').then((m) => { m.setFilter({ src: '900', dst: '', sode: true, ext: true }); return true; })`)
+	words(".sode__history", "Filter sets not applied|No take matches|Clear the search to see all of History.")
+	b.eval(`document.querySelector('#history-search [data-search-clear]').click(); true`)
+	words(".sode__history", "No take matches|Clear the filters to see all of History.|Clear filters")
+	b.eval(`document.querySelector('.sode__history .bl-empty button').click(); true`)
+	b.waitFor("the row is back", `!!document.querySelector('#history [data-key="e0"]')`)
+	b.check()
+}
