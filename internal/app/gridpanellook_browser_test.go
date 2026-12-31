@@ -323,28 +323,9 @@ func TestChromeGridPanelLook(t *testing.T) {
 	b.eval(`document.querySelector('.sode-ov__item[data-id="` + id + `"]').click(); true`)
 	b.waitFor("its picture and words", `(() => {
 		const big = document.querySelector('.sode-ov__big');
-		return big?.querySelector('.bl-hint')?.textContent === 'Grid, all sources by all destinations' && !!big.querySelector('.sode-ov__thumb--grid .sode-ov__k-on') &&
-			big.querySelector('.sode-ov__thumb--grid').dataset.size === 'large' && !big.querySelector('.sode-ov__count') && [...big.querySelectorAll('.sode-ov__thumb--grid .sode-ov__tile')].map((x) => x.textContent).join() === 'A,L,L,A,L,L' &&
+		return big?.querySelector('.bl-hint')?.textContent === 'All sources, all destinations' && !!big.querySelector('.sode-ov__thumb--grid .sode-ov__k-on') &&
+			big.querySelector('.sode-ov__thumb--grid').dataset.size === 'large' && document.querySelectorAll('.sode-ov__thumb--grid').length > 2 && [...document.querySelectorAll('.sode-ov__thumb--grid')].every((x) => !x.textContent) &&
 			!!document.querySelector('.sode-ov__item[data-id="`+id+`"] .sode-ov__thumb--grid');
-	})()`)
-	b.waitFor("each size shows its counts one character per square in the two bars, the side bar turned and reading upward, with no N by M label", `(() => {
-		const item = (name) => [...document.querySelectorAll('.sode-ov__item')].find((n) => n.textContent.includes(name));
-		const tiles = (name) => [...item(name).querySelectorAll('.sode-ov__tile')].map((x) => x.textContent).join();
-		const dst = [...item('Medium grid').querySelectorAll('.sode-ov__tile--destination')];
-		const src = [...item('Medium grid').querySelectorAll('.sode-ov__tile--source')];
-		return tiles('Small grid') === '4,2' && tiles('Medium grid') === '4,0,2,0' && !document.querySelector('.sode-ov__thumb--grid .sode-ov__count') &&
-			dst.length === 2 && dst.every((x) => getComputedStyle(x).rotate === '-90deg') && dst[0].textContent === '2' && dst[0].getBoundingClientRect().top > dst[1].getBoundingClientRect().top &&
-			src[0].getBoundingClientRect().left < src[1].getBoundingClientRect().left;
-	})()`)
-	b.waitFor("the large preview keeps each character in a square of its own in both bars, with a gap between neighbours and no shift", `(() => {
-		const t = (k) => [...document.querySelectorAll('.sode-ov__big .sode-ov__tile--' + k)].map((x) => x.getBoundingClientRect());
-		const src = t('source'), dst = t('destination');
-		const apart = (r, a, b) => r.slice(1).every((x, i) => x[a] - r[i][b] > 1);
-		const sq = (r) => r.every((x) => Math.abs(x.width - x.height) < 1.5);
-		const cell = document.querySelector('.sode-ov__big .sode-ov__thumb--grid .sode-ov__k-on').getBoundingClientRect();
-		const tiles = [...document.querySelectorAll('.sode-ov__big .sode-ov__tile')];
-		return src.length === 3 && dst.length === 3 && apart(src, 'left', 'right') && apart(dst.slice().reverse(), 'top', 'bottom') && sq(src) && sq(dst) &&
-			Math.abs(src[0].width - cell.width) < 1.5 && tiles.length > 0 && tiles.every((x) => getComputedStyle(x).translate === 'none');
 	})()`)
 	b.shot("panels-list")
 	b.waitFor("the list's Small, Medium and Large pictures have squares of one size, and the pictures grow with them", `(() => {

@@ -73,16 +73,16 @@ func TestChromeCellShape(t *testing.T) {
 	b.open(srv.URL + "/panels/" + ids["multiview off"] + "?instance=Desk")
 	holdsShape(b, "after a change", one, merged, tv)
 
-	// Narrow square cells with Multiview off grow for long names, as before the Cell shape. The other rows stay even.
+	// A long name fits its narrow square cell (namefit.js), so the squares keep their shape with Multiview off too.
 	sizeTo(b, 700, 900)
-	for settings, grows := range map[string]bool{`{"cellShape":"square"}`: true, `{"cellShape":"square","multiview":true}`: false} {
+	for _, settings := range []string{`{"cellShape":"square"}`, `{"cellShape":"square","multiview":true}`} {
 		id := makePanel(t, a, ana, fmt.Sprintf(`{"name":"Narrow","rows":4,"cols":8,"acts":"public","settings":%s,"cells":[
 			{"r":1,"c":1,"kind":"destination","n":5,"caption":"A long name of many words that goes on"}]}`, settings))
 		b.open(srv.URL + "/panels/" + id + "?instance=Desk")
-		b.waitFor("the narrow panel", `!!document.querySelector('.sode-panel__cell--destination')`)
+		b.waitFor("the narrow panel, with the start and the end of the name", `(() => { const x = document.querySelector('.sode-panel__cell--destination')?.innerText.replace(/\s+/g, ' ') || ''; return /^A l/.test(x) && /goes on/.test(x); })()`)
 		box := b.stillBoxes(".sode-panel__grid")[0]
-		if got := (box.Bottom-box.Top)/(box.Right-box.Left) > 0.55; got != grows {
-			t.Errorf("%s: the grid is %.0f by %.0f, want it to grow: %v", settings, box.Right-box.Left, box.Bottom-box.Top, grows)
+		if (box.Bottom-box.Top)/(box.Right-box.Left) > 0.55 {
+			t.Errorf("%s: the grid is %.0f by %.0f, so its cells are not square", settings, box.Right-box.Left, box.Bottom-box.Top)
 		}
 	}
 	sizeTo(b, 1440, 900)

@@ -3,7 +3,8 @@
 import { $, el, on, emit, S, connState, showNote } from './core.js';
 import { setOffline } from './windowstate.js';
 import { btn, emptyBox } from './formbits.js';
-import { matches } from './panelsrules.js';
+import { matches, gridSize } from './panelsrules.js';
+import { isGridPanel } from './gridpaneledges.js';
 import { withChips, noMatchText } from './panelchips.js';
 import { chipRow, panelTags, holdHeight, letGo } from './panelchiprow.js';
 import { thumb } from './panelthumb.js';
@@ -27,7 +28,14 @@ const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true
 const shownPanels = () => withChips(D.panels, chips.pressed()).filter((p) => matches(p, D.find));
 
 function tile(p) {
-  const a = el('a', 'bl-btn bl-btn--ghost sode-pub__tile', thumb(p, true), el('strong', 'sode-pub__name', p.name), panelTags(p) || '');
+  const a = el(
+    'a',
+    'bl-btn bl-btn--ghost sode-pub__tile',
+    thumb(p, true),
+    isGridPanel(p) ? el('span', 'bl-hint', gridSize(p)) : '',
+    el('strong', 'sode-pub__name', p.name),
+    panelTags(p) || '',
+  );
   a.href = pathFor(p);
   a.dataset.id = p.id;
   return el('li', 'bl-panel', a);

@@ -57,7 +57,7 @@ func TestChromePanelsListLive(t *testing.T) {
 	}
 	b.eval(`document.body.dispatchEvent(new PointerEvent('pointerup', {bubbles: true}))`)
 	b.waitFor("the new name", title+` === 'EVS 1'`)
-	b.waitFor("the new layout", `document.querySelectorAll('#panels-detail .sode-ov__thumb i').length === 7`)
+	b.waitFor("the new layout", `document.querySelectorAll('#panels-detail .sode-ov__thumb i').length === 6`)
 	b.waitFor("focus stays on Open panel", `document.activeElement?.textContent.includes('Open panel')`)
 
 	// A deleted open panel says so. Another panel never takes its place, so no other Delete comes under the pointer.

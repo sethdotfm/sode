@@ -482,7 +482,7 @@ body {
   gap: var(--bl-space-3);
   width: 100%;
 }
-/* A row is never higher than its share, or a long name would change the shape. Square cells with Multiview off grow, as
+/* A row is never higher than its share, or a long name would change the shape. Square cells with Multiview off grow for two lines of a name, as
    panels from before the Cell shape do. */
 .sode-panel__grid[data-even-rows] {
   --sode-row-min: 0px;
@@ -1348,6 +1348,11 @@ body {
 .sode-ov__thumb i {
   background: var(--bl-surface-control);
 }
+/* A square with no cell: an outline and no fill. */
+.sode-ov__thumb .sode-ov__blank {
+  background: none;
+  border: var(--bl-border-w) solid var(--bl-edge-soft);
+}
 /* A Grid panel's picture has three sizes with one square size (--sode-ov-sq): the picture grows with its squares
    (--sode-ov-cols). The width counts the gaps, padding and border (border-box). The list shows Medium at most
    (gridThumb), and its Medium picture is --sode-ov-thumb-h high. */
@@ -1369,10 +1374,10 @@ body {
   --sode-ov-sq: calc((var(--sode-ov-thumb-h) - 7 * var(--bl-space-1) - 2 * var(--bl-border-w)) / 6);
 }
 .sode-ov__thumb .sode-ov__k-source {
-  background: var(--bl-current-idle);
+  background: var(--bl-source);
 }
 .sode-ov__thumb .sode-ov__k-destination {
-  background: var(--bl-surface-control);
+  background: var(--bl-dest);
 }
 .sode-ov__thumb .sode-ov__k-take {
   background: var(--bl-commit-fill);
@@ -2859,42 +2864,8 @@ body {
 .sode-ov__thumb--grid[data-size="medium"] {
   --sode-ov-cols: 6;
 }
-.sode-ov__thumb--grid .sode-ov__tile {
-  align-items: center;
-  color: var(--bl-text-strong);
-  display: flex;
-  font-family: var(--bl-font-num);
-  font-size: calc(0.6 * var(--sode-ov-sq));
-  font-style: normal;
-  justify-content: center;
-  line-height: 1;
-  overflow: visible;
-}
-.sode-ov__thumb--sm.sode-ov__thumb--grid .sode-ov__tile {
-  font-size: max(calc(0.6 * var(--sode-ov-sq)), 0.55rem);
-}
-.sode-ov__thumb--grid .sode-ov__tile--destination {
-  rotate: -90deg;
-}
-/* An odd number of spare squares: move half a square to stay centred. */
-.sode-ov__thumb--grid .sode-ov__tile--source.sode-ov__tile--half {
-  translate: 50% 0;
-}
-.sode-ov__thumb--grid .sode-ov__tile--destination.sode-ov__tile--half {
-  translate: 0 50%;
-}
-/* The large preview has wide gaps, so a half-square move would merge neighbouring tiles. Each character stays in its own square. */
-.sode-ov__thumb--grid:not(.sode-ov__thumb--sm) .sode-ov__tile--half {
-  translate: none;
-}
-/* A Grid panel's picture (panelsrules.js gridThumb): the role colors of the grid's bars, a field and routes. */
-.sode-ov__thumb--grid .sode-ov__k-source {
-  background: var(--bl-source);
-}
-.sode-ov__thumb--grid .sode-ov__k-destination {
-  background: var(--bl-dest);
-}
-.sode-ov__thumb--grid i {
+/* A Grid panel's picture (panelsrules.js gridThumb): bars in the role colors, a field and routes. */
+.sode-ov__thumb .sode-ov__field {
   background: var(--bl-surface-sunken);
 }
 .sode-ov__thumb--grid .sode-ov__k-on {

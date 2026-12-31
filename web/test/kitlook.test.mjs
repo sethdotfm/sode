@@ -331,9 +331,9 @@ export const ALLOW = [
   {
     name: 'Panel picture',
     file: /^panels\.css$/,
-    sel: /sode-ov__(thumb|tile|k-)/,
-    prop: /^(background|border|color|font-(family|size|style)|line-height|rotate|translate)$/,
-    max: 20,
+    sel: /sode-ov__(thumb|field|blank|k-)/,
+    prop: /^(background|border)$/,
+    max: 10,
     why: "A panel's picture in the /panels list and its page: a small drawing of its cells or its Grid. The kit has no small drawing of a layout",
     ref: 'KIT-FEEDBACK.md: No small picture of a panel',
   },
