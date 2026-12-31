@@ -168,7 +168,7 @@ func screenshot(path string) {
 $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
 $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
 [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-$i.Save($env:WINKEYS_SHOT)`)
+$i.Save($env:WINKEYS_SHOT, [System.Drawing.Imaging.ImageFormat]::Png)`)
 	cmd.Env = append(os.Environ(), "WINKEYS_SHOT="+path)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		log.Fatalf("screenshot: %v: %s", err, out)

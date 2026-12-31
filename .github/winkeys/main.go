@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"image/color"
+	"image/png"
 	"log"
 	"net"
 	"net/http"
@@ -239,6 +241,7 @@ func (c *check) digit(n int, mods ...key) bool {
 	return until(time.Second, func() bool {
 		for _, k := range c.state(c.sode).Keys {
 			if k.Code == fmt.Sprintf("Digit%d", n) && k.Trusted {
+				log.Printf("  the page got key %q (%s), alt %v, shift %v", k.Key, k.Code, k.Alt, k.Shift)
 				return true
 			}
 		}
@@ -274,8 +277,25 @@ func (c *check) add(r result) {
 	c.problems = nil
 }
 
+// shot saves the screen and refuses a blank picture, as a locked desktop gives.
 func (c *check) shot(name string) string {
-	screenshot(filepath.Join(c.out, name))
+	path := filepath.Join(c.out, name)
+	screenshot(path)
+	f, err := os.Open(path)
+	must(err)
+	defer f.Close()
+	img, err := png.Decode(f)
+	must(err)
+	colors, r := map[color.Color]bool{}, img.Bounds()
+	for y := r.Min.Y; y < r.Max.Y; y += 5 {
+		for x := r.Min.X; x < r.Max.X; x += 5 {
+			colors[img.At(x, y)] = true
+		}
+	}
+	log.Printf("  %s: %dx%d, %d colors, window in front %q", name, r.Dx(), r.Dy(), len(colors), frontTitle())
+	if len(colors) < 16 {
+		c.bad("%s is blank", name)
+	}
 	return name
 }
 
