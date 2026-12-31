@@ -38,7 +38,7 @@ func TestChromeSettingsTieLinesLayout(t *testing.T) {
 	b.waitFor("two suggestions", `document.querySelectorAll('#tielines-suggest-list [data-ends]').length === 2`)
 	view(`[data-section="tie-lines"]`)
 	b.waitFor("the empty table", `document.querySelector('#tielines-list .sode__pempty')?.textContent === 'No tie lines. To add one, use Add tie line.'`)
-	if got := b.eval(`document.getElementById('tielines-one').textContent`); got != "Tie lines need two or more routers. To add a router, use Add router in Routers." {
+	if got := b.eval(`document.getElementById('tielines-one').textContent`); got != "Tie lines need two or more routersTo add a router, use Add router in Routers." {
 		t.Errorf("one router note %q", got)
 	}
 

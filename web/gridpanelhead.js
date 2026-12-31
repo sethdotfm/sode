@@ -6,7 +6,7 @@ export function emptyText({ srcs, dsts, canEdit, owner = '' }) {
   if (srcs && dsts) return null;
   const what = !srcs && !dsts ? 'sources or destinations' : !srcs ? 'sources' : 'destinations';
   return {
-    title: `This panel has no ${what}.`,
+    title: `This panel has no ${what}`,
     msg: canEdit ? '' : `Ask ${owner || 'its owner'} to add them.`,
     edit: !!canEdit,
     none: !srcs && !dsts,

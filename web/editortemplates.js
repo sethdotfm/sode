@@ -3,7 +3,8 @@
 // initTemplates(editor) takes what runEditor returns.
 import { $, el, icon, whyTip } from './core.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
-import { btn, check } from './formbits.js';
+import { btn, check, emptyBox, labeled, opt } from './formbits.js';
+import { scopeLabel } from './scopes.js';
 import { question } from './modal.js';
 import { saveTemplateBody, groupTemplates, templateNote } from './templaterules.js';
 import { pagesOf } from './panelpages.js';
@@ -27,7 +28,6 @@ export function initTemplates(editor) {
   function openDialog() {
     const opener = document.activeElement;
     let templates = null; // null while loading
-    let scope = 'me';
     let busy = false;
     let armed = null; // the Delete button that waits for its second press
 
@@ -41,7 +41,7 @@ export function initTemplates(editor) {
       id: 'tpl-name',
       value: editor.panel()?.name || '',
     });
-    const scopes = el('div', { class: 'bl-btn-group', role: 'radiogroup', 'aria-label': 'Who sees this template' });
+    const scopeIn = el('select', { class: 'bl-select', id: 'tpl-scope' }, opt('me', scopeLabel('user')), opt('everyone', scopeLabel('global')));
     const withSettings = check('Include the panel settings', { id: 'tpl-settings' });
     const withSources = check('Store with Sources and Presets', { id: 'tpl-sources' });
     const withDests = check('Store with Destinations', { id: 'tpl-dests' });
@@ -52,40 +52,19 @@ export function initTemplates(editor) {
       'sode-tpl__form',
       el('h3', 'bl-section__title sode-tpl__head', 'Save this layout'),
       el('label', 'sode-tpl__field', 'Name', name),
-      scopes,
+      labeled('tpl-scope', 'Save for', el('span', 'bl-select-wrap', scopeIn)),
       withSettings.label,
       withSources.label,
       withDests.label,
       saveBtn,
     );
 
-    function paintScopes() {
-      scopes.replaceChildren(
-        ...[
-          ['me', 'Me'],
-          ['everyone', 'Everyone'],
-        ].flatMap(([id, text]) => {
-          const r = el('input', 'bl-btn-check');
-          r.type = 'radio';
-          r.name = 'tpl-scope';
-          r.id = `tpl-scope-${id}`;
-          r.checked = scope === id;
-          r.addEventListener('change', () => {
-            scope = id;
-          });
-          const l = el('label', 'bl-btn', text);
-          l.htmlFor = r.id;
-          return [r, l];
-        }),
-      );
-    }
-
     function paintList() {
       armed = null;
       listBox.replaceChildren();
       if (templates === null) return void listBox.append(el('p', 'bl-hint sode__hint', 'Loading templates.'));
       const { me, everyone } = groupTemplates(templates);
-      if (!templates.length) listBox.append(el('div', 'bl-empty sode__empty', el('p', 'bl-empty__msg', 'No templates yet. Press Save template to add one.')));
+      if (!templates.length) listBox.append(emptyBox('sode__empty', 'No templates yet', 'Type a name, then press Save template.'));
       for (const [label, group] of [
         ['Me', me],
         ['Everyone', everyone],
@@ -169,7 +148,7 @@ export function initTemplates(editor) {
           body: JSON.stringify(
             saveTemplateBody({
               name: name.value,
-              scope,
+              scope: scopeIn.value,
               grid: editor.storedGrid(),
               pages: editor.pages(),
               settings: editor.fields().settings,
@@ -195,11 +174,10 @@ export function initTemplates(editor) {
       title: 'Templates',
       cls: 'bl-modal--md sode-tpl',
       body: [listBox, form],
-      foot: [note, btn('', 'Close', () => close())],
+      foot: [note, btn('bl-btn--outline', 'Close', () => close())],
     });
     const close = () => q.close(null);
 
-    paintScopes();
     paintList();
     focusBox(q.dialog);
     call('api/v1/panel-templates')

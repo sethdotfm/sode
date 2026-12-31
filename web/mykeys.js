@@ -4,7 +4,7 @@ import { el, on, onMsg, wsSend, sentence, LINK_DOWN, showSlot } from './core.js'
 import { modal } from './modal.js';
 import { createReq, expiryFrom, keyNameProblem } from './keyrules.js';
 import { keyRow, secretNode, copyRow } from './keyview.js';
-import { btn, field, check } from './formbits.js';
+import { btn, emptyBox, field, check } from './formbits.js';
 import { ASSISTANT_SCOPES, ASSISTANT_DEFAULT, connectCommand, mcpAddress, scopesProblem } from './assistantrules.js';
 import { pinShow, hidePin } from './pinshow.js';
 import { focusBox } from './dialogkeys.js';
@@ -94,7 +94,7 @@ const dlg = modal({
       scopeGroup,
     ),
   ],
-  foot: [btn('', 'Close', () => closeKeys()), note, makeBtn],
+  foot: [btn('bl-btn--outline', 'Close', () => closeKeys()), note, makeBtn],
   onEsc: () => closeKeys(),
 });
 
@@ -138,7 +138,7 @@ onMsg('keyListOwnResult', (m) => {
             if (!wsSend({ t: 'keyRevoke', keyId: k.id, id: ++listSeq })) say(LINK_DOWN);
           }),
         )
-      : [el('div', 'bl-empty sode__empty', el('p', 'bl-empty__msg', 'No API keys. Press Make key to make one.'))]),
+      : [emptyBox('sode__empty', 'No API keys yet', 'Press Make key to make one.')]),
   );
 });
 onMsg('keyRevokeResult', (m) => {

@@ -8,6 +8,16 @@ export const btn = (cls, text, fn, id) => {
   return b;
 };
 
+// The one empty state: what is not there yet, with no period, then one sentence with the next step. acts go under it.
+export const emptyBox = (cls, title, msg, ...acts) =>
+  el(
+    'div',
+    `bl-empty ${cls}`.trim(),
+    el('p', 'bl-empty__title', title),
+    el('p', 'bl-empty__msg', msg),
+    ...(acts.length ? [el('div', 'bl-empty__actions', ...acts)] : []),
+  );
+
 export const opt = (value, text) => Object.assign(el('option', null, text), { value });
 
 // A label tied to a control the caller already wrapped (bl-select-wrap, bl-number-wrap) or left bare.

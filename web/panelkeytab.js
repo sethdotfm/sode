@@ -206,7 +206,7 @@ export function keyTab({ panel, api }) {
 
   // Removed on close, so the secret lives no longer than the modal; a Lock closes it too.
   function showKey(name, secret) {
-    const closeBtn = btn('', 'Close', () => q.close(null));
+    const closeBtn = btn('bl-btn--outline', 'Close', () => q.close(null));
     const q = question({
       back: document.activeElement,
       titleId: 'key-show-title',

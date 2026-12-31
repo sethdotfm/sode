@@ -370,7 +370,7 @@ func TestChromeSettingsSmallDialogs(t *testing.T) {
 	if got := evalNum(b, `(() => { const r = document.querySelector('.sode__xi .bl-modal__footer').getBoundingClientRect(); return r.bottom; })()`); got > xiBottom {
 		b.layoutFail(fmt.Sprintf("Export & Import footer ends at %.1f, under the screen (%.1f)", got, xiBottom))
 	}
-	if got := evalText(b, `document.querySelector('#panel-xi-import-tab .sode__hint')?.textContent || ''`); got != "Choose a Sode export file. You see what it holds before anything changes." {
+	if got := evalText(b, `document.querySelector('#panel-xi-import-tab .bl-empty__msg')?.textContent || ''`); got != "Choose a Sode export file. You see what it holds before anything changes." {
 		t.Errorf("Import tab text %q", got)
 	}
 	b.eval(`[...document.querySelectorAll('.sode__xi .bl-modal__footer button')].find((x) => x.textContent === 'Close').click(); true`)

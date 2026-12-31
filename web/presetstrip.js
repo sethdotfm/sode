@@ -90,7 +90,9 @@ export function renderStrips() {
     // caption.
     const phone = !box.closest('#patch-view');
     const head = !phone ? el('h2', 'bl-section__title sode__label', 'Presets') : el('span', 'bl-label sode__label', 'Presets');
-    const empty = el('p', 'bl-empty sode__sets-empty', el('span', 'bl-empty__msg', known ? 'No presets yet.' : '\u00a0'));
+    // One line at each width: a second line would move More when the first preset comes.
+    const none = phone ? 'No presets yet.' : 'No presets yet. Press More to make one.';
+    const empty = el('p', 'bl-empty sode__sets-empty', el('span', 'bl-empty__msg', known ? none : '\u00a0'));
     const run = el('div', 'sode__sets-run', ...chips.map((c) => chip(c, phone)));
     box.replaceChildren(head, el('div', 'sode__sets', chips.length ? run : empty, more));
   }

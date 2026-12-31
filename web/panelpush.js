@@ -1,6 +1,6 @@
 // The Push modal on the panels page. The server decides who can push to what and keeps a checkpoint of every target first.
 import { el, icon, whyTip } from './core.js';
-import { btn, check, opt } from './formbits.js';
+import { btn, check, emptyBox, labeled, opt } from './formbits.js';
 import { question } from './modal.js';
 import { makeTabs } from './tabs.js';
 import {
@@ -106,8 +106,7 @@ export function openPush(panel, ctx) {
   nameIn.setAttribute('aria-label', 'Set name');
   nameIn.placeholder = 'Set name';
   nameIn.autocomplete = 'off';
-  const scopeSel = el('select', 'bl-select');
-  scopeSel.setAttribute('aria-label', 'Who can use the set');
+  const scopeSel = el('select', { class: 'bl-select', id: 'panel-set-scope' });
   scopeSel.append(opt('me', 'Me'), ...(ctx.trusted ? [opt('everyone', 'Everyone')] : []));
   const incl = check(`Include ${panel.name}`, { checked: true });
   const saveSet = btn('', [icon('copy-plus'), ' Save as a set'], null, 'panel-set-save');
@@ -123,7 +122,7 @@ export function openPush(panel, ctx) {
     el('div', 'sode-ov__acts', el('span', 'bl-select-wrap', setSel), setPush, setDel),
     setHint,
     el('h2', 'sode-ov__sub', 'New set'),
-    el('div', 'sode-ov__acts', nameIn, el('span', 'bl-select-wrap', scopeSel), incl.label, saveSet),
+    el('div', 'sode-ov__acts', nameIn, labeled('panel-set-scope', 'Save for', el('span', 'bl-select-wrap', scopeSel)), incl.label, saveSet),
     saveHint,
   );
 
@@ -159,7 +158,7 @@ export function openPush(panel, ctx) {
   function paintCps() {
     cpList.replaceChildren();
     if (cps === null) return cpList.append(el('p', 'bl-hint sode__hint', 'Loading…'));
-    if (!cps.length) return cpList.append(el('div', 'bl-empty sode__empty', el('p', 'bl-empty__msg', 'No checkpoints. Each Push and restore makes one.')));
+    if (!cps.length) return cpList.append(emptyBox('sode__empty', 'No checkpoints yet', 'Each Push and each restore makes one.'));
     for (const c of cps) {
       const b = btn('bl-btn--sm', [icon('rotate-ccw'), ' Restore']);
       b.dataset.cp = c.id;
@@ -230,7 +229,7 @@ export function openPush(panel, ctx) {
     title: `Push ${panel.name}`,
     cls: 'bl-modal--md sode-ov__share',
     body: [tabs.node, ...items.map((i) => i.panel)],
-    foot: [note, btn('sode-ov__close', 'Close', () => q.close(null))],
+    foot: [note, btn('bl-btn--outline sode-ov__close', 'Close', () => q.close(null))],
   });
   const { root } = q;
   // A push reloads the list behind the modal, which replaces the opener.

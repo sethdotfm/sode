@@ -635,7 +635,7 @@
     <fieldset class="sode__group bl-section" data-section="tie-lines" data-topic="routers">
       <legend>Tie lines</legend>
       <p class="bl-hint sode__hint" id="tielines-note">A tie line is a one-way cable from a destination on one router to a source on another router. It carries all levels.</p>
-      <div class="bl-empty sode__empty" id="tielines-one" hidden><p class="bl-empty__msg">Tie lines need two or more routers. To add a router, use Add router in Routers.</p></div>
+      <div class="bl-empty sode__empty" id="tielines-one" hidden><p class="bl-empty__title">Tie lines need two or more routers</p><p class="bl-empty__msg">To add a router, use Add router in Routers.</p></div>
       <div class="bl-field sode__field sode__field--half" id="tielines-weight">
         <label data-sode-tip="The cost of each hop that changes a tie line, added to the number of Affected destinations. Sode offers the path with the lowest cost first" class="bl-field__label sode__field-label" for="cfg-tie-hop-weight">Hop weight</label>
         <span class="bl-number-wrap sode-number"><input type="number" id="cfg-tie-hop-weight" class="bl-input" data-key="tieHopWeight" data-type="int" min="0" max="100"></span>
@@ -985,7 +985,7 @@
         <span class="bl-hint sode__hint" id="flt-set-note" aria-live="polite"></span>
         <div class="sode__filters-set" id="flt-set-name-row" data-slot-off>
           <label class="sode__fld"><span class="bl-label sode__label">Name of the copy</span><input class="bl-input" id="flt-set-name" maxlength="32" placeholder="Name" aria-label="Filter set name" autocomplete="off"></label>
-          <label class="sode__fld sode__filters-scope" id="flt-set-scope-wrap"><span class="bl-label sode__label">Save the copy for</span><span class="bl-select-wrap"><select class="bl-select" id="flt-set-scope" aria-label="Save for"><option value="local">This browser</option><option value="global">Everyone</option></select></span></label>
+          <label class="sode__fld sode__filters-scope" id="flt-set-scope-wrap"><span class="bl-label sode__label">Save for</span><span class="bl-select-wrap"><select class="bl-select" id="flt-set-scope" aria-label="Save for"><option value="local">This browser</option><option value="global">Everyone</option></select></span></label>
           <button type="button" class="bl-btn bl-btn--commit" id="flt-set-name-ok">Save</button>
           <button type="button" class="bl-btn bl-btn--outline" id="flt-set-name-cancel">Cancel</button>
         </div>
@@ -1011,8 +1011,8 @@
       <div class="sode__filters-ed" id="flt-dst"></div>
     </div>
     <div class="bl-modal__footer sode-foot">
-      <button type="button" class="bl-btn" id="flt-clear">Clear all</button>
       <button type="button" class="bl-btn bl-btn--outline" id="flt-done">Cancel</button>
+      <button type="button" class="bl-btn" id="flt-clear">Clear all</button>
       <button type="button" class="bl-btn" id="flt-save">Save</button>
     </div>
   </div>
@@ -1123,8 +1123,8 @@
         <dt><kbd>Backspace</kbd></dt><dd>In the empty box: back one step. It does not close the Palette</dd>
       </dl>
     </div>
-    <div class="bl-modal__footer sode-foot">
-      <button type="button" class="bl-btn" id="keys-close">Close</button>
+    <div class="bl-modal__footer bl-modal__footer--end sode-foot">
+      <button type="button" class="bl-btn bl-btn--outline" id="keys-close">Close</button>
     </div>
   </div>
 </div>

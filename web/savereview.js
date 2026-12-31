@@ -18,7 +18,7 @@ let step = null; // the open run's handlers: { esc }
 function build() {
   if (ui) return;
   const body = el('div', 'bl-modal__body');
-  const back = btn('', '', null, 'review-back');
+  const back = btn('bl-btn--outline', '', null, 'review-back');
   const go = btn('bl-btn--commit', '', null, 'review-save');
   const dlg = modal({ titleId: 'review-title', title: '', cls: 'bl-modal--md', dialogId: 'review', body, foot: [back, go], onEsc: () => step?.esc() });
   ui = { title: dlg.title, body, back, go, dlg };

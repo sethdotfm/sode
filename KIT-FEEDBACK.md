@@ -233,6 +233,7 @@ Types:
 - **What happened:** `bl-badge::before` always draws a colored square. The owner wants the word, the text color, the edge and the fill to give the status.
 - **What was expected:** A badge modifier with no square.
 - **Workaround:** none since 2026-12-16. The owner chose "Kit wins everywhere" (ADR 0014 addendum), so Sode shows the kit's look as it is.
+- **Update 2026-12-31:** The design review of run 2 asks for this again. The square is also on words that are not a status, such as Administrator, Trusted, Default, Best and Kiosk mode. Sode keeps the kit's square, as the owner chose.
 - **Found by:** agent
 - **Reported:** no
 
@@ -767,4 +768,14 @@ Types:
 - **What was expected:** A button for a touch panel with a name area and a badge along the bottom, with text that follows the size of the button.
 - **Workaround:** The Sode-owned part `sode-tile` reads the kit's tokens (ADR 0015 addendum, 2026-12-30). It differs from `panels/SPEC.md` in these points. The confirmed source says "Showing here" and not ACTIVE. The way back says "Back" and not EXIT. A strip with no state is not drawn, and the button's fill goes on through its room. The words are not in capital letters. Its kitlook `ALLOW` entry is "Multiview picker buttons". The cells of the other Buttons panels use the strip and the dashed ring of a viewed destination too.
 - **Found by:** person
+- **Reported:** no
+
+### 2026-12-31 · gap · No look for the open page in an app toolbar
+
+- **Kit version:** 0.2.5
+- **Where:** web/panelsbar.js (`.sode-bar__tools`)
+- **What happened:** The page header has an icon link for each page. The kit gives `aria-current="page"` a look only in `bl-pagination`, not in `bl-toolbar__group`.
+- **What was expected:** A look for `aria-current="page"` on a ghost button in a toolbar.
+- **Workaround:** The group of icons also has the class `bl-pagination`. This is a choice of the overnight run, not confirmed by the owner.
+- **Found by:** agent
 - **Reported:** no

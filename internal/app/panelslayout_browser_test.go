@@ -123,7 +123,7 @@ func TestChromePanelsListLayout(t *testing.T) {
 
 	// A Find with no match says so on the Find box's edge and offers Clear.
 	b.eval(`(() => { const f = document.getElementById('panels-find'); f.value = 'zzz'; f.dispatchEvent(new Event('input', { bubbles: true })); })()`)
-	b.waitFor("no match", `document.querySelector('.sode-ov__empty')?.firstChild?.textContent === 'No panel has "zzz" in its name.' && !!document.querySelector('.sode-ov__empty [data-clear-find]')`)
+	b.waitFor("no match", `document.querySelector('.sode-ov__empty .bl-empty__msg')?.textContent === 'No panel has "zzz" in its name.' && !!document.querySelector('.sode-ov__empty [data-clear-find]')`)
 	b.shot("find-empty")
 	b.waitFor("the kit's empty state, in the list's middle", `(() => {
 		const e = document.querySelector('.sode-ov__empty'), l = document.getElementById('panels-list').getBoundingClientRect(), r = e.getBoundingClientRect();
