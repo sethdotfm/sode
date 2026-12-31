@@ -255,6 +255,9 @@ export const VERBS = {
   unprotect: { word: 'free protect', ask: 'free the Protect on', busy: 'Freeing…', resets: false },
 };
 export const planVerb = (plan) => VERBS[plan.verb].word;
+// How many routes the plan sends, as the head line of its preview counts them. 0 for a plan that is no take.
+export const planTakes = (plan, prot = new Map()) =>
+  planVerb(plan) === 'take' ? plan.items.filter((i) => refusedGroups(i.groups, prot.get(i)).length < i.groups.length).length : 0;
 export const planEmpty = (plan) => !plan.protect && !plan.items.some((i) => i.groups.length);
 
 function routeText(t, already = []) {

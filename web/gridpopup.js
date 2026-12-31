@@ -644,7 +644,7 @@ function fillRow(row) {
 
 // The main page's Take with staged routes (desktop.js). False when no confirm opened: no staged route applies now.
 export const stagedCount = () => routesOf({ staged }).length;
-// The routes the main page's Take sends now: box is host.route(), or null. 0 with nothing staged.
+// The routes the main page's Take sends now: box is host.route(), or null.
 export const takeRoutes = (box) => takeCount(routesOf({ staged }), box && boxNumbers(box));
 export function takeStaged() {
   if (!body) return false;

@@ -4,11 +4,12 @@
 import { $, el, on, commitLook } from './core.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
+import { takeWord } from './gridpanelphone.js';
 import { isLetter } from './keys.js';
 import { focusBox, settleFocus, trapTab } from './dialogkeys.js';
 import { NO_TAKE, onRouterChange, drawnAs, pinFoot, unpin, redrawBody, changeNote } from './confirmlive.js';
 
-// verb(plan) is the word for the title and button; summary(plan, { prot, spaceHint }) the body nodes; prompt(key, plan)
+// verb(plan) is the word for the title and button; count(plan, prot) is how many routes a take sends; summary(plan, { prot, spaceHint }) the body nodes; prompt(key, plan)
 // the foot's nodes. spaceHint: the
 // undo's follows box says Space ticks it. enter(): Enter also confirms. cfg(): settings with confirmLockoutMs, else
 // S.cfg. viaKeys: answered from the keyboard. refocus: a close puts focus back where it was. onOpen(body) runs after the
@@ -41,6 +42,7 @@ function browserKey(e) {
 export function keyConfirm({
   prompt,
   verb: verbOf,
+  count = () => 0,
   summary,
   enter = () => false,
   cfg = () => undefined,
@@ -96,7 +98,7 @@ export function keyConfirm({
       el('div', 'sode__prompt', ...(off ? [[stopText(plan, prot), 'Press Esc to cancel.'].filter(Boolean).join(' ')] : prompt(keyEl, plan))),
     );
     onOpen?.($('confirm-body'));
-    $('confirm-ok').replaceChildren(`${verb[0].toUpperCase()}${verb.slice(1)} `, cap);
+    $('confirm-ok').replaceChildren(verb === 'take' ? takeWord(count(plan, prot)) : `${verb[0].toUpperCase()}${verb.slice(1)}`, ' ', cap);
     $('confirm-ok').setAttribute('aria-keyshortcuts', key.toUpperCase());
     $('confirm-ok').disabled = true;
     commitLook($('confirm-ok'));

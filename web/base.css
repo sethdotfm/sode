@@ -531,7 +531,8 @@
   font-family: var(--bl-font-num);
   font-size: var(--bl-text-lg);
   height: var(--sode-h-confirm);
-  min-width: 8rem;
+  /* Room for "Take 999" and the key, so a route that a Protect stops changes no width. */
+  min-width: 13rem;
   padding: 0 var(--bl-space-8);
   white-space: nowrap;
 }

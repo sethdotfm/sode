@@ -214,7 +214,7 @@
   grid-column: -2;
   justify-self: end;
 }
-/* Room for "Take 128" (One Take, desktop.js), so Take and Clear do not move as the count changes. */
+/* Room for "Take 999" (One Take, desktop.js), so Take and Clear do not move as the count changes. */
 .bl-btn.sode__patch {
   min-width: 8rem;
   white-space: nowrap;
@@ -954,6 +954,10 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
 /* As wide as Confirm delete, its other label. */
 .sode-presets__delete {
   min-width: 9.5rem;
+}
+/* Room for "Take 999". */
+.sode-presets__take {
+  min-width: 6.5rem;
 }
 @media (max-width: 599.98px) {
   .sode-presets__body {

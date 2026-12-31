@@ -171,6 +171,7 @@ export function gridConfirm({ tally, settings, live, onTake, onClose }) {
   return keyConfirm({
     cfg,
     verb: (plan) => plan.verb,
+    count: (plan) => (plan.replace ? 0 : plan.items.length),
     now: live,
     polled: true,
     routes: (plan) => (plan.replace ? [] : gridPreview(plan).routes),

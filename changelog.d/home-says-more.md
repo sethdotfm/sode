@@ -1,0 +1,1 @@
+- Take gives the number of routes when it sends more than one. Home, the Confirm, the Presets dialog and the slider on a phone all do.

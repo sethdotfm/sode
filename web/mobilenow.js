@@ -78,5 +78,5 @@ export function stopOf(plan) {
     holds: out.map((i) => ({ label: i.dst.label, text: prot.get(i).holds.map(holdShort).join(', ') })),
     total: plan.items.length,
   });
-  return { ...stop, topic: stop.off ? block?.topic || '' : '' };
+  return { ...stop, prot, topic: stop.off ? block?.topic || '' : '' };
 }

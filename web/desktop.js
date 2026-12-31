@@ -54,6 +54,7 @@ import {
   VERBS,
   planVerb,
   planSummary,
+  planTakes,
   planRoutes,
   PREVIEW_DRAW,
 } from './plans.js';
@@ -540,6 +541,7 @@ let confirmRow = '';
 
 const confirm = keyConfirm({
   verb: planVerb,
+  count: planTakes,
   summary: planSummary,
   now: planNow,
   routes: planRoutes,
@@ -615,15 +617,15 @@ function clearEverything(focus = true) {
   dropStaged();
   clearAll(focus);
 }
-// Take counts what it sends when that is more than one route (One Take). A plain patch says Take. While a preset adds
-// patches it is Add in the add colour. disabled is for the Grid popup's Take: the page's own stays live, so a press with
+// Take counts what it sends when that is more than one route. While a preset adds patches it is Add in the add colour. disabled is for the Grid popup's Take: the page's own stays live, so a press with
 // empty boxes marks the box to fill. why: the reason that Take is off when Sode knows that the take sends nothing.
 function takeState() {
   const adding = presetAdd.active();
   const box = boxRoute();
   const plan = !adding && linked() ? takePlan(box) : null;
   const stop = plan && stopOf(plan);
-  return { word: adding ? 'Add' : takeWord(takeRoutes(box)), ok: adding, disabled: !adding && !box && !stagedCount(), why: stop?.off ? `${stop.text}.` : '' };
+  const n = plan ? planTakes(plan, stop.prot) : takeRoutes(box);
+  return { word: adding ? 'Add' : takeWord(n), ok: adding, disabled: !adding && !box && !stagedCount(), why: stop?.off ? `${stop.text}.` : '' };
 }
 function paintTakes() {
   const none = nothingToClear();
