@@ -6,7 +6,7 @@ import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
 import { isLetter } from './keys.js';
 import { focusBox, trapTab } from './dialogkeys.js';
-import { NO_TAKE, onRouterChange, drawnAs, pinFoot, unpin, redrawBody } from './confirmlive.js';
+import { NO_TAKE, onRouterChange, drawnAs, pinFoot, unpin, redrawBody, changeNote } from './confirmlive.js';
 
 // verb(plan) is the word for the title and button; summary(plan, { prot, spaceHint }) the body nodes; prompt(key, plan)
 // the foot's nodes. spaceHint: the
@@ -14,7 +14,8 @@ import { NO_TAKE, onRouterChange, drawnAs, pinFoot, unpin, redrawBody } from './
 // S.cfg. viaKeys: answered from the keyboard. refocus: a close puts focus back where it was. onOpen(body) runs after the
 // body is drawn. now(plan), if given, reads the names of the plan again and gives its prot of now. With it the open
 // confirm shows each change of the router (confirmlive.js). polled: the page polls and has no router events, so it calls
-// refresh() after each read. stopped(plan, prot): Take stays off. stopText(plan, prot): why, in the room of the prompt.
+// refresh() after each read. routes(plan, prot): the preview's routes, and words(levels, row) names their levels, for the
+// words of a change (changeNote). stopped(plan, prot): Take stays off. stopText(plan, prot): why, in the room of the prompt.
 // The open confirm, which a Lock closes.
 let shown = null;
 on('locking', () => shown?.close());
@@ -50,11 +51,14 @@ export function keyConfirm({
   onOpen,
   now = null,
   polled = false,
+  routes = () => [],
+  words,
   stopped = () => false,
   stopText = () => '',
 }) {
   let cur = null; // { plan, prot, text, key, lock }
   let lastKey = '';
+  const note = changeNote();
   let back = null; // what had focus before the dialog opened
 
   function end() {
@@ -87,6 +91,7 @@ export function keyConfirm({
     $('confirm-dialog').toggleAttribute('data-after-picker', !!plan.afterPicker);
     $('confirm-body').replaceChildren(
       ...nodes,
+      ...[now && note.node(routes(plan, prot), words)].filter(Boolean),
       el('div', 'sode__prompt', ...(off ? [[stopText(plan, prot), 'Esc to cancel.'].filter(Boolean).join(' ')] : prompt(keyEl, plan))),
     );
     onOpen?.($('confirm-body'));
@@ -132,6 +137,7 @@ export function keyConfirm({
       const a = document.activeElement;
       if (!cur && a && a !== document.body && !$('confirm').contains(a)) back = a;
       if (now) prot = now(plan);
+      note.reset();
       draw(plan, prot, summary(plan, { prot, spaceHint }));
       $('confirm').hidden = false;
       shown = api;

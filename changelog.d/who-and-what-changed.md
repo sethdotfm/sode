@@ -1,0 +1,2 @@
+- History says Guest for a take by a person who was not signed in. Open a stacked row to see who made each change.
+- When a current route changes while a Confirm is open, the Confirm says what it was and what it is now. This applies on the main page, the phone, Grid panels and takes through tie lines.

@@ -101,11 +101,13 @@ const gridSwatches = (tally, on) =>
 // A route is one destination, so the question counts what the preview's head line counts.
 export const takeTitle = (plan) => `Take ${routeCount(plan.items.length)}?`;
 
+const gridWords = (tally, levels) => `${levels.length === 1 ? 'Level' : 'Levels'} ${levelTextOf(levels, tally.levels, tally.levelNumbering)}`;
+
 // A take: "Take 2 routes?", then the preview table.
 function takeRows(tally, plan) {
   const draw = {
     bar: (levels) => gridSwatches(tally, levels),
-    words: (levels) => `${levels.length === 1 ? 'Level' : 'Levels'} ${levelTextOf(levels, tally.levels, tally.levelNumbering)}`,
+    words: (levels) => gridWords(tally, levels),
   };
   return [el('div', null, takeTitle(plan)), ...previewNodes(gridPreview(plan), draw)];
 }
@@ -171,6 +173,8 @@ export function gridConfirm({ tally, settings, live, onTake, onClose }) {
     verb: (plan) => plan.verb,
     now: live,
     polled: true,
+    routes: (plan) => (plan.replace ? [] : gridPreview(plan).routes),
+    words: (levels) => gridWords(tally(), levels),
     stopped: gridStopped,
     summary: (plan) => gridSummary(plan, tally()),
     onOpen(body) {

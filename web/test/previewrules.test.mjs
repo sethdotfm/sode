@@ -110,9 +110,9 @@ test('nowRows: a source not known or nothing routed has no id', () => {
       (r) => `S${r.src}`,
     ),
     [
-      { id: 'R 4', levels: [1], show: 'S4' },
-      { id: null, levels: [2], show: 'S-1' },
-      { id: null, levels: [3], show: 'Snull' },
+      { id: 'R 4', src: 4, levels: [1], show: 'S4' },
+      { id: null, src: -1, levels: [2], show: 'S-1' },
+      { id: null, src: null, levels: [3], show: 'Snull' },
     ],
   );
 });

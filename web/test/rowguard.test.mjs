@@ -67,7 +67,8 @@ test('a take of the person who was signed in before in this tab is not the own o
 test('an Undo of another change names whose it is', () => {
   assert.equal(who([{ id: 1, ext: true }]), 'Not your change: External');
   assert.equal(who([{ id: 1, client: 'Ben' }]), 'Not your change: by Ben');
-  assert.equal(who([{ id: 1, client: '10.0.0.4' }]), 'Not your change: made in another browser or tab');
+  assert.equal(who([{ id: 1, client: '10.0.0.4' }]), 'Not your change: by Guest, in another browser or tab');
+  assert.equal(who([{ id: 1, client: 'Zed' }]), 'Not your change: made in another browser or tab');
   assert.equal(
     who([
       { id: 1, client: 'Ana' },
