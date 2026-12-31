@@ -11,7 +11,7 @@ Spec: #1086. The notes column starts with the ticket name.
 | #1091 | panels | merged | work/1091 | T3 |
 | #1092 | panels | merged | work/1092 | T4 |
 | #1093 | panels | merged | work/1093 | T5 |
-| #1094 | panels | todo |  | T7 |
+| #1094 | panels | running | work/1094 | T7 |
 | #1095 | panels | todo |  | T8 |
 | #1096 | panels | todo |  | T26 |
 | #1097 | panels | todo |  | T9 |
