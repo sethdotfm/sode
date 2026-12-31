@@ -1,3 +1,4 @@
 - **Save for** is one list in each place: presets, filter sets, checkpoint sets and templates.
 - **Each dialog has its buttons in one order.** Cancel or Close is at the left, and the action is at the right.
 - **An empty list says what to do next.** Each one has a title and one sentence. A new Buttons panel says how to add the first name.
+- **The page header is the same on each page.** Its icons keep one place and one order, and the icon of the open page is marked. The title says the page, as in Sode Settings. On a phone, the router address is only in the router list.

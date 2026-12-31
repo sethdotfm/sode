@@ -768,3 +768,13 @@ Types:
 - **Workaround:** The Sode-owned part `sode-tile` reads the kit's tokens (ADR 0015 addendum, 2026-12-30). It differs from `panels/SPEC.md` in these points. The confirmed source says "Showing here" and not ACTIVE. The way back says "Back" and not EXIT. A strip with no state is not drawn, and the button's fill goes on through its room. The words are not in capital letters. Its kitlook `ALLOW` entry is "Multiview picker buttons". The cells of the other Buttons panels use the strip and the dashed ring of a viewed destination too.
 - **Found by:** person
 - **Reported:** no
+
+### 2026-12-31 · gap · No look for the open page in an app toolbar
+
+- **Kit version:** 0.2.5
+- **Where:** web/panelsbar.js (`.sode-bar__tools`)
+- **What happened:** The page header has an icon link for each page. The kit gives `aria-current="page"` a look only in `bl-pagination`, not in `bl-toolbar__group`.
+- **What was expected:** A look for `aria-current="page"` on a ghost button in a toolbar.
+- **Workaround:** The group of icons also has the class `bl-pagination`. This is a choice of the overnight run, not confirmed by the owner.
+- **Found by:** agent
+- **Reported:** no

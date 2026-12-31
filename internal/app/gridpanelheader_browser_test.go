@@ -26,7 +26,7 @@ func TestChromeGridPanelHeader(t *testing.T) {
 		const shown = [...tools.querySelectorAll('a, button')].filter((n) => n.getClientRects().length);
 		const ids = shown.map((n) => n.id || n.getAttribute('aria-label'));
 		return document.querySelector('.sode-panels__head').hidden && !document.getElementById('panel-title').getClientRects().length &&
-			ids.join() === 'Settings,Panels,Save a copy,panel-screen' && shown.length === 4 &&
+			ids.join() === 'Panels,Settings,Save a copy,panel-screen' && shown.length === 4 &&
 			shown.every((n) => { const r = n.getBoundingClientRect(); return n.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)); });
 	})()`)
 	b.shot("header-copy")

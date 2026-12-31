@@ -477,10 +477,10 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   inset: auto;
   position: relative;
 }
-/* The big title shows the name on Home, so the toolbar does not. Settings opens in the same page and leaves it out too,
-   so the icons keep their place (setup keeps it). The start rule goes with it. */
-:root[data-layout="desktop"]:not([data-sode-setup]) .sode-home-bar > :is(.sode-panels__title, .sode-bar__rule--start) {
-  display: none;
+/* The big title shows the name on Home, so the toolbar does not. The title keeps its room, so the icons have the place
+   that they have on each other page. */
+:root[data-layout="desktop"]:not([data-sode-setup], [data-view="settings"]) .sode-home-bar > :is(.sode-panels__title, .sode-bar__rule--start) {
+  visibility: hidden;
 }
 /* The page starts below the bar (panelsbar.js measures its height, which grows when it wraps). */
 :root[data-layout="desktop"] .sode {

@@ -46,6 +46,7 @@ function panelsLink() {
   n.href = 'panels';
   n.setAttribute('aria-label', 'Panels');
   setTip(n, 'Panels');
+  if (PAGE === 'panels') n.setAttribute('aria-current', 'page');
   return n;
 }
 
@@ -91,18 +92,18 @@ function docsIcon() {
   return n;
 }
 
-// The bar's buttons in display order: first, Panels (with panels), Palette, settings, Docs. first is false on Home, else the
-// Home link. settings is Home's own button, else a link (settings.js opens the view at #settings). leave is the
-// page's unsaved-edits rule (paneleditor.js); it guards only the links made here. own false leaves out Palette and Settings,
-// for a page that needs no sign-in (/panels/public).
-export function barLinks({ panels = false, leave = null, first = null, settings = null, own = true } = {}) {
+// The bar's buttons, in one order on every page, so each has one place: Home, Panels, Palette, Settings, Docs. settings
+// is Home's own button, else a link (settings.js opens the view at #settings). leave is the page's unsaved-edits rule
+// (paneleditor.js); it guards only the links made here. own false leaves out Palette and Settings, for a page that needs
+// no sign-in (/panels/public).
+export function barLinks({ leave = null, settings = null, own = true } = {}) {
   const link = (a) => {
     if (leave) guard(a, leave);
     return a;
   };
   return [
-    first ?? link(homeLink()),
-    panels && link(panelsLink()),
+    link(homeLink()),
+    link(panelsLink()),
     own && paletteButton(),
     own && (settings ?? link(iconLink('sode-bar__settings', 'settings', 'Settings', './#settings'))),
     PAGE !== 'panel' && docsIcon(),
@@ -132,7 +133,8 @@ export function panelsBar(head, opts = {}) {
   barTitle(title, 'Sode', title.dataset.page);
   title.classList.add('bl-toolbar__title');
   head.querySelector('.sode-panels__spacer, .sode-log__spacer')?.classList.add('bl-toolbar__spacer');
-  const tools = el('div', 'bl-toolbar__group sode-bar__tools', ...barLinks(opts));
+  // bl-pagination has the kit's one look for the link of the open page (KIT-FEEDBACK.md).
+  const tools = el('div', 'bl-toolbar__group bl-pagination sode-bar__tools', ...barLinks(opts));
   title.after(rule('sode-bar__rule--start'), tools);
   head.classList.add('bl-toolbar', 'sode-bar');
   let conn = opts.conn;

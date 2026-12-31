@@ -247,9 +247,7 @@ body {
 .sode-panels__device-input {
   width: 14rem;
 }
-/* In a panel's header the field adds no height to the row, so Rename moves no cell. */
 #panel-instance > .sode-panels__device-input {
-  margin-block: calc((var(--bl-control-h-sm) - var(--bl-control-h)) / 2);
   max-width: 100%;
 }
 .sode-panels__spacer {
