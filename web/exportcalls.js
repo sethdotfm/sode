@@ -104,10 +104,13 @@ export const noteBackup = (at) => {
 
 export const lastBackup = () => readStr(LAST_BACKUP);
 
-// A sign-in as someone else, or a sign-out, ends what the token stood for.
-on('access', () => {
+// A sign-in as someone else, or a sign-out, ends what the token stood for. So can a saved config (a new hello): an
+// access preset ends sign-ins. This runs before the readers of a hello, which import this module (scheduledbackup.js).
+const forget = () => {
   token = null;
-});
+};
+on('access', forget);
+on('hello', forget);
 
 // The scheduled backups (internal/app/schedbackup.go).
 export const getBackups = async (signal) => (await call('api/backups', { signal })).json();

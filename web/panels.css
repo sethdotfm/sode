@@ -1305,10 +1305,9 @@ body {
 /* The armed Delete reads "Press again to delete". It has the room for both labels, so it does not move. It is alone in its
    row, so it can be wider than its column. */
 .sode-ov__acts .sode-ov__delete {
-  grid-column: -2 / -1;
+  grid-column: 1 / -1;
   justify-self: end;
-  min-width: min(12.5rem, 100%);
-  width: 100%;
+  width: max(min(12.5rem, 100%), (100% - 2 * var(--bl-space-3)) / 3);
 }
 /* A dialog's fields, then its buttons at the left with the reason beside them. */
 .sode-ov__fields {
