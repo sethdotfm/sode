@@ -553,6 +553,9 @@
 .sode__scrim > .sode__filters.sode__users-dlg {
   width: min(76rem, calc(100vw - var(--bl-space-8) * 2));
 }
+.sode__users-dlg > .sode-foot > span {
+  align-self: center;
+}
 /* One top edge and room for one error line, so a wrong PIN moves neither the fields nor the buttons. */
 :root:not([data-layout="phone"]) .sode__scrim > :is(.sode__pinprompt, .sode-lock__pin-dlg) {
   align-self: flex-start;
