@@ -1,3 +1,4 @@
+import { resultText } from './gridpanelstage.js';
 import {
   el,
   S,
@@ -280,14 +281,16 @@ function takeResult(m) {
   if (!b) return;
   takes.delete(m.id);
   noteOwn([m.entry], S.hist);
-  b.results.push({ ...b.byId.get(m.id), ok: m.ok, err: m.err, entry: m.entry, already: m.already || [] });
+  b.results.push({ id: m.id, ...b.byId.get(m.id), ok: m.ok, err: m.err, entry: m.entry, already: m.already || [] });
   if (b.results.length < b.byId.size) return;
   const undo = b.verb === 'undo';
   const dsts = countEnds(b.results.map((r) => r.dst));
+  // Answers come in any order; the banner has the order of the Confirm.
+  b.results.sort((x, y) => x.id - y.id);
   const failed = b.results.filter((r) => !r.ok);
   if (!failed.length) {
     const many = dsts > 1 ? ` ${dsts} destinations` : '';
-    const title = undo ? `Undone${many && ' on' + many}` : b.verb === 'putback' ? 'Put back' : `Success${many && ':' + many}`;
+    const title = undo ? `Undone${many && ' on' + many}` : b.verb === 'putback' ? 'Put back' : resultText(b.results.length);
     showResult('ok', title, capped(b.results.map((r) => routeText(r, r.already))));
     return;
   }

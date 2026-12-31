@@ -132,7 +132,13 @@ export function createPageBar(host, act) {
 
   async function remove(pages, i) {
     const cells = leadsText(leadsTo(last.panel, pages[i].id));
-    if (await ask.ask(`Delete Page ${i + 1}, ${pageLabel(pages[i], i)}, and its cells? Undo cannot bring it back.${cells}`, 'Delete', 'bl-btn--danger'))
+    if (
+      await ask.ask(
+        `Delete Page ${i + 1}${pages[i].name?.trim() ? `, ${pageLabel(pages[i], i)},` : ''} and its cells? Undo cannot bring it back.${cells}`,
+        'Delete',
+        'bl-btn--danger',
+      )
+    )
       act.remove(i);
   }
 

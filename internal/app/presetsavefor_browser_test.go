@@ -70,7 +70,7 @@ func TestChromePresetSaveFor(t *testing.T) {
 
 	// The filter set copy keeps its own start.
 	b.eval(`document.querySelector('[data-filters]').click(); true`)
-	b.waitFor("Save as… of the filter sets", `!!document.getElementById('flt-set-saveas').offsetParent && !document.getElementById('flt-set-saveas').disabled`)
+	b.waitFor("Save as… of the filter sets", `!!document.getElementById('flt-set-saveas').offsetParent && !document.getElementById('flt-set-saveas').matches('[aria-disabled="true"]')`)
 	b.eval(`document.getElementById('flt-set-saveas').click(); true`)
 	b.waitFor("a filter set copy is for This browser", `document.getElementById('flt-set-scope').offsetParent && document.getElementById('flt-set-scope').value === 'local'`)
 	b.check()

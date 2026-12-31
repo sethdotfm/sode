@@ -124,7 +124,7 @@ func TestChromeTiePickerConfirmBack(t *testing.T) {
 	}
 	b.waitFor("the letter unlocks", `!document.getElementById('tieconfirm-take').disabled`)
 	b.eval(`document.getElementById('tieconfirm-dialog').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})); true`)
-	b.waitFor("Enter does nothing", `document.getElementById('tieconfirm').hidden === false && !document.getElementById('result').textContent.includes('Success')`)
+	b.waitFor("Enter does nothing", `document.getElementById('tieconfirm').hidden === false && !/routes? taken/.test(document.getElementById('result').textContent)`)
 	b.shot("confirm")
 	b.eval(`document.getElementById('tieconfirm-dialog').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true})); true`)
 	b.waitFor("Esc goes back to the picker with TIE 2 and its Protect kept", `document.getElementById('tieconfirm').hidden && document.getElementById('tiepick').hidden === false
@@ -144,6 +144,6 @@ func TestChromeTiePickerConfirmBack(t *testing.T) {
 	b.waitFor("Review unlocks again", `!document.getElementById('tiepick-take').disabled`)
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
 	b.tieConfirm()
-	b.waitFor("the result says Success via TIE 2", `(() => { const t = document.getElementById('result').textContent; return t.includes('Success') && t.includes('Via TIE 2') && t.includes('then Protect TIE 2'); })()`)
+	b.waitFor("the result says that it was taken via TIE 2", `(() => { const t = document.getElementById('result').textContent; return /routes? taken/.test(t) && t.includes('Via TIE 2') && t.includes('then Protect TIE 2'); })()`)
 	b.check()
 }

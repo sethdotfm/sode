@@ -3,6 +3,7 @@
 // for a new PIN for the file's first Administrator. After the restore the page reloads into sign-in.
 
 import { $, el, request } from './core.js';
+import { selfReload } from './leaveguard.js';
 import { applyBrowser } from './browserapply.js';
 import { failedLines, lostText } from './importrules.js';
 import { restorePinProblem, pinMistake, pinsDiffer, restoreFailedText, restoreRefused } from './setupwizardrules.js';
@@ -66,7 +67,7 @@ async function send(file, pin = '') {
     const failed = out?.plan ? failedLines(out.plan, out.failed) : [];
     const refused = restoreRefused(out);
     if (failed.length || refused.length || lost) return showFailed(failed, refused, lost);
-    location.reload();
+    selfReload();
   } catch (e) {
     busy = false;
     say(e.message);
@@ -106,7 +107,7 @@ function showFailed(failed, refused, lost) {
   if (failed.length) part(restoreFailedText(failed.length), failed);
   if (refused.length) part('The restore is complete, but Sode did not restore these items:', refused);
   if (lost) part(lost);
-  showPage('Restore from a backup', body, { label: 'Open Sode', go: () => location.reload() });
+  showPage('Restore from a backup', body, { label: 'Open Sode', go: () => selfReload() });
   $('setup-next').focus();
 }
 

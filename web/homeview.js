@@ -4,7 +4,7 @@
 import { $, on, emit } from './core.js';
 import { closePalette, unsavedEdits } from './palette.js';
 import { closeOpenConfirm } from './keyconfirm.js';
-import { closeShown, escShown, dialogShown } from './dialogkeys.js';
+import { closeShown, escShown, dialogShown, focusHome } from './dialogkeys.js';
 import { gridShown, hideGrid } from './gridpopup.js';
 import { isOpen } from './settingsform.js';
 import { layout } from './layout.js';
@@ -16,6 +16,10 @@ const RUN = {
   // Settings' Exit: with unsaved changes the first try warns and the second discards (settings.js).
   exitSettings: () => emit('settingsClose'),
 };
+focusHome(() =>
+  layout() === 'phone' ? null : gridShown() ? document.querySelector('#grid-pop .sode-gridpanel__scroll') : $(isOpen() ? 'settings-find' : 'src'),
+);
+
 const TRIED = { closeDialogs: 'dialogs', escDialogs: 'dialogs', exitSettings: 'settings' };
 
 on('homeKey', () => {

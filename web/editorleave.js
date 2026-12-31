@@ -9,8 +9,8 @@ import { editorTarget } from './editorrules.js';
 
 let shown = null;
 
-// Answers 'save', 'drop' or null (Stay, Escape, the backdrop or the Lock). name is '' for a new panel that was never
-// saved. Stay has the focus.
+// Answers 'save', 'drop' or null (Keep editing, Escape, the backdrop or the Lock). name is '' for a new panel that was never
+// saved. Keep editing has the focus.
 export function askLeave(name, back) {
   shown?.close(null);
   // The next question can open with its button in the same place, so a second press does nothing.
@@ -18,7 +18,7 @@ export function askLeave(name, back) {
     guardNext();
     q.close(v);
   };
-  const stay = btn('bl-btn--outline', 'Stay', answer(null), 'ed-leave-stay');
+  const stay = btn('bl-btn--outline', 'Keep editing', answer(null), 'ed-leave-stay');
   const q = (shown = question({
     back,
     titleId: 'ed-leave-title',
@@ -32,15 +32,13 @@ export function askLeave(name, back) {
       el(
         'p',
         null,
-        name
-          ? `${name} has changes that are not saved. If you leave without saving, they are lost.`
-          : 'This new panel is not saved. If you leave without saving, it is lost.',
+        name ? `${name} has changes that are not saved. If you discard them, they are lost.` : 'This new panel is not saved. If you discard it, it is lost.',
       ),
     ),
     foot: [
       stay,
-      btn('bl-btn--danger', 'Leave without saving', answer('drop'), 'ed-leave-drop'),
-      btn('bl-btn--commit', 'Save and leave', answer('save'), 'ed-leave-save'),
+      btn('bl-btn--danger', 'Discard and exit', answer('drop'), 'ed-leave-drop'),
+      btn('bl-btn--commit', 'Save and exit', answer('save'), 'ed-leave-save'),
     ],
   }));
   stay.focus();
@@ -90,7 +88,7 @@ export function createLeave(ed) {
     history.pushState({ ed: at }, '', url);
   }
 
-  // The address goes back to the open panel before the question. So a save, a reload and Stay all find it there.
+  // The address goes back to the open panel before the question. So a save, a reload and Keep editing all find it there.
   window.addEventListener('popstate', async () => {
     const to = history.state?.ed;
     if (step) {

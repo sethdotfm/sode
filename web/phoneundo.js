@@ -1,6 +1,6 @@
 // Undo in the phone's History head: the newest take that this person made in this browser, as Ctrl+Z does it. Rows come and
 // go under a finger, so this button has its own place, and only the person's own takes change what it undoes.
-import { $, S, on, needsLink } from './core.js';
+import { $, S, on, needsLink, setLinkDisabled, setOff, linked } from './core.js';
 import { undoStep } from './undostep.js';
 import { ownTakes, redoSteps } from './stepback.js';
 import { actorUser } from './lockrules.js';
@@ -33,8 +33,9 @@ export function phoneUndo(sheetFor) {
 
   function paint() {
     const step = picking() ? null : live();
-    b.disabled = !step;
-    b.setAttribute('aria-label', step ? step.label : 'Undo: nothing of yours to undo');
+    setOff(b, step ? '' : picking() ? 'Undo is off while you pick rows for a preset' : 'Nothing of yours to undo');
+    if (step) setLinkDisabled(b, !linked());
+    b.setAttribute('aria-label', step ? step.label : 'Undo');
   }
 
   b.addEventListener('click', (e) => {
@@ -43,6 +44,6 @@ export function phoneUndo(sheetFor) {
     sheetFor(step.plan);
   });
   // `result` too: a take is this tab's own only after its row came in.
-  for (const ev of ['history', 'result', 'access', 'profile', 'names', 'pick', 'hello']) on(ev, paint);
+  for (const ev of ['history', 'result', 'access', 'profile', 'names', 'pick', 'hello', 'conn']) on(ev, paint);
   paint();
 }

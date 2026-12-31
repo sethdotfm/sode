@@ -30,7 +30,7 @@ import { stripList } from './striplist.js';
 import { statusBadge, presetStatus } from './brokenview.js';
 import { inboxUser } from './inbox.js';
 import { sendCopy } from './sendcopy.js';
-import { focusBox } from './dialogkeys.js';
+import { focusBox, giveFocus } from './dialogkeys.js';
 import { menuButton } from './menubutton.js';
 import { routesView } from './presetroutes.js';
 import { presetAdders } from './presetadders.js';
@@ -624,7 +624,8 @@ function closeNow() {
   target.close();
   target = browser;
   dirty = false;
-  if (back?.isConnected) back.focus();
+  // A save draws the strip again, with a new More.
+  giveFocus(back?.isConnected ? back : [...document.querySelectorAll('.sode__presets-all')].find((n) => n.offsetParent));
 }
 
 on('presetsOpen', (at) => openDialog(at || null));

@@ -7,7 +7,7 @@
 // S.cfg late, or never when the socket is blocked.
 import { el, S, labelNode } from './core.js';
 import { bigScroll, SCROLLERS } from './bigscroll.js';
-import { strong, takeQuestion, planItemHead } from './confirmtext.js';
+import { strong, takeQuestion, planItemHead, keySentence } from './confirmtext.js';
 import { previewNodes, levelSwatches } from './preview.js';
 import { nowRows as previewNow } from './previewrules.js';
 import { keyConfirm } from './keyconfirm.js';
@@ -185,7 +185,7 @@ export function gridConfirm({ tally, settings, live, onTake, onClose }) {
     // As on the main page (desktop.js): Enter also confirms when the setting says so.
     enter: () => !!cfg()?.confirmEnter,
     refocus: true,
-    prompt: (key, plan) => ['Press ', key, cfg()?.confirmEnter ? ' or Enter' : '', ` to ${plan?.verb === 'undo' ? 'confirm' : 'take'}. Press Esc to cancel.`],
+    prompt: (key, plan) => keySentence(key, plan.verb, cfg()?.confirmEnter),
     onTake: (plan) => onTake(plan),
     onClose: (plan) => onClose(plan),
   });

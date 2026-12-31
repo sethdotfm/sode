@@ -121,8 +121,8 @@ export default [
         {
           patterns: [
             {
-              regex: '^(?!\\./(tooltip|tiphost|sprite|fuzzy|buildrules|routerprefix|routerlinkrules|elrules)\\.js$)',
-              message: 'core.js imports only ./tooltip.js, ./tiphost.js, ./sprite.js, ./fuzzy.js, ./buildrules.js, ./routerprefix.js, ./routerlinkrules.js and ./elrules.js.',
+              regex: '^(?!\\./(tooltip|tiphost|sprite|fuzzy|buildrules|routerprefix|routerlinkrules|elrules|leaveguard)\\.js$)',
+              message: 'core.js imports only ./tooltip.js, ./tiphost.js, ./sprite.js, ./fuzzy.js, ./buildrules.js, ./routerprefix.js, ./routerlinkrules.js, ./elrules.js and ./leaveguard.js.',
             },
           ],
         },

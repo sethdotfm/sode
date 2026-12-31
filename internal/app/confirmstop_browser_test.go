@@ -47,7 +47,7 @@ func TestChromeConfirmStopsWithEachDestinationHeld(t *testing.T) {
 	spots := `JSON.stringify(['confirm-cancel', 'confirm-ok'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); }))`
 	prompt := `document.querySelector('#confirm-body .sode__prompt').textContent`
 	out := `document.querySelectorAll('#confirm-body .sode-preview tbody tr[data-state="out"]').length`
-	stopped := `document.getElementById('confirm-ok').disabled && ` + prompt + ` === 'Nothing to take: each destination is protected. Esc to cancel.'`
+	stopped := `document.getElementById('confirm-ok').disabled && ` + prompt + ` === 'Nothing to take: each destination is protected. Press Esc to cancel.'`
 	before := b.eval(spots).(string)
 
 	holdDst(a, uid, d1, swp08.KindProtect, true)

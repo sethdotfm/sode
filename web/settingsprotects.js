@@ -125,7 +125,7 @@ function rowNode(r, rt) {
     const no = btn('bl-btn--outline', 'Cancel', () => endAsk(true));
     no.dataset.act = 'cancel';
     const text = el('span', null, `Free the Protect on ${r.label}, every level? ${holdLabel(r.hold)}.`);
-    node.append(el('td', { colSpan: COLS - 2 }, el('div', 'sode__prow-confirm', text, el('span', 'sode__prompt', 'Press', keyEl, 'to confirm', ok, no))));
+    node.append(el('td', { colSpan: COLS - 2 }, el('div', 'sode__prow-confirm', text, el('span', 'sode__prompt', 'Press', keyEl, 'to free.', ok, no))));
     return node;
   }
   if (d) {

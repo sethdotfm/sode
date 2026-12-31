@@ -99,8 +99,13 @@ export function gridHold(n, brief = false) {
   return { icon: holdLook(h).icon, text: brief ? holdWord(h) : holdShort(h) + more, tip: protectedText(p), owner: h.owner };
 }
 
-// The badge Sode's own new Protect gets: it is the signed-in user's, or Sode's with nobody signed in.
-const newHold = () => holdBadge(me ? { mine: true, owner: 'you' } : { sode: true, owner: 'sode', by: '' });
+// The badge of the Protect that a Confirm asks for: the signed-in user's, or Sode's with nobody signed in. Nothing is
+// protected yet, so it says what will be.
+function newHold() {
+  const b = holdBadge(me ? { mine: true, owner: 'you' } : { sode: true, owner: 'sode', by: '' });
+  b.textContent = `Will be ${b.textContent[0].toLowerCase()}${b.textContent.slice(1)}`;
+  return b;
+}
 
 // One Protect action on one or many destinations: one message and one History Group. on: true sets, false frees.
 // protect.dsts is [{dst, undo}], as the wire's protect.dsts (docs/agents/server.md); undo is the History entry or null.

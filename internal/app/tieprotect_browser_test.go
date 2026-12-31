@@ -79,7 +79,7 @@ func TestChromeTiePickerProtect(t *testing.T) {
 	b.tieConfirm()
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 3, 11)
-	b.waitFor("the result says Success and names the Protect", `(() => { const t = document.getElementById('result').textContent; return t.includes('Success') && t.includes('then Protect TIE 1'); })()`)
+	b.waitFor("the result says that it was taken and names the Protect", `(() => { const t = document.getElementById('result').textContent; return /routes? taken/.test(t) && t.includes('then Protect TIE 1'); })()`)
 	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(50 * time.Millisecond) {
 		body := apiDo(a, "GET", "/api/v1/protected?router="+uids[0], ana, nil).Body.String()
 		if strings.Contains(body, `"dst":5,`) && strings.Contains(body, `"sodeUser":"Ana"`) {
@@ -110,6 +110,6 @@ func TestChromeTiePickerProtect(t *testing.T) {
 	b.waitFor("the picker closes", `document.getElementById('tiepick').hidden`)
 	b.tieConfirm()
 	routerTallyHas(t, a, ana, uids[1], 4, 11)
-	b.waitFor("the result says Success", `document.getElementById('result').textContent.includes('Success')`)
+	b.waitFor("the result says that it was taken", `/routes? taken/.test(document.getElementById('result').textContent)`)
 	b.check()
 }
