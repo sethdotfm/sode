@@ -3,7 +3,7 @@
 run: 1
 phase: building
 session: session_01EGyR6Mq3UnVmipbzDiQohn
-last step: 2026-12-31T07:51:10Z Early reviews done, no must-fix; fixes on work/review-1; T26 is built
+last step: 2026-12-31T07:54:01Z Owner's usage cap recorded: 20% in total by the end of run 2
 heartbeat: 2026-12-31T07:52:20Z
 
 Approved: run 1 with its merge into main after the gate, then run 2 with no merge. Run 3 after the owner merged run 2.
@@ -15,3 +15,9 @@ Approved: run 1 with its merge into main after the gate, then run 2 with no merg
 - `gh` write to sethdotfm/sode: works (REST only. `gh auth status` and `gh issue list` fail here since GraphQL is off, so `check.py` reads the issues through a REST stand-in outside the repo).
 - `belaylab/ui`: read works (0.2.5 is there). No write, so run 1 does without it, as SETUP.md allows.
 - Docker: no daemon here. Compose checks run in CI.
+
+## Usage cap (owner, in the session of run 1, 2026-12-31 07:52Z)
+The owner said: "This project has used 10% of my limit so far. I don't want to use more than 20% in total by the end of round 2."
+- This goes before the plans of run 1 and run 2. A session cannot read the owner's usage meter.
+- No agent that the plan does not need. One builder at a time where it can be. No speculative reviews.
+- After run 1 is merged, stop and ask the owner for the meter. Do not start run 2 before the owner answers. A session that the schedule starts obeys this too: it ends at once if the state is "waits for the owner's meter".
