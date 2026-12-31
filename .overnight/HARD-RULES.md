@@ -3,7 +3,7 @@
 From two Fable reviews and the owner, 2026-12-30. An engineer acts on a look or a word before thinking. A break of one of these is a must-fix in each run, and each rule gets a check in CI. AGENTS.md gets this list in run 1.
 
 1. **A press changes only what the screen names.** When the destination that a source press changes is not on this Page, the line over the grid names it: "Changing DSM1".
-2. **Take says how many routes it sends** when it sends more than one, or one that is not on this Page. On each panel, not only on Multiview.
+2. **Take says how many routes it sends** when it sends more than one, or one that this Page does not name. On each panel, not only on Multiview.
 3. **A failure stays until a person acts on it.** No clock removes "not confirmed", a refusal or a failed take. The help line never covers one.
 4. **A guard always says its next step.** "Press again" and "Hold to take" show with any caption.
 5. **Finished looks finished.** Five seconds after a good take, a cell looks as it did before it, but for the mark of the current source. No state that is not a failure has a color that reads as failure red, in either theme.
