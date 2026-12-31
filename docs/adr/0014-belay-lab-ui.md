@@ -90,6 +90,12 @@ The owner did not like the Lock as a kit dialog: "I don't like the new lock scre
 
 New `ALLOW` entry in `web/test/kitlook.test.mjs`: "Pre-refresh Lock" (40). The Lock's motion moved there from "Motion restored". KIT-FEEDBACK.md: The Lock is not a dialog.
 
+## Addendum (2026-12-31): A real PIN field on the Lock
+
+The owner asked for a real PIN field on 2026-12-30. The PIN pad gets one, so that a screen reader, voice control, a paste and a password manager can use it. The field is transparent and lies over the dots at their full size. The look of the Lock does not change, but for the kit's focus ring on the dots row.
+
+The five looks that it needs are a choice of the overnight run, and the owner has not confirmed them yet. The "Pre-refresh Lock" entry goes from 40 to 45: no border, transparent background and text, the text size (iOS zooms in on less than 16 px), and opacity 0 while Chrome shows its own fill colors.
+
 ## Update (2026-12-31): the kit is 0.2.5
 
 `web/vendor/belay-ui/` holds the files of the 0.2.5 release as they are. The warn and commit yellow is gold, and the overlay shadow is darker in the dark theme. Two new parts of the kit are not in use yet: the big scroll bar (`js/bigscroll.js`) and Scale Auto. Sode keeps `web/bigscroll.js` and its fixed Scale steps. `panels/` is a draft for control panels and is there for reference. Sode embeds only the kit's `css/`, `fonts/`, `icons/`, `js/` and license files, so a browser gets none of the kit's docs.
