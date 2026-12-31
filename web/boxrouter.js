@@ -5,8 +5,11 @@
 import { S, el, icon, on, routerData, setTip } from './core.js';
 import { readJSON, writeJSON } from './store.js';
 import { hideTip } from './tooltip.js';
+import { keyLabel, ariaKeys, chord } from './keys.js';
 
 const KEY = 'sode-box-routers';
+// The desktop's key for the router button of the box with the focus (desktopkeys.js).
+export const ROUTER_CHORD = 'alt+r';
 
 // boxRouter is the default router of box k, as a routerData UID: blank for the first router.
 export function boxRouter(k) {
@@ -34,26 +37,26 @@ export function nextBoxRouter(k) {
 }
 
 // paintBoxRouter shows router uid on button b of box k: "Router B", with the router title in the tip. typed is true
-// when the box's text names the router.
-export function paintBoxRouter(k, b, uid = boxRouter(k), typed = false) {
+// when the box's text names the router. key is the button's key, '' for none. The button has room for the longest
+// prefix, so it keeps its size.
+export function paintBoxRouter(k, b, uid = boxRouter(k), typed = false, key = '') {
   const rt = routerData(uid);
   b.hidden = S.routers.length < 2;
   const what = k === 'src' ? 'source' : 'destination';
   const title = rt.title ? ` (${rt.title})` : '';
-  b.replaceChildren(`Router ${rt.prefix}`, ...(S.routers.length > 2 ? [icon('chevron-down')] : []));
-  setTip(
-    b,
-    typed
-      ? `The text names router ${rt.prefix}${title}. Select to change the router.`
-      : `A ${what} number with no prefix is on router ${rt.prefix}${title}. Select to change the router.`,
-  );
+  const rest = S.routers.filter((r) => r.prefix !== rt.prefix).map((r) => el('span', 'sode__allword-ghost', `Router ${r.prefix}`));
+  rest.forEach((g) => g.setAttribute('aria-hidden', 'true'));
+  b.replaceChildren(el('span', 'sode__allword', el('span', null, `Router ${rt.prefix}`), ...rest), ...(S.routers.length > 2 ? [icon('chevron-down')] : []));
+  const change = `Select to change the router${key && ` (${keyLabel(key)})`}.`;
+  setTip(b, typed ? `The text names router ${rt.prefix}${title}. ${change}` : `A ${what} number with no prefix is on router ${rt.prefix}${title}. ${change}`);
 }
 
 // wireBoxRouter keeps button b of box k in step with the routers. shown() is the router the button shows (a routerData
 // UID) and typed() is true when the box's text names it. A pick calls picked(uid). With two routers a press goes to
 // the other one. With more, a press opens a list: release on a router after a slide to pick it, or press it after.
-export function wireBoxRouter(k, b, { shown = () => boxRouter(k), typed = () => false, picked }) {
-  const paint = () => paintBoxRouter(k, b, shown(), typed());
+// step() is the press by key, and key names that key. onList runs before the list opens.
+export function wireBoxRouter(k, b, { shown = () => boxRouter(k), typed = () => false, picked, key = '', onList = () => {} }) {
+  const paint = () => paintBoxRouter(k, b, shown(), typed(), key);
   const menu = el('ul', 'bl-menu sode__menu sode__router-menu');
   menu.setAttribute('role', 'menu');
   menu.setAttribute('aria-label', 'Routers');
@@ -61,14 +64,23 @@ export function wireBoxRouter(k, b, { shown = () => boxRouter(k), typed = () => 
   // The list hangs under the button, in a box of their own.
   const at = el('span', 'sode__box-router-at');
   b.before(at);
-  at.append(b, menu);
+  // The focus stays in the box, so a screen reader gets the router from here.
+  const said = el('span', 'bl-sr-only');
+  said.setAttribute('role', 'status');
+  at.append(b, menu, said);
   b.setAttribute('aria-haspopup', 'menu');
+  if (key) b.setAttribute('aria-keyshortcuts', ariaKeys(key));
   let hi = -1;
   let sliding = false;
 
   const items = () => [...menu.querySelectorAll('.bl-menu__item')];
+  const say = (uid, place = '') => {
+    const rt = routerData(uid);
+    said.textContent = `Router ${rt.prefix}${rt.title ? ` (${rt.title})` : ''}${place}`;
+  };
   const mark = (i) => {
     hi = i;
+    say(S.routers[i].uid, `, ${i + 1} of ${S.routers.length}`);
     items().forEach((it, j) => {
       it.classList.toggle('active', j === i);
       it.classList.toggle('sode-cursor', j === i);
@@ -85,8 +97,10 @@ export function wireBoxRouter(k, b, { shown = () => boxRouter(k), typed = () => 
     close();
     picked(uid);
     paint();
+    say(uid);
   };
   const open = () => {
+    onList();
     const now = routerData(shown()).uid;
     menu.replaceChildren(
       ...S.routers.map((r) => {
@@ -139,7 +153,8 @@ export function wireBoxRouter(k, b, { shown = () => boxRouter(k), typed = () => 
   document.addEventListener('pointerdown', (e) => {
     if (!menu.hidden && !menu.contains(e.target) && !b.contains(e.target)) close();
   });
-  // While the list is open its keys come first: the box keeps focus, so the page's own keys would act.
+  // While the list is open its keys come first: the box keeps focus, so the page's own keys would act. Any other key
+  // closes it and goes on to the box.
   window.addEventListener(
     'keydown',
     (e) => {
@@ -152,23 +167,24 @@ export function wireBoxRouter(k, b, { shown = () => boxRouter(k), typed = () => 
         Escape: close,
         Tab: close,
       };
-      if (!keys[e.key]) return;
-      if (e.key !== 'Tab') {
+      if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+      const own = key && chord(e) === key;
+      if (own || (keys[e.key] && e.key !== 'Tab')) {
         e.preventDefault();
         e.stopPropagation();
       }
-      keys[e.key]();
+      if (own) return e.repeat || close();
+      (keys[e.key] || close)();
     },
     true,
   );
   window.addEventListener('blur', close);
-  b.addEventListener('click', () => {
-    if (S.routers.length === 2) pick(nextRouter(shown()));
-  });
+  const other = () => S.routers.length === 2 && pick(nextRouter(shown()));
+  b.addEventListener('click', other);
   on('hello', () => {
     close();
     paint();
   });
   paint();
-  return { paint, close };
+  return { paint, close, step: () => (S.routers.length > 2 ? open() : other()) };
 }

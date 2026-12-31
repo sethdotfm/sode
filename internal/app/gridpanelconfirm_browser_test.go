@@ -65,6 +65,7 @@ func TestChromeGridPanelConfirmFollowsTheRouter(t *testing.T) {
 	b.waitFor("staged", gridXp(11, simDst)+`.dataset.s === 'staged'`)
 	gridKey(b, "Enter")
 	b.waitFor("unlocked", `!document.getElementById('confirm').hidden && !document.getElementById('confirm-ok').disabled`)
+	was := strings.TrimPrefix(b.eval(confirmNow).(string), "Currently")
 	b.eval(`(() => {
 		window.wasBody = document.getElementById('confirm-body').textContent;
 		window.wasTop = document.getElementById('confirm-ok').getBoundingClientRect().top;
@@ -80,6 +81,9 @@ func TestChromeGridPanelConfirmFollowsTheRouter(t *testing.T) {
 	if b.eval(`Math.abs(document.getElementById('confirm-ok').getBoundingClientRect().top - wasTop) < 1`) != true {
 		t.Error("Take moved")
 	}
+	now := strings.TrimPrefix(b.eval(confirmNow).(string), "Currently")
+	dst := b.eval(`document.querySelector('#confirm-body .sode-preview__name').textContent`).(string)
+	wantChanged(b, "#confirm-body", dst, was, now)
 	b.shot("live")
 	protect := fmt.Sprintf("/api/v1/protected/%d", simDst)
 	if rec := apiSend(a, "POST", protect, ana, `{}`); rec.Code != 200 {

@@ -146,7 +146,7 @@ export function levelsBox() {
   pick.id = 'panel-lvl-pick';
   pick.setAttribute('role', 'group');
   pick.setAttribute('aria-label', 'Pick levels');
-  const all = el('button', 'bl-btn bl-btn--sm sode__all', el('span', null, 'Select'), el('span', null, 'All'));
+  const all = el('button', 'bl-btn bl-btn--sm sode__all', 'All levels');
   Object.assign(all, { type: 'button', id: 'panel-lvl-all', tabIndex: -1 });
   const label = el('label', 'bl-label sode__label', 'Levels');
   label.htmlFor = 'panel-lvl';

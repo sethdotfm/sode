@@ -107,7 +107,7 @@
     width: max(44px, 2rem);
   }
 }
-/* The picks fill the row, nine to a line. Select All is beside the word Levels. */
+/* The picks fill the row, nine to a line. All levels is beside the word Levels. */
 :root[data-layout="phone"] .sode-gridpop__drawer > .sode-gridpanel__levels {
   --sode-pick: calc((100cqi - 2 * var(--bl-space-3) - 8 * var(--bl-space-1)) / 9);
   align-items: center;
@@ -291,7 +291,7 @@
   grid-area: fdst;
 }
 /* On the desktop layout the Levels box is in the band after the search boxes: the typed levels, the picks in two rows
-   and Select All. A pick is at least 1.5rem (24 px, WCAG 2.5.8). The box never shrinks, so no pick is cut. */
+   and All levels. A pick is at least 1.5rem (24 px, WCAG 2.5.8). The box never shrinks, so no pick is cut. */
 :root:not([data-layout="phone"]) .sode-gridpop__band > .sode-gridpanel__levels {
   --sode-pick: 1.5rem;
   align-items: center;

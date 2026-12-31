@@ -1141,7 +1141,7 @@ html:has(.sode-gridpanel) {
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__deck {
   /* One pick (--sode-pick): the picks, the search boxes, Clear and Take line up with it. The Levels box is four
-     picks wide, with Select all under it. */
+     picks wide, with All levels under it. */
   --sode-pick: 2.6rem;
   --sode-lvl-w: calc(4 * var(--sode-pick) + 3 * var(--bl-space-1));
   --sode-all-h: var(--sode-pick);
@@ -1265,7 +1265,7 @@ html:has(.sode-gridpanel) {
   --sode-picks-h: calc(2 * var(--sode-pick) + var(--bl-space-1));
 }
 
-/* As on the main page: the Levels box with large words, one pick high, with Select all one pick high under it, so its rows meet where the search boxes' do. */
+/* As on the main page: the Levels box with large words, one pick high, with All levels one pick high under it, so its rows meet where the search boxes' do. */
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels > .sode__input {
   align-self: start;
   grid-area: input;

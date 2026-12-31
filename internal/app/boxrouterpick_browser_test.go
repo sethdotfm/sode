@@ -34,7 +34,7 @@ func TestChromeBoxRouterPrefixAndList(t *testing.T) {
 		return `(() => { const t = document.getElementById('src'); t.focus(); if (t.value !== '` + text + `') { t.value = '` + text + `'; t.dispatchEvent(new Event('input', {bubbles: true})); } return true; })()`
 	}
 	first := `(document.getElementById('src-opt-0')?.textContent || '').replace(/\s/g, '')`
-	button := `document.getElementById('src-router').textContent`
+	button := `document.getElementById('src-router').innerText`
 
 	b.waitFor("the button shows the default router", button+` === 'Router A'`)
 	b.waitFor("C.remote searches router C", typed("C.remote")+` && `+first+` === 'C.12RemoteCam' && `+button+` === 'Router C'`)

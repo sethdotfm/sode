@@ -1,4 +1,4 @@
-// The Levels box: typed levels plus a picker of toggles and All/None. It gets its levels from a source function,
+// The Levels box: typed levels plus a picker of toggles and All levels/No levels. It gets its levels from a source function,
 // so a page with no History, plans or routes can use it. Imports only core.js and levels.js.
 
 import { el } from './core.js';
@@ -42,7 +42,7 @@ export function levelPicks(levels, onToggle, main = false) {
 }
 
 // source() gives { levels, numbering, defaultLevels, prev, offered? } or null before the page has them. prev is
-// { mode, max } of the numbering before the last change. offered, when set, is the subset of levels the picker
+// { mode, max } of the numbering before the last change. most, when set, is the most levels of any router. offered, when set, is the subset of levels the picker
 // shows and All selects; typed text still parses against all levels. hold: the event whose default is stopped so the
 // picker and All do not get focus. It is 'mousedown' on desktop and 'pointerdown' on a phone, to keep the keyboard up.
 // main: the main page's picks (levelPicks).
@@ -76,10 +76,10 @@ export function levelBox(input, picker, allBtn, source, { hold = 'mousedown', on
     const full = shown(src).every((l) => on.has(uiOf(l)));
     // Both words sit in one grid cell and the one not shown is invisible, so the button has the longer word's size
     // whichever it shows.
-    const [now, other] = full ? ['None', 'All'] : ['All', 'None'];
+    const [now, other] = full ? ['No levels', 'All levels'] : ['All levels', 'No levels'];
     const ghost = el('span', 'sode__allword-ghost', other);
     ghost.setAttribute('aria-hidden', 'true');
-    allBtn.replaceChildren(el('span', null, 'Select'), el('span', 'sode__allword', el('span', null, now), ghost));
+    allBtn.replaceChildren(el('span', 'sode__allword', el('span', null, now), ghost));
     const def = (!none && parseLevelsIn('', src)) || [];
     const isDefault = !none && !!list && list.length === def.length && list.every((u, i) => u === def[i]);
     input.closest('.sode__keyed')?.classList.toggle('sode__keyed--default', isDefault);
@@ -121,6 +121,8 @@ export function levelBox(input, picker, allBtn, source, { hold = 'mousedown', on
     const odd = picks.length % 2;
     picker.classList.toggle('sode__levels--odd', !!odd);
     picker.style.setProperty('--sode-bar-cols', Math.floor(picks.length / 2) + odd);
+    // The strip keeps the room of the router with the most levels, so All levels / No levels stays in its place.
+    picker.style.setProperty('--sode-bar-room', Math.ceil(Math.max(picks.length, src.most || 0) / 2));
     if (main) roundLevels(picker);
     render();
   }

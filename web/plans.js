@@ -646,6 +646,9 @@ export const PREVIEW_DRAW = {
 // A plan with asNow set holds what the destinations have now (Capture status), so a Protect leaves nothing out.
 export const planPreview = (plan) => previewNodes(takePreview(plan, plan.asNow ? new Map() : planBlocked(plan).prot), PREVIEW_DRAW);
 
+// planRoutes: the routes of a plan with what each destination has now, for the words of a change (confirmlive.js changeNote).
+export const planRoutes = (plan, prot) => (plan.protect ? [] : takePreview(plan, prot).routes);
+
 export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) {
   if (plan.protect) return protectSummary(plan);
   const title = plan.title ? el('div', 'bl-label sode__label', plan.title) : null;
