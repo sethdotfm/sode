@@ -443,8 +443,13 @@
   gap: var(--bl-space-2);
   min-width: 0;
   overflow-x: auto;
-  /* Room for the scroll bar under the chips, and as much over them, so they keep the centre line of the buttons. */
-  padding-block: var(--bl-space-1);
+  /* Room for the whole focus ring of a chip (3px, and 2px from the chip): the run cuts what is outside it. The margin
+     takes it back, but for the room of the scroll bar under the chips and as much over them. */
+  --sode-ring: 5px;
+  margin-block: calc(var(--bl-space-1) - var(--sode-ring));
+  margin-inline: calc(var(--sode-ring) * -1);
+  padding: var(--sode-ring);
+  scroll-padding-inline: var(--sode-ring);
 }
 .sode__sets > :not(.sode__sets-run),
 .sode__sets .sode__set {
