@@ -72,7 +72,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.eval(`window.stays = 1; document.querySelector('.sode-ed .sode-bar__home').click(); true`)
 	b.waitFor("Home with an unsaved edit asks and stays", `window.stays === 1 && location.pathname.endsWith('/editor') && !!document.getElementById('ed-leave')`)
 	b.eval(`document.getElementById('ed-leave-drop').click(); true`)
-	b.waitFor("Leave without saving opens Sode", `location.pathname === '/'`)
+	b.waitFor("Discard and exit opens Sode", `location.pathname === '/'`)
 
 	b.open(srv.URL + "/panels/editor?panel=" + id)
 	b.waitFor("the lists show", `!!document.getElementById('ed-sources-col')?.offsetParent`)
@@ -91,9 +91,9 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.waitFor("Panels with an unsaved edit asks in the Live Editor and stays", `window.stays === 1 && !document.getElementById('ed-live-view').hidden && !!document.getElementById('ed-leave')`)
 	b.shot("live-leave")
 	b.eval(`document.getElementById('ed-leave-stay').click(); true`)
-	b.waitFor("Stay keeps the run and the edit", `!document.getElementById('ed-leave') && !document.getElementById('ed-live-view').hidden && !document.getElementById('ed-live-save').hidden`)
+	b.waitFor("Keep editing keeps the run and the edit", `!document.getElementById('ed-leave') && !document.getElementById('ed-live-view').hidden && !document.getElementById('ed-live-save').hidden`)
 	b.eval(`document.querySelector('.sode-ed > .sode-bar .sode-bar__panels').click(); document.getElementById('ed-leave-drop').click(); true`)
-	b.waitFor("Leave without saving opens /panels", `location.pathname === '/panels'`)
+	b.waitFor("Discard and exit opens /panels", `location.pathname === '/panels'`)
 
 	b.open(srv.URL + "/log")
 	b.eval(links)

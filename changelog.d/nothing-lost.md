@@ -4,3 +4,4 @@
 - **A control that is off says why on a touch screen and to the keyboard.** Tap it to see the reason for four seconds. The keyboard now gets to Undo on the phone, the panel filters, Delete, Save as and Send a copy in Filters, Share and Copy link of a new panel, and Clear in the lists of a Grid panel.
 - **A take that worked says so in the same words in each place.** The banner says "1 route taken" or "3 routes taken", as a Grid panel does, in place of "Success". It lists the routes in the order of the Confirm.
 - **Each Confirm says its keys in one sentence, with the verb of its button.** For example: "Press K to undo. Press Esc to cancel." The Confirm of a Protect says "Will be protected by you", since nothing is protected yet.
+- **The panel editor asks about unsaved changes in the words of Settings.** The answers are Keep editing, Discard and exit, and Save and exit.

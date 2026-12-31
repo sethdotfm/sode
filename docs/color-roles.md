@@ -118,7 +118,7 @@ Every button is a Belay Lab UI button as it is (ADR 0014, "Kit wins everywhere",
 - `bl-btn--ok` (green, `--bl-confirm`): completes a task. Examples are Approve, Add (a preset from History or the patch boxes), Make key, Send, Export, Copy, Copied and Assign. Open Sode at the end of setup is green too. Finish in the setup wizard and the Lock's Sign in key are green too. The owner must confirm this second job for green (ADR 0014 addendum).
 - `bl-btn--danger` (red): an action that cannot be undone. The owner must confirm this second job for red (ADR 0014 addendum). The files that use it:
   - `web/editorchanged.js`: Load new copy, which drops the unsaved edits of a panel that changed elsewhere.
-  - `web/editorleave.js`: Leave without saving, which drops the unsaved edits of a panel.
+  - `web/editorleave.js`: Discard and exit, which drops the unsaved edits of a panel.
   - `web/editorlib.js`: Delete an icon from the library.
   - `web/editorpagebar.js`: Delete a page and its cells.
   - `web/editortemplates.js`: Confirm delete of a template (the armed Delete).
