@@ -103,8 +103,8 @@ func (b *tab) stillErr(root, press, until string) []string {
 	return b.stillStop(fmt.Sprintf(`window.__still.under(%v, %v)`, xy[0], xy[1]))
 }
 
-// stillInWindow points at the control and gives its middle. A page that still lays itself out after a resize can move the
-// control out of the window after the scroll, and a press there reaches nothing. So it scrolls again until the place holds.
+// stillInWindow points at the control and gives its middle. After a resize, the page can still move the control out of the
+// window when the scroll is done. A press there reaches nothing, so it scrolls again until the place holds.
 func (b *tab) stillInWindow(press string) []any {
 	b.t.Helper()
 	for range 5 {
