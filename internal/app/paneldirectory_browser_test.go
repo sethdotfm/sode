@@ -91,7 +91,7 @@ func TestChromePublicDirectory(t *testing.T) {
 	b.open(url + "/panels/public")
 	b.waitFor("the directory again", directoryNames+` === 'Lobby|Studio wall|Truck'`)
 	setPublicPanels(t, a, false)
-	b.waitFor("Public panels allowed off, on the open page", `document.querySelector('#public-list .bl-empty__msg')?.textContent.startsWith('Public panels are off.')`)
+	b.waitFor("Public panels allowed off, on the open page", `document.querySelector('#public-list .bl-empty__msg')?.parentElement.textContent.startsWith('Public panels are off')`)
 	b.check()
 
 	b.open(url + "/panels")

@@ -1,6 +1,6 @@
 // Tiles draw through the panel's createArt, so their blob URLs go when the panel does.
 import { el, on, S, setTip, whyTip } from './core.js';
-import { btn } from './formbits.js';
+import { btn, emptyBox } from './formbits.js';
 import { modal } from './modal.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
 import { prepareArt } from './artcompress.js';
@@ -48,7 +48,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
   chooseGrid.id = 'ed-lib-manage-icons';
   chooseGrid.setAttribute('role', 'group');
   chooseGrid.setAttribute('aria-label', 'Icons to rename or delete');
-  const empty = el('p', 'bl-hint sode__hint', 'No uploaded icons yet.');
+  const empty = el('div');
   const note = el('p', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
   const name = el('input', 'bl-input sode-side__find');
@@ -93,7 +93,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
     e.stopPropagation();
   });
 
-  const libEmpty = el('div', 'bl-empty', el('p', 'bl-empty__title', 'No uploaded icons'), el('p', 'bl-empty__msg'));
+  const libEmpty = emptyBox('', 'No uploaded icons yet', '');
   const open = btn('bl-btn--ghost bl-btn--sm', 'Icon library', () => openDialog());
   open.id = 'ed-lib-open';
   open.setAttribute('aria-haspopup', 'dialog');
@@ -155,7 +155,11 @@ export function createLibSection({ ed, set, gone = () => {} }) {
     grid.replaceChildren(...tiles.map((t) => tile(t, false)));
     grid.hidden = !tiles.length;
     empty.hidden = !!tiles.length;
-    empty.textContent = icons.length ? 'No uploaded icon matches.' : 'No uploaded icons yet.';
+    empty.replaceChildren(
+      icons.length
+        ? emptyBox('sode__empty', 'No matches', 'Clear the search to see each uploaded icon.')
+        : emptyBox('sode__empty', 'No uploaded icons yet', 'Press Icon library to upload one.'),
+    );
     // The dialog lists every icon: the picker's search does not apply there.
     chooseGrid.replaceChildren(...(trusted && dlg.shown() ? pickerSections(icons, [], '')[0].tiles.map((t) => tile(t, true)) : []));
     manageSec.hidden = !trusted || !icons.length;

@@ -327,7 +327,7 @@ Panel chips (as built) are under the Find box: Kiosk mode, Full screen, Landscap
 
 - It reads `GET /api/v1/public-panels` with no key (`paneldirectory.go`, the addendum of ADR 0008). It reads again every 30 seconds while it is visible, and on each hello. When a read fails, the tiles stay and a line says why.
 - The Find box looks in the names, and Enter goes to the first tile. The panel chips are the ones of `/panels`. The tiles are in name order, with Panel 2 before Panel 10.
-- With no panels it says "No public panels to show.". With Public panels allowed off it says so. With no match it says what filters the list, and Clear shows all of them.
+- With no panels it says "No public panels yet". With Public panels allowed off it says so. With no match it says what filters the list, and Clear shows all of them.
 - The Panel pages lock shows no PIN pad here: `paneldirectory.js` sends `publicPanel`, as a Public panel's page does (Authentication, above). A signed-in user's own held Lock still covers it.
 - `public` is a reserved short name, as `editor` is (`panelPageNames`, `PAGE_NAMES` in `slugrules.js`). A stored panel or an import file that has it loads without it. The panel opens by its id, and the start log and the panel problems give that link.
 

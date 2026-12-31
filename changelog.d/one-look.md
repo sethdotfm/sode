@@ -1,2 +1,3 @@
 - **Save for** is one list in each place: presets, filter sets, checkpoint sets and templates.
 - **Each dialog has its buttons in one order.** Cancel or Close is at the left, and the action is at the right.
+- **An empty list says what to do next.** Each one has a title and one sentence. A new Buttons panel says how to add the first name.

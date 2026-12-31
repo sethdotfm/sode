@@ -1,6 +1,6 @@
 // The Push modal on the panels page. The server decides who can push to what and keeps a checkpoint of every target first.
 import { el, icon, whyTip } from './core.js';
-import { btn, check, labeled, opt } from './formbits.js';
+import { btn, check, emptyBox, labeled, opt } from './formbits.js';
 import { question } from './modal.js';
 import { makeTabs } from './tabs.js';
 import {
@@ -158,7 +158,7 @@ export function openPush(panel, ctx) {
   function paintCps() {
     cpList.replaceChildren();
     if (cps === null) return cpList.append(el('p', 'bl-hint sode__hint', 'Loading…'));
-    if (!cps.length) return cpList.append(el('div', 'bl-empty sode__empty', el('p', 'bl-empty__msg', 'No checkpoints. Each Push and restore makes one.')));
+    if (!cps.length) return cpList.append(emptyBox('sode__empty', 'No checkpoints yet', 'Each Push and each restore makes one.'));
     for (const c of cps) {
       const b = btn('bl-btn--sm', [icon('rotate-ccw'), ' Restore']);
       b.dataset.cp = c.id;

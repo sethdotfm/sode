@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   groupPanels,
   actionsFor,
-  emptyText,
   deleteStep,
   thumbCells,
   actsText,
@@ -376,9 +375,4 @@ test('a Grid panel on the list says how many sources and destinations it holds, 
     assert.ok(on.length > 0, `${k} has on cells`);
     assert.ok(on.every((c) => c.c >= 2 && c.c <= g.cols && c.r >= 2 && c.r <= g.rows));
   }
-});
-
-test('the empty list says no panels yet, after it loads', () => {
-  assert.equal(emptyText(false), '');
-  assert.equal(emptyText(true), 'No panels yet. Press New panel to make one.');
 });

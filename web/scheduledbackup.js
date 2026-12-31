@@ -6,6 +6,7 @@ import { isOpen } from './settingsform.js';
 import { getBackups, fetchBackup, saveFile, wholeFile } from './exportcalls.js';
 import { savedText } from './exportrules.js';
 import { backupWord, scheduleText, stateText } from './backuprules.js';
+import { emptyBox } from './formbits.js';
 import { tone } from './tones.js';
 import { openImport } from './exportdialog.js';
 
@@ -52,7 +53,9 @@ export async function loadBackups() {
       : [el('option', null, 'No backup yet')]),
   );
   if (got.files.some((f) => f.name === was)) pick.value = was;
-  setNote(stateText({ files: got.files, failed: S.backupFailed, on: S.cfg.scheduledBackup }, fmtTime), !!S.backupFailed);
+  if (!got.files.length && !S.backupFailed && S.cfg.scheduledBackup)
+    note.replaceChildren(emptyBox('sode__empty', 'No backups yet', `Sode makes the first one${got.at ? ` at ${got.at}` : ' at the set time'}.`));
+  else setNote(stateText({ files: got.files, failed: S.backupFailed, on: S.cfg.scheduledBackup }, fmtTime), !!S.backupFailed);
   paint();
 }
 

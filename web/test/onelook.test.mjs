@@ -62,3 +62,21 @@ test('each dialog footer starts with its outline dismiss button', () => {
   assert.ok(seen > 30, `only ${seen} footers found`);
   assert.deepEqual(bad, []);
 });
+
+// One part for a thing that is not there yet: a title with no period, then one sentence with the next step. The Presets
+// strip has one line. The notes of an empty History search are in searchbox.js and keep one line for now.
+test('each empty state has a title and a message', () => {
+  const bad = [];
+  for (const [f, s] of files) {
+    if (f === 'presetstrip.js' || f === 'searchbox.js') continue;
+    for (const m of s.matchAll(/(?<=['"`][^'"`\n]*)\bbl-empty(?![\w-])/g)) {
+      if (f === 'panel.html' && s.slice(m.index).startsWith('bl-empty"><p class="bl-empty__title sode-panel__turn-text">')) continue;
+      const near = s.slice(m.index, m.index + 600);
+      if (/^bl-empty[^'"`]*['"`]\)/.test(near)) continue; // a selector
+      if (f === 'index.html' && /sode__sets-empty/.test(near.slice(0, 60))) continue;
+      if (!/bl-empty__title|\btitle\b|offlineTitle/.test(near) || !/bl-empty__msg|\bmsg\b|offlineDetail/.test(near)) bad.push(`${f}: ${near.slice(0, 90)}`);
+    }
+    for (const m of s.matchAll(/\bemptyBox\([^,]+, ('[^']*'|"[^"]*")/g)) if (/\.['"]$/.test(m[1])) bad.push(`${f}: a period in the title ${m[1]}`);
+  }
+  assert.deepEqual(bad, []);
+});

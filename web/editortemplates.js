@@ -3,7 +3,7 @@
 // initTemplates(editor) takes what runEditor returns.
 import { $, el, icon, whyTip } from './core.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
-import { btn, check, labeled, opt } from './formbits.js';
+import { btn, check, emptyBox, labeled, opt } from './formbits.js';
 import { scopeLabel } from './scopes.js';
 import { question } from './modal.js';
 import { saveTemplateBody, groupTemplates, templateNote } from './templaterules.js';
@@ -64,7 +64,7 @@ export function initTemplates(editor) {
       listBox.replaceChildren();
       if (templates === null) return void listBox.append(el('p', 'bl-hint sode__hint', 'Loading templates.'));
       const { me, everyone } = groupTemplates(templates);
-      if (!templates.length) listBox.append(el('div', 'bl-empty sode__empty', el('p', 'bl-empty__msg', 'No templates yet. Press Save template to add one.')));
+      if (!templates.length) listBox.append(emptyBox('sode__empty', 'No templates yet', 'Type a name, then press Save template.'));
       for (const [label, group] of [
         ['Me', me],
         ['Everyone', everyone],

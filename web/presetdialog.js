@@ -10,7 +10,7 @@
 // profile (editortargets.js), with no list.
 
 import { el, on, emit, icon, nameProblem, setTip, whyTip, commitLook, loadingLook } from './core.js';
-import { btn, labeled } from './formbits.js';
+import { btn, emptyBox, labeled } from './formbits.js';
 import { chord, listStep, keyLabel } from './keys.js';
 import { parseLevels } from './levelview.js';
 import { presetPlan } from './plans.js';
@@ -129,12 +129,7 @@ const addMenu = menuButton(
 );
 addMenu.button.id = 'presets-add';
 const linkUI = itemLinkBox();
-const emptyMsg = el('p', 'bl-empty__msg');
-const paintEmpty = () =>
-  (emptyMsg.textContent = layout() === 'phone' ? 'Press New preset to make one.' : 'Press New preset to make one, or use Save as preset beside Take.');
-paintEmpty();
-onLayout(paintEmpty);
-const emptyMain = el('div', 'bl-panel bl-empty sode-presets__none', el('p', 'bl-empty__title', 'No presets'), emptyMsg);
+const emptyMain = emptyBox('bl-panel sode-presets__none', 'No presets yet', 'Press New preset.');
 const editBox = el(
   'div',
   'sode-presets__preset',

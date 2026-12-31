@@ -2,7 +2,7 @@
 // A user's own Profile comes from profile.js; another's from fetchProfile (a Trusted user or higher).
 
 import { el, S, on, emit, sentence } from './core.js';
-import { btn } from './formbits.js';
+import { btn, emptyBox } from './formbits.js';
 import { trusted } from './trusted.js';
 import { modal } from './modal.js';
 import { fetchProfile, saveProfile, profile, profileName } from './profile.js';
@@ -109,7 +109,7 @@ function listSection(heading, rows, empty, addText, ev) {
     'section',
     'sode__profiles-sec',
     el('h3', 'bl-section__title sode__profiles-h', heading),
-    rows.length ? el('ul', 'sode__profiles-list', ...rows) : el('p', 'bl-hint sode__hint', empty),
+    rows.length ? el('ul', 'sode__profiles-list', ...rows) : emptyBox('sode__empty', empty, `Press ${addText} to make one.`),
     el('div', null, add),
   );
 }
@@ -134,14 +134,14 @@ function paint() {
     listSection(
       'Presets',
       prof.presets.map((p, i) => line('presets', i, String(p.name), presetSummary(p))),
-      'None saved.',
+      'No presets saved',
       'Add preset',
       'openPresetEditor',
     ),
     listSection(
       'Filter sets',
       prof.filterSets.map((s, i) => line('filterSets', i, String(s.name), setSummary(s))),
-      'None saved.',
+      'No filter sets saved',
       'Add filter set',
       'openFilterEditor',
     ),

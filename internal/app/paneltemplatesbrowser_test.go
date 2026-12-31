@@ -44,7 +44,7 @@ func TestChromeEditorTemplates(t *testing.T) {
 	b.waitFor("panel loaded", `document.getElementById('ed-name').value === 'Show panel' && !!document.getElementById('ed-templates')`)
 
 	b.eval(`document.getElementById('ed-templates').click()`)
-	b.waitFor("dialog", `!!document.getElementById('tpl-save') && document.body.textContent.includes('No templates yet.')`)
+	b.waitFor("dialog", `!!document.getElementById('tpl-save') && document.body.textContent.includes('No templates yet')`)
 	if got := b.eval(`(() => { const s = document.getElementById('tpl-scope'); return s.labels[0]?.textContent + ': ' + [...s.options].map((o) => o.text).join(); })()`); got != "Save for: Me,Everyone" {
 		t.Errorf("the scope of a template is chosen in %q, want a Save for select", got)
 	}

@@ -41,7 +41,7 @@ export function routesView({ note, changed, readOnly }) {
         el(
           'div',
           'bl-panel bl-empty sode-presets__empty',
-          el('p', 'bl-empty__title', 'No routes'),
+          el('p', 'bl-empty__title', 'No routes yet'),
           el('p', 'bl-empty__msg', readOnly() ? 'This preset has no routes.' : 'Use Add routes to add routes from the patch boxes, from History, or as text.'),
         ),
       );
