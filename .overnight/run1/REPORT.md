@@ -65,6 +65,7 @@ Pictures of the editor popup, the Multiview picker and the panel states: [galler
 - **Final review:** two must-fix faults, both fixed. The new line "CAM 5 is now in MV 3 BIG." stayed when another person changed that window. An Undo cell marked and named the wrong destination when the take was on a second router (`main` has it too). Also fixed: a double press on Remove in the Live Editor removed two names, and Restore on a phone could show the import under "desktop only".
 - **Gate, round 1:** failed. The Producer job passed with no wrong press. The Builder job got its result with two wrong presses, both in Find of the panel editor. A search for "MV 3 RIGHT 3" marked "MV 3 TOP RIGHT" first, and Find opened with the old search still in it. Both are fixed (`main` has the first one too).
 - **Gate, round 2:** passed on `42e9f694`. The Producer job had 3 presses and none wrong. The Builder job made eight window buttons, five cameras and Take, and had one wrong press, which is the limit: Find stays open after a fill and goes to the next square. The simulator confirmed each take.
+- **After the gate:** two test files changed and nothing of the product. `TestChromePublicPagesThroughRestartAndSave` was flaky one time in CI. It stopped the server before the page had the answer to its take. On a slow core it failed 21 of 24 times before the fix and 0 of 24 after.
 
 ## Left
 - **T14:** `B.cam` in Grid Find finds nothing, as before run 1.

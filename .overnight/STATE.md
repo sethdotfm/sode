@@ -3,7 +3,7 @@
 run: 1
 phase: gate
 session: session_01EGyR6Mq3UnVmipbzDiQohn
-last step: 2026-12-31T10:04:48Z a check that waits for its answers merged
+last step: 2026-12-31T10:04:51Z Flaky check fixed; CI runs on the last commit, then the merge
 heartbeat: 2026-12-31T10:02:52Z
 
 Approved: run 1 with its merge into main after the gate, then run 2 with no merge. Run 3 after the owner merged run 2.
