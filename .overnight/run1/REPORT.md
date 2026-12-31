@@ -1,7 +1,7 @@
 # Report, run 1 (in progress)
 
 ## The owner must confirm
-- **T10:** the PIN field needs five more looks in the Lock's `ALLOW` entry (40 to 45): no border, transparent background and text, text size, and opacity 0 on a filled field. The run chose them. ADR 0014, addendum 2026-12-31.
+- **T10:** the PIN field needs five more looks in the Lock's `ALLOW` entry (40 to 45): no border, transparent background and text, text size, and opacity 0 on a filled field. The owner asked for a transparent field over the dots, but did not see these entries. ADR 0014, addendum 2026-12-31.
 
 ## The owner must test
 - **T10:** VoiceOver, a real phone and a real password manager.
