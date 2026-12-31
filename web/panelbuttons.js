@@ -266,7 +266,7 @@ export function buttonsBody(ctx, first) {
     holdTimer = setTimeout(() => {
       const held = guardHeld(st, Date.now());
       st = held.state;
-      if (held.go) send(startTake(st, env));
+      if (held.go && ctx.ready()) send(startTake(st, env));
       render();
     }, GUARD_HOLD_MS);
     render();

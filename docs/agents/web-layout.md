@@ -24,7 +24,7 @@ main.js wires modules then calls connect(). core.js is state/socket/bus (S, WebS
   - trusted.js (`trusted()`: a Trusted user or higher, not locked, from the last `access`)
   - banner.js (result banner; plans.js re-exports it)
   - devicesettings.js (Settings' This browser section, my-default buttons, signed-in user block)
-  - pressguard.js (`guardNext`: a second press at the same place, or by a held Enter until Enter is up, does nothing for 400 ms. Every two-press button and every Remove in a row uses it)
+  - pressguard.js (`guardNext`: a second press at the same place, or by key, does nothing for 400 ms. Every two-press button and every Remove in a row uses it. A held Enter is one press on each page: `heldEnter` stops its repeats before all other key handlers, but not in a field)
   - settingstoc.js (Settings' sidebar tree and phone pages), about.js (the Settings bottom row), settingsroles.js (role tags and the phone's Preferences-only view)
   - panelchips.js (rules) and panelchiprow.js (the row, the tags, `holdHeight`), panelthumb.js (a panel's picture): shared by `/panels` (panelslist.js) and `/panels/public` (paneldirectory.js, paneldirectory.css)
   - desktoponly.js (`desktopOnly(action, lead)`: the phone's "Open Sode on a computer to <action>" with Use desktop layout, which sets This browser's layout. Use it for every phone desktop-only place. `/panels` shows it in place of every action but Launch and Open now. `/panels/editor` shows it in place of the editor and reloads on a layout change)
