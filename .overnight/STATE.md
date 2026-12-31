@@ -1,9 +1,9 @@
 # State
 
 run: 1
-phase: review
+phase: gate
 session: session_01EGyR6Mq3UnVmipbzDiQohn
-last step: 2026-12-31T09:31:38Z the final review fixes merged
+last step: 2026-12-31T09:31:40Z Final review done, its fixes merged; the gate runs
 heartbeat: 2026-12-31T09:22:44Z
 
 Approved: run 1 with its merge into main after the gate, then run 2 with no merge. Run 3 after the owner merged run 2.

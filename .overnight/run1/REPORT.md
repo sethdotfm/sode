@@ -58,6 +58,7 @@
 - **T24:** `gearcheck watch` counted about one in five of the slow or repeated answers to a check, since Sode wrote no row for the others. One slow answer always has its row now.
 - **CI:** one browser shard went over its 20 minutes, so there are six shards now and not four. `TestNewestRestoreUploadGetsTheSlot` found an old fault in the product: a restore upload in setup that another one replaced could keep its connection for a minute. It is fixed.
 - Two checks did not fit the window and the speed of the CI machines: the panel editor's menu lay over the square that the check pressed (T1 made the menu smaller, so it goes to a new place), and a banner check counted one frame too many.
+- **Final review:** two must-fix faults, both fixed. The new line "CAM 5 is now in MV 3 BIG." stayed when another person changed that window. An Undo cell marked and named the wrong destination when the take was on a second router (`main` has it too). Also fixed: a double press on Remove in the Live Editor removed two names, and Restore on a phone could show the import under "desktop only".
 
 ## Left
 - **T14:** `B.cam` in Grid Find finds nothing, as before run 1.
@@ -78,9 +79,9 @@
 - **T5:** in very low cells (12 rows at Scale 130) "Showing here" is cut to "Showing…", and the frame still shows. On a phone a long failure is cut in the strip, and the row over the cells gives it in full. The editor's squares keep the kit's crosspoint colors.
 - **T7:** the editor's square of a pip still has its artwork dimmed behind the name. Source cells with Label at Middle keep the artwork behind the name, as the spec says (run 2 looks at it). In cells about 56 px high, the second line of a source name is cut a little.
 - **T9:** when the layout of a panel changes while the Offline cover shows, the focus does not come back to its cell. The second Take for a tie line and the Tie line picker's second confirm had the held-Enter fault from a reading of the code. The shared fix covers them, but they have no check of their own.
-- **T23:** Restore on the phone layout possibly opens the Import tab behind the words "desktop only". A reviewer read it in the code, and nobody ran it.
 - **T24:** `gearcheck connect` can put back a take that another person makes in the milliseconds between its last read and its connect. Its result says so.
 - **T22:** `.github/winkeys` is in a directory that `go vet ./...` and the tests do not see. Only its own workflow builds it.
 - **T8:** New Source Page and the ready layouts add no Headings. The small picture of a panel still draws a box for a Heading. An Info cell with many parts in a low cell cuts its last line. The run did not check if it did so before.
 - **T26:** `web/test/falsesignals.mjs` lists each place that still breaks a hard rule, with its reason. The main ones: "Staged" in orange on Home and on Grid panels, but "Next" in yellow on buttons (the owner decided the orange, so one word needs the owner). Take on a Grid panel stays on while its router is down. Match lists and preset chips have no mark for a router that is down.
 - **T17, notes of the testers for run 2:** no tooltip came in about a second on the Panels icon of Home, and Home has no word "panel". A new panel is Public at its first save, and the tester did not expect that ("I never chose that"). "Choose a window to change." is small. The current source looked darker under the pointer, as if it was picked. The pictures in the Docs are from before the new name.
+- **Final review:** with the focus in a field of the Cell tab, Escape closes the popup and drops the selection, so the Cell tab empties. Issue 1086 asks for Escape "from any place", so it stays. The review did not use a browser, and it did not cover the CSS and four editor modules.
