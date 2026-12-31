@@ -11,5 +11,8 @@
 ## The owner must confirm
 
 ## Choices
+- Review: one round, four reviewers (three Opus on a running Sode, one Fable on 366 pictures, who also judged). 115 findings, 59 fixes to build. Five faults were planted: the three live reviewers found theirs. The judge did not name its one (a button 5 px too low on the panels list), so small misalignments can be left.
+- Not built, and they break a must: the wizard keeps 17 levels for a router with fewer (it needs a server probe; a sentence warns now), and a Guest can take after Sign out on the Lock (the owner was asked).
+- `TestChromeAuditCompare` differs in 4 older states between two runs on the same code (focus, order of History rows). It matters for the cleanup, which is deferred.
 
 ## Left
