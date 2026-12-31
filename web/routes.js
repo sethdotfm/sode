@@ -47,10 +47,6 @@ export function viaRow(levels, via, onPick = null, uid = '') {
 export const srcRow = (levels, srcText, src = null, onPick = null, uid = '', bar = levelBar) =>
   el('div', 'sode__route', bar(levels, uid), srcEnd(src, srcText, onPick));
 
-export function routeRow(levels, srcText, dstText, uid = '') {
-  return el('div', 'sode__route', levelBar(levels, uid), endShow('src', srcText), el('span', 'sode__arrow', '→'), endShow('dst', dstText));
-}
-
 // The ends of a route: the Sode chip of its role (sodeparts.css), a role bar and no fill (O3). An end that a press uses
 // is also the kit's button, for its hover and focus. The label goes in bl-truncate, so a long name ends in an ellipsis.
 const CHIP = { src: 'sode-chip--src', dst: 'sode-chip--dst' };

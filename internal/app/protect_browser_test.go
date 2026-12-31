@@ -50,7 +50,7 @@ func TestChromeProtectFromRouteView(t *testing.T) {
 	b.eval(`document.querySelector('#dst-under [data-protect="set"]').click(); true`)
 	b.waitFor("Confirm protect", `!document.getElementById('confirm').hidden && document.getElementById('confirm-title').textContent === 'Confirm protect'`)
 	b.shot("confirm-protect")
-	if got := evalText(b, `document.querySelector('#confirm-body .sode__prompt').textContent + ' ' + document.querySelector('#confirm-body .sode__hold-chip').textContent`); !regexp.MustCompile(`^Press [A-Z]( or Enter)? to protect\. Press Esc to cancel\. Will be protected by you$`).MatchString(got) {
+	if got := evalText(b, `document.getElementById('confirm-prompt').textContent + ' ' + document.querySelector('#confirm-body .sode__hold-chip').textContent`); !regexp.MustCompile(`^Press [A-Z]( or Enter)? to protect\. Press Esc to cancel\. Will be protected by you$`).MatchString(got) {
 		t.Errorf("the Confirm of a Protect says %q", got)
 	}
 	b.waitFor("Confirm unlocks", `!document.getElementById('confirm-ok').disabled`)

@@ -92,11 +92,9 @@ export function keyConfirm({
     const off = stopped(plan, prot);
     $('confirm-title').textContent = `Confirm ${verb}`;
     $('confirm-dialog').toggleAttribute('data-after-picker', !!plan.afterPicker);
-    $('confirm-body').replaceChildren(
-      ...nodes,
-      ...[now && note.node(routes(plan, prot), words)].filter(Boolean),
-      el('div', 'sode__prompt', ...(off ? [[stopText(plan, prot), 'Press Esc to cancel.'].filter(Boolean).join(' ')] : prompt(keyEl, plan))),
-    );
+    $('confirm-body').replaceChildren(...nodes, ...[now && note.node(routes(plan, prot), words)].filter(Boolean));
+    // Not in the body, which scrolls: the sentence is always in view, beside the buttons.
+    $('confirm-prompt').replaceChildren(...(off ? [[stopText(plan, prot), 'Press Esc to cancel.'].filter(Boolean).join(' ')] : prompt(keyEl, plan)));
     onOpen?.($('confirm-body'));
     $('confirm-ok').replaceChildren(verb === 'take' ? takeWord(count(plan, prot)) : `${verb[0].toUpperCase()}${verb.slice(1)}`, ' ', cap);
     $('confirm-ok').setAttribute('aria-keyshortcuts', key.toUpperCase());

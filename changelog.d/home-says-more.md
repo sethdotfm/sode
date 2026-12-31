@@ -4,3 +4,4 @@
 - A text that matches nothing in Source or Destination says so in the match list, for example "No source matches". Enter and Take then mark the box.
 - A protected destination has the badge Protected in the Destination match list, on the desktop, on the phone and in the History filter. A take that Sode refuses says that nothing was sent.
 - The empty Source box has the red edge only after a press on Take or Enter with it empty. An Enter that picks a destination does not mark it.
+- The Confirm of an Undo shows the same table as a take, with Destination, Currently and Will get. The sentence with the letter to press is always in view, in each Confirm.

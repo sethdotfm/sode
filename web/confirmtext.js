@@ -36,6 +36,3 @@ export function takeQuestion(ask, srcs, dsts) {
     '?',
   );
 }
-
-// The head of one destination's box in a plan of many: "1/8 61 MV 1 PIP 1", with an optional badge ("Staged").
-export const planItemHead = (count, dst, badge = null) => el('div', 'sode__plan-head', el('span', 'sode__plan-n', count), strong(labelNode(dst)), badge);

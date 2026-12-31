@@ -583,6 +583,10 @@
   flex-direction: column;
   gap: var(--bl-space-2);
 }
+/* The kit's compact cell has no padding over and under what it holds, so the swatches would touch the row line. */
+.sode-preview__dst:has(> .sode-preview__levels) {
+  padding-block: var(--bl-space-3);
+}
 /* Small swatches, the History bar's size, so a long take stays easy to scan. preview.js gives the column count
    (--sode-swatch-cols), so the rows are even. A cell with less room (a phone at Scale 150) wraps them sooner. */
 .sode-preview__levels {
@@ -637,29 +641,15 @@
   content: "";
   flex-basis: 100%;
 }
-/* A plan item in the take confirm; a Grid panel's confirm uses them too. */
-.sode__plan-item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--bl-space-3);
-  padding: var(--bl-space-4) var(--bl-space-5);
-}
-.sode__plan-head {
-  align-items: baseline;
-  display: flex;
-  gap: var(--bl-space-4);
-}
-.sode__plan-before {
-  display: flex;
-  flex-direction: column;
-  gap: var(--bl-space-3);
-  padding-top: var(--bl-space-3);
-}
 .sode__prompt {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-3);
+}
+.sode__confirm-prompt {
+  flex: none;
+  padding: 0 var(--bl-space-5) var(--bl-space-4);
 }
 /* The churning confirm letter has one size and look everywhere: the Confirm, Grid panel pages, Settings, the panel
    editor and the Lock. No page sets its own. */

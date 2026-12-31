@@ -167,3 +167,28 @@ func TestChromePhoneMatchListSays(t *testing.T) {
 	b.shot("protected")
 	b.check()
 }
+
+// An Undo shows the same table as a take. With three routes, the key sentence is in the window, out of the part that
+// scrolls, and no swatch touches a row line.
+func TestChromeUndoShowsTheTable(t *testing.T) {
+	b, a := confirmPage(t, false)
+	if rec := apiPost(a, "/api/v1/takes", userKey(t, a, "Ana"), `{"routes":[{"src":20,"dst":60},{"src":20,"dst":61},{"src":20,"dst":62}]}`, nil); rec.Code != 200 {
+		t.Fatalf("take: %d %s", rec.Code, rec.Body)
+	}
+	undo := `[...document.querySelectorAll('#history button')].find((n) => n.textContent.trim() === 'Undo all' && !n.disabled)`
+	b.waitFor("the take in History", `!!`+undo)
+	b.eval(undo + `.click(); true`)
+	b.waitFor("the Undo Confirm", `!document.getElementById('confirm').hidden && document.getElementById('confirm-title').textContent === 'Confirm undo'`)
+	b.shot("undo")
+	b.waitFor("the table of a take", `[...document.querySelectorAll('#confirm-body thead th')].map((n) => n.textContent).join() === 'Destination,Currently,Will get' && document.querySelectorAll('#confirm-body tbody tr').length === 3`)
+	if bad := evalText(b, `(() => {
+		const p = document.getElementById('confirm-prompt'), r = p.getBoundingClientRect(), bad = [];
+		if (!/^Press [A-Z]/.test(p.textContent)) bad.push('the key sentence is ' + p.textContent);
+		if (r.height < 10 || r.bottom > innerHeight || r.top < document.getElementById('confirm-body').getBoundingClientRect().bottom - 1) bad.push('the key sentence is not under the body and in the window');
+		for (const s of document.querySelectorAll('#confirm-body .sode-preview__levels')) if (s.closest('td').getBoundingClientRect().bottom - s.getBoundingClientRect().bottom < 4) bad.push('swatches touch the row line');
+		return bad.join(', ');
+	})()`); bad != "" {
+		t.Error(bad)
+	}
+	b.check()
+}
