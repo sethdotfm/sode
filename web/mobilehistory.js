@@ -26,7 +26,7 @@ import { emptyNote } from './searchbox.js';
 import { findNow } from './historyfinder.js';
 import { paintFound, showFound } from './historyfound.js';
 import { stickTools } from './historystick.js';
-import { rowView, disclosureAria, followersHead } from './historyrows.js';
+import { rowView, groupShowWords, followersHead } from './historyrows.js';
 import { picking, isPicked, pickBox, bindPick, pickBar } from './historypick.js';
 import { rowGuard } from './rowguard.js';
 import { phoneUndo } from './phoneundo.js';
@@ -159,11 +159,13 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     const acts = view.actions(f);
     const undo = undoBtn(acts.undo.plan, acts.undo.label, acts.undo.text);
     const retry = redoBtn(acts.again.plan, acts.again.label);
-    const disc = disclosure(open, `${f.shown.length}`, kidsId, () => {
+    // The card has room for "3 routes" only; its name says Show or Hide too.
+    const show = groupShowWords(open, f, view.noun);
+    const disc = disclosure(open, show.replace(/^\S+ /, ''), kidsId, () => {
       toggle(openGroups, f.group);
       renderHistory();
     });
-    disc.setAttribute('aria-label', disclosureAria(open, f.shown.length, view.noun));
+    disc.setAttribute('aria-label', show);
     const title = routeNodes(view.route(f), !open);
     const bars = groupBars(f);
     const many = bars.length > 1;

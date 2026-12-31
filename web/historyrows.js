@@ -7,7 +7,7 @@ import { undoPlan, againPlan, groupUndoPlan, lastTake, nextTake, usedNext } from
 import { groupPartial, groupIds, groupRowEntries } from './history.js';
 import { UNDO_TIP_ALL } from './widgets.js';
 import { PROTECT_ENTRY, PROTECT_GROUP } from './protects.js';
-import { protectGroup } from './protectrules.js';
+import { protectGroup, dstShown } from './protectrules.js';
 
 const noun = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const againWord = (again) => (again.verb === 'retry' ? 'Retry' : 'Redo');
@@ -128,12 +128,12 @@ const GROUP = {
       lead: null,
       src: srcs.size === 1 ? srcShown(es[0]) : `${srcs.size} sources`,
       via: srcs.size === 1 && vias.size === 1 ? [...vias][0] : '',
-      dst: dsts.size === 1 ? [...dsts.values()][0] : `${dsts.size} destinations`,
+      dst: dstShown([...dsts.values()]),
       many: dsts.size > 1 ? [...dsts.values()] : null,
       notes: notes.filter(Boolean),
     };
   },
-  noun: 'takes',
+  noun: 'route',
   actions(f) {
     const again = againPlan({ f });
     return {
@@ -158,14 +158,16 @@ export function rowView(row) {
 
 export const rowActions = (row) => rowView(row).actions(row.f || row.e);
 
-// Aria label of a Group's disclosure: "Show the 3 takes", "Hide the 2 followers".
-export const disclosureAria = (open, n, what) => `${open ? 'Hide' : 'Show'} the ${n} ${what}`;
+// What a disclosure does: "Show 3 routes", "Hide 4 changes".
+export const showWords = (open, n, what) => `${open ? 'Hide' : 'Show'} ${n} ${what}`;
+// The same for a Group ({f}) and the noun of its descriptor.
+export const groupShowWords = (open, f, one) => showWords(open, f.shown.length, f.shown.length === 1 ? one : `${one}s`);
 
 // The External follow header of a Group: the disclosure's count text, aria label, and the id of its kids.
 export function followersHead(f, open, idPrefix) {
   return {
     count: `${f.followers.length}`,
-    aria: disclosureAria(open, f.followers.length, 'External follow entries'),
+    aria: showWords(open, f.followers.length, 'External follow entries'),
     kidsId: `${idPrefix}-followers-${f.group}`,
   };
 }

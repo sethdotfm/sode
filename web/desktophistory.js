@@ -17,7 +17,7 @@ import { emptyNote } from './searchbox.js';
 import { findNow } from './historyfinder.js';
 import { paintFound, showFound } from './historyfound.js';
 import { stickTools } from './historystick.js';
-import { rowView, rowActions, disclosureAria, followersHead } from './historyrows.js';
+import { rowView, rowActions, showWords, groupShowWords, followersHead } from './historyrows.js';
 import { isPicked, picking, pickBox, togglePick, bindPick } from './historypick.js';
 import { SAVE_WORD, savePreset } from './presetsave.js';
 import { moreButton, moreOpen } from './menubutton.js';
@@ -129,7 +129,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       toggle(expanded, e.id);
       renderHistory();
     });
-    if (e.chain) disc.setAttribute('aria-label', disclosureAria(open, e.chain.length, 'changes'));
+    if (e.chain) disc.setAttribute('aria-label', showWords(open, e.chain.length, 'changes'));
 
     const ids = e.chain ? `#${e.chain.at(-1).id}–#${e.id}` : `#${e.id}`;
     const row = tableRow(
@@ -287,12 +287,12 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     const undo = undoButton(acts.undo.plan, acts.undo.label, openConfirm, { text: acts.undo.text, tip: acts.undo.tip, cls: ACT });
     const retry = retryButton(acts.again);
 
-    const disc = disclosure(open, `${f.shown.length}`, kidsId, () => {
+    const disc = disclosure(open, groupShowWords(open, f, view.noun), kidsId, () => {
       toggle(openGroups, f.group);
       autoOpen.delete(f.group); // opened by hand: stays open
       renderHistory();
     });
-    disc.setAttribute('aria-label', disclosureAria(open, f.shown.length, view.noun));
+    disc.classList.add('sode__hist-toggle--group');
 
     const row = tableRow('sode__hist-row' + (arrived.group(f, open) ? ' bl-enter' : '') + failedClass({ f }) + curClass(`f${f.group}`), [
       ['bl-num bl-text-muted sode__hist-id', groupIds(f)],
