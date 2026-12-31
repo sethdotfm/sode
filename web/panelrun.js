@@ -575,6 +575,7 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
     // The plan of a take with a route across routers, for the confirm (affectedLines); null when it has none.
     tiePlan: (routes) => (crossing(routes) ? tiePlan(routes) : Promise.resolve(null)),
     poll: () => feed?.poll(),
+    ended: () => door.ended,
     ready: () => !!feed?.ready(),
     late: () => !!feed?.late(),
     instance: () => door.instance,
