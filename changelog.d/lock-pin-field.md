@@ -1,0 +1,1 @@
+- The PIN pad for sign-in and the Lock has a real PIN field, on each page that has the pad. A screen reader finds it by its label, and reads the count of digits and a wrong PIN. You can paste a PIN, and a password manager can fill it. A focus ring shows on the row of dots.
