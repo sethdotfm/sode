@@ -67,7 +67,7 @@ func TestChromePublicDirectory(t *testing.T) {
 	b.waitFor("the tags", directoryTiles+`.map((x) => [...x.querySelectorAll('.bl-badge')].map((y) => y.textContent).join('+')).join('|') === '|Kiosk mode+Stays awake|Kiosk mode+Full screen'`)
 
 	chip := func(id string) string { return `document.querySelector('#public-chips [data-chip="` + id + `"]')` }
-	b.waitFor("only chips that a listed panel has are enabled", `[...document.querySelectorAll('#public-chips button:not(:disabled)')].map((x) => x.dataset.chip).join() === 'kiosk,fullscreen,wake'`)
+	b.waitFor("only chips that a listed panel has are enabled", `[...document.querySelectorAll('#public-chips button:not([aria-disabled="true"])')].map((x) => x.dataset.chip).join() === 'kiosk,fullscreen,wake'`)
 	b.eval(chip("kiosk") + `.click(); true`)
 	b.waitFor("Kiosk mode filters", directoryNames+` === 'Studio wall|Truck' && `+chip("kiosk")+`.getAttribute('aria-pressed') === 'true'`)
 	b.eval(chip("wake") + `.click(); true`)

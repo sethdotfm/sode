@@ -783,6 +783,19 @@ export function whyTip(b, why) {
     b.removeAttribute('data-sode-tip-live');
   }
 }
+// Off for a reason that a person can act on ('' is on). Not the disabled attribute: the focus reaches the control, and a
+// press shows the reason and does nothing else (tooltip.js).
+export function setOff(b, why) {
+  b.toggleAttribute('data-sode-off', !!why);
+  b.classList.toggle('disabled', !!why);
+  for (const [k, v] of [
+    ['aria-disabled', 'true'],
+    ['aria-description', why],
+  ])
+    if (why) b.setAttribute(k, v);
+    else b.removeAttribute(k);
+  whyTip(b, why);
+}
 export const linkWhy = () => (!S.ws || S.wsState !== 'up' ? LINK_WORDS.server : linkList().length > 1 ? LINK_WORDS.every : LINK_WORDS.router);
 
 // The kit's pending look (GUIDE.md rule 2): the label stays, and bl-btn--async on the button keeps its size.

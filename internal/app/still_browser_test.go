@@ -758,7 +758,7 @@ func TestChromeButtonsStayInPlacePhone(t *testing.T) {
 		{"Phone Undo in the History head", func(p stillPage) {
 			p.home(true)
 			p.phoneTake()
-			p.waitFor("Undo", `!document.getElementById('m-undo').disabled`)
+			p.waitFor("Undo", `!document.getElementById('m-undo').matches('[aria-disabled="true"]')`)
 			p.eval(`new Promise((r) => setTimeout(() => r(true), 1100))`) // a tap this soon after the take does nothing
 		}, "#mobile-view", "#m-undo", `!document.getElementById('m-sheet').hidden`},
 		{"Phone Levels, No levels", stillPhone("lvl"), ".sode-m__composer", "#m-all", `document.getElementById('m-lvl').placeholder === 'none'`},

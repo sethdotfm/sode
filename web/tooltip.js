@@ -15,6 +15,7 @@ let tipFor = null,
   used = null, // the control that was pressed: its tip stays closed until the pointer comes again
   pressed = [-9, -9], // the place of that press: Chrome sends a mouseover with no move when a dialog comes or goes
   keyMove = false, // a key moved the focus. A closed dialog gives the focus back too, and that shows no tip.
+  heldUntil = 0, // a press on a control that is off holds its tip this long, on a touch screen too
   frame = 0,
   last = '';
 
@@ -100,6 +101,7 @@ function paintTip(text) {
 export function hideTip() {
   tip.hidden = true;
   tipFor = null;
+  heldUntil = 0;
   cancelAnimationFrame(frame);
 }
 
@@ -107,7 +109,8 @@ export function hideTip() {
 // the tip shows, each frame checks those, the text (a data-sode-tip that changes) and the element's place.
 function follow() {
   if (!tipFor) return;
-  if (!tipFor.isConnected || touchOnly.matches || !(tipFor.matches(focusOrHover) || tipFor.control?.matches(':focus-visible'))) return hideTip();
+  const wanted = performance.now() < heldUntil || (!touchOnly.matches && (tipFor.matches(focusOrHover) || tipFor.control?.matches(':focus-visible')));
+  if (!tipFor.isConnected || !wanted) return hideTip();
   const r = tipFor.getBoundingClientRect();
   const now = `${tipFor.dataset.sodeTip}|${r.left}|${r.top}|${r.width}|${r.height}|${innerWidth}|${innerHeight}`;
   if (now !== last) {
@@ -126,6 +129,29 @@ function showTip(t) {
   last = '';
   follow();
 }
+
+// A control that is off with its reason: setOff or whyTip in core.js.
+const isOff = (n) => n.matches('[data-sode-off], :disabled[data-sode-tip-live]');
+const OFF_MS = 4000;
+function sayOff(e) {
+  const n = e.target instanceof Element && e.target.closest('[data-sode-tip]');
+  if (!n || !isOff(n)) return;
+  if (n !== tipFor) hideTip();
+  heldUntil = performance.now() + OFF_MS;
+  showTip(n);
+}
+// A disabled button gets no click, so its reason comes on the pointer.
+document.addEventListener('pointerup', sayOff, true);
+document.addEventListener(
+  'click',
+  (e) => {
+    if (!(e.target instanceof Element && e.target.closest('[data-sode-off]'))) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    sayOff(e);
+  },
+  true,
+);
 
 // Cut-off text shows in full on hover; so does data-hint where CSS sets --sode-hint: visible. Elements with their own title
 // keep it. A data-sode-tip that holds the whole text already says it, so that text does not show two times.
@@ -207,7 +233,8 @@ for (const type of ['pointerdown', 'keydown'])
     (e) => {
       keyMove = MOVE_KEYS.has(e.key);
       if (type === 'pointerdown') pressed = [e.clientX, e.clientY];
-      if (!tipFor || !(e.target instanceof Node) || !(tipFor.contains(e.target) || tipFor.control === e.target)) return;
+      if (tipFor && heldUntil) return hideTip();
+      if (!tipFor || isOff(tipFor) || !(e.target instanceof Node) || !(tipFor.contains(e.target) || tipFor.control === e.target)) return;
       used = tipFor;
       hideTip();
     },
