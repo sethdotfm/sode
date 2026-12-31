@@ -34,6 +34,7 @@
 - **T15:** slow wheel clicks add up until a pause of 1.5 s. Loaded rows come in with the kit's short motion, and the spinner shows only while the server loads. The levels bars of a Group across routers have the router's prefix (A, B).
 - **T24:** `GET /api/v1/status` gives the memory and the log size, for a key with the scope `log` only. `watch` lists what to look at and has no pass or fail, since #884 leaves the limits open.
 - **T2:** the popup's Opens Page has New Source Page first, and leaves out None and the Page that the cells are on (the Cell tab has both). A new Source Page has Back to Multiview in the first square and Take in the last. An undo of it puts the whole Page list back, so a rename made after it goes too, until a redo.
+- **T3:** the words of the line under the Multiview switch after the first one. The mark on a cell that opens no Page is a file icon with a question mark, and a cell whose Page is deleted or disabled has it too. A ready layout makes the panel smaller by itself when no other Page loses a cell, and the button then says "Make smaller and apply".
 
 ## Faults that the run made and fixed
 - **T12** left the boxes of Home 1.3 px off center with Hide History on. T19's builder found it, and it is fixed on T19's branch.
@@ -55,3 +56,4 @@
 - **T21:** the time until a panel page shows a frozen router was not measured. Home shows it in 3.0 to 4.1 s.
 - **T15:** the touch pull at the end of a list is as before. Loaded rows of the Communication Log do not move in when another column sorts the table.
 - **T2, for run 2:** a long list in the editor's popup has the kit's thin scroll bar and not Sode's big one.
+- **T3:** New Source Page puts Take in the last square, so a ready layout that is applied after it usually keeps the old size, and the dialog does not say why. At 1180 px with Scale 130, names in low cells are cut off, as before run 1.
