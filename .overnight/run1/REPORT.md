@@ -1,0 +1,16 @@
+# Report, run 1 (in progress)
+
+## The owner must confirm
+- **T10:** the PIN field needs five more looks in the Lock's `ALLOW` entry (40 to 45): no border, transparent background and text, text size, and opacity 0 on a filled field. The run chose them. ADR 0014, addendum 2026-12-31.
+
+## The owner must test
+- **T10:** VoiceOver, a real phone and a real password manager.
+
+## Choices
+- **T6:** the kit's docs, `templates/` and `panels/` are in the repo and are not embedded. The manual sets Scale 100, since the kit's default is now Auto.
+- **T10:** the PIN field opens no phone keyboard (`inputmode="none"`). A PIN that is too long is refused and not cut. A browser that saved a PIN can fill it on the Lock, and that signs in.
+
+## Left
+- **T6:** the pictures in the manual show the old yellow.
+- **T10:** at 568 x 320 the keys of the Lock overlap the dots. It was so before.
+- #606 is deferred: the release is the owner's step. #889 is deferred: brief 2026-12-24 is built, and the owner edits the words.
