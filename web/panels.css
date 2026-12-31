@@ -490,7 +490,7 @@ body {
 }
 /* On a phone a Buttons panel fills the screen under its header: square cells of 8 columns would be 40 px wide and
    leave half the screen empty. The cells grow tall instead, with room for their words and a finger. Each row keeps
-   the kit's large control height, so a panel of many rows scrolls before its cells get too small to press. A cell is
+   room for two lines of text, so a panel of many rows scrolls before its cells get too small to press. A cell is
    never narrower than a short name: a panel of many columns scrolls sideways in its own box, under its header. Its
    Clear and Take cells stay on screen in the bar under it (pinEnds in panelview.js). */
 :root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
@@ -499,9 +499,9 @@ body {
 }
 :root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed) > .sode-panel__grid:not(.sode-gridpanel) {
   --sode-cell-min: 4.5rem;
-  --sode-row-min: auto;
+  --sode-row-min: 5.25rem; /* a name, a second line and the strip */
   aspect-ratio: auto;
-  flex: 1 0 calc(var(--sode-rows, 1) * var(--bl-control-h-lg));
+  flex: 1 0 calc(var(--sode-rows, 1) * (var(--sode-row-min) + var(--bl-space-3)));
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
@@ -687,11 +687,22 @@ body {
   position: relative;
 }
 .sode-panel__cell small {
-  font-size: min(
-    calc(min(max(var(--bl-text-xs) * var(--sode-big), var(--sode-grow) * 0.8cqi), 14cqi) * var(--panel-fs, 1) * var(--cell-fs, 1)),
-    var(--sode-fit, 100cqi),
-    max(var(--bl-text-2xs), min(var(--sode-small-max, 100vmax), var(--sode-small-high, 100vmax) * var(--panel-fs, 1) * var(--cell-fs, 1)))
+  font-size: var(
+    --sode-name-fs,
+    min(
+      calc(min(max(var(--bl-text-xs) * var(--sode-big), var(--sode-grow) * 0.8cqi), 14cqi) * var(--panel-fs, 1) * var(--cell-fs, 1)),
+      var(--sode-fit, 100cqi),
+      max(var(--bl-text-2xs), min(var(--sode-small-max, 100vmax), var(--sode-small-high, 100vmax) * var(--panel-fs, 1) * var(--cell-fs, 1)))
+    )
   );
+}
+/* A name on its lines (namefit.js), which breaks at spaces only. */
+:is(.sode-panel__cell, .sode-ed__sq) [data-fit] {
+  display: block;
+  white-space: nowrap;
+}
+.sode-name__line {
+  display: block;
 }
 /* Text never runs past its square. Each cell and editor square is an inline-size container: text is held to its
    width, breaks anywhere, and shrinks with the square (cqi) when the font size would not fit a word or two. */
@@ -732,7 +743,10 @@ body {
 }
 .sode-ed__text,
 .sode-ed__sq > .sode-ed__id {
-  font-size: min(1em, var(--sode-fit, 20cqi * var(--cell-fs, 1)), max(var(--bl-text-2xs), var(--sode-text-high, 100vmax) * var(--cell-fs, 1)));
+  font-size: var(
+    --sode-name-fs,
+    min(1em, var(--sode-fit, 20cqi * var(--cell-fs, 1)), max(var(--bl-text-2xs), var(--sode-text-high, 100vmax) * var(--cell-fs, 1)))
+  );
 }
 /* No room for both: the ID stays, and the fill of the square still tells a Source from a Destination. */
 @container (max-width: 2.75rem) {
@@ -754,10 +768,13 @@ body {
 /* The cell's font size, or more in a big cell; the panel's Text size and the cell's Font size multiply both (1em has
    them). cqi here is the cell's width, since the cell is the container. */
 .sode-panel__cell span.sode-panel__text {
-  font-size: min(
-    max(1em, var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1)),
-    20cqi * var(--panel-fs, 1) * var(--cell-fs, 1),
-    max(var(--bl-text-2xs), min(var(--sode-text-max, 100vmax), var(--sode-text-high, 100vmax) * var(--panel-fs, 1) * var(--cell-fs, 1)))
+  font-size: var(
+    --sode-name-fs,
+    min(
+      max(1em, var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1)),
+      20cqi * var(--panel-fs, 1) * var(--cell-fs, 1),
+      max(var(--bl-text-2xs), min(var(--sode-text-max, 100vmax), var(--sode-text-high, 100vmax) * var(--panel-fs, 1) * var(--cell-fs, 1)))
+    )
   );
 }
 /* A 16:9 or 4:3 cell is short for its width, so its height caps the text too, for about three lines. The Text size and
@@ -798,25 +815,31 @@ body {
 /* On the phone a panel of 8 columns has cells about 40 px wide, where the 14cqi and 20cqi caps give text of 4 to 6 px.
    The phone keeps the text at text-2xs or more; it breaks onto more lines in the cell's height instead. */
 [data-layout="phone"] .sode-panel__cell span.sode-panel__text {
-  font-size: max(
-    var(--bl-text-2xs) * var(--panel-fs, 1) * var(--cell-fs, 1),
-    min(
-      max(1em, var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1)),
-      20cqi * var(--panel-fs, 1) * var(--cell-fs, 1),
-      var(--sode-text-max, 100vmax)
+  font-size: var(
+    --sode-name-fs,
+    max(
+      var(--bl-text-2xs) * var(--panel-fs, 1) * var(--cell-fs, 1),
+      min(
+        max(1em, var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1)),
+        20cqi * var(--panel-fs, 1) * var(--cell-fs, 1),
+        var(--sode-text-max, 100vmax)
+      )
     )
   );
 }
 [data-layout="phone"] .sode-panel__cell small {
-  font-size: min(
-    max(
-      var(--bl-text-2xs) * var(--panel-fs, 1) * var(--cell-fs, 1),
-      min(
-        min(max(var(--bl-text-xs) * var(--sode-big), var(--sode-grow) * 0.8cqi), 14cqi) * var(--panel-fs, 1) * var(--cell-fs, 1),
-        var(--sode-small-max, 100vmax)
-      )
-    ),
-    var(--sode-fit, 100cqi)
+  font-size: var(
+    --sode-name-fs,
+    min(
+      max(
+        var(--bl-text-2xs) * var(--panel-fs, 1) * var(--cell-fs, 1),
+        min(
+          min(max(var(--bl-text-xs) * var(--sode-big), var(--sode-grow) * 0.8cqi), 14cqi) * var(--panel-fs, 1) * var(--cell-fs, 1),
+          var(--sode-small-max, 100vmax)
+        )
+      ),
+      var(--sode-fit, 100cqi)
+    )
   );
 }
 [data-layout="phone"] .sode-panel__cell {
@@ -827,7 +850,6 @@ body {
    sodeparts.css. */
 :root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed) > .sode-panel__grid:has(.sode-tile) {
   --sode-cell-min: 5rem;
-  flex-basis: calc(var(--sode-rows, 1) * (var(--bl-control-h-lg) * 1.5 + var(--bl-space-3)));
 }
 .sode-panel__cell.sode-tile {
   align-items: stretch;
@@ -868,7 +890,7 @@ body {
 .sode-panel__cell:not(.sode-tile):has(> .sode-tile__state) > :is(span, small):not(.sode-tile__state, .sode-panel__art) {
   min-block-size: 0;
   overflow: hidden;
-  padding-inline: var(--bl-space-2);
+  padding-inline: min(var(--bl-space-2), 5cqi);
 }
 :root[data-layout="phone"] .sode-panel__cell:not(.sode-tile):has(> .sode-tile__state) > :is(span, small):not(.sode-tile__state, .sode-panel__art) {
   padding-inline: calc(var(--bl-space-1) / 2);
@@ -977,19 +999,6 @@ body {
   .sode-tile__name {
     display: none;
   }
-  .sode-tile__cut {
-    display: block;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-/* The same with the higher strip of a phone, where the name still has room. */
-@container (max-height: 5.2rem) {
-  :root[data-layout="phone"] .sode-tile__cut {
-    display: block;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 }
 /* A Broken or Name moved mark is in the corner. Room on both sides, so a short name stays in the middle. */
 .sode-tile:has(> .sode-panel__status-mark) > :is(.sode-tile__words, .sode-panel__art) {
@@ -1031,7 +1040,7 @@ body {
     flex: 1 1 0;
   }
 }
-.sode-panel__take {
+.sode-panel__grid > .sode-panel__take {
   --sode-grow: 10; /* the Take word is text-xl, about 1.6 times text-md */
   font-size: calc(var(--bl-text-xl) * var(--panel-fs, 1) * var(--cell-fs, 1));
 }

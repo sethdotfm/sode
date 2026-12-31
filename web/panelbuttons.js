@@ -38,7 +38,7 @@ import { bigScroll } from './bigscroll.js';
 import { withDefault, defaultsBy } from './panellook.js';
 import { pagesOf, defaultsOn } from './panelpages.js';
 import { NAV_KINDS, landingPage, pageIndex, wrapOf } from './panelnav.js';
-import { isPip, openingPage } from './multiviewrules.js';
+import { isPip, openingPage, pageRole } from './multiviewrules.js';
 import { savedPage, savedMultiview, keepPage } from './pagekeep.js';
 import { placeOf } from './routerids.js';
 import { tiesOn, crossing, affectedLines } from './paneltierules.js';
@@ -163,7 +163,7 @@ export function buttonsBody(ctx, first) {
   };
   const build = () => {
     const g = buildGrid(ui.grid, panel, st.page, cells, onPress, { down: holdDown, cancel: holdCancel }, art);
-    pinEnds(ui.ends, ui.grid, g.nodes, cells);
+    g.wrap = pinEnds(ui.ends, ui.grid, g.nodes, cells, pageRole(panel, st.page).source);
     return g;
   };
   let grid = build();
