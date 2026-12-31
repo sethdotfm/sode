@@ -44,10 +44,10 @@ func TestChromeEditorArtTool(t *testing.T) {
 	b.waitFor("Down enters the icons", `document.activeElement?.dataset.choice?.startsWith('a:icon:')`)
 	b.waitFor("a focused icon previews on the five cells", `document.querySelectorAll('.sode-ed__sq.is-preview').length === 5 && /Sets Icon A on 5 cells\. 1 empty square skipped\./.test(tool().querySelector('.sode-find__note').textContent)`)
 	b.eval(`key(document.activeElement, 'Escape'); true`)
-	b.waitFor("Esc backs out to the grid and drops the preview", `document.activeElement === document.getElementById('ed-grid') && !document.querySelector('.sode-ed__sq.is-preview')`)
+	b.waitFor("Esc closes the menu, drops the preview and goes to the grid", `document.activeElement === document.getElementById('ed-grid') && !document.querySelector('.sode-ed__sq.is-preview')`)
 	b.waitSaved("Esc changed nothing")
 
-	b.eval(`toolItem().click(); true`)
+	b.eval(`press(1, 1); press(2, 3, true); toolItem().click(); true`)
 	b.waitFor("the item opens the flyout", `document.activeElement === tool().querySelector('input[type=search]')`)
 	b.eval(`const s = tool().querySelector('input[type=search]'); s.value = 'camera'; s.dispatchEvent(new Event('input')); true`)
 	b.waitFor("the search finds camera by name, then video by its words", `[...tool().querySelectorAll('[data-choice^="a:icon:"]')].filter((x) => x.offsetParent).map((x) => x.getAttribute('aria-label')).join() === 'camera,video'`)

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cellFacts } from '../cellfacts.js';
+import { cellFacts, factsLine } from '../cellfacts.js';
 import { cellNamesFrom, namesFrom } from '../panelrules.js';
 import { makePlaces, mergeNames } from '../routerids.js';
 import { setKind, createGrid, select, cellAt } from '../gridmodel.js';
@@ -65,6 +65,27 @@ test('several cells show the count, the shared Type or Mixed, and the range of I
   const far = [3, 12].flatMap((n) => ['rb', 'ra'].map((router) => ({ kind: 'source', n, router })));
   assert.equal(facts(far, two), 'Cells: 4 | Type: Source | IDs: A.3 to A.12, B.3 to B.12');
   assert.equal(facts([]), 'Type: Empty');
+});
+
+test('the line of the smart menu: the item and its kind, else the kind and its text or Page', () => {
+  const pages = [
+    { id: 'a', name: '' },
+    { id: 'b', name: 'Graphics' },
+  ];
+  const line = (cells, names = one) => factsLine(cells.map(at), { names, pages }).filter(Boolean).join(', ');
+  assert.equal(line([{ kind: 'source', n: 12, router: 'ra' }], two), 'A.12 Cam 12, Source');
+  assert.equal(line([{ kind: 'destination', n: 4, caption: 'Lobby' }]), '5 Monitor 5, Destination');
+  assert.equal(line([{ kind: 'source', n: 7 }]), '8 No name, Source');
+  assert.equal(line([{ kind: 'source' }]), 'Not chosen, Source');
+  assert.equal(line([{ kind: 'preset', name: 'Show open', scope: 'me' }]), 'Preset, Show open');
+  assert.equal(line([{ kind: 'preset' }]), 'Preset, Not chosen');
+  assert.equal(line([{ kind: 'goToPage', page: 'b', caption: 'Next' }]), 'Go to Page, Graphics');
+  assert.equal(line([{ kind: 'goToPage' }]), 'Go to Page, Not chosen');
+  assert.equal(line([{ kind: 'take', caption: 'GO' }]), 'Take, GO');
+  assert.equal(line([{ kind: 'take' }]), 'Take');
+  assert.equal(line([1, 2, 6].map((n) => ({ kind: 'source', n }))), '3 cells, Source');
+  assert.equal(line([{ kind: 'source', n: 1 }, { kind: 'take' }]), '2 cells, Mixed');
+  assert.equal(line([]), 'Empty');
 });
 
 test('Show ID goes on a change to a Type with no ID and stays between Source and Destination', () => {

@@ -1,20 +1,19 @@
-// The smart menu: a small list beside the selection, which it never covers (editorplace.js). It knows nothing about cells: the page gives it items.
-// An item is { label, icon, run, chord?, keys?, disabled?, sub?: [{ label, run, current?, disabled?, hint? }] }; chord is the letter that,
-// with Ctrl (on a Mac too), runs it, and is shown beside it. keys is the text of another key that runs it, shown the same
-// way. note is a line under the items of sub. { divider: true } is a rule between items. Esc and the arrows are the menu's own.
-// area() is the part of the window where the menu and its flyouts look for a place first (editorrules.js menuArea). The rest
-// of the window comes after it. place is placeBox's stand-in (the Live Editor's Smart menu sits above a Source bar name).
-// box() reads the selection's box again after a scroll or a resize. host is the grid whose squares the menu can lie over
-// (giveWay), or null. foot is a node under the list, part of the placed box, or null.
+// The smart menu: a small popup beside the selection, which it never covers (editorplace.js). It knows nothing about
+// cells. From the top it has a line of facts, a row of icon buttons (editormenurow.js) and the items the page gives it.
+// An item is { label, run, chord?, panel? } or { label, sub: [{ label, run, icon?, current?, disabled?, hint?, keys? }],
+// note? }. chord is the letter that runs it with Ctrl, on a Mac too. keys is the key of a command that the page runs
+// itself. note is a line under the items of sub. No key shows in the popup: the row's tips and aria-keyshortcuts have them.
 import { el, icon } from './core.js';
-import { mac } from './keys.js';
-import { menuChord, chordText } from './editorrules.js';
+import { ariaKeys } from './keys.js';
+import { modalOpen } from './modal.js';
+import { menuChord } from './editorrules.js';
+import { createMenuRow } from './editormenurow.js';
 import { placeBox, placeSub, EDGE_GAP as GAP } from './editorplace.js';
 import { aiming, AIM_REST_MS } from './menuaimrules.js';
 
 // Hover intent (menuaimrules.js): while the pointer heads from an item to its open flyout, items it crosses do not open
 // theirs. data-held on the item and data-aim on the menu keep that flyout shown (panels.css). Returns the release.
-function aimFlyouts(root) {
+function aimFlyouts(root, signal) {
   let open = null; // { li, rect }: the item under the pointer, outside its shown flyout
   let held = null; // { li, apex, rect }
   let last = null;
@@ -30,7 +29,7 @@ function aimFlyouts(root) {
     clearTimeout(timer);
     timer = setTimeout(release, AIM_REST_MS);
   };
-  document.addEventListener('pointermove', (e) => {
+  const move = (e) => {
     if (root.hidden || e.pointerType === 'touch') {
       open = last = null;
       return void release();
@@ -52,42 +51,43 @@ function aimFlyouts(root) {
       if (rect.width) open = { li, rect };
     }
     last = p;
-  });
+  };
+  document.addEventListener('pointermove', move, { signal });
   return release;
 }
 
 // The menu lies over the squares beside the selection, and a press there with Shift held is for the square. So while Shift
 // is down the menu is out of sight. With focus in the menu it stays, since a hidden field loses its focus, and only its
 // flyouts take the pointer. Under a flyout nothing changes: a Shift-click in Find's list picks a range.
-function giveWay(pop) {
-  const end = () => delete pop.dataset.shift;
+function giveWay(root, signal) {
+  const end = () => delete root.dataset.shift;
   document.addEventListener(
     'keydown',
     (e) => {
       if (e.key !== 'Shift') return end(); // a capital letter opens Find, and a hidden box takes no focus
-      if (e.repeat || pop.querySelector('.bl-menu__sub:hover')) return;
-      pop.dataset.shift = pop.contains(document.activeElement) ? 'through' : 'away';
+      if (e.repeat || root.querySelector('.bl-menu__sub:hover')) return;
+      root.dataset.shift = root.contains(document.activeElement) ? 'through' : 'away';
     },
-    true,
+    { capture: true, signal },
   );
-  document.addEventListener('keyup', (e) => e.key === 'Shift' && end(), true);
-  window.addEventListener('blur', end);
+  document.addEventListener('keyup', (e) => e.key === 'Shift' && end(), { capture: true, signal });
+  window.addEventListener('blur', end, { signal });
 }
 
-// A press in the foot can change the selection and the list over it. The pressed buttons stay where they are until the
-// pointer goes or something else is pressed; then again() places the box. Returns () => the held screen box, or null.
-function holdFoot(foot, again) {
+// A press in the row can change the selection and the items. The popup stays where it is until the pointer leaves the row
+// or something else is pressed; then again() places it. Returns () => the held screen box, or null.
+function holdRow(row, root, again, signal) {
   let at = null;
   const end = () => {
     if (!at) return;
     at = null;
     again();
   };
-  foot.addEventListener('click', () => (at = foot.getBoundingClientRect()), true);
+  row.addEventListener('click', () => (at = root.getBoundingClientRect()), true);
   // A finger leaves as it lifts, before the click.
-  foot.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && end());
-  for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, (e) => !foot.contains(e.target) && end(), true);
-  window.addEventListener('resize', end);
+  row.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && end());
+  for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, (e) => !row.contains(e.target) && end(), { capture: true, signal });
+  window.addEventListener('resize', end, { signal });
   return () => at;
 }
 
@@ -96,52 +96,71 @@ const viewport = () => ({ left: 0, top: 0, right: document.documentElement.clien
 // Puts a page's own flyout (Find, Artwork) in its place again after it opened or changed.
 export const fitFlyout = (panel) => panel.parentElement?._fit?.();
 
-// head is a node of fixed height over the items. It hides in a window too short for it.
-export function createSmartMenu(host, { onEscape, head, area = viewport, place = placeBox, box: readBox, foot = null }) {
-  const root = el('ul', 'bl-menu sode-ed__menu');
+// facts is the node of the line at the top. toGrid() focuses the grid, and drop() drops the selection, which hides the
+// menu. area() is the part of the window where the menu and its flyouts look for a place first (editorrules.js menuArea).
+// The rest of the window comes after it. place is placeBox's stand-in (the Live Editor's Smart menu sits above a Source
+// bar name). box() reads the selection's box again after a scroll or a resize. host is the grid whose squares the menu can
+// lie over (giveWay), or null.
+export function createSmartMenu(host, { facts, toGrid, drop, area = viewport, place = placeBox, box: readBox }) {
+  const gone = new AbortController();
+  const { signal } = gone;
+  const row = createMenuRow(toGrid);
+  const fixed = [el('li', 'sode-ed__facts', facts), el('li', '', row.node)];
+  for (const li of fixed) li.setAttribute('role', 'none');
+  const root = el('ul', 'bl-menu sode-ed__menu', ...fixed);
   root.setAttribute('role', 'menu');
   root.hidden = true;
-  // The box that is placed: all that floats beside the selection.
-  const pop = el('div', 'sode-ed__pop', root, foot);
-  pop.hidden = true;
-  document.body.append(pop);
+  document.body.append(root);
 
-  const top = head ? [el('li', 'sode-ed__head', head)] : [];
-  for (const li of top) li.setAttribute('role', 'none');
-
-  let current = [];
+  let current = []; // the actions and the items
+  let lis = [];
   let spot = null; // the last placing: { sel, anchor, areas, side }
 
-  // Ctrl+letter: true when it ran an item. The grid's keydown calls this too.
+  // Ctrl+letter: true when it ran an action or an item. The grid's keydown calls this too.
   const run = (e) => {
     const it = menuChord(current, e);
     if (it) it.run();
     return !!it;
   };
 
-  const buttons = () => [...root.querySelectorAll(':scope > li > .bl-menu__item')];
-  const releaseAim = aimFlyouts(root);
+  const itemOf = (li) => li.querySelector(':scope > .bl-menu__item');
+  const releaseAim = aimFlyouts(root, signal);
+
+  // One Escape closes the menu from any place. A dialog and each part with an Escape of its own come first.
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || root.hidden || modalOpen()) return;
+      e.preventDefault();
+      toGrid();
+      drop();
+    },
+    { signal },
+  );
 
   root.addEventListener('keydown', (e) => {
     releaseAim();
-    const list = buttons();
-    const i = list.indexOf(document.activeElement);
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      onEscape();
-    } else if (i >= 0 && e.key === (list[i].parentElement.dataset.subSide === 'left' ? 'ArrowLeft' : 'ArrowRight')) {
+    const at = document.activeElement;
+    const li = lis.find((x) => itemOf(x) === at);
+    const acts = row.enabled();
+    const step = (list, by) => list[(list.indexOf(at) + by + list.length) % list.length]?.focus();
+    if (li && e.key === (li.dataset.subSide === 'left' ? 'ArrowLeft' : 'ArrowRight')) {
       // The arrow toward the flyout goes into it.
-      const into = list[i].parentElement.querySelector(':scope > .bl-menu__sub input, :scope > .bl-menu__sub button');
+      const into = li.querySelector(':scope > .bl-menu__sub input, :scope > .bl-menu__sub button');
       if (into) {
         e.preventDefault();
         into.focus();
       }
     } else if (run(e)) {
       e.preventDefault();
-    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      if (i < 0) return; // inside a flyout: it handles its own arrows
+    } else if (acts.includes(at) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       e.preventDefault();
-      list[(i + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]?.focus();
+      step(acts, e.key === 'ArrowRight' ? 1 : -1);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!li && !acts.includes(at)) return; // inside a flyout: it handles its own arrows
+      e.preventDefault();
+      // The row is one stop.
+      step([li ? acts[0] : at, ...lis.map(itemOf)].filter(Boolean), e.key === 'ArrowDown' ? 1 : -1);
     }
   });
 
@@ -173,25 +192,19 @@ export function createSmartMenu(host, { onEscape, head, area = viewport, place =
 
   // Opens right; fitSub turns a flyout left once the menu is placed.
   function item(it) {
-    if (it.divider) {
-      const hr = el('li', 'bl-menu__divider');
-      hr.setAttribute('role', 'separator');
-      return hr;
-    }
     const li = el('li');
     const b = el('button', 'bl-menu__item');
     b.type = 'button';
     b.setAttribute('role', 'menuitem');
-    b.disabled = !!it.disabled;
-    b.append(icon(it.icon), el('span', '', it.label));
-    if (it.chord) b.append(el('span', 'bl-menu__hint sode-ed__keys', chordText(it.chord, mac)));
-    else if (it.keys) b.append(el('span', 'bl-menu__hint sode-ed__keys', it.keys));
+    b.append(el('span', '', it.label));
+    if (it.chord) b.setAttribute('aria-keyshortcuts', ariaKeys(`ctrl+${it.chord}`));
     if (it.panel) {
       // A flyout the page owns and keeps between rebuilds (Find's box and list), so it carries its own classes.
       b.setAttribute('aria-haspopup', 'true');
       li._chevron = el('span', 'bl-menu__hint', icon('chevron-right'));
       b.append(li._chevron);
       li._sub = it.panel;
+      li._own = true;
       b.addEventListener('click', it.run);
       li.append(b, it.panel);
     } else if (it.sub) {
@@ -208,7 +221,12 @@ export function createSmartMenu(host, { onEscape, head, area = viewport, place =
         // A disabled button gets no pointer events, so a tip would never show: the reason is text beside it.
         if (s.hint) sb.append(el('span', 'bl-menu__hint', s.hint));
         if (s.current) sb.setAttribute('aria-current', 'true');
-        sb.addEventListener('click', s.run);
+        if (s.keys) sb.setAttribute('aria-keyshortcuts', ariaKeys(s.keys));
+        // The pick draws the items again, and the pressed one goes with its focus. A focus in Find stays there.
+        sb.addEventListener('click', () => {
+          if (sub.contains(document.activeElement)) toGrid();
+          s.run();
+        });
         sub.append(el('li', '', sb));
       }
       if (it.note) {
@@ -232,80 +250,92 @@ export function createSmartMenu(host, { onEscape, head, area = viewport, place =
 
   // A scroll or a resize moves the grid under the menu, so it follows. A scroll in a flyout's own list does not count.
   if (host) {
-    giveWay(pop);
+    giveWay(root, signal);
     let frame = 0;
     const follow = (e) => {
-      if (root.hidden || (e.target instanceof Node && pop.contains(e.target))) return;
+      if (root.hidden || (e.target instanceof Node && root.contains(e.target))) return;
       frame ||= requestAnimationFrame(() => {
         frame = 0;
         replace();
       });
     };
-    window.addEventListener('scroll', follow, { capture: true, passive: true });
-    window.addEventListener('resize', follow);
+    window.addEventListener('scroll', follow, { capture: true, passive: true, signal });
+    window.addEventListener('resize', follow, { signal });
   }
 
   const replace = () => {
     const sel = !root.hidden && readBox();
     if (sel) settle(sel);
   };
-  const held = foot ? holdFoot(foot, replace) : () => null;
+  const held = holdRow(row.node, root, replace, signal);
 
   // The menu goes where its largest flyout has room too, so no flyout must cover the selection later.
   function settle(sel) {
-    // A window too short for all of the box: head gives way, since no item and no button is cut off.
-    if (head) {
-      head.hidden = false;
-      head.hidden = pop.offsetHeight > viewport().bottom - 2 * GAP;
-    }
-    const lis = [...root.children].filter((li) => li._sub);
-    const sizes = lis.map((li) => measured(li, (sub) => ({ w: sub.offsetWidth, h: sub.offsetHeight })));
+    const wide = lis.filter((li) => li._sub);
+    const sizes = wide.map((li) => measured(li, (sub) => ({ w: sub.offsetWidth, h: sub.offsetHeight })));
     const sub = sizes.length ? { w: Math.max(...sizes.map((x) => x.w)), h: Math.max(...sizes.map((x) => x.h)) } : null;
     const areas = [area(), viewport()];
-    const list = { w: root.offsetWidth, h: root.offsetHeight, top: root.offsetTop };
-    const box = { w: pop.offsetWidth, h: pop.offsetHeight, list };
+    const box = { w: root.offsetWidth, h: root.offsetHeight };
     const at = place({ sel, anchor: sel.anchor, box, sub, areas, gap: GAP });
     root.dataset.side = at.side;
-    const keep = held();
-    pop.style.left = `${keep ? keep.left - foot.offsetLeft : at.left}px`;
-    pop.style.top = `${keep ? keep.top - foot.offsetTop : at.top}px`;
+    const { left, top } = held() ?? at;
+    root.style.left = `${left}px`;
+    root.style.top = `${top}px`;
     spot = { sel, anchor: sel.anchor, areas, side: at.side === 'left' ? 'left' : 'right' };
-    for (const li of lis) fitSub(li);
+    for (const li of wide) fitSub(li);
+  }
+
+  // A redraw keeps the focus on the same item, by its label. When that item is gone, the grid gets it. A page's own
+  // flyout puts its focus back itself.
+  function keepFocus() {
+    const at = document.activeElement;
+    const li = lis.find((x) => x.contains(at) && !(x._own && x._sub.contains(at)));
+    if (!li) return () => {};
+    const label = (b) => b.querySelector('span').textContent;
+    const same = (list, was) => list.find((b) => label(b) === label(was) && !b.disabled);
+    const top = itemOf(li);
+    return () => {
+      const b = same(lis.map(itemOf), top);
+      if (!b) return toGrid();
+      b.focus(); // which shows its flyout, so an item in it can take the focus
+      if (at !== top) same([...b.parentElement.querySelectorAll('.bl-menu__sub .bl-menu__item')], at)?.focus();
+    };
   }
 
   return {
     root,
-    pop,
     run,
-    // box is the selection's screen box from the grid view; null hides the menu.
-    show(box, items) {
-      if (!box || !items.length) return void this.hide();
-      const focused = root.contains(document.activeElement) ? [...root.querySelectorAll('.bl-menu__item')].findIndex((n) => n === document.activeElement) : -1;
-      current = items;
+    // box is the selection's screen box from the grid view; null hides the menu. acts are the row's.
+    show(box, acts, items) {
+      if (!box) return void this.hide();
+      const refocus = keepFocus();
+      current = [...acts, ...items];
       releaseAim();
-      root.hidden = pop.hidden = false;
-      pop.style.visibility = '';
-      root.replaceChildren(...top, ...items.map(item));
+      root.hidden = false;
+      root.style.visibility = '';
+      row.paint(acts);
+      for (const li of lis) li.remove();
+      lis = items.map(item);
+      root.append(...lis);
       settle(box);
-      if (focused >= 0) root.querySelectorAll('.bl-menu__item')[focused]?.focus();
+      refocus();
     },
     hide() {
       releaseAim();
       current = [];
-      root.hidden = pop.hidden = true;
+      root.hidden = true;
     },
     // Places the shown menu at a new box without a rebuild, so focus and an open flyout stay. A null box hides it until
     // the next move or show.
     move(box) {
       if (root.hidden) return;
-      pop.style.visibility = box ? '' : 'hidden';
+      root.style.visibility = box ? '' : 'hidden';
       if (box) settle(box);
     },
-    remove: () => pop.remove(),
-    focus(label) {
-      buttons()
-        .find((b) => !b.disabled && (!label || b.querySelector('span')?.textContent === label))
-        ?.focus();
+    remove() {
+      gone.abort();
+      root.remove();
     },
+    focus: () => lis[0] && itemOf(lis[0]).focus(),
   };
 }

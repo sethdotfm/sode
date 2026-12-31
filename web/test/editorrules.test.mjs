@@ -11,11 +11,9 @@ import {
   kindLabel,
   kindChoices,
   menuChord,
-  chordText,
   saveChord,
   signInNote,
   openFailNote,
-  typeLabel,
 } from '../editorrules.js';
 import { createGrid, merge, select } from '../gridmodel.js';
 import { pageView } from '../panelpages.js';
@@ -240,8 +238,8 @@ test('a short name is an unsaved field: it dirties the editor, saves, and cleari
 // Merge's chord is Ctrl+M on every platform: macOS keeps Cmd+M to minimise the window.
 const key = (k, mods = { ctrlKey: true }) => ({ key: k, ...mods });
 const variant = (merge) => [
-  { name: 'Merge', label: merge.label, chord: 'm', disabled: merge.disabled, run: () => 'merge' },
-  { name: 'Type', label: 'Type: Source', sub: [], run: () => 'type' },
+  { name: 'Merge', label: merge.label, chord: 'm', why: merge.why, run: () => 'merge' },
+  { name: 'Type', label: 'Type', sub: [], run: () => 'type' },
   { name: 'Find', label: 'Find', panel: {}, run: () => 'find' },
 ];
 
@@ -256,13 +254,8 @@ test('Ctrl+M runs Merge, or Unmerge on a merged square, and nothing else has a c
 });
 
 test('a disabled Merge ignores its chord, and a read-only editor has no menu to run', () => {
-  assert.equal(menuChord(variant({ label: 'Merge', disabled: true }), key('m')), null);
+  assert.equal(menuChord(variant({ label: 'Merge', why: 'select two or more squares.' }), key('m')), null);
   assert.equal(menuChord([], key('m')), null);
-});
-
-test('the chord reads Ctrl+m, or the Control sign on a Mac, never the Cmd sign', () => {
-  assert.equal(chordText('m', false), 'Ctrl+m');
-  assert.equal(chordText('m', true), '\u2303m');
 });
 
 test('Ctrl+S saves, and Cmd+S on a Mac, in a field too; with Shift or Alt it is something else', () => {
@@ -276,13 +269,6 @@ test('Ctrl+S saves, and Cmd+S on a Mac, in a field too; with Shift or Alt it is 
   assert.equal(saveChord({ key: 's', ctrlKey: true, altKey: true }), false);
   assert.equal(saveChord({ key: 'd', ctrlKey: true }), false);
   assert.equal(saveChord({ key: 'ы', code: 'KeyS', ctrlKey: true }), true, 'a Cyrillic layout still saves');
-});
-
-test('the Type item names the kind of the selected squares', () => {
-  assert.equal(typeLabel([{ kind: 'source' }]), 'Type: Source');
-  assert.equal(typeLabel([{ kind: 'take' }, { kind: 'take' }]), 'Type: Take');
-  assert.equal(typeLabel([{ kind: 'take' }, { kind: 'clear' }]), 'Type: Mixed');
-  assert.equal(typeLabel([]), 'Type: Empty');
 });
 
 test('each sign-in state says what to do, with Sign in again where signing in is the fix', () => {

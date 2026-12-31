@@ -48,13 +48,8 @@ export function placeSub({ item, menu, sub, sel, anchor = null, areas, gap, side
 
 const SIDES = ['right', 'left', 'below', 'above'];
 
-// The list's own rect in the box m. When the box is left of the selection, the list is at its right end, so the flyouts
-// open away from the selection (panels.css .sode-ed__menu[data-side]).
-const listIn = (m, { w, h, top }, side) => rectAt(side === 'left' ? m.right - w : m.left, m.top + top, { w, h });
-
-// Where the menu goes. box is the size of all of it, and sub the size of its largest flyout. box.list is the size of
-// the list in it, with its top, when that is less than the box. areas is where to look, the best first (editorrules.js
-// menuArea, then the window). In each area it goes right of the selection, else left, below or above, where there is
+// Where the menu goes. box is its size, and sub the size of its largest flyout. areas is where to look, the best first
+// (editorrules.js menuArea, then the window). In each area it goes right of the selection, else left, below or above, where there is
 // room for a flyout too. With no such place, one where the menu itself is off the selection comes first. Else it covers
 // least of the selection, and of anchor, the cell that the selection started on.
 export function placeBox({ sel, anchor = null, box, sub = null, areas, gap }) {
@@ -71,7 +66,6 @@ export function placeBox({ sel, anchor = null, box, sub = null, areas, gap }) {
     return along.map((x) => rectAt(x, Math.min(area.bottom, r.top - gap) - box.h, box));
   };
   // The flyouts of the first and of the last item, since each item has its own.
-  const list = box.list ?? { w: box.w, h: box.h, top: 0 };
   const subs = (m, side, within) =>
     sub
       ? [
@@ -87,8 +81,7 @@ export function placeBox({ sel, anchor = null, box, sub = null, areas, gap }) {
     for (const side of SIDES)
       for (const m of beside(sel, side, area)) {
         if (!inside(m, area) || shared(m, sel)) continue;
-        const menu = listIn(m, list, side);
-        if (subs(menu, side, [whole]).every((r) => inside(r, area) && !shared(r, sel) && !shared(r, menu))) return { side, left: m.left, top: m.top };
+        if (subs(m, side, [whole]).every((r) => inside(r, area) && !shared(r, sel) && !shared(r, m))) return { side, left: m.left, top: m.top };
       }
   }
   const whole = areas.at(-1);
@@ -98,7 +91,7 @@ export function placeBox({ sel, anchor = null, box, sub = null, areas, gap }) {
     for (const side of SIDES)
       for (const raw of beside(r, side, area)) {
         const m = rectAt(clamp(raw.left, area.left, area.right - box.w), clamp(raw.top, area.top, area.bottom - box.h), box);
-        const all = [m, ...subs(listIn(m, list, side), side, [whole])];
+        const all = [m, ...subs(m, side, [whole])];
         const sum = (over) => all.reduce((n, x) => n + shared(x, over), 0);
         places.push({ side, left: m.left, top: m.top, cost: [shared(m, sel) ? 1 : 0, sum(anchor), shared(m, sel), sum(sel)] });
       }

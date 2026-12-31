@@ -73,18 +73,18 @@ func TestChromeEditorGripOrderLive(t *testing.T) {
 
 	// Multi-select shows for two or more squares, or after a drag of the grip that filled nothing.
 	b.eval(`press(document.activeElement, { key: 'Escape' }); press(grid, { key: 'Escape' }); press(grid, { key: 'ArrowDown' }); true`)
-	b.waitFor("one square has no Multi-select", `menuNames() === 'Merge,Type: Source,Find,Artwork'`)
+	b.waitFor("one square has no Multi-select", `menuNames() === 'Type,Find,Artwork'`)
 	b.eval(`press(grid, { key: 'ArrowRight', shiftKey: true }); true`)
 	b.waitFor("two squares have it", `menuNames().endsWith('Artwork,Multi-select')`)
 	b.eval(`order('Snake down').closest('.sode-ed__sub').parentElement.querySelector('.bl-menu__item').focus(); true`)
 	b.waitFor("the flyout shows the words", `order('Snake down').getBoundingClientRect().width > 0`)
 	b.shot("multi-select")
 	b.eval(`press(grid, { key: 'Escape' }); for (let i = 0; i < 4; i++) press(grid, { key: 'ArrowDown' }); for (let i = 0; i < 5; i++) press(grid, { key: 'ArrowRight' }); true`)
-	b.waitFor("an empty square without it", `menuNames() === 'Merge,Type: Empty,Find,Artwork'`)
+	b.waitFor("an empty square without it", `menuNames() === 'Type,Find,Artwork'`)
 	b.eval(`ptr(document.querySelector('.sode-ed__grip'), 'pointerdown', mid(document.querySelector('.sode-ed__grip'))); ptr(document, 'pointermove', mid(sq(4, 7))); ptr(document, 'pointerup', mid(sq(4, 7))); true`)
 	b.waitFor("Multi-select after the drag", `menuNames().endsWith('Artwork,Multi-select')`)
 	b.eval(`press(grid, { key: 'ArrowLeft' }); true`)
-	b.waitFor("another action ends it", `menuNames() === 'Merge,Type: Empty,Find,Artwork'`)
+	b.waitFor("another action ends it", `menuNames() === 'Type,Find,Artwork'`)
 
 	b.eval(`window.opened = ''; window.open = (u) => { window.opened = u; return null }; document.getElementById('ed-live').click()`)
 	b.waitSaved("saved before the live view")
