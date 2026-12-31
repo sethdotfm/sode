@@ -1,2 +1,2 @@
-- A held Enter is one press on each button. On a panel with Take guard at Twice, it arms Take and does not send. On a Grid panel, a held Space stages the crosspoint and does not take it.
+- A held Enter is one press on each button. On a panel in the mode **Press Take twice**, it arms Take and does not send. On a Grid panel, a held Space stages the crosspoint and does not take it.
 - The Offline message of a panel blocks the keys as it blocks the mouse, on Buttons and Grid panels. An open Confirm closes, and the staged routes stay. When the panel is back, the focus is where it was.
