@@ -74,7 +74,7 @@ func TestChromePanelsListLayout(t *testing.T) {
 	if got := text(`.sode-ov__item:not([data-id="` + studio + `"]) [data-online]`); got != "Not open" {
 		t.Errorf("a panel with no instance reads %q", got)
 	}
-	if got := text(`.sode-ov__item[data-id="` + studio + `"] [data-online]`); got != "All online" {
+	if got := text(`.sode-ov__item[data-id="` + studio + `"] [data-online]`); got != "Open on 2 screens" {
 		t.Errorf("a panel with every instance online reads %q", got)
 	}
 	if got := text(`.sode-ov__item[data-id="` + studio + `"] .sode-ov__muted`); got != "You · User sign-in" {

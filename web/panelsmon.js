@@ -3,7 +3,7 @@ import { el, icon, setTip } from './core.js';
 import { statusText } from './statustext.js';
 import { askNotifyPermission, notifyPermission } from './panelwatch.js';
 import { durationText, permissionText } from './panelwatchrules.js';
-import { panelStatus, shownInstances, hiddenShown, notifies } from './panelsrules.js';
+import { panelStatus, uptimeShows, shownInstances, hiddenShown, notifies } from './panelsrules.js';
 import { slotFor, fullSummary } from './uptime.js';
 import { uptimeBars, uptimeAxis } from './uptimebars.js';
 import { streamState, renameProblem, fromAddr } from './panelassignrules.js';
@@ -45,10 +45,12 @@ function uptimeStrip(i) {
   const u = i.uptime;
   const data = { start: u.start, trans: u.trans, counts: [], from: u.from, to: u.to, slot: slotFor(u.from, u.to), now: u.to };
   const text = fullSummary(data);
+  const says = el('span', 'bl-text-muted sode-ov__muted', `Last 24 hours: ${text}`);
+  if (!uptimeShows(u)) return el('div', 'sode-ov__uptime', says);
   const bars = el('div', 'sode-up__bars sode-up__bars--sm', ...uptimeBars(data, { fmt: fmtTime, words: INSTANCE_WORDS }));
   bars.setAttribute('role', 'img');
   bars.setAttribute('aria-label', `${i.device}, last 24 hours: ${text}`);
-  return el('div', 'sode-ov__uptime', bars, uptimeAxis(data, fmtTime), el('span', 'bl-text-muted sode-ov__muted', `Last 24 hours: ${text}`));
+  return el('div', 'sode-ov__uptime', bars, uptimeAxis(data, fmtTime), says);
 }
 
 function hideButton(p, i, setHide) {

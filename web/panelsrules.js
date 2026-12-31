@@ -228,15 +228,21 @@ export function stepPanel(ids, cur, step) {
   return ids[Math.min(ids.length - 1, Math.max(0, (i < 0 ? 0 : i) + step))];
 }
 
-// instancesOnline of instancesKnown, hidden ones left out by the server. No instance at all reads Not open, since All
-// offline would say that instances exist.
+const screens = (n) => `${n} ${n === 1 ? 'screen' : 'screens'}`;
+
+// How many screens have the panel open, for the caller (hidden ones are left out by the server). A page that a person closed
+// is not open and no fault. Only a lost link is one.
 export function panelStatus(p) {
   const on = p.instancesOnline || 0;
-  const known = Math.max(p.instancesKnown || 0, on);
-  if (!known) return { text: 'Not open', tone: '' };
-  if (on === known) return { text: 'All online', tone: 'ok' };
-  if (on) return { text: 'Some online', tone: 'warn' };
-  return { text: 'All offline', tone: '' };
+  const lost = p.instancesLost || 0;
+  if (lost) return { text: `${lost} of ${screens(on + lost)} lost`, tone: 'warn' };
+  return on ? { text: `Open on ${screens(on)}`, tone: 'ok' } : { text: 'Not open', tone: '' };
+}
+
+// A bar of 24 hours with a few minutes of record looks like a fault, so it comes after the first hour.
+export function uptimeShows(u) {
+  const start = u.start ? u.from : u.trans?.[0]?.t;
+  return start !== undefined && u.to - start >= 3600e3;
 }
 
 // Every instance Sode knows, then the watched and left-out ones it has not heard from since it started. Hidden ones are left out. Names ignore case.

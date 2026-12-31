@@ -18,6 +18,7 @@ import {
   listKey,
   stepPanel,
   panelStatus,
+  uptimeShows,
   shownInstances,
   hiddenShown,
   notifies,
@@ -25,13 +26,22 @@ import {
   actsSwitch,
 } from '../panelsrules.js';
 
-test('a panel reads All online, Some online, All offline or Not open across its instances', () => {
-  assert.deepEqual(panelStatus({ instancesOnline: 2, instancesKnown: 2 }), { text: 'All online', tone: 'ok' });
-  assert.deepEqual(panelStatus({ instancesOnline: 1, instancesKnown: 3 }), { text: 'Some online', tone: 'warn' });
-  assert.deepEqual(panelStatus({ instancesOnline: 0, instancesKnown: 3 }), { text: 'All offline', tone: '' });
-  // Nothing open, or an older Sode without the counts.
-  assert.deepEqual(panelStatus({ instancesOnline: 0, instancesKnown: 0 }), { text: 'Not open', tone: '' });
+test('a panel says on how many screens it is open, and lost only for a lost link', () => {
+  const says = (instancesOnline, instancesKnown, instancesLost) => panelStatus({ instancesOnline, instancesKnown, instancesLost });
+  assert.deepEqual(says(1, 1, 0), { text: 'Open on 1 screen', tone: 'ok' });
+  assert.deepEqual(says(2, 5, 0), { text: 'Open on 2 screens', tone: 'ok' }, 'the three that a person closed are no fault');
+  assert.deepEqual(says(0, 3, 0), { text: 'Not open', tone: '' });
+  assert.deepEqual(says(2, 3, 1), { text: '1 of 3 screens lost', tone: 'warn' });
+  assert.deepEqual(says(0, 4, 1), { text: '1 of 1 screen lost', tone: 'warn' });
   assert.deepEqual(panelStatus({ online: true }), { text: 'Not open', tone: '' });
+});
+
+test('the uptime bar of an instance shows after one hour of record', () => {
+  const to = 1e12;
+  assert.equal(uptimeShows({ from: to - 864e5, to, start: '', trans: [{ t: to - 60e3, s: 'up' }] }), false);
+  assert.equal(uptimeShows({ from: to - 864e5, to, start: '', trans: [{ t: to - 3600e3, s: 'up' }] }), true);
+  assert.equal(uptimeShows({ from: to - 864e5, to, start: 'up', trans: [] }), true);
+  assert.equal(uptimeShows({ from: to - 864e5, to, start: '', trans: [] }), false);
 });
 
 test('Open now lists known and watched instances, less the hidden ones', () => {

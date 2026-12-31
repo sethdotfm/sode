@@ -35,6 +35,7 @@ const NOT_DRAWN = new Set([
   'leftOutInstances',
   'instancesOnline',
   'instancesKnown',
+  'instancesLost',
   'hiddenInstances',
   // Every read hands these to the page at once (panelrun.js).
   'rights',

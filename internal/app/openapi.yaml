@@ -3271,8 +3271,13 @@ components:
               description: |
                 Output only. The devices counted for the caller. Those are the ones heard since Sode
                 started and the ones the caller watches one by one or left out. The ones the caller
-                hid do not count. The panels page
-                reads All online, Some online, All offline or Not open from this and `instancesOnline`
+                hid do not count
+            instancesLost:
+              type: integer
+              description: |
+                Output only. The counted devices whose link was lost: Sode hears nothing from them, and
+                the page was not closed. The panels page says "Open on 2 screens", "Not open" or
+                "1 of 3 screens lost" from this and `instancesOnline`
             instances:
               type: array
               description: Output only, for an editor. The devices that have opened the panel since Sode started

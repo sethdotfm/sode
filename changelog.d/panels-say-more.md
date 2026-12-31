@@ -11,3 +11,4 @@
 - A long name on a cell of a Buttons panel breaks at spaces only, then gets smaller, then loses its middle. So two names that differ at the end stay different. The tip has the full name.
 - On a phone, a cell of a Buttons panel has room for two lines, and the sources of a Multiview window wrap to the width. Back is beside Clear and Take, and the three have one text size.
 - The Panels page and the editor use one name, Open panel, and it opens in the same tab. The buttons of a panel are in three even rows, with Delete alone.
+- The Panels page says on how many screens a panel is open, for example "Open on 2 screens". It says "1 of 3 screens lost" only when the link of a screen is lost, not when a person closes the page. The uptime bar of a screen shows after its first hour. The API has `instancesLost` for this.
