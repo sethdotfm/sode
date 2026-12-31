@@ -25,6 +25,7 @@ export function desktopKeys({
   useLast,
   focusBox,
   wantsMatch,
+  mark,
   patchNow,
   clearEverything,
   nothingToClear,
@@ -147,7 +148,7 @@ export function desktopKeys({
       const got = b && wantsMatch(k) ? b.cb.accept() : true;
       if (got !== true) {
         e.preventDefault();
-        if (!got) b.input.classList.add('bl-input--invalid');
+        if (!got) mark(k);
         return;
       }
       if (inBox) {
@@ -174,7 +175,7 @@ export function desktopKeys({
     if (!inBox) return; // leave buttons to the browser
     if (e.key === 'Enter') {
       e.preventDefault();
-      patchNow();
+      patchNow(true, true);
       return;
     }
     // One Esc: an open match list closes first. Then everything clears, as Clear does. Only then Keyboard mode.

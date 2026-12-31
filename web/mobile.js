@@ -45,6 +45,8 @@ import { lastFill } from './historyrows.js';
 import { presetAdd } from './presetadd.js';
 import { boxRouter, setBoxRouter, wireBoxRouter } from './boxrouter.js';
 import { pickBox } from './boxpick.js';
+import { noMatchNote } from './boxlist.js';
+import { listHold } from './protects.js';
 import { combobox, feeding } from './widgets.js';
 import { mobileHistory, closeSwipes } from './mobilehistory.js';
 import { mobileConfirm } from './mobileconfirm.js';
@@ -68,12 +70,19 @@ const M = {
   nowOpen: false,
 };
 askWhileStaged(() => layout() === 'phone' && M.dsts.length > 1);
+function matchesOf(k) {
+  if (k === 'lvl' || M.sel[k]) return [];
+  const opts = { def: boxRouter(k), n: 50 };
+  const added = (d) => M.dsts.some((x) => sameEnd(x, d));
+  const found = holds[k].find(k, { ...opts, keep: k === 'dst' ? (d) => !added(d) : undefined });
+  const { text } = holds[k];
+  // No names yet: nothing can match.
+  if (found.length || !queryRest(text).trim() || !routerData(holds[k].router ?? boxRouter(k))[`${k}s`].length) return found;
+  return Object.assign([], { note: noMatchNote(k, text, holds[k].find(k, opts).length > 0) });
+}
 // The best match sits nearest the input (column-reverse list), so ↑ moves to the next-best.
 const matches = combobox(() => inputs[M.step], $('m-matches'), {
-  source: () =>
-    M.step === 'lvl' || M.sel[M.step]
-      ? []
-      : holds[M.step].find(M.step, { def: boxRouter(M.step), n: 50, keep: M.step === 'dst' ? (d) => !M.dsts.some((x) => sameEnd(x, d)) : undefined }),
+  source: () => matchesOf(M.step),
   onPick: () => advance(),
   add: (it) => {
     addDst(it, true);
@@ -81,6 +90,7 @@ const matches = combobox(() => inputs[M.step], $('m-matches'), {
   },
   canAdd: () => M.step === 'dst',
   outside: (it) => rightsOff(M.step === 'src' ? 'sources' : 'dsts', it),
+  held: (it) => (M.step === 'dst' ? listHold(it) : null),
   press: 'click',
   cls: 'bl-menu__item sode-m__match',
   hiCls: 'active sode-m__match--hi',
@@ -217,7 +227,7 @@ function setStep(step, focus = true) {
 function shake(node) {
   $('m-bar').classList.add('bl-field--error');
   node.setAttribute('aria-invalid', 'true');
-  $('m-nomatch').textContent = node === inputs.lvl ? 'Not levels' : matches.open ? 'Choose one' : 'No match';
+  $('m-nomatch').textContent = node === inputs.lvl ? 'Not levels' : matches.current() ? 'Choose one' : 'No match';
   shakeNode(node);
 }
 function shakeNode(node) {

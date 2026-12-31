@@ -486,10 +486,19 @@
 [data-short] .sode-m__match {
   min-height: var(--bl-control-h);
 }
+/* The words of a row (Protected, Outside rights) are on a line under the name, so + keeps its place on a narrow phone. */
 .sode-m__match {
+  display: grid;
   flex: 0 0 auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.sode-m__match > .sode__menu-tag {
+  grid-column: 1 / -1;
+  justify-self: end;
 }
 .sode-m__match > .sode__menu-add {
+  grid-column: 3;
+  grid-row: 1;
   height: var(--bl-control-h);
   width: var(--bl-control-h-lg);
 }

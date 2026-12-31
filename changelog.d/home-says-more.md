@@ -1,3 +1,6 @@
 - Take gives the number of routes when it sends more than one. Home, the Confirm, the Presets dialog and the slider on a phone all do.
 - With no Server link, Take says that nothing was sent and that the boxes keep the route. The routes under the boxes have the badge Last known until the link is back.
 - The routes of a source and of a destination have the same heading, for example "Currently on 2 destinations". It takes the place of Sending to, Feeding and Receiving from.
+- A text that matches nothing in Source or Destination says so in the match list, for example "No source matches". Enter and Take then mark the box.
+- A protected destination has the badge Protected in the Destination match list, on the desktop, on the phone and in the History filter. A take that Sode refuses says that nothing was sent.
+- The empty Source box has the red edge only after a press on Take or Enter with it empty. An Enter that picks a destination does not mark it.

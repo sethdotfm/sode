@@ -102,3 +102,68 @@ func TestChromeHomeSaysServerLinkDown(t *testing.T) {
 	b.waitFor("the link is back", heads("#dst-under")+` === 'Currently on 3 DSM1'`)
 	b.check()
 }
+
+// Text that matches nothing says so in the list, and Enter says it one time and marks the box. A protected destination
+// has its badge in the list. An empty Source has the error edge only after a press on Take or Enter.
+func TestChromeMatchListSays(t *testing.T) {
+	b := startBrowser(t)
+	a := simApp(t, startSim(t, "SIM_PROTECTS=2:1:99"))
+	srv := seamServer(t, a)
+	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
+	stillPage{tab: b, url: srv.URL}.home(false)
+	typeIn := func(id, text string) {
+		b.eval(`(() => { const t = document.getElementById('` + id + `'); t.focus(); t.value = '` + text + `'; t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+	}
+	marked := func(id string) string {
+		return `document.getElementById('` + id + `').getAttribute('aria-invalid') === 'true'`
+	}
+	b.waitFor("the names", `import('/core.js').then((m) => m.routerData('').dsts.length > 1 && m.routerData('').srcs.length > 1)`)
+
+	typeIn("src", "zzzz")
+	b.waitFor("the list says it", `document.getElementById('src-menu').textContent === 'No source matches "zzzz".'`)
+	b.shot("nomatch")
+	b.eval(`window.__said = 0; new MutationObserver(() => { if (document.getElementById('box-say').textContent) window.__said++; }).observe(document.getElementById('box-say'), { childList: true }); true`)
+	realKey(b, "Enter", "Enter", 13)
+	realKey(b, "Enter", "Enter", 13)
+	b.waitFor("Enter marks the box and keeps the row", marked("src")+` && !document.getElementById('src-menu').hidden && window.__said === 1 && document.getElementById('box-say').textContent === 'No source matches "zzzz".'`)
+	typeIn("src", "")
+	b.waitFor("a change takes the edge away", `!(`+marked("src")+`)`)
+	typeIn("dst", "zzzz")
+	b.waitFor("the Destination list says it", `document.getElementById('dst-menu').textContent === 'No destination matches "zzzz".'`)
+
+	typeIn("dst", "DSM")
+	b.waitFor("the protected row", `/DSM1.*Protected$/.test(document.querySelector('#dst-menu [role="option"]').innerText.replace(/\s+/g, ' ').trim()) && document.querySelectorAll('#dst-menu .bl-badge').length === 1`)
+	b.shot("protected")
+	realKey(b, "Enter", "Enter", 13)
+	b.waitFor("Enter picks the destination", `document.getElementById('dst').value === 'DSM1' && document.activeElement.id === 'src'`)
+	b.eval(`document.getElementById('lvl').focus(); true`)
+	if b.eval(marked("src")).(bool) {
+		t.Error("the empty Source has the error edge with no take")
+	}
+	b.eval(`document.getElementById('patch').click(); true`)
+	b.waitFor("Take marks the empty Source", marked("src")+` && document.activeElement.id === 'src'`)
+	b.eval(`document.getElementById('lvl').focus(); document.getElementById('src').focus(); true`)
+	b.waitFor("a focus takes the edge away", `!(`+marked("src")+`)`)
+	popTyped(b, "src", simSrcName)
+	b.eval(`document.getElementById('patch').click(); true`)
+	b.waitFor("the refusal says that nothing was sent", `document.querySelector('#result .sode__banner').textContent.includes('Nothing was sent.')`)
+	b.check()
+}
+
+// The phone's list gives the same words and the same badge.
+func TestChromePhoneMatchListSays(t *testing.T) {
+	b, a, url := phoneApp(t)
+	holdDst(a, routerUIDs(a)[0], 2, swp08.KindProtect, true)
+	b.phoneOpen(phoneViews[0], url)
+	b.eval(`document.getElementById('m-src').focus(); true`)
+	b.call("Input.insertText", map[string]any{"text": "zzzz"})
+	b.waitFor("the list says it", `document.getElementById('m-matches').textContent === 'No source matches "zzzz".'`)
+	b.shot("nomatch")
+	b.eval(`document.getElementById('m-cancel').click(); document.getElementById('m-src').focus(); document.getElementById('m-go').click(); true`)
+	b.waitFor("the Destination step", `document.getElementById('m-bar').dataset.step === 'dst'`)
+	b.call("Input.insertText", map[string]any{"text": "DSM"})
+	b.waitFor("the protected row", `[...document.querySelectorAll('#m-matches [role="option"]')].filter((r) => /DSM1.*Protected/s.test(r.innerText)).length === 1`)
+	b.waitFor("each row has its + in the window", `document.querySelectorAll('#m-matches .sode__menu-add').length > 1 && [...document.querySelectorAll('#m-matches .sode__menu-add')].every((n) => n.getBoundingClientRect().right <= innerWidth)`)
+	b.shot("protected")
+	b.check()
+}

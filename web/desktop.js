@@ -24,7 +24,7 @@ import {
 import { keyLabel } from './keys.js';
 import { boxRouter, setBoxRouter, wireBoxRouter, ROUTER_CHORD } from './boxrouter.js';
 import { pickBox } from './boxpick.js';
-import { parseList, namedAs, listMatches, missingNote, LIST_MAX } from './boxlist.js';
+import { parseList, namedAs, listMatches, missingNote, noMatchNote, LIST_MAX } from './boxlist.js';
 import { paintConn } from './connview.js';
 import { setOffline } from './windowstate.js';
 import { renderDegraded } from './degradedview.js';
@@ -74,7 +74,7 @@ import { desktopKeys } from './desktopkeys.js';
 import { hideHistoryCentre } from './hidehistory.js';
 import { gridShown, toggleGrid, gridRefuses, stagedCount, takeStaged, stagedPlan, dropStaged, takeRoutes, paintTake } from './gridpopup.js';
 import { takeWord } from './gridpanelphone.js';
-import { protectKey } from './protects.js';
+import { protectKey, listHold } from './protects.js';
 import { stopOf } from './mobilenow.js';
 import { tieTake } from './tieflow.js';
 import { guardTieUndo } from './tieundo.js';
@@ -120,6 +120,7 @@ for (const k of ['src', 'dst']) {
     foot: $(`${k}-count`),
     onRender: () => b.all?.sync(),
     outside: (it) => !it.hint && rightsOff(k === 'src' ? 'sources' : 'dsts', it),
+    held: k === 'dst' ? listHold : null,
   });
   b.router = wireBoxRouter(k, $(`${k}-router`), {
     shown: () => routerOfBox(k),
@@ -141,7 +142,7 @@ for (const k of ['src', 'dst']) {
 function typeRouter(k, p, text = '') {
   const b = boxes[k];
   b.hold.type(`${p}.${text}`);
-  b.input.classList.remove('bl-input--invalid');
+  unmark(k);
   if (document.activeElement === b.input) b.cb.refresh();
   else b.cb.close();
   b.router.paint();
@@ -162,7 +163,10 @@ function matchesOf(k) {
     // Routers that the text could start to name come first; Enter still picks the first source or destination.
     const named = hold.isName ? null : hold.router;
     const hints = hold.isName ? [] : routerHints(hold.text);
-    const found = hold.find(k, { def: boxRouter(k), n: MAX_MATCHES, keep: k === 'dst' && dsts.length ? (d) => !chosen(d) : undefined });
+    const def = boxRouter(k);
+    const found = hold.find(k, { def, n: MAX_MATCHES, keep: k === 'dst' && dsts.length ? (d) => !chosen(d) : undefined });
+    if (!found.length && !hints.length && all.length && queryRest(hold.text).trim())
+      return Object.assign([], { note: noMatchNote(k, hold.text, hold.find(k, { def, n: 1 }).length > 0) });
     // The open list covers the router button, so the list names the router that the text names.
     const rt = named != null ? routerData(named) : null;
     const on = rt && `router ${rt.prefix}${rt.title ? ` (${rt.title})` : ''}`;
@@ -217,11 +221,28 @@ function renderConn() {
 }
 needsLink($('patch'));
 
+// The error edge of a box that stops a take. A text with no match is said one time.
+function mark(k) {
+  const { input, cb } = boxes[k];
+  input.classList.add('bl-input--invalid');
+  input.setAttribute('aria-invalid', 'true');
+  if (input.value.trim() && !cb.open) cb.refresh();
+  const say = cb.note;
+  if (say && $('box-say').textContent !== say) $('box-say').textContent = say;
+}
+function unmark(k) {
+  const { input } = boxes[k];
+  input.classList.remove('bl-input--invalid');
+  if (!input.hasAttribute('aria-invalid')) return;
+  input.removeAttribute('aria-invalid');
+  $('box-say').textContent = '';
+}
+
 function select(k, it) {
   if (k === 'dst') lastAdd = null;
   const b = boxes[k];
   b.hold.put(it);
-  b.input.classList.remove('bl-input--invalid');
+  unmark(k);
   b.cb.close();
   b.router.paint();
   if (k === 'dst') renderChips();
@@ -273,7 +294,7 @@ function addDst(pick) {
   if (sel.dst) return addAll([sel.dst], true);
   if (!b.cb.open) b.cb.refresh();
   const picks = b.cb.picks();
-  if (!picks.length) b.input.classList.add('bl-input--invalid');
+  if (!picks.length) mark('dst');
   else if (picks[0].hint) typeRouter('dst', picks[0].prefix);
   else addAll(picks, true);
 }
@@ -284,7 +305,7 @@ function addAll(items, more = false) {
   const b = boxes.dst;
   for (const d of items) if (!chosen(d)) dsts.push(d);
   b.hold.put(null);
-  b.input.classList.remove('bl-input--invalid');
+  unmark('dst');
   lastAdd = items.reduce((a, d) => (!a || d.n > a.n ? d : a), null);
   if (!more) b.cb.close();
   else if (!b.cb.drop(chosen)) b.cb.browse(b.list(routerData(routerOfItem(lastAdd))), armed()?.n);
@@ -564,8 +585,8 @@ function boxRoute() {
 // part of a route stay out of the take, because one box can find an item on the grid (Ctrl+e). An Enter that picks a
 // match only picks it, as with nothing staged. It goes on to the empty box and opens no Confirm. While a preset adds
 // patches (presetadd.js) it adds the boxes' patch, sends nothing and gives { ok, text }. focus false keeps focus where
-// it is (the Grid popup's Take).
-function patchNow(focus = true) {
+// it is (the Grid popup's Take). enter: the press was Enter in a box.
+function patchNow(focus = true, enter = false) {
   const picked = pickTyped();
   if (picked === 'hint') return null;
   if (presetAdd.active()) {
@@ -574,7 +595,7 @@ function patchNow(focus = true) {
     return r;
   }
   if (stagedCount() && (!picked || boxRoute()) && takeStaged()) return null;
-  tryConfirm();
+  tryConfirm(enter && picked);
   return null;
 }
 
@@ -639,14 +660,15 @@ function saveAsPreset(back) {
   if (plan) savePreset(plan, back);
 }
 
-function tryConfirm() {
+// enterPicked: this Enter picked a match, so the box that is empty now gets the focus and no error edge.
+function tryConfirm(enterPicked = false) {
   if (!S.cfg) return;
   for (const k of ['src', 'dst']) {
     // Chips alone are fine, but text that matched nothing still stops the patch.
     const b = boxes[k];
     if (!sel[k] && (k === 'src' || !dsts.length || b.input.value.trim())) {
-      b.input.classList.add('bl-input--invalid');
       b.input.focus();
+      if (!enterPicked || b.input.value.trim()) mark(k);
       return;
     }
   }
@@ -712,7 +734,7 @@ for (const k of ['src', 'dst']) {
   const b = boxes[k];
   b.input.addEventListener('input', () => {
     if (k === 'dst') lastAdd = null;
-    b.input.classList.remove('bl-input--invalid');
+    unmark(k);
     b.cb.refresh();
     b.router.paint();
     renderTally();
@@ -721,6 +743,7 @@ for (const k of ['src', 'dst']) {
   // Focus lists nothing in an empty or confirmed box: its Show all button is there (↓/↑ opens
   // the list too).
   b.input.addEventListener('focus', () => {
+    unmark(k);
     if (!sel[k] && b.input.value.trim()) b.cb.refresh();
     b.all.sync();
   });
@@ -764,6 +787,7 @@ desktopKeys({
   useLast,
   focusBox,
   wantsMatch,
+  mark,
   patchNow,
   clearEverything,
   nothingToClear,

@@ -9,6 +9,7 @@ import { countText } from './historyfind.js';
 import { layout } from './layout.js';
 import { parseFilter } from './filter.js';
 import { pickSet, activeStack } from './filterstore.js';
+import { listHold } from './protects.js';
 import { combobox } from './widgets.js';
 import { typedEnds } from './tiehistoryrules.js';
 
@@ -140,6 +141,7 @@ for (const b of searchBoxes) {
     const cb = combobox(f, menuOf(f), {
       source: (t) => (!t.trim() || looksLikeExpr(t) ? [] : boxSearch(k, t, { n: MENU, more: (uid) => logged(k).get(uid) || [], every: true })),
       onPick: (it) => pick(k, f, cb, it),
+      held: k === 'dst' ? listHold : null,
     });
     lists.push(cb);
     f.addEventListener('input', () => typed(k, f, cb));

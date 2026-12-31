@@ -23,7 +23,8 @@ let boxSeq = 0;
 // hidden element for the count line. add: + button on every row; canAdd() says whether the list
 // has them now. The array from source can have a note: one line over the rows, also with no rows. With all set,
 // every row is selected, and Enter, Tab and accept give them all to onPickAll. With browse set, it opens as browse()
-// does: no row is picked before a move. addTip: the row +'s tip.
+// does: no row is picked before a move. addTip: the row +'s tip. held(it): the badge of
+// a protected destination, or null.
 export function combobox(
   input,
   menu,
@@ -39,6 +40,7 @@ export function combobox(
     foot = null,
     onRender = null,
     outside = null,
+    held = null,
     onPickAll = null,
     addTip = 'Add and keep searching',
   },
@@ -129,6 +131,8 @@ export function combobox(
         li.classList.add('sode__menu-off');
         li.append(el('span', 'sode__menu-tag', 'Outside rights'));
       }
+      const hold = !it.hint && held?.(it);
+      if (hold) li.append(el('span', 'sode__menu-tag', hold));
       if (it.hint) li.append(el('span', 'sode__menu-tag', 'Router'));
       else if (add && canAdd()) li.append(addButton(it));
       out.push(li);
@@ -295,6 +299,9 @@ export function combobox(
     current: () => matches[hi],
     get open() {
       return matches.length > 0 || !!note;
+    },
+    get note() {
+      return note;
     },
     get moved() {
       return browsed && !browsing;
