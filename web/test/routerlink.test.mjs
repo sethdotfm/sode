@@ -40,7 +40,7 @@ test('one router: one entry with its fields, and one icon with no prefix', () =>
 
 test('no server link: every router is unknown', () => {
   const [r] = routerLinks({ wsState: 'down' }, one({ link: 'up', addr: 'x' }));
-  assert.deepEqual([r.state, r.word, r.link], ['idle', 'unknown', '']);
+  assert.deepEqual([r.state, r.word, r.link], ['idle', 'not known', '']);
 });
 
 test('allUp: every router up', () => {

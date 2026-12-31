@@ -94,6 +94,10 @@
   gap: var(--bl-space-1);
   padding-inline: var(--bl-space-1);
 }
+/* Room for "Show 999 routes", so the button keeps its width when its Group opens ("Hide 3 routes"). */
+.sode__hist .sode__hist-toggle--group {
+  min-width: 9.8em;
+}
 /* Each button with words has one least width, so Undo makes one column down the list whatever the Undo
    words ("Undo", "Undo 3", "Undo all"). A longer label ("Undo all 12", "Put TIE 1 back") widens its column instead of
    being cut. In a one-line row the buttons are side by side, as the route wraps first; in a two-line row they wrap
@@ -1261,6 +1265,9 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   :root[data-layout="desktop"][data-density="1"] .sode__hist-bar .sode-level__num {
     display: none;
   }
+  :root[data-layout="desktop"][data-density="1"] .sode__hist .sode__hist-toggle--group {
+    min-width: 0;
+  }
 }
 @container sode-hist (width < 70rem) {
   :root[data-layout="desktop"][data-density="2"] .sode__hist > thead {
@@ -1353,6 +1360,9 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   :root[data-layout="desktop"][data-density="2"] .sode__hist-bar .sode-level__num {
     display: none;
   }
+  :root[data-layout="desktop"][data-density="2"] .sode__hist .sode__hist-toggle--group {
+    min-width: 0;
+  }
 }
 @container sode-hist (width < 82rem) {
   :root[data-layout="desktop"][data-density="3"] .sode__hist > thead {
@@ -1444,6 +1454,9 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   }
   :root[data-layout="desktop"][data-density="3"] .sode__hist-bar .sode-level__num {
     display: none;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__hist .sode__hist-toggle--group {
+    min-width: 0;
   }
 }
 /* The routes of a preset: each cell starts on the line of its destination, so Currently, Will get and Remove read with it. */

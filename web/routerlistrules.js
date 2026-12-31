@@ -80,14 +80,14 @@ export function removedText(items, next = '') {
 // after.
 export const orderLabel = (was, now) => (was !== now ? `Router order. Default router: was ${was}, now ${now}` : 'Router order');
 
-// The link state of a router in the Routers list, as an icon and words. A healthy link shows no color
+// The link state of a router in the Routers list, as words and the state of its mark (stateMark). A healthy link shows no color
 // (docs/color-roles.md): Connected is plain text. Connecting is caution (state warn). Down and Never connected are
 // failure (state error).
 const LINK_STATES = {
-  connected: { word: 'Connected', glyph: 'circle-check', state: '' },
-  connecting: { word: 'Connecting', glyph: 'loader-circle', state: 'warn' },
-  down: { word: 'Down', glyph: 'circle-x', state: 'error' },
-  never: { word: 'Never connected', glyph: 'circle-x', state: 'error' },
+  connected: { word: 'Connected', state: '' },
+  connecting: { word: 'Connecting', state: 'warn' },
+  down: { word: 'Down', state: 'error' },
+  never: { word: 'Never connected', state: 'error' },
 };
 
 // linkState: r is one entry of routerLinks (routerlinkrules.js), {link, err}. link is '' while the server link is down,

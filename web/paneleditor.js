@@ -577,7 +577,11 @@ export async function runEditor() {
     if (mine !== opening) return;
     if ($('ed-status').textContent === ROUTERS_UNKNOWN) say('ed-status', '');
     if (!id) {
-      if (boot && (loaded || dirty())) return;
+      if (boot && (loaded || dirty())) {
+        // The edits came before the router names, so the lists still show none.
+        refresh();
+        return fieldsChanged();
+      }
       if (push) leaver.push('panels/editor?new');
       return show(null);
     }

@@ -193,7 +193,7 @@ globalThis.addEventListener?.('resize', () => {
   if (st) clearChip();
 });
 // The chip moves when the Lock goes and grows on a sign-in, both while the bar can show.
-document.addEventListener('transitionend', (e) => st && e.target.closest?.('.sode-lock__who') && clearChip());
+on('lockcover', (c) => !c.on && st && clearChip());
 const chipSize = globalThis.ResizeObserver ? new ResizeObserver(() => st && clearChip()) : null;
 
 document.addEventListener(

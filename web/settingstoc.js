@@ -5,6 +5,7 @@
 import { el } from './core.js';
 import { layout, onLayout } from './layout.js';
 import { listStep } from './keys.js';
+import { glideTo, gliding } from './glide.js';
 import { topicTree, topicOf, routerEntries } from './settingstree.js';
 
 const sectionTitle = (s) => s.dataset.toc || s.querySelector('legend').firstChild.textContent.trim();
@@ -39,7 +40,7 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
     sections.forEach((s, k) => s.classList.toggle('sode__page-on', k === i));
     if (i < 0) delete form.dataset.page;
     else form.dataset.page = String(i);
-    if (isOpen()) window.scrollTo(0, 0);
+    if (isOpen()) window.scrollTo({ top: 0, behavior: 'instant' });
   }
   function reveal(node) {
     if (!phone()) return;
@@ -50,7 +51,6 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
     reveal(node);
     node.focus();
   };
-  const smooth = (instant) => (instant || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
   // i: the section to mark; node: what to scroll to (a band or the section).
   function go(i, instant, node = sections[i]) {
     if (phone()) return showPage(i);
@@ -58,7 +58,7 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
     picked = i;
     stepping = instant;
     mark(i);
-    node.scrollIntoView({ behavior: smooth(instant), block: 'start' });
+    glideTo(node, 'start', { now: instant });
   }
 
   const entry = (cls, text, onClick) => {
@@ -147,6 +147,7 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
     window.addEventListener(
       ev,
       (e) => {
+        if (ev === 'scrollend' && gliding(document.scrollingElement)) return;
         if (picked < 0 || (stepping && (ev === 'scrollend' || (ev === 'keydown' && listStep(e))))) return;
         picked = -1;
         stepping = false;

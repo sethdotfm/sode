@@ -21,6 +21,7 @@ import {
   protectUndoable,
   newestProtects,
   foldedNote,
+  dstShown,
 } from './protectrules.js';
 import { groupIds, groupPartial } from './history.js';
 import { noteOwn } from './stepback.js';
@@ -185,12 +186,12 @@ export const PROTECT_GROUP = {
     return {
       lead: chipOf(f.entries[0]),
       src: null,
-      dst: dsts.length === 1 ? dsts[0] : `${dsts.length} destinations`,
+      dst: dstShown(dsts),
       many: dsts.length > 1 ? dsts : null,
       notes: notes.filter(Boolean),
     };
   },
-  noun: 'destinations',
+  noun: 'row',
   actions(f) {
     const n = f.entries.length;
     const what = f.entries[0].protect === 'set' ? 'Protects' : 'Free Protects';

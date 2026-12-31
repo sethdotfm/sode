@@ -62,8 +62,9 @@ export function modal({
   };
 }
 
-// Whether any modal is on screen. A key of the page behind it does nothing then.
-export const modalOpen = () => !!document.querySelector('.bl-modal-backdrop:not([hidden])');
+// Whether any modal is on screen. A key of the page behind it does nothing then. One that fades out is closed.
+export const MODAL_OPEN = '.bl-modal-backdrop:not([hidden], .sode-fade-out, .sode-lock:not(.is-on))';
+export const modalOpen = () => !!document.querySelector(MODAL_OPEN);
 
 // A modal built for one answer and removed with it: close(v) resolves answer with v; Esc, the backdrop and a Lock
 // give null. back gets focus again.

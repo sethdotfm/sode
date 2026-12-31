@@ -3,6 +3,7 @@
 // A node is moved to another crosspoint or name as the grid scrolls, so nodes hold no state of their own.
 // Everything shown comes from the view that paint is given. docs/agents/panels.md has the layer plan.
 import { bigScroll } from './bigscroll.js';
+import { glide } from './glide.js';
 import {
   axisSpan,
   spanMax,
@@ -43,7 +44,6 @@ import {
 } from './gridpanelnodes.js';
 
 const HIT_MS = 1400; // keep in step with the sode-gridpanel-hit animations in gridpanel.css (3 x 0.45s).
-const GLIDE_MAX_MS = 3000; // a glide across 2500 sources takes about 1.5 s
 
 // host is the run's grid element; axes is gridAxes plus srcPins and dstPins. onPress({ src, dst }, e) is a crosspoint
 // press. onName(kind, n, e) is a click on a name, kind 'srcs' or 'dsts'. onPoint(clientX, clientY) is each pointer
@@ -70,7 +70,7 @@ export function buildGridPanel(host, axes, { onPress, onName, onPoint, onJump })
   // the pulse on a node that still has the last one. Set when the scroll ends, so every part pulses in one phase.
   let hit = null;
   let seq = 1;
-  let hitEnd = null; // { timer, done } of the glide or pulse in progress
+  let hitEnd = 0;
   const hitOf = (kind, n) => (hit && hit[kind] === n ? String(hit.seq) : undefined);
   const hitXp = (s, d) => (hit && hit.srcs === s && hit.dsts === d ? String(hit.seq) : undefined);
   const paintHits = () => {
@@ -78,35 +78,21 @@ export function buildGridPanel(host, axes, { onPress, onName, onPoint, onJump })
     for (const p of [pools.dsts, pools.dstPinned]) for (const n of p.live.values()) setData(n, 'hit', hitOf('dsts', Number(n.dataset.dst)));
     for (const p of xpPools) for (const n of p.live.values()) setData(n, 'hit', hitXp(Number(n.dataset.src), Number(n.dataset.dst)));
   };
-  // Scrolls to `to` ({ left, top }, either one) smoothly, then pulses `next` ({ srcs, dsts }) for HIT_MS.
-  const goTo = (to, next) => {
-    const m = read();
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (hitEnd) {
-      clearTimeout(hitEnd.timer);
-      scroll.removeEventListener('scrollend', hitEnd.done);
-    }
+  const unhit = () => {
+    clearTimeout(hitEnd);
     hit = null;
     paintHits();
+  };
+  // Scrolls to `to` ({ left, top }, either one), then pulses `next` ({ srcs, dsts }) for HIT_MS.
+  const goTo = (to, next) => {
+    unhit();
     const done = () => {
-      scroll.removeEventListener('scrollend', done);
-      clearTimeout(hitEnd.timer);
       seq = 1 - seq;
       hit = { ...next, seq };
       paintHits();
-      hitEnd.timer = setTimeout(() => {
-        hit = null;
-        hitEnd = null;
-        paintHits();
-      }, HIT_MS);
+      hitEnd = setTimeout(unhit, HIT_MS);
     };
-    hitEnd = { timer: 0, done };
-    // No scrollend comes for a move under a pixel or on a browser without the event, so a timer ends it too.
-    const still = Object.entries(to).every(([k, v]) => Math.abs(v - (k === 'left' ? m.left : m.top)) < 1);
-    if (still) return done();
-    hitEnd.timer = setTimeout(done, GLIDE_MAX_MS);
-    scroll.addEventListener('scrollend', done);
-    scroll.scrollTo({ ...to, behavior: calm ? 'instant' : 'smooth' });
+    glide(scroll, () => scroll.scrollTo({ ...to, behavior: 'instant' }), { done });
   };
   let px = { xp: 1, w: 1, h: 1 };
   const listeners = new Set();

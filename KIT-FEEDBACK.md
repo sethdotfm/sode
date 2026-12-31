@@ -304,7 +304,8 @@ Types:
 - **Where:** web/prepaint.js (`sodeKit.apply` and the first paint)
 - **What happened:** `set` always writes the value to `belay-ui-prefs` and always changes the theme inside a view transition, which runs after the first frame. When the stored copy or a `?theme=` is not the application's theme, the first frame shows the wrong theme and then crossfades. A theme that one page holds (a panel with its own theme) goes into the viewer's stored copy, so the next page paints it first.
 - **What was expected:** An option to apply a value at once (no transition, for the first paint) and an option to apply it for this page only (not stored).
-- **Workaround:** prepaint.js puts `data-theme` on `<html>` before it calls `set`. Its `sodeKit.apply`, the one bridge that device.js calls, writes the viewer's theme back into `belay-ui-prefs` after it gives the kit a held theme.
+- **Also (2026-12-31):** the page under the view transition takes no press for 400 ms. A press then goes to the outermost element.
+- **Workaround:** prepaint.js gives `set` a stand-in for `document.startViewTransition` that makes the change at once. It puts `data-theme` on `<html>` before it calls `set`. Its `sodeKit.apply`, the one bridge that device.js calls, writes the viewer's theme back into `belay-ui-prefs` after it gives the kit a held theme.
 - **Found by:** agent
 - **Reported:** no
 

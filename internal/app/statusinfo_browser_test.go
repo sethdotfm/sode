@@ -74,8 +74,8 @@ func TestChromeStatusInfoWithLogRights(t *testing.T) {
 	pointAt(b, "#conn .sode__conn-srv")
 	b.waitFor("a hover on the Server status shows the hover box", hoverBoxOpen+` && !(`+routerListOpen+`)`)
 	b.waitFor("Server run time from api/health", `/Server run time\s*\d+ (second|minute)/.test(`+hoverBoxText+`)`)
-	b.waitFor("Router, its grey Connected dot and address", `/Router\s*Connected/.test(`+hoverBoxText+`) && /Address\s*127\.0\.0\.1:/.test(`+hoverBoxText+`)
-		&& !!document.querySelector('#conn > .sode-statusinfo--hover .sode-routerlist__state > .bl-dot.bl-dot--ok')`)
+	b.waitFor("Router, the header's mark for Connected and the address", `/Router\s*Connected/.test(`+hoverBoxText+`) && /Address\s*127\.0\.0\.1:/.test(`+hoverBoxText+`)
+		&& document.querySelector('#conn > .sode-statusinfo--hover .sode-routerlist__state > svg use')?.getAttribute('href') === '#bl-i-circle-check'`)
 	b.waitFor("the 1-hour strip, an image with its summary, over a time axis", `(() => {
 		const box = document.querySelector('#conn > .sode-statusinfo--hover'), bars = box.querySelector('.sode-up__bars');
 		return !!bars && bars.querySelectorAll('.sode-up__bar').length > 0 && bars.getAttribute('role') === 'img'

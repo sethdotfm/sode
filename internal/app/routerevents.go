@@ -42,7 +42,9 @@ func (a *App) onUnitState(u *routerUnit, s swp08.State, err error) {
 	if a.gone(u) {
 		return
 	}
-	u.up.State(s == swp08.StateUp)
+	if s != swp08.StateConnecting { // a try is no state: the last one holds until the try ends
+		u.up.State(s == swp08.StateUp)
+	}
 	a.logLink(u, s, err)
 	if (s == swp08.StateUp) != (u.status.Router == string(swp08.StateUp)) {
 		a.viaTouchRouter(u, a.r())

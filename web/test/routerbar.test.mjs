@@ -62,7 +62,7 @@ for (const n of [2, 4, 24]) {
 
   test(`${n} routers: no Server link, nothing known`, () => {
     const list = fill(n, (i) => routerLink({ wsState: 'down' }, `u${i}`, P(i), '', '', 'up', ''));
-    assert.deepEqual(barMark(list), { state: 'idle', word: 'Routers', aria: 'Routers unknown', down: 0 });
+    assert.deepEqual(barMark(list), { state: 'idle', word: 'Routers', aria: 'Routers not known', down: 0 });
   });
 
   test(`${n} routers: the router list puts lost routers first and keeps config order in each group`, () => {

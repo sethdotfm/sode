@@ -1,6 +1,7 @@
 // F1 opens the Docs in a new tab. The topic is that of the open dialog, else of the part with the focus, else of the
 // page. On a panel page F1 does nothing, since a wall panel must not leave its page. The browser's own help would cover it.
 import { chord } from './keys.js';
+import { MODAL_OPEN } from './modal.js';
 import { tone } from './tones.js';
 import { pageRefusal } from './palette.js';
 import { docsHref, PAGE_TOPICS } from './docsrules.js';
@@ -17,7 +18,7 @@ const PARTS = [
 
 export function topicHere() {
   // The newest dialog is last in the page (bringToFront in dialogkeys.js).
-  const dialogs = [...document.querySelectorAll('.bl-modal-backdrop:not([hidden]) a[data-docs]')].filter(shown);
+  const dialogs = [...document.querySelectorAll(`${MODAL_OPEN} a[data-docs]`)].filter(shown);
   if (dialogs.length) return dialogs.at(-1).getAttribute('href');
   if (document.getElementById('grid-pop')?.hidden === false) return docsHref('gridPopup');
   const at = document.activeElement;
