@@ -5,6 +5,9 @@
 
 - **T12:** the owner asked for narrower level picks. With 17 levels they are already at 24 px, the least for a touch, so the Levels group got wider. Home goes to two rows, and to one column, at windows 3.5 to 4 rem wider than before. At Density 3 a 1280 px window now has two rows. Two layout checks follow this.
 
+- **T20:** the simulator command changed. Compose stops on a missing code before it looks at profiles, so a profile cannot set one. The command is now `docker compose --env-file sim.env --profile sim up --build`, and `sim.env` holds the test code.
+- **T20:** the Quickstart names `2.0.0-rc.2`, a release candidate. It is the first published image with the setup wizard, since there is no 2.0.0 release yet.
+
 ## The owner must test
 - **T10:** VoiceOver, a real phone and a real password manager.
 
@@ -20,8 +23,15 @@
 - **T18:** with no users in Sode, History shows no Guest, since nobody can sign in. The Confirm's "it was" is the source when the Confirm opened. Undo's Confirm says "by Guest, in another browser or tab".
 - **T22:** the check is in `.github/winkeys` and `windows-keys.yml`. It is not a required check. It runs by hand or when its own files change.
 - T20 and T23 moved to the access stream, which was free. They share no files with the trust stream.
+- **T13:** `Alt+r` changes the router of the box. The phone has no key. A hidden status line names the router for screen readers. Any other key closes the router list. AMD and NVIDIA overlays can use Alt+R on Windows (from memory, not tested).
+- **T20:** the wording of the PIN warning and of the sentence on the Access step.
+
+## Faults that the run made and fixed
+- **T11** made the setup dialog scroll when a choice out of view was selected. T20's builder found it, and it is fixed on T20's branch.
 
 ## Left
+- **For run 2:** at Density 3 the Access table of the setup wizard is cut off at the right edge. It was so before run 1.
+- The manual's setup picture is the old one.
 - **T22:** comments in `web/presetkeys.js` and `web/presetstriprules.js` say that Firefox switches tabs on Alt+digit. On Windows it does not. Linux was not tested, so the comments stay.
 - **T18:** a change of what the tie line itself carries does not show while the tie page is open. The server checks it at the take, as before.
 - **T6:** the pictures in the manual show the old yellow.
