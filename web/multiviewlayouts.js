@@ -42,6 +42,20 @@ export function layoutPlan(id, { rows, cols, take = false }) {
   };
 }
 
+// The rows and columns that a layout uses.
+export function usedSize({ pips, take }) {
+  const cells = take ? [...pips, take] : pips;
+  return { rows: Math.max(...cells.map((c) => c.r + c.rs - 1)), cols: Math.max(...cells.map((c) => c.c + c.cs - 1)) };
+}
+
+// The plan with a grid that the layout fills. others is the cells of the other Pages, since all Pages have one size: with
+// one of them outside, the grid keeps its size. A layout that does not fit is not made smaller on its other side.
+export function shrinkPlan(plan, others) {
+  const { rows, cols } = usedSize(plan);
+  const inside = (c) => c.r + (c.rs || 1) - 1 <= rows && c.c + (c.cs || 1) - 1 <= cols;
+  return plan.fits && others.every(inside) ? { ...plan, rows, cols } : plan;
+}
+
 // count destinations from first on, in router order, each a findEntries entry or null for none. One multiviewer is on
 // one router, so the fill stops at the last destination of that router.
 export function fillPips(entries, first, count) {

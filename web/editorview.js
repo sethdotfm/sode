@@ -1,12 +1,13 @@
 // Draws the editor's grid from the grid model and turns pointer and arrow keys into select calls. Holds no
 // grid state: paint is called after every change. Squares that a merged cell covers are not drawn.
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { cellAt, rectOf, isUnassigned } from './gridmodel.js';
 import { kindLabel } from './editorrules.js';
 import { artNode, paintLabel } from './panelview.js';
 import { cellScale, withDefault } from './panellook.js';
 import { goToState, navText } from './panelnav.js';
 import { isPip } from './multiviewrules.js';
+import { opensNoPage } from './multiviewwarnings.js';
 import { shapeFactor } from './cellshape.js';
 import { PAGE_KINDS, pageCellText } from './pagecells.js';
 import { CATEGORY_ICON } from './findrules.js';
@@ -117,6 +118,7 @@ export function createEditorGrid(host, on) {
           if (a && a.r >= r && a.r < r + rs && a.c >= c && a.c < c + cs) anchor = b;
           if (cell) {
             b.classList.add('has-cell', `sode-ed__sq--${cell.kind}`);
+            const noPage = readOnly ? '' : opensNoPage(panel, page, cell);
             if (isUnassigned(cell) || lost(cell)) b.classList.add('is-unassigned', 'bl-state-standby');
             if (rs * cs > 1) b.classList.add('is-merged');
             // A pip never shows its destination's Default artwork, and Hide text never hides its name (pipface.js).
@@ -128,10 +130,18 @@ export function createEditorGrid(host, on) {
             paintCellColor(b, cell);
             const id = names.id(cell);
             if (!pip) paintLabel(b, drawn, !!id);
-            const kind = icon(CATEGORY_ICON[cell.kind] || 'square-dashed');
+            // The mark of a cell that opens no Page takes the place of the kind's icon, so it covers no words.
+            const kind = icon(noPage ? 'file-question' : CATEGORY_ICON[cell.kind] || 'square-dashed');
             kind.classList.add('sode-ed__kind');
+            if (noPage) kind.classList.add('sode-ed__nopage');
             if (id) kind.classList.add('sode-ed__idicon');
             b.append(id ? el('span', 'bl-num sode-ed__id', kind, id) : kind, el('span', 'bl-clamp-3 sode-ed__text', cellText(cell, names, pages, page)));
+            if (noPage) {
+              const words = `${noPage} Choose Opens Page in its menu.`;
+              // A selection has the smart menu beside it, and a tip there would cover its items.
+              if (!g.sel) setTip(b, words);
+              b.append(el('span', 'bl-sr-only', words));
+            }
           }
           host.append(b);
         }

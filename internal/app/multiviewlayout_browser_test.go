@@ -118,7 +118,7 @@ func TestChromeMultiviewLayoutShapes(t *testing.T) {
 	shape("2x2", "", "6x6", "6x6", "1 / 1 / 3 / 3", "1 / 4 / 3 / 3", "4 / 1 / 3 / 3", "4 / 4 / 3 / 3")
 	shape("3x3", "", "6x6", "6x6", "1 / 1 / 2 / 2", "1 / 3 / 2 / 2", "1 / 5 / 2 / 2", "3 / 1 / 2 / 2", "3 / 3 / 2 / 2", "3 / 5 / 2 / 2", "5 / 1 / 2 / 2", "5 / 3 / 2 / 2", "5 / 5 / 2 / 2")
 	shape("1+5", "", "6x6", "6x6", "1 / 1 / 4 / 4", "1 / 5 / 2 / 2", "3 / 5 / 2 / 2", "5 / 1 / 2 / 2", "5 / 3 / 2 / 2", "5 / 5 / 2 / 2")
-	shape("2+8", "", "6x6", "6x6", "1 / 1 / 2 / 2", "1 / 3 / 2 / 2", "3 / 1 / 1 / 1", "3 / 2 / 1 / 1", "3 / 3 / 1 / 1", "3 / 4 / 1 / 1", "4 / 1 / 1 / 1", "4 / 2 / 1 / 1", "4 / 3 / 1 / 1", "4 / 4 / 1 / 1")
+	shape("2+8", "", "6x6", "4x4", "1 / 1 / 2 / 2", "1 / 3 / 2 / 2", "3 / 1 / 1 / 1", "3 / 2 / 1 / 1", "3 / 3 / 1 / 1", "3 / 4 / 1 / 1", "4 / 1 / 1 / 1", "4 / 2 / 1 / 1", "4 / 3 / 1 / 1", "4 / 4 / 1 / 1")
 	b.eval(`$id('ed-cols').value = '3'; $id('ed-cols').dispatchEvent(new Event('change', { bubbles: true })); true`)
 	b.waitFor("a small panel", `$id('ed-cols').value === '3' && boxes().length === 2`)
 	shape("4x4", "This layout needs 4 columns by 6 rows. The panel has 3 columns by 6 rows. All Pages get the new size.", "3x6", "4x6",
@@ -136,6 +136,38 @@ func TestChromeMultiviewLayoutShapes(t *testing.T) {
 	b.waitFor("a choice for one of them", `note('few') === 'The router has too few destinations. Pip 4 has none.'`)
 	b.eval(`$id('ed-layout-cancel').click(); $id('ed-set-multiview').click(); true`)
 	b.waitFor("no layouts with Multiview off", `!$id('ed-layout') && $id('ed-layouts').disabled && boxes().length === 2`)
+	b.check()
+}
+
+// TestChromeMultiviewLayoutSmaller: a layout takes away the rows and columns that it does not fill, and the dialog gives the
+// new size first. When a different Page has a cell there, the size stays.
+func TestChromeMultiviewLayoutSmaller(t *testing.T) {
+	b, _, _, _ := mvLayoutTab(t, 4, 8, `{"mode":"take","multiview":true}`)
+	b.eval(mvOpensJS)
+	size := `$id('ed-cols').value + 'x' + $id('ed-rows').value`
+	go1 := `[...$id('ed-layout-apply').children].filter((x) => !x.hasAttribute('data-slot-off')).map((x) => x.textContent).join()`
+	b.mvOpenLayouts()
+	b.waitFor("the dialog says the new size", `note('smaller') === 'This layout fills 6 columns by 4 rows. The panel has 8 columns by 4 rows. All Pages get the new size. No other Page loses a cell.' && `+go1+` === 'Make smaller and apply'`)
+	b.shot("smaller")
+	b.eval(`kind('4x4'); true`)
+	b.waitFor("each layout has its own size", `note('smaller').startsWith('This layout fills 5 columns by 4 rows.')`)
+	b.eval(`kind('2x2'); $id('ed-layout-apply').click(); true`)
+	b.waitFor("the panel is smaller", size+` === '6x4' && boxes().length === 5 && $id('ed-status').textContent === 'Page 1 has the 2 x 2 layout. The panel is now 6 columns by 4 rows.'`)
+	b.shot("smaller-applied")
+	b.eval(`key('z', 'KeyZ', { ctrlKey: true }); true`)
+	b.waitFor("one undo brings the cells and the size back", size+` === '8x4' && boxes().length === 2`)
+
+	pickSquare(b, 1, 1)
+	b.pickOpens("New Source Page")
+	b.waitFor("the Source Page has Take in the last square", `boxes().includes('4 / 8 / 1 / 1 take')`)
+	b.eval(`openPage(1); true`)
+	b.waitFor("Page 1", `kindsOf('clear') === 1`)
+	b.mvOpenLayouts()
+	b.waitFor("the size stays", `note('smaller') === '' && `+go1+` === 'Apply'`)
+	b.eval(`$id('ed-layout-apply').click(); true`)
+	b.waitFor("the layout", size+` === '8x4' && boxes().length === 5 && $id('ed-status').textContent === 'Page 1 has the 2 x 2 layout.'`)
+	b.eval(`openPage(3); true`)
+	b.waitFor("the Source Page has its two cells", `boxes().join() === '1 / 1 / 1 / 1 other,4 / 8 / 1 / 1 take'`)
 	b.check()
 }
 
