@@ -9,7 +9,7 @@ Process: `.claude/skills/overnight/RUN.md`. This plan wins where they differ. Sp
 ## Streams (at most 4 builders)
 | Stream | Tickets in order |
 |---|---|
-| panels | T1 to T5, then T7 to T9, one at a time |
+| panels | T6 first, alone. Then T1 to T5 and T7 to T9, one at a time |
 | access and setup | T10, T11 |
 | home | T12 to T15 |
 | trust | T18, T19, T20 |

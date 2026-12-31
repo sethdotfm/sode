@@ -3,7 +3,7 @@
 Parent: the run 2 spec. Published with no `ready-for-agent` label. The gate adds it. A skipped ticket frees the ones that wait for it.
 
 **PR 1, `integration/run2-kit`, into `main`**
-- **R1. Kit 0.2.5, its inventory and its big scroll bars.** Blocked by: none. Part A. The rule about kit issues changes here.
+- **R1. Kit inventory, big scroll bars and Scale Auto.** Blocked by: none. Part A. The rule about kit issues changes here.
 - **R2. Pictures and measures of each page and state.** Blocked by: R1.
 - **R3. Kit audit and kit issues.** Blocked by: R2. Part B. The cheats become findings for the area tickets.
 - **R4. The frozen rubric and the jobs.** Blocked by: none.

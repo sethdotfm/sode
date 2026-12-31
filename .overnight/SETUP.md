@@ -4,17 +4,19 @@ The plan branch is `overnight/next-list`. It holds `.overnight/` and is never me
 
 ## Start of each session
 1. `git fetch origin`, then read `.overnight/STATE.md` on the plan branch. It has the run, the phase, the session and the time of the last step.
-2. If a different session wrote STATE.md less than 60 minutes ago, stop: that session works. If both runs are done, stop.
+2. If a different session wrote STATE.md less than 30 minutes ago (`git log -1 --format=%cI origin/overnight/next-list -- .overnight/STATE.md`, not the time in the text), stop: that session works. If both runs are done, stop.
 3. Else take over: write your session and the time in STATE.md, and push. If the push is refused, a different session was first: stop.
 4. Copy `run<N>/PLAN.md`, `SPEC.md`, `TICKETS.md`, `LEDGER.md`, plus `LIST.md`, `CUSTOMER.md` and `jobs/` when it is there, to `.scratch/overnight/` with its absolute path. Subagents get these absolute paths.
-5. Install the tools, then prove them before any ticket: Go, Node, Chrome for the browser checks (one `TestChrome*` passes), `gh auth status`, and one read of `belaylab/ui`. Write what is missing in STATE.md.
+5. Install the tools, then prove them before any ticket: Go, Node, Chrome for the browser checks (one `TestChrome*` passes), `gh auth status`, and one read of `belaylab/ui`. Write what is missing in STATE.md. With no Chrome, or no `gh` write to sethdotfm/sode, stop. With no write to `belaylab/ui`, go on.
 6. Skills: copy those on `origin/overnight/plan-2026-12-24b`. Get `impeccable` from `pbakaus/impeccable` (Apache-2.0) and missing ones from `mattpocock/skills` (MIT), outside the repo. Do not commit a skill. If one cannot be installed, the rules in the spec are enough: go on.
 7. Check out the base or the integration branch. Continue from the ledger.
 
-8. Your goal: `python3 -I .claude/skills/overnight/check.py --stop` exits 0 for this run, and the steps after it in this file are done. Do not end your turn before that, unless a usage limit stops you.
+8. Your goal: `python3 -I .claude/skills/overnight/check.py --stop` exits 0 for this run, and the steps after it in this file are done. Do not end your turn before that, unless a usage limit stops you. After the gate of run 1, go on with run 2 in the same session.
+9. Before any ticket, replace each `T<n>` or `R<n>` in LEDGER.md with its issue number as `#<n>`. `check.py` does not see rows that start with T or R, so with one left it can pass with nothing built.
 
 ## One session at a time
-- Push STATE.md with the time at least every 20 minutes, also while subagents work.
+- At take-over, start a background loop that pushes the time in STATE.md every 10 minutes for 2 hours. Start it again at each ledger change. The loop stops when STATE.md names a different session. Keep your session id in `.scratch/overnight/SESSION`.
+- At take-over, a `running` row is reset only when its branch got no push for 30 minutes.
 - Before each merge, each push to an integration branch, each new issue and each new subagent, fetch STATE.md. If it names a different session, stop at once and push nothing more.
 
 ## State
@@ -31,7 +33,9 @@ The plan branch is `overnight/next-list`. It holds `.overnight/` and is never me
 2. A new agent that built nothing does the Builder and Producer jobs on the final commit. This is the gate.
 3. The run marks the PR ready and merges it with a merge commit, on the owner's approval. The PR body closes the run 1 issues.
 4. The run adds `ready-for-agent` to the run 2 issues and sets STATE.md to run 2.
-5. If the gate fails after three rounds, nothing is merged. The PR stays a draft, the report says why, and run 2 starts from `integration/run1`.
+5. Remove `ready-for-agent` from each run 1 issue that is still open, and list them in the report.
+6. Move `.scratch/overnight/` to `.scratch/overnight-run1/`. Then do steps 4 and 9 of the start for run 2.
+7. If the gate fails after three rounds, nothing is merged. The PR stays a draft, the report says why, and run 2 starts from `integration/run1`, with its PR 1 into that branch.
 
 ## Pictures
 Pictures go to the orphan branch `overnight/gallery`, with an index page for each run. Kit issues and reports link to it. Simulator pictures only.

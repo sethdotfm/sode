@@ -15,8 +15,9 @@ The owner can deploy the result without finding a sloppy screen. Run 2 looks at 
 6. A large token bill is fine. A massive one is not. Usage limits set the pace.
 
 ## Part A. Ground work
-- Kit 0.2.5 in, from its release files. An inventory from its `llms.txt`: one row for each class, script and attribute, with "used", "should be used, where" or "no use here, why". This is how a part that Sode ignores is found.
+- Kit 0.2.5 is in since run 1. Take a later release if there is one. An inventory from its `llms.txt`: one row for each class, script and attribute, with "used", "should be used, where" or "no use here, why". This is how a part that Sode ignores is found.
 - Sode's `bigscroll.js` goes and the kit's takes its place, if the kit's does each job in Sode's list of scrollers. If it lacks one, that is an issue, and Sode's file stays for that job only.
+- The kit's rules for control panels (`panels/SPEC.md`, GUIDE.md rule 10) apply to each panel page. Run 1 did the Multiview Pages. Go through each rule for the other cells: follow it, or write why not. Take modes, Protect and the panel theme stay as they are, and a rule against one of them goes to the owner as a question in the report.
 - Scale Auto is the default for a person who chose none. Sode's layered prefs still decide.
 - `TestChromeAuditCapture` covers each page, dialog, menu, toast, error and empty state, also Multiview, the editor's popups, the setup wizard and the docs. A list of dialogs and UI modules that no picture shows is empty or explained.
 - **Pictures:** each state at 1440 x 900 in dark. One main state of each page also in light, at 390 x 844 touch and at 1180 x 820 touch. Ten pages also at 3840 x 2160, Scale 130, and Density 1 and 3. About 350 in all. Beside each picture: a JSON file with the box, font size and colors of each visible control, and the accessibility tree that the check already writes. So "3 px lower" is measured and not guessed.
@@ -62,7 +63,7 @@ The reviewers look for what is wrong and never for praise. They did not build wh
 - The report gives lines before and after for Go, JS, CSS, tests and docs. The number is a result and not a target. Do not pack code to make it smaller.
 
 ## Done
-- Two rounds in a row, by new reviewers, have no must, and Sally and the operator do each job in the planned steps plus one at most. Round 1 is over all areas. Later rounds are over changed areas and one random area. The limit is five rounds. What is open then is the first line of the report: "not ready", with the list.
+- Two rounds in a row, by new reviewers, have no must, and Sally and the operator do each job in the planned steps plus one at most. Round 1 is over all areas. Later rounds are over changed areas and one random area. The limit is four rounds. A must that the last look finds goes in the report as not ready. No round follows it. What is open then is the first line of the report: "not ready", with the list.
 - Each open should and nit is fixed or has a reason that names a rule or an owner decision.
 - CI is green with no flaky warning.
 - One page for the owner first: is it ready to deploy, what changed most, what was removed and why, what to try by hand. Then the gallery with before and after for each page.

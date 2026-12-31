@@ -67,11 +67,15 @@ Fix each cause. Make the popup small. Make Multiview work from the switch to the
 - A ready layout can make the grid smaller, only when no cell on any Page is lost. The dialog says the new size before Apply.
 
 ### The picker
+The approved picture is `.overnight/picker.png`. It shows the kit's rules for control panels (Belay Lab UI 0.2.5, `panels/SPEC.md`) on the Multiview Pages.
+- **Tiles.** Each cell on a Multiview Page and a Source Page is a name area with four rounded corners over a badge strip at the bottom. The strip always has its place, so the words never move. The kit has no public classes for this, so it is a Sode-owned part that reads kit tokens. The owner's yes to the picture approves its `ALLOW` entries, and it gets a KIT-FEEDBACK.md entry.
+- **Badges.** Nothing on a normal cell. `NEXT CAM 5` on a window and `NEXT` on a source that wait, with the yellow fill. `ACTIVE` with a white frame on the source that the router confirms. `PROTECTED`. `EXIT` on Back to Multiview, with the dim exit icon behind the name of the window. `SENDING` and `NO REPLY` as the kit says. Green is not used.
+- Where the kit's draft and an owner decision differ, the owner decision wins: the source is the largest text, cells keep their artwork, the Take modes stay, and the panel follows the theme of the viewer.
 - **One line says what to do.** It is in the row over the grid (`#panels-note`). On a Multiview Page: "Choose a window to change." On a Source Page: "Choose a source for <window>." The row always has its room on a panel with Multiview on, in kiosk and on a phone too. A status or the update banner takes its place while it shows.
-- **The current source stays the largest text, with no word before it** (owner, 2026-12-30). A staged source reads "Next CAM 5" in place of an arrow, on pips, Back to Multiview and plain Destination cells.
-- **Back to Multiview clears the viewed pip in the model.** Then no hidden window is the target of a source press. The return of the focus, a live update and a reload use the saved place and the trail. So no eye, white ring or rust tint is on a Multiview Page, except on windows with a staged source. A Page that holds both windows and Source cells keeps its mark, since nobody pressed Back there.
+- **The current source stays the largest text, with no word before it** (owner, 2026-12-30). On plain Destination cells a staged source reads "Next CAM 5" in place of an arrow.
+- **Back to Multiview clears the viewed pip in the model.** Then no hidden window is the target of a source press. The return of the focus, a live update and a reload use the saved place and the trail. So no eye, white ring or rust tint is on a Multiview Page, except on windows with a staged source. Only Back clears the view. After Back to a Page that also holds Source cells, a source press is refused as `no-destination`.
 - **States.** Next (staged), done, failed and protected each have a word or a shape, not only a color. No tint on a window can be taken for the failure red in the light or dark theme. Show the two side by side in a picture. A new color needs a token of the kit.
-- **Artwork on pips and Back to Multiview never lies behind words.** It has its own place over the words, centered on the same axis. In a low cell the artwork goes first. Images keep their shape and are not cut. Other cells keep their watermark, which run 2 reviews.
+- **Artwork on pips and Back to Multiview never lies behind words.** It has its own row above the words, centered on the same axis. Nothing overlaps. The exit icon of the kit is the one exception. In a low cell the artwork goes first. Images keep their shape and are not cut. Other cells keep their watermark, which run 2 reviews.
 - **Color groups.** A Source cell can have a Cell color, from the choices that display cells have now. It shows as a strip on the Source cell and on each window that has this source. With no Cell color there is no strip. The strip never takes the place of a state.
 
 ### Known findings
@@ -86,7 +90,7 @@ Fix each cause. Make the popup small. Make Multiview work from the switch to the
 - History says Guest for a take by a signed-out browser. Rights, the Access presets and who can open the Communication Log stay as they are.
 - A Confirm that draws again since the current route changed says what it was and what it is now. The new letter and lockout stay.
 - A refusal is in view with no scroll. The banner of a take that failed in part names the levels that changed. After sign-out, the composer is empty.
-- The Quickstart names a version that has the setup wizard. The compose file has no usable code in it: the installer must set one, and compose stops with a message if it is not set. The wizard warns about a simple PIN and accepts it.
+- The Quickstart names a version that has the setup wizard. The compose file has no usable code in it: the installer must set one, and compose stops with a message if it is not set. The simulator profile and CI set a test code. The wizard warns about a simple PIN and accepts it.
 
 ## Testing
 
@@ -98,6 +102,6 @@ Fix each cause. Make the popup small. Make Multiview work from the switch to the
 
 ## Out of scope
 
-- The kit upgrade, the review of each page and the code cleanup (run 2).
+- The kit's big scroll bars and Scale Auto, the review of each page and the code cleanup (run 2).
 - The multiviewer's own layout, live video on the panel, and a source to many windows in one press.
 - sethdotfm/sode#606, 788, 884, 887, 889, 894, 907, 924, 925, 989 and 1026. The plan gives the reasons.

@@ -8,7 +8,7 @@ Process: `.claude/skills/overnight/RUN.md` and `.overnight/SETUP.md`. This plan 
 
 ## Size
 - At most 10 reviewers at one time, read only, and at most 4 builders. Reviewers and builders do not work at the same time, except R3 with R4.
-- Budget: 120 agent runs for the whole of run 2. A plan for them: 30 in round 1, 8 in each later round, 10 in the last look, 5 judges, 35 for builders and mergers, 16 for the cleanup. At 100, the orchestrator writes what it cuts. Nits go first. The judge, tests and R17 never go.
+- Budget: 120 agent runs. 30 in round 1, 7 for the planted fault, 5 judges, 16 builders for R1 to R11, 6 in each of at most three later rounds, 12 builders between rounds, 10 in the last look, 6 for code reviews and their fixes, 16 for the cleanup. The orchestrator merges. At 100, it writes what it cuts. Nits go first. The judge, tests and R17 never go.
 - Round 1: before it starts, write each pair of reviewer and area with its reason. At most 40 pictures for each reviewer.
 - Each live reviewer has its own Sode and simulator on its own ports, from one seed with invented names. The orchestrator starts and stops them. Reviewers use one small driver script: open, press by position, type, picture, tree. R2 makes it from the browser checks' own code.
 - Models: opus reviews and builds. Fable judges, and does R17 and the code reviews. Sonnet does small fixes and pictures. Haiku does lookups.

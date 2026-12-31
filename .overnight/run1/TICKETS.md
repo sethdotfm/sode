@@ -5,8 +5,11 @@ All tickets: the spec's Testing section applies, and a `changelog.d` fragment wh
 
 ## Stream 1: panels (one builder at a time, since the editor and the live page share files)
 
-**T1. A small editor popup that closes with one Escape.** Blocked by: none.
-- [ ] The parts, order, facts line and size limits of the spec, measured for 3, 4 and 5 items. No kit height is overridden.
+**T6. Belay Lab UI 0.2.5.** Blocked by: none. It goes first, and each other ticket waits for it.
+- [ ] The release files replace the vendor folder, `panels/` for reference too. No page looks different except by the kit's own changes (gold in place of lemon, darker overlay shadow), shown in pictures. Sode's scroll bars and scale stay as they are until run 2.
+
+**T1. A small editor popup that closes with one Escape.** Blocked by: T6.
+- [ ] The parts, order, facts line and size limits of the spec, measured for 3, 4 and 5 items. No kit height is overridden. No divider in the popup.
 - [ ] A check for Escape from each focus place in LIST.md A5, with a real mouse press for the Type case. One press closes it and the grid has the focus. An open dialog keeps its Escape.
 - [ ] The facts line and the row of buttons do not move when the selection changes. The Live Editor's own popup gets the same treatment.
 
@@ -18,19 +21,20 @@ All tickets: the spec's Testing section applies, and a `changelog.d` fragment wh
 - [ ] The line under the switch, and the mark on Destination cells that open no Page. No control moves when either comes or goes.
 - [ ] A ready layout shrinks the grid only when no Page loses a cell, and says so before Apply.
 
-**T4. The picker says what to do.** Blocked by: T3.
+**T4. The picker says what to do.** Blocked by: T3. The GLOSSARY.md row for window is in this ticket. In kiosk the row changes the height of the grid, so update that check. A run-ended note wins over the line.
 - [ ] The line on both kinds of Page, "window" in the words that a producer sees, and "Next". Kiosk and phone too. Status and banner take its place, and no cell moves.
 - [ ] Screen readers get the same words. The line is not read again at each tally.
 
 **T5. Back to Multiview ends the change.** Blocked by: T4.
 - [ ] Back clears the viewed pip. The check fails on the base in Instant mode and in Take mode after a take.
 - [ ] After Back, a source press stages nothing and says why. The focus is on the window that was changed. Live update and reload work as before.
+- [ ] The tiles, badges and white frame are as in the approved picture, at each Cell shape, in kiosk and on a phone. No word moves when a badge comes or goes.
 - [ ] States are clear in gray pictures and cannot be taken for a failure.
 
 **T7. Artwork beside words and not behind them.** Blocked by: T5.
 - [ ] A geometry check: on pips and Back to Multiview, artwork and words never overlap, in each Cell shape, for icon, glyph, tall, wide and clear-edged images, and a long name.
 
-**T8. Cell color on Source cells.** Blocked by: T7.
+**T8. Cell color on Source cells.** Blocked by: T7. The owner's yes to the picture approves the `ALLOW` entry. The strip reads `--sode-cell-c`. The Role color of a Source cell stays.
 - [ ] The strip on the Source cell and on its windows. Copy, Push, templates, export and the API carry it. It is clear beside each state in both themes.
 
 **T9. A held Enter is one press, and Offline blocks keys.** Blocked by: T5.
@@ -71,7 +75,7 @@ Check first that each fault is still on the base. A fault that is gone is noted,
 - [ ] Counts are right for one ("1 change"). After sign-out, the composer is empty for the next person.
 
 **T20. A safe first hour.** Blocked by: T11.
-- [ ] The Quickstart in the README and the docs names a version that has what they describe, and needs a setup code that the installer picks. With none set, compose stops and says so. No usable code is in the file.
+- [ ] The Quickstart in the README and the docs names a version that has what they describe, and needs a setup code that the installer picks. With none set, compose stops and says so. No usable code is in the file. Compose uses `${SODE_SETUP_CODE:?Set SODE_SETUP_CODE}`. The `sim` profile and CI set a test code, and the command in AGENTS.md still works.
 - [ ] The wizard warns about a PIN of one repeated digit or a simple run, and still accepts it. The step for the Access preset says in one sentence who can make takes with no sign-in.
 
 ## Last, one after the other
@@ -80,7 +84,7 @@ Check first that each fault is still on the base. A fault that is gone is noted,
 - [ ] UI text, docs, file names, folder, code names, tests, embed list, Pages workflow (its path filter too) and picture script.
 - [ ] `/docs/` works signed out, from GitHub Pages and from `file://`. `/manual/<page>#<anchor>` and the old Pages address go to the same place under `/docs/`.
 - [ ] A scan fails on `/manual`, "the manual", "user manual" and code names that start with `manual`. The adjective stays legal. CHANGELOG, `docs/research` and `docs/superpowers` stay.
-- [ ] GLOSSARY.md has Docs, Manual and window as the spec says. The docs search finds the front page for "manual".
+- [ ] GLOSSARY.md has Docs and Manual as the spec says. The docs search finds the front page for "manual".
 
 **T17. Cold test.** Blocked by: T16.
 - [ ] A seed makes a simulator with invented names (cameras, replay, graphics, an eight-window multiviewer), and a finished panel for the last two jobs.
