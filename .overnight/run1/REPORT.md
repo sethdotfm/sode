@@ -1,5 +1,7 @@
 # Report, run 1 (in progress)
 
+Run 1 is merged into `main` as 91a27aed ([sethdotfm/sode#1139](https://github.com/sethdotfm/sode/pull/1139)), after green CI with no flaky check and a gate that passed in round 2. Still open from run 1, and no longer `ready-for-agent`: sethdotfm/sode#606 (the release is the owner's step) and sethdotfm/sode#889 (the owner edits the words).
+
 ## Before and after
 
 Pictures of the editor popup, the Multiview picker and the panel states: [gallery of run 1](https://github.com/sethdotfm/sode/blob/overnight/gallery/run1/README.md).

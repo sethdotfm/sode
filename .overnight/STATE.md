@@ -1,9 +1,9 @@
 # State
 
 run: 1
-phase: gate
+phase: waits for the owner's meter
 session: session_01EGyR6Mq3UnVmipbzDiQohn
-last step: 2026-12-31T10:04:51Z Flaky check fixed; CI runs on the last commit, then the merge
+last step: 2026-12-31T10:21:41Z Run 1 merged into main (91a27aed). Waits for the owner's meter reading before run 2
 heartbeat: 2026-12-31T10:12:54Z
 
 Approved: run 1 with its merge into main after the gate, then run 2 with no merge. Run 3 after the owner merged run 2.
