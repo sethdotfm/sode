@@ -177,7 +177,7 @@ onMsg('clearHistoryResult', (m) => {
     return;
   }
   if (m.recheck) {
-    askRecheck('Clearing History').then((ok) => (ok ? sendClear() : showSaveErr(sentence(m.err))));
+    askRecheck('Clearing History').then((ok) => ok && sendClear());
     return;
   }
   showSaveErr(sentence(m.err));

@@ -273,7 +273,6 @@ onMsg('userSignOutAllResult', (m) => {
   if (m.recheck) {
     askRecheck('Signing a user out everywhere').then((ok) => {
       if (ok) w?.out.click();
-      else fail(m.err);
     });
     return;
   }

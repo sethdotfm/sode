@@ -63,6 +63,11 @@ func TestChromeScheduledBackup(t *testing.T) {
 	busy := func(id string) string {
 		return `(() => { const n = document.getElementById('` + id + `'); return n.getAttribute('aria-busy') === 'true' && !n.disabled && n.matches('.bl-btn--async.bl-btn--loading') && !!n.textContent; })()`
 	}
+	b.eval(`document.getElementById('backup-download').click(); true`)
+	b.waitFor("PIN recheck before Cancel", `!!document.getElementById('recheck-pin')?.offsetParent`)
+	b.eval(`document.getElementById('recheck-cancel').click(); true`)
+	b.waitFor("Cancel gives the resting line again", backupNote+`.startsWith('Last good backup: ') && !document.querySelector('#backup-note .bl-note--error') && !document.getElementById('backup-restore').disabled`)
+
 	b.eval(`(() => { const n = document.getElementById('backup-download'); n.focus(); n.click(); return true; })()`)
 	b.waitFor("PIN recheck asked", `!!document.getElementById('recheck-pin')?.offsetParent`)
 	b.waitFor("Download is busy and keeps its words", busy("backup-download"))

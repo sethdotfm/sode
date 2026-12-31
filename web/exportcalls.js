@@ -49,7 +49,7 @@ export async function call(path, init = {}) {
 export const post = (path, b) => call(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
 
 // PIN hashes in an export need a fresh PIN recheck (serveExport). around {hide, show}: the dialog that the
-// recheck popup replaces while it is open.
+// recheck popup replaces while it is open. Cancel is no failure, so its error has no words.
 async function rechecked(ask, around, what, go) {
   try {
     return await ask();
@@ -58,7 +58,7 @@ async function rechecked(ask, around, what, go) {
     around?.hide();
     const ok = await askRecheck(what, go);
     around?.show();
-    if (!ok) throw e;
+    if (!ok) throw new Error('');
     return ask();
   }
 }

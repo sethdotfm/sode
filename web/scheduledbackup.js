@@ -53,10 +53,15 @@ export async function loadBackups() {
       : [el('option', null, 'No backup yet')]),
   );
   if (got.files.some((f) => f.name === was)) pick.value = was;
+  sayState();
+  paint();
+}
+
+// The resting line: what the last nights gave.
+function sayState() {
   if (!got.files.length && !S.backupFailed && S.cfg.scheduledBackup)
     note.replaceChildren(emptyBox('sode__empty', 'No backups yet', `Sode makes the first one${got.at ? ` at ${got.at}` : ' at the set time'}.`));
   else setNote(stateText({ files: got.files, failed: S.backupFailed, on: S.cfg.scheduledBackup }, fmtTime), !!S.backupFailed);
-  paint();
 }
 
 async function run(b, what, use) {
@@ -65,9 +70,12 @@ async function run(b, what, use) {
   paint();
   setNote('Reading the backup…');
   try {
-    setNote((await use(await fetchBackup(pick.value, what))) || '');
+    const text = await use(await fetchBackup(pick.value, what));
+    if (text) setNote(text);
+    else sayState();
   } catch (e) {
-    setNote(e.message, true);
+    if (e.message) setNote(e.message, true);
+    else sayState();
   }
   busy = null;
   paint();
