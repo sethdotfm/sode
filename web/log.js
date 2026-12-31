@@ -480,7 +480,9 @@ function render() {
 
 function renderMore() {
   const shown = tbody.childElementCount;
-  $('log-count').textContent = pager.list.length ? `${shown.toLocaleString()} rows shown, ${pager.total.toLocaleString()} in the log` : '';
+  $('log-count').textContent = pager.list.length
+    ? `${shown.toLocaleString()} ${shown === 1 ? 'row' : 'rows'} shown, ${pager.total.toLocaleString()} in the log`
+    : '';
   const older = $('log-older');
   const busy = pager.loading;
   const filling = busy && rangeNeedsMore();

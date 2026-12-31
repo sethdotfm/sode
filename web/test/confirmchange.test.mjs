@@ -38,3 +38,10 @@ test('a new name, a route that comes in and one that is not known are no change'
   assert.deepEqual(step(seen, row('DSM1', [null, 'unknown', 1])), []);
   assert.equal(step(seen, row('DSM1', [2, 'CAM 2', 1]), row('DSM2', [5, 'CAM 5', 1])).length, 2);
 });
+
+test('a change from many sources to as many others does not say the same words twice', () => {
+  const seen = new Map();
+  const many = (n) => row('DSM1', ...[1, 2, 3, 4].map((l) => [n + l, `CAM ${n + l}`, l]));
+  step(seen, many(0));
+  assert.deepEqual(step(seen, many(4)), ['The current route changed on DSM1: Currently shows the new sources.']);
+});

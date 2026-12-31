@@ -145,7 +145,7 @@ func TestChromeHistoryTieNotSent(t *testing.T) {
 	holdDst(a, uids[1], 2, swp08.KindRouterLock, true)
 	body := fmt.Sprintf(`{"routes":[{"src":{"router":%q,"n":1},"dst":{"router":%q,"n":2},"levels":[1],"ties":[{"id":%q,"expect":{"router":%q,"n":5}}]}]}`, uids[0], uids[1], tie, uids[0])
 	rec := apiPost(a, "/api/v1/takes", ana, body, nil)
-	const why = "not sent: the destination is protected on levels 1: Router lock by another system (device 77)"
+	const why = "not sent: the destination is protected on level 1: Router lock by another system (device 77)"
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), why) {
 		t.Fatalf("the API answer has no reason: %d %s", rec.Code, rec.Body)
 	}

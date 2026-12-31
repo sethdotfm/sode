@@ -117,6 +117,8 @@ test('review words', () => {
   assert.equal(valueText('protectDevice', 0), '0');
   const v = readValues({ ...NEW_ROUTER, prefix: 'C', title: 'Router C', address: '10.0.0.3:8910' });
   assert.equal(addText(v), 'Router C at 10.0.0.3:8910, matrix 0, 17 levels (1–17), Protect is off');
+  assert.match(addText({ ...v, levels: 1 }), /, 1 level \(/);
+  assert.equal(defaultNote({ ...v, levels: 1, defaultLevels: '1' }), '1 of 1 level.');
 });
 
 test('the count line, find and the problem filter of the list', () => {

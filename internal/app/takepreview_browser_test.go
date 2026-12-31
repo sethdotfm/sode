@@ -60,7 +60,7 @@ func TestChromeTakePreview(t *testing.T) {
 	b.waitFor("three DSM rows", `document.querySelectorAll('#dst-menu [role="option"]').length === 3`)
 	realKey(b, "Enter", "Enter", 13)
 	b.waitFor("the confirm opens", `!document.getElementById('confirm').hidden`)
-	if h := b.eval(`document.querySelector('#confirm-body .sode-preview__head').textContent`).(string); h != "3 routes, 2 change, 1 already there" {
+	if h := b.eval(`document.querySelector('#confirm-body .sode-preview__head').textContent`).(string); h != "3 routes, 2 changes, 1 already there" {
 		t.Errorf("the head line is %q", h)
 	}
 	if heads := b.eval(`[...document.querySelectorAll('#confirm-body .sode-preview thead th')].map((h) => h.textContent).join('|')`).(string); heads != "Destination|Currently|Will get" {

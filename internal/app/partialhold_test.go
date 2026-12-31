@@ -24,7 +24,7 @@ func holdLevel(a *App, uid string, dst, level int, on bool) {
 // The Confirms say what these tests prove (refusedGroups in web/protectrules.js). A route with one held level is refused on
 // all its levels. The unit is the route: one source to one destination. So a destination with two sources can get one.
 func TestPartHeldRefusesTheWholeRoute(t *testing.T) {
-	const why = "destination is protected on levels 2"
+	const why = "destination is protected on level 2"
 	for _, c := range []struct {
 		name  string
 		m     inMsg
@@ -82,7 +82,7 @@ func TestAPIPartHeldRefusesTheWholeRoute(t *testing.T) {
 	n := f.cmds(swp08.CmdExtConnect)
 	rec := apiPost(a, "/api/v1/takes", key, `{"routes":[{"src":4,"dst":5,"levels":[1,2]}]}`, nil)
 	r := tieTakeAnswer(t, rec.Body)
-	if len(r.Results) != 1 || r.OK || !strings.Contains(r.Results[0].Error, "destination is protected on levels 2") {
+	if len(r.Results) != 1 || r.OK || !strings.Contains(r.Results[0].Error, "destination is protected on level 2") {
 		t.Errorf("%d %s", rec.Code, rec.Body)
 	}
 	if got := f.cmds(swp08.CmdExtConnect); got != n {
@@ -98,7 +98,7 @@ func TestAPITieTakePartHeldRefusesTheWholeRoute(t *testing.T) {
 	body := strings.Replace(tieRoutes(a.r().cfg.Routers[0].UID, [2]int{4, 2}), `"levels":[1]`, `"levels":[1,2]`, 1)
 	rec := apiPost(a, "/api/v1/takes", key, body, nil)
 	b := tieTakeAnswer(t, rec.Body)
-	if rec.Code != http.StatusOK || len(b.Results) != 1 || !strings.Contains(b.Results[0].Error, "not sent: the destination is protected on levels 2: Protected by another system (device 77)") {
+	if rec.Code != http.StatusOK || len(b.Results) != 1 || !strings.Contains(b.Results[0].Error, "not sent: the destination is protected on level 2: Protected by another system (device 77)") {
 		t.Errorf("%d %s", rec.Code, rec.Body)
 	}
 	if got := log(); len(got) != 0 {

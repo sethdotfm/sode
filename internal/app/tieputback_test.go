@@ -80,7 +80,7 @@ func TestAPITiePutBackRefusedAfterTieMoved(t *testing.T) {
 	if rec.Code != http.StatusOK || b.OK {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
-	if r := b.Results[0]; r.Result != "failed" || !strings.Contains(r.Error, "not sent: TIE 3 now carries CAM 9, not CAM 4, on levels") {
+	if r := b.Results[0]; r.Result != "failed" || !strings.Contains(r.Error, "not sent: TIE 3 now carries CAM 9, not CAM 4, on level 1") {
 		t.Errorf("result %+v", r)
 	}
 	if got := log(); len(got) != 0 {
