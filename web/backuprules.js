@@ -9,10 +9,11 @@ export function offersBackup({ saves, isCritical, interruptions, role }) {
   return saves.some(isCritical) || !interruptions || interruptions.length > 0;
 }
 
-// iso: the last full backup from this browser, or null.
-export function lastBackupText(iso, now) {
+// iso: the last full backup from this browser, or null. nightly: the last scheduled backup, or null.
+export function lastBackupText(iso, now, nightly = null) {
   const t = Date.parse(iso || '');
-  return `Last backup: ${Number.isNaN(t) ? 'never' : ago(t, now)} in this browser`;
+  const here = `Last backup: ${Number.isNaN(t) ? 'never' : ago(t, now)} in this browser`;
+  return nightly ? `${here}. Last Scheduled backup: ${ago(Date.parse(nightly), now)}` : here;
 }
 
 // The scheduled backup (internal/app/schedbackup.go). fmt gives a time in the clock of the browser.

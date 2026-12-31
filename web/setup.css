@@ -32,6 +32,16 @@
   max-width: 100%;
   width: 58rem;
 }
+/* The Docs link lies over the end of the header. */
+.sode-setup__dialog {
+  position: relative;
+}
+.sode-setup__dialog > .sode-docs-link {
+  inset-block-start: calc((var(--bl-toolbar-h) - var(--bl-target-min)) / 2);
+  inset-inline-end: var(--bl-space-5);
+  margin: 0;
+  position: absolute;
+}
 /* A finished step is a small button, so the row has that height from the start. */
 #setup-steps {
   min-height: var(--bl-control-h-sm);

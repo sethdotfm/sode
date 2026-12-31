@@ -143,7 +143,7 @@ func TestChromeManageUsersDialog(t *testing.T) {
 	if n := evalNum(b, `document.querySelectorAll('#panel-rights h3').length`); n != 0 {
 		t.Errorf("Rights tab has %v headings, want none", n)
 	}
-	if got := evalText(b, `(() => { const i = document.querySelector('#panel-rights input[aria-label="Sources allowed"]'); return i.disabled ? i.placeholder : 'enabled'; })()`); got != "" {
+	if got := evalText(b, `(() => { const i = document.querySelector('#panel-rights input[aria-label="Sources allowed"]'); return i.readOnly ? i.value : 'open'; })()`); got != "All sources" {
 		t.Errorf("a list under All shows the example %q", got)
 	}
 	// B2-30: the API clients text is three short lines.

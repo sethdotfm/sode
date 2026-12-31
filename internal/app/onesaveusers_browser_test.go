@@ -49,6 +49,14 @@ func TestChromeOneSaveOfUsersAndAPI(t *testing.T) {
 		const set = (sel, v) => { const f = row.querySelector(sel); f.value = v; f.dispatchEvent(new Event('input', { bubbles: true })); };
 		set('input[data-field="name"]', 'Cy');
 		set('input[data-field="pin"]', '5678');
+		return true;
+	})()`)
+	if got := b.eval(`document.querySelector('.sode__users-dlg .sode-foot').textContent`); got != "1 change not saved. Close, then press Save.Close" {
+		t.Errorf("the footer of Manage users says %q", got)
+	}
+	b.shot("C12-after")
+	b.eval(`(() => {
+		const d = document.querySelector('.sode__users-dlg');
 		[...d.querySelectorAll('button')].find((x) => x.textContent === 'Close').click();
 		return true;
 	})()`)

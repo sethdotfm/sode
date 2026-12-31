@@ -21,7 +21,8 @@ export function routerLinks(s, of) {
 
 // never: the server says that the link was not up one time since the start or the last change of the address.
 export function routerLink(s, uid, prefix, title, addr, link, err, never = false) {
-  const known = s.wsState === 'up' && !!link;
+  // The setup wizard before a person gives an address: there is no router to have a state.
+  const known = s.wsState === 'up' && !!link && !(s.setup && !addr);
   const base = { uid: uid || '', prefix: prefix || '', title: title || '', addr: addr || '' };
   // A link that connects again after a failure is lost: its icon is red, as a down one is (docs/color-roles.md).
   const isLost = known && (link === 'down' || (link === 'connecting' && !!err));

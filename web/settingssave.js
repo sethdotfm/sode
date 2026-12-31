@@ -363,8 +363,10 @@ function settled(m, p) {
   }
   if (again.length) {
     askRecheck('Saving these changes', 'Save', true).then((ok) => {
-      if (ok) sendFields(again, p.sent, true);
-      else done(saved);
+      if (ok) return sendFields(again, p.sent, true);
+      // Cancel is no refusal: the changes wait, as before the Save.
+      for (const key of again) refused.delete(key);
+      done(saved);
     });
     return;
   }

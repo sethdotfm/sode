@@ -63,6 +63,11 @@ func TestChromeScheduledBackup(t *testing.T) {
 	busy := func(id string) string {
 		return `(() => { const n = document.getElementById('` + id + `'); return n.getAttribute('aria-busy') === 'true' && !n.disabled && n.matches('.bl-btn--async.bl-btn--loading') && !!n.textContent; })()`
 	}
+	b.eval(`document.getElementById('backup-download').click(); true`)
+	b.waitFor("PIN recheck before Cancel", `!!document.getElementById('recheck-pin')?.offsetParent`)
+	b.eval(`document.getElementById('recheck-cancel').click(); true`)
+	b.waitFor("Cancel gives the resting line again", backupNote+`.startsWith('Last good backup: ') && !document.querySelector('#backup-note .bl-note--error') && !document.getElementById('backup-restore').disabled`)
+
 	b.eval(`(() => { const n = document.getElementById('backup-download'); n.focus(); n.click(); return true; })()`)
 	b.waitFor("PIN recheck asked", `!!document.getElementById('recheck-pin')?.offsetParent`)
 	b.waitFor("Download is busy and keeps its words", busy("backup-download"))
@@ -73,6 +78,12 @@ func TestChromeScheduledBackup(t *testing.T) {
 	}
 	b.eval(`document.getElementById('recheck-pin').value = '1234'; document.getElementById('recheck-go').click(); true`)
 	b.waitFor("the focus is on Download again", backupNote+`.startsWith('Saved') && document.activeElement?.id === 'backup-download' && !document.activeElement.hasAttribute('aria-busy')`)
+	if got := b.eval(`Promise.all([import('/exportcalls.js'), import('/scheduledbackup.js')]).then(([c, s]) => Date.parse(c.lastBackup()) > 0 && c.lastBackup() === s.lastNightly())`); got != true {
+		t.Error("the review does not count a download from Scheduled backup")
+	}
+	if got := b.eval(`[...document.querySelectorAll('#backup-pick option')].every((o) => /^\d{4}-\d\d-\d\d \d/.test(o.textContent))`); got != true {
+		t.Error("a backup in the list has no date")
+	}
 	b.waitFor("saved", `/^Saved sode-backup-20261203T/.test(`+backupNote+`) && /^sode-backup-20261203T/.test(window.downloaded)`)
 
 	// A restore is the import of today: the review, Replace import, and nothing written before Import.
@@ -82,7 +93,12 @@ func TestChromeScheduledBackup(t *testing.T) {
 	if got := b.eval(`!document.querySelector('.sode__xi-import .sode__xi-head[data-cat="browser"]') && !!document.querySelector('.sode__xi-import .sode__xi-head[data-cat="users"]')`); got != true {
 		t.Error("the file has This browser")
 	}
+	restoring := `document.getElementById('xi-title').textContent === 'Restore from a backup' && !document.getElementById('tab-xi-import-tab').offsetParent`
+	b.waitFor("the title and no tabs", restoring)
 	b.shot("restore")
+	b.eval(`document.getElementById('xi-review').click(); true`)
+	b.waitFor("the review of the restore", restoring+` && (() => { const n = document.getElementById('xi-import'); return !!n.offsetParent && n.textContent === 'Replace and restore' && n.matches('.bl-btn--danger'); })()`)
+	b.shot("C52-after")
 	realKey(b, "Escape", "Escape", 27)
 	b.waitFor("Esc gives the focus back to Restore", `!document.getElementById('xi-close').offsetParent && document.activeElement?.id === 'backup-restore'`)
 

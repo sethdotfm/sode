@@ -137,25 +137,24 @@ func TestChromeSettingsPathKeepsFileName(t *testing.T) {
 	b.check()
 }
 
-// C1-24: on the phone the Save bar has no server path that a person cannot read, and the Back icon starts on the
-// page's edge.
+// C1-24: the phone has a Save bar only for the edits that came with it from the desktop layout. The Back icon starts
+// on the page's edge.
 func TestChromeSettingsPhoneFoot(t *testing.T) {
 	b := startBrowser(t)
-	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 375, "height": 812, "deviceScaleFactor": 1, "mobile": true})
-	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
+	stillWindow(b)
 	sim := startSim(t)
 	a := simApp(t, sim, func(c *config.Config) { c.Users[0].Role = config.RoleAdministrator })
 	srv := seamServer(t, a)
 	b.open(srv.URL + "/#settings")
+	b.waitFor("Settings open", `document.documentElement.dataset.view === 'settings'`)
+	typeField(b, "cfg-hidden", "Truck 4")
+	b.waitFor("unsaved", `document.getElementById('settings-path').textContent === 'Unsaved changes'`)
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 375, "height": 812, "deviceScaleFactor": 1, "mobile": true})
+	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
 	b.waitFor("the phone layout", `document.documentElement.dataset.layout === 'phone' && document.documentElement.dataset.view === 'settings'`)
 	b.eval(`document.querySelector('.sode__toc .bl-tab')?.click(); true`)
 	b.waitFor("a section page with Back", `!!document.getElementById('settings-back')?.offsetParent`)
 	routersShot(b, "C1-24", ".sode__settings-head", ".sode__savebar")
-	if shown := b.eval(`!!document.getElementById('settings-path').offsetParent`); shown != false {
-		t.Error("the phone shows the cut server path")
-	}
-	typeField(b, "cfg-hidden", "Truck 4")
-	b.waitFor("unsaved", `document.getElementById('settings-path').textContent === 'Unsaved changes'`)
 	if shown := b.eval(`!!document.getElementById('settings-path').offsetParent`); shown != true {
 		t.Error("the phone hides Unsaved changes after an edit")
 	}

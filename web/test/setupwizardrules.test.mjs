@@ -94,7 +94,7 @@ test('a problem is a mistake only once its field has text; before that it is a h
   assert.equal(problemIsMistake({ ...blank, name: 'Ada', pin: '24a' }, 0, 8), true, 'a letter in the PIN');
   assert.equal(problemIsMistake({ ...blank, name: 'Ada', pin: '123456789' }, 0, 8), true, 'too many digits');
   assert.equal(problemIsMistake({ ...d, pin2: '2469' }, 0, 8), true, 'PINs that differ');
-  assert.equal(problemIsMistake({ ...d, pin2: '2' }, 0, 8), true, 'Repeat PIN has text');
+  assert.equal(problemIsMistake({ ...d, pin2: d.pin[0] }, 0, 8), false, 'Repeat PIN still being typed');
   assert.equal(problemIsMistake({ ...d, name: 'x'.repeat(25) }, 0, 8), true, 'a name too long');
   assert.equal(problemIsMistake({ ...d, router: '' }, 1), false, 'no address yet');
   assert.equal(problemIsMistake({ ...d, levels: '' }, 1), false, 'no levels yet');
@@ -137,6 +137,8 @@ test('a chip is done only when a later step was reached: the furthest visited st
     [0, 1, 2, 3].map((i) => chipDone(i, 3, 3)),
     [true, true, true, false],
   );
+  assert.equal(chipDone(1, 2, 2, false), false, 'a router that does not answer');
+  assert.equal(chipDone(0, 2, 2, false), true);
 });
 
 test('level numbering reads from the level count', () => {

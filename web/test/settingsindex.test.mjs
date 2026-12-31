@@ -75,6 +75,8 @@ test('common words reach their section', () => {
     audit: 'proxy',
     proxy: 'proxy',
     salvo: 'salvos',
+    'protect a dest': 'protects',
+    'protect a destination': 'protects',
   };
   for (const [q, sec] of Object.entries(cases)) {
     const hits = find(buildIndex([...sections(), { id: 'salvos', title: 'Salvos' }]), q);

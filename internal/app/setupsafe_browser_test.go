@@ -45,7 +45,7 @@ func TestChromeButtonsStayInPlaceSetupSafe(t *testing.T) {
 	type_("setup-pin2", "4321")
 	b.waitFor("Next is on with a simple PIN", `!`+next+`.disabled && getComputedStyle(`+note+`).visibility === 'visible'`)
 	b.eval(next + `.click(); true`)
-	b.waitFor("Router", `!!document.getElementById('setup-router')`)
+	b.waitFor("Router", routerAnswers)
 	b.eval(next + `.click(); true`)
 
 	says := func(text string) {
