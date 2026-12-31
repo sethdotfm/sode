@@ -180,7 +180,8 @@ export function desktopKeys({
     }
     // One Esc: an open match list closes first. Then everything clears, as Clear does. Only then Keyboard mode.
     if (e.key === 'Escape') {
-      if (b && b.cb.open) {
+      // A list of words only (no match) is not a list to close: Esc clears the text, and the words go with it.
+      if (b?.cb.current()) {
         b.cb.close();
         return;
       }
