@@ -35,6 +35,7 @@
 - **T24:** `GET /api/v1/status` gives the memory and the log size, for a key with the scope `log` only. `watch` lists what to look at and has no pass or fail, since #884 leaves the limits open.
 - **T2:** the popup's Opens Page has New Source Page first, and leaves out None and the Page that the cells are on (the Cell tab has both). A new Source Page has Back to Multiview in the first square and Take in the last. An undo of it puts the whole Page list back, so a rename made after it goes too, until a redo.
 - **T3:** the words of the line under the Multiview switch after the first one. The mark on a cell that opens no Page is a file icon with a question mark, and a cell whose Page is deleted or disabled has it too. A ready layout makes the panel smaller by itself when no other Page loses a cell, and the button then says "Make smaller and apply".
+- **T4:** the line takes the place of "Changing X." on Multiview, which comes back beside a status or the update banner. In kiosk the row is over the grid on every Buttons panel. A Source Page with no open window says "Choose a window first." A window is named by its cell's own text when it has one. In Instant mode the row names what sends. The Instance name form stays beside a refusal on a phone. The row's text has the kit's size, smaller than in the picture.
 
 ## Faults that the run made and fixed
 - **T12** left the boxes of Home 1.3 px off center with Hide History on. T19's builder found it, and it is fixed on T19's branch.
@@ -57,3 +58,4 @@
 - **T15:** the touch pull at the end of a list is as before. Loaded rows of the Communication Log do not move in when another column sorts the table.
 - **T2, for run 2:** a long list in the editor's popup has the kit's thin scroll bar and not Sode's big one.
 - **T3:** New Source Page puts Take in the last square, so a ready layout that is applied after it usually keeps the old size, and the dialog does not say why. At 1180 px with Scale 130, names in low cells are cut off, as before run 1.
+- **T4:** at 320 px and Scale 150 with the Instance name form open, a very long window name scrolls inside the row.
