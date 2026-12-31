@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -161,9 +162,8 @@ func TestChromeRoleColors(t *testing.T) {
 		has("a panel Destination square fills with the Destination color", ".sode-panel__cell--destination", "backgroundColor", set.destination)
 		has("a panel Preset square fills with the Preset color", ".sode-panel__cell--preset", "backgroundColor", set.preset)
 		b.waitFor("the Preset square with no preset is disabled", `!!document.querySelector('.sode-panel__cell--preset:disabled')`)
-		if got := shown(".sode-panel__cell--preset:disabled", "backgroundColor"); got == hexRGB(t, set.preset) {
-			t.Errorf("%s colors: a Preset square with no preset has the Preset fill %s, want the kit's disabled look", set.name, got)
-		}
+		// The kit fades from the fill to the disabled look.
+		b.waitFor(set.name+" colors: a Preset square with no preset has the kit's disabled look", `((n) => !n.getAnimations().length && getComputedStyle(n).backgroundColor !== 'rgb(`+strings.ReplaceAll(hexRGB(t, set.preset), ",", ", ")+`)')(document.querySelector('.sode-panel__cell--preset:disabled'))`)
 		for _, c := range []struct{ what, sel string }{
 			{"Source square", ".sode-panel__cell--source"}, {"Destination square", ".sode-panel__cell--destination"},
 			{"Preset square", ".sode-panel__cell--preset"},

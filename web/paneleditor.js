@@ -55,6 +55,7 @@ import { say, noteRoom } from './editorstatus.js';
 import { unroutedCells, unroutedText, saveRefusal, notSaved, needsTake } from './editorsaverules.js';
 import { askNoTake } from './editornotake.js';
 import { createLeave } from './editorleave.js';
+import { copyPanel, holdEditor } from './editorhold.js';
 import { modalOpen } from './modal.js';
 
 const GRID_EDGE = Object.freeze({ members: 'all' });
@@ -93,6 +94,7 @@ export async function runEditor() {
   // The save's state for the toolbar: busy while a save runs, failed holds why the last save failed until one works.
   const saveState = { busy: false, failed: '' };
   const paintWatchers = []; // (grid, selection box) after every repaint, for things that sit over the squares
+  let waits = !!editorTarget(location.search).id; // editorhold.js
   const readOnly = () => !!loaded && !loaded.canEdit;
   const fields = () => ({
     settings: edits.settings ?? (loaded || blank).settings ?? {},
@@ -146,7 +148,7 @@ export async function runEditor() {
   };
 
   const nameBox = $('ed-name');
-  const dirty = () => isDirty(loaded || blank, nameBox.value, firstGrid(), edits, livePages());
+  const dirty = () => !waits && isDirty(loaded || blank, nameBox.value, firstGrid(), edits, livePages());
 
   // Every cell edit, on any Page, passes here, so this is where undo records (gridundo.js): one stack for the
   // panel. what names the step on the status line. join makes a run of edits one step. list marks a step that
@@ -626,7 +628,7 @@ export async function runEditor() {
   let saving = null;
   // asked: the user already answered the question about the Take button for this save.
   function save(asked = false) {
-    if (leaving) return Promise.resolve(LEFT);
+    if (leaving || waits) return Promise.resolve(LEFT);
     saving ??= checkedSave(asked).finally(() => {
       saving = null;
     });
@@ -821,12 +823,7 @@ export async function runEditor() {
     const mine = ++opening;
     let copy;
     try {
-      copy = await edCall('The copy was not saved', 'Sode did not answer. No copy made.')(`api/v1/panels/${loaded.id}/copy`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{}',
-        noWait: true,
-      });
+      copy = await copyPanel(edCall, loaded.id);
     } catch (e) {
       return say('ed-status', e.message);
     }
@@ -905,6 +902,7 @@ export async function runEditor() {
   on('helloCfg', () => !loaded && fieldsChanged());
   startSession();
   show(null);
+  const hold = holdEditor(nameBox, waits);
   // Not awaited: the seams below must exist while the page still waits for a sign-in. Then the sidebar and Find
   // get built, and nothing is left half drawn.
   (async () => {
@@ -916,6 +914,8 @@ export async function runEditor() {
     } catch (err) {
       bootFailed(err);
     }
+    waits = false;
+    hold.end((loaded || blank).name);
   })();
 
   // Seams: Find adds menu items; the sidebars and live update read and replace the grid.

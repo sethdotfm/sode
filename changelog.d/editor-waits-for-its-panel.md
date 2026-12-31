@@ -1,0 +1,1 @@
+- The panel editor takes no press until your panel is there. Before, a change that you made in the first moment could go away with no word.
