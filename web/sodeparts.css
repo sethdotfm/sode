@@ -267,7 +267,7 @@ button.sode-level:disabled {
       23cqh * var(--sode-fs),
       250cqi / var(--sode-chars),
       145cqi / var(--sode-word),
-      max(23cqh, min(42cqh, 145cqi / var(--sode-chars)))
+      max(var(--sode-two-lines, 23cqh), min(var(--sode-one-line, 42cqh), 145cqi / var(--sode-chars)))
     )
   );
   line-height: 1.12;

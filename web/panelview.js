@@ -1,6 +1,6 @@
 // paintGrid is called after every change. The grid holds one state: the last current source it painted (showLanded).
 import { el, icon, commitLook, whyTip } from './core.js';
-import { artOf, artBOf, artBBadge, cellScale, labelOf, textHidden } from './panellook.js';
+import { artOf, artBOf, artBBadge, cellScale, labelOf } from './panellook.js';
 import { paintCellColor } from './cellcolor.js';
 import { currentLabel, nameCellText, presetKey, presetName, SHOW_KINDS, cellDown } from './panelrules.js';
 import { PAGE_KINDS, pageCellText } from './pagecells.js';
@@ -286,7 +286,8 @@ function paintPipArt(b, cell, src, { panel, defaults, uidOf, art }) {
     if (b._art) b.prepend(b._art);
     b._artKey = key;
   }
-  b.toggleAttribute('data-hide-text', !!drawn && textHidden(drawn));
+  // Always over the words. With Hide text the pip's name stays.
+  paintLabel(b, { ...drawn, labelPos: 'bottom' }, true);
 }
 
 // The words and the state of a button on a Multiview Page or a Source Page (paneltile.js).
