@@ -461,9 +461,11 @@ test('byText names the user and the panel page that made a take', () => {
   const fromPanel = { client: 'Ana (Panel wall)', actor: { kind: 'user', name: 'Ana', key: 'Panel wall' }, panel: 'Lobby Wall', instance: 'Front desk' };
   assert.equal(byText(fromPanel, users), 'by Ana on panel Lobby Wall, instance Front desk');
   assert.equal(byText({ ...fromPanel, instance: undefined }, users), 'by Ana on panel Lobby Wall');
-  // A panel's own client is no user: only the panel shows.
+  // The key of a panel is no user: nobody is signed in on that page.
   const client = { client: 'Ana (Panel wall)', actor: { kind: 'client', name: 'Panel wall' }, panel: 'Lobby Wall', instance: 'Front desk' };
-  assert.equal(byText(client, users), 'on panel Lobby Wall, instance Front desk');
+  assert.equal(byText(client, users), 'by Guest on panel Lobby Wall, instance Front desk');
+  // The page of a Public panel has its address as the instance, or its stand-in.
+  for (const instance of ['192.0.2.1', 'fe80::1', 'a browser']) assert.equal(byText({ ...client, instance }, users), 'by Guest on panel Lobby Wall', instance);
   assert.equal(byText({ client: 'Ana' }, users), 'by Ana');
   // A Group shows what every take shares.
   assert.equal(byText({ entries: [fromPanel, fromPanel] }, users), 'by Ana on panel Lobby Wall, instance Front desk');

@@ -122,7 +122,7 @@ func TestPanelTakeWireRowsAndHistoryNameInstance(t *testing.T) {
 		t.Fatalf("router messages %q", n)
 	}
 	es, _ = a.hist.Page(-1, 1)
-	if len(es) != 1 || es[0].Panel != "Desk" || es[0].Instance != "Lobby" {
+	if len(es) != 1 || es[0].Panel != "Desk" || es[0].Instance != "Lobby" || es[0].Actor.Kind != actorUser || es[0].Actor.Name != "Cy" {
 		t.Fatalf("history %+v", es)
 	}
 	rec = apiPost(a, "/api/v1/takes", cy, `{"routes":[{"src":3,"dst":2,"levels":[1]}]}`, nil)

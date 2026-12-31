@@ -106,10 +106,7 @@ test('/log downloads: a router column only with two or more routers', () => {
   assert.ok(lines(logCSV([row], { router: word }))[1].endsWith(',B'));
   assert.ok(lines(logCSV([{ ...row, kind: 'server', router: undefined }], { router: word }))[1].endsWith(','));
   const t = Date.UTC(2026, 10, 23, 10);
-  assert.equal(
-    statesCSV([{ t, s: 'down', router: 'ub' }], word),
-    `time,state,note,router\r\n2026-11-23T10:00:00.000Z,down,Router link down,B\r\n`,
-  );
+  assert.equal(statesCSV([{ t, s: 'down', router: 'ub' }], word), `time,state,note,router\r\n2026-11-23T10:00:00.000Z,down,Router link down,B\r\n`);
   assert.equal(statesCSV([{ t, s: 'up', router: 'ub' }]), `time,state,note\r\n2026-11-23T10:00:00.000Z,up,Router link up\r\n`);
   assert.equal(minutesCSV([{ m: t / 60_000, bad: 1, slow: 0, router: 'ua' }], word), `minute,bad,slow,router\r\n2026-11-23T10:00:00.000Z,1,0,A\r\n`);
 });

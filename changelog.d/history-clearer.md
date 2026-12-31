@@ -1,1 +1,2 @@
 - The uptime of a router counts from the first connect after Sode starts. Before, the minute of the start had an amber bar and "99.9% up" with no drops.
+- A take from a panel page with nobody signed in says "by Guest on panel Lobby" in History, not the address of the browser.
