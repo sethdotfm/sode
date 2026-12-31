@@ -1,0 +1,1 @@
+- The Levels box button now says "All levels" or "No levels". On the main page it is beside the level picks, so it does not read as "select no takes". The boxes go to two rows and to one column at somewhat wider windows than before. At Density 3, a 1280 px window now has two rows.

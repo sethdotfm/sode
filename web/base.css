@@ -256,14 +256,8 @@
   flex: 0 0 auto;
   grid-template-columns: repeat(var(--sode-bar-cols), auto);
 }
-/* Its two words keep one line while there is room (K15). */
 .bl-btn.sode__all {
-  align-content: center;
   align-self: start;
-  column-gap: var(--bl-space-2);
-  flex-direction: row;
-  flex-wrap: wrap;
-  row-gap: 0;
   height: calc(2 * var(--sode-level-size) + var(--bl-space-1));
   padding: 0 var(--bl-space-3);
 }
@@ -271,7 +265,7 @@
   display: inline-grid;
   justify-items: center;
 }
-/* The word that is not shown sizes the button, so Select All and Select None are one size. */
+/* The words that are not shown size the button, so All levels and No levels are one size. */
 .sode__allword > span {
   grid-area: 1 / 1;
 }
