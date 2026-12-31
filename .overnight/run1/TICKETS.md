@@ -28,14 +28,14 @@ All tickets: the spec's Testing section applies, and a `changelog.d` fragment wh
 **T5. Back to Multiview ends the change.** Blocked by: T4.
 - [ ] Back clears the viewed pip. The check fails on the base in Instant mode and in Take mode after a take.
 - [ ] After Back, a source press stages nothing and says why. The focus is on the window that was changed. Live update and reload work as before.
-- [ ] The buttons, state words and white frame are as in the approved picture, at each Cell shape, with two lines of text at most by default, in kiosk and on a phone. No word moves when a badge comes or goes.
+- [ ] The buttons, state words and white frame are as in the approved picture, at each Cell shape, with a name of one line, a source of two lines at most and one state, in kiosk and on a phone. No word moves when a badge comes or goes.
 - [ ] States are clear in gray pictures and cannot be taken for a failure.
 
 **T7. Artwork beside words and not behind them.** Blocked by: T5.
 - [ ] A geometry check: on pips and Back to Multiview, artwork and words never overlap, in each Cell shape, for icon, glyph, tall, wide and clear-edged images, and a long name.
 
 **T8. Heading cells.** Blocked by: T7.
-- [ ] A Heading in the editor, the live panel, copy, Push, templates, export and the API. Screen readers get a heading. New Source Page can make rows with headings.
+- [ ] A Heading in the editor, the live panel, copy, Push, templates, export and the API. Screen readers get a heading.
 
 **T9. A held Enter is one press, and Offline blocks keys.** Blocked by: T5.
 - [ ] With Twice, a held Enter arms the Take and does not send it. The Offline cover blocks keys as it blocks the mouse.
