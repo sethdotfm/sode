@@ -61,3 +61,15 @@ One Opus reviewer read the whole change and did the main jobs. No wrong take, no
 - 844x390 at Scale 150: cells of a panel with many rows are too low for names.
 - Two routers: checked in code, pictures and browser checks, not by the last reviewer in a running Sode.
 - Deferred, issues open: R1 (scroll bars, Scale Auto), R3 (kit audit), R11 (docs pages), R12 (more review rounds), R13 to R16 (cleanup).
+
+## Deferred issues, all still open
+- #606 Integrate and release Sode v2.0
+- #889 v2 gate: Human-written docs and an offline user manual with UI links
+- #1114 Run 2, R1: Kit inventory, big scroll bars and Scale Auto
+- #1116 Run 2, R3: Kit audit and kit issues
+- #1124 Run 2, R11: Docs pages
+- #1125 Run 2, R12: Later review rounds
+- #1126 Run 2, R13: Cleanup of the web code
+- #1127 Run 2, R14: Cleanup of the Go code
+- #1128 Run 2, R15: Cleanup of the tests
+- #1129 Run 2, R16: Docs and agent notes agree with the product

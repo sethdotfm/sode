@@ -1,9 +1,9 @@
 # State
 
 run: 2
-phase: last look
+phase: waits for the owner
 session: session_01EGyR6Mq3UnVmipbzDiQohn
-last step: 2026-12-31T15:54:09Z Draft pull request open; CI runs
+last step: 2026-12-31T16:10:20Z Run 2 is done. PR 1140 is ready, green and not merged. Waits for the owner: the merge, a meter reading and three questions (report)
 heartbeat: 2026-12-31T15:55:12Z
 
 Approved: run 1 with its merge into main after the gate, then run 2 with no merge. Run 3 after the owner merged run 2.
