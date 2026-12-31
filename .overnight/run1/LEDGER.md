@@ -18,7 +18,7 @@ Spec: #1086. The notes column starts with the ticket name.
 | #1098 | access | merged | work/1098 | T10 |
 | #1099 | access | merged | work/1099 | T11 |
 | #1100 | home | merged | work/1100 | T12 |
-| #1101 | home | todo |  | T13 |
+| #1101 | home | running | work/1101 | T13 |
 | #1102 | home | todo |  | T14 |
 | #1103 | home | todo |  | T15 |
 | #1104 | trust | merged | work/1104 | T18 |
