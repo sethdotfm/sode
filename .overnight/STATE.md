@@ -3,7 +3,7 @@
 run: 1
 phase: building
 session: session_01EGyR6Mq3UnVmipbzDiQohn
-last step: 2026-12-31T07:37:04Z T8 merged; T26 is built
+last step: 2026-12-31T07:41:57Z Cold test seed saved; T26 is built, two early reviews run
 heartbeat: 2026-12-31T07:37:23Z
 
 Approved: run 1 with its merge into main after the gate, then run 2 with no merge. Run 3 after the owner merged run 2.
