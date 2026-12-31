@@ -88,7 +88,7 @@ export function openProtectPick() {
     rootId: 'protpick',
     head: [icon('shield')],
     body: [filters, find, list, hint],
-    foot: [count, cancel, alt, go],
+    foot: [cancel, count, alt, go],
     back: document.activeElement,
   });
   open = q;

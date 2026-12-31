@@ -15,6 +15,10 @@
 [data-layout="phone"] :is(.sode__xi, .sode__xi-own) .bl-modal__footer > .sode__hint {
   height: auto;
 }
+/* It has no action either, so its lone Close is at the right. */
+[data-layout="phone"] .bl-modal:is(.sode__xi, .sode__xi-own) > .sode-foot > button:first-of-type:not(:last-child) {
+  margin-inline-end: 0;
+}
 /* Settings > Server > Scheduled backup: room for the longest text, so what is under it stays in place. */
 .sode__backup-when {
   min-height: 3lh;

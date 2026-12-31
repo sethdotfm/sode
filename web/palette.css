@@ -115,7 +115,6 @@
   flex-wrap: wrap;
   gap: var(--bl-space-2);
 }
-/* The key hint starts at the left: it is words, not a lone button (base.css .sode-foot > :only-child). */
 .sode-foot > .sode-palette__keys {
   display: flex;
   flex-wrap: wrap;

@@ -32,7 +32,7 @@ const dlg = modal({
   title: 'Profile',
   cls: 'bl-modal--lg sode__filters sode__profiles-dlg',
   body: [body, err],
-  foot: [note, btn('', 'Close', () => closeDialog())],
+  foot: [note, btn('bl-btn--outline', 'Close', () => closeDialog())],
   onEsc() {
     if (armed) armed();
     else closeDialog();

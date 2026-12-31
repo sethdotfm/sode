@@ -174,7 +174,7 @@ export function initTemplates(editor) {
       title: 'Templates',
       cls: 'bl-modal--md sode-tpl',
       body: [listBox, form],
-      foot: [note, btn('', 'Close', () => close())],
+      foot: [note, btn('bl-btn--outline', 'Close', () => close())],
     });
     const close = () => q.close(null);
 

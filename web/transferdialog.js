@@ -67,7 +67,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
     cls: `bl-modal--md ${cls}`,
     body: [tabs.node, exportPanel, importer.panel, phone],
     // The note has a row of its own (exportimport.css). A lone Close is on the right, else left of the confirm.
-    foot: [note, btn('', 'Close', close, `${id}-close`), exportActs, importer.acts],
+    foot: [note, btn('bl-btn--outline', 'Close', close, `${id}-close`), exportActs, importer.acts],
     onEsc: close,
   });
   const around = { hide: () => dlg.hide(), show: () => dlg.show() };

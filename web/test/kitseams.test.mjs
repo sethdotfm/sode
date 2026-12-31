@@ -89,7 +89,7 @@ const SCOPED = {
   'gridpanel.css': 8,
   'gridpanelphone.css': 2,
   'gridpopup.css': 1,
-  'history.css': 31,
+  'history.css': 29,
   'lock.css': 11,
   'log.css': 3,
   'mobile.css': 6,

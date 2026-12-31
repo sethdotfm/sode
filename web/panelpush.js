@@ -229,7 +229,7 @@ export function openPush(panel, ctx) {
     title: `Push ${panel.name}`,
     cls: 'bl-modal--md sode-ov__share',
     body: [tabs.node, ...items.map((i) => i.panel)],
-    foot: [note, btn('sode-ov__close', 'Close', () => q.close(null))],
+    foot: [note, btn('bl-btn--outline sode-ov__close', 'Close', () => q.close(null))],
   });
   const { root } = q;
   // A push reloads the list behind the modal, which replaces the opener.

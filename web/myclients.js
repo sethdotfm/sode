@@ -69,7 +69,7 @@ const dlg = modal({
     keyFirst,
     keyBox,
   ],
-  foot: [note, btn('', 'Close', () => closeClients())],
+  foot: [note, btn('bl-btn--outline', 'Close', () => closeClients())],
   onEsc: () => closeClients(),
 });
 

@@ -26,8 +26,8 @@ export function modal({
   docs = '',
 }) {
   const titleEl = el('span', { class: 'bl-modal__title', id: titleId }, title);
-  // Cancel first, the confirm last; a lone button goes right (base.css .bl-modal__footer > :only-child).
-  const footer = el('div', 'bl-modal__footer sode-foot', ...foot);
+  // Cancel or Close first, the confirm last; a lone button goes right.
+  const footer = el('div', `bl-modal__footer${foot.length === 1 && foot[0].matches('button') ? ' bl-modal__footer--end' : ''} sode-foot`, ...foot);
   // The footer of a phone is a touch region (kit GUIDE rule 9), at every Density.
   const size = () => (layout() === 'phone' ? footer.setAttribute('data-density', '3') : footer.removeAttribute('data-density'));
   size();

@@ -94,7 +94,7 @@ const dlg = modal({
       scopeGroup,
     ),
   ],
-  foot: [btn('', 'Close', () => closeKeys()), note, makeBtn],
+  foot: [btn('bl-btn--outline', 'Close', () => closeKeys()), note, makeBtn],
   onEsc: () => closeKeys(),
 });
 

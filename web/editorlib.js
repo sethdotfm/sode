@@ -112,7 +112,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
     rootId: 'ed-lib-dialog',
     head: [rescan],
     body: el('div', 'bl-modal__body sode-side__lib-sec', el('div', 'sode-side__row', name, up), libEmpty, manageSec, confirmBox, note, file),
-    foot: [btn('', 'Close', () => closeDialog(), 'ed-lib-close')],
+    foot: [btn('bl-btn--outline', 'Close', () => closeDialog(), 'ed-lib-close')],
     onEsc: () => closeDialog(),
   });
   let back = null; // focus goes back here on close
