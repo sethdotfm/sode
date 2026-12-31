@@ -24,7 +24,7 @@ Every message written to the router, captured at the wire, plus event rows (#139
     - `myClientSave`: Note names the client and the parts that changed, never a scope or a Right.
     - `keyRevoke` (result `error` when the key ended but the files could not be saved), `keyEnded` (owner changed or PIN changed) and `keyExpired` (By is Sode).
     - `streamConnect` and `streamDisconnect` (Note says why when a key's end closed the stream).
-    - `panelLost` and `panelBack` (By is Sode). A panel device closed its stream and 8 s passed, or missed its keepalive for more than 45 s, or returned. Note is the panel tag, then the seconds, and says when no device is left online. One row per change, never per keepalive.
+    - `panelLost` and `panelBack` (By is Sode). The result of `panelLost` is `lost`, which Problems only shows too. A panel device closed its stream and 8 s passed, or missed its keepalive for more than 45 s, or returned. Note is the panel tag, then the seconds, and says when no device is left online. One row per change, never per keepalive.
     - `panelSetup` (Note is the panel tag).
     - `assign` (By is the user). Note is the panel tag of the instance's old panel, then `to` and the target's tag, then the address (`at <addr>`, or `keyless from <addr>`).
     - `rename` (By is the user). Note is the panel tag with the old name, then `to` and the new name, then the address. A keyless page's row says `keyless`.

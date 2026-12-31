@@ -215,14 +215,14 @@ func TestPanelLostAndBackRowsNameShortNameAndInstance(t *testing.T) {
 	clk.advance(50 * time.Second)
 	a.monSweep()
 	e := lastRow(t, a, "panelLost")
-	if e.Kind != kindAPI || e.Note != "panel wall (Wall), instance Lobby: missed its keepalive for 50s; no device is online" {
+	if e.Kind != kindAPI || e.Result != "lost" || e.Note != "panel wall (Wall), instance Lobby: missed its keepalive for 50s; no device is online" {
 		t.Fatalf("lost row %+v", e)
 	}
 	if keepalive(a, id, ana, "Lobby") != 200 {
 		t.Fatal("keepalive")
 	}
 	e = lastRow(t, a, "panelBack")
-	if e.Note != "panel wall (Wall), instance Lobby: is back after 50s" {
+	if e.Result != "ok" || e.Note != "panel wall (Wall), instance Lobby: is back after 50s" {
 		t.Fatalf("back row %+v", e)
 	}
 }
