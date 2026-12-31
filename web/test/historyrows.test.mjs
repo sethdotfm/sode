@@ -80,11 +80,11 @@ test('histRows: one Protect action on many destinations is one Group, and quick 
   assert.equal(rows[0].f.entries.length, 4);
   assert.equal(rows[0].f.folded, 2);
   const route = (f) => rowView({ f }).route(f);
-  assert.deepEqual([route(rows[0].f).dst, route(rows[0].f).notes], ['4 destinations', ['2 actions']]);
-  // Two actions of one destination each say no more than "2 destinations".
+  assert.deepEqual([route(rows[0].f).dst, route(rows[0].f).notes], ['2 MON 2, 3 MON 3 +2', ['2 actions']]);
+  // Two actions of one destination each say no more than their two names.
   emit('history');
   const two = histRows([prot(8, 6, 1), prot(7, 5, 0)])[0].f;
-  assert.deepEqual([route(two).dst, route(two).notes], ['2 destinations', []]);
+  assert.deepEqual([route(two).dst, route(two).notes], ['MON 6, 7 MON 7', []]);
   // A Free Protect stays apart.
   emit('history');
   rows = histRows([prot(6, 1, 12, { protect: 'clear' }), ...b, ...a]);
@@ -196,13 +196,14 @@ test('rowView: a hop that the router confirmed late says TIE 3 changed late and 
   assert.deepEqual(rowView({ e: two }).route(two).notes, ['TIE 2 changed, TIE 3 changed late, MON 6 not']);
 });
 
-test('disclosureAria and followersHead', async () => {
-  const { disclosureAria, followersHead } = await setup();
-  assert.equal(disclosureAria(true, 3, 'takes'), 'Hide the 3 takes');
-  assert.equal(disclosureAria(false, 2, 'External follow entries'), 'Show the 2 External follow entries');
+test('showWords, groupShowWords and followersHead', async () => {
+  const { showWords, groupShowWords, followersHead } = await setup();
+  assert.equal(showWords(true, 3, 'takes'), 'Hide 3 takes');
+  assert.equal(groupShowWords(false, { shown: [1, 2, 3] }, 'route'), 'Show 3 routes');
+  assert.equal(groupShowWords(true, { shown: [1] }, 'route'), 'Hide 1 route');
   assert.deepEqual(followersHead({ group: 'g', followers: [1, 2] }, false, 'm'), {
     count: '2',
-    aria: 'Show the 2 External follow entries',
+    aria: 'Show 2 External follow entries',
     kidsId: 'm-followers-g',
   });
 });

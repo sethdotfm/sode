@@ -35,6 +35,7 @@ import { levelRouterOf } from './levels.js';
 import { fedBy, bySource, currentlyNodes, pickEnd, fedThroughTies, endShow } from './routes.js';
 import { viaMark } from './viaview.js';
 import { scrollTopPref, flipped, setFlip } from './device.js';
+import { glide } from './glide.js';
 import {
   resultNode,
   showResult,
@@ -78,8 +79,12 @@ import { tieTake } from './tieflow.js';
 import { guardTieUndo } from './tieundo.js';
 import { guardNext } from './pressguard.js';
 import { picksNow, endNow, sayGone } from './picknow.js';
+import { askWhileStaged } from './leaveguard.js';
+import { giveFocus } from './dialogkeys.js';
+import { keySentence } from './confirmtext.js';
 
 let dsts = [];
+askWhileStaged(() => layout() !== 'phone' && dsts.length > 0);
 const chosen = (d) => dsts.some((x) => sameEnd(x, d));
 const MAX_MATCHES = 100;
 // hold is what the box holds (boxpick.js). list(rt) is the box's list on router rt (routerData); with none, on the box's
@@ -532,6 +537,7 @@ function focusSearch(k) {
 let confirmBack = null;
 let confirmKeys = false;
 let confirmFromHist = false; // decided at open: rows get redrawn
+let confirmRow = '';
 
 const confirm = keyConfirm({
   verb: planVerb,
@@ -543,7 +549,7 @@ const confirm = keyConfirm({
   stopText: stopWords,
   enter: () => !!S.cfg?.confirmEnter,
   spaceHint: true,
-  prompt: (key) => ['Press ', key, S.cfg.confirmEnter ? ' or Enter' : '', ' to confirm, Esc to cancel.'],
+  prompt: (key, plan) => keySentence(key, plan.verb === 'unprotect' ? 'free' : planVerb(plan), S.cfg.confirmEnter),
   onTake: (p, viaKeys) => {
     // A One Take of the staged routes with the boxes' route (gridpopup.js) clears the boxes as a patch does.
     if (sendTakes(p) && (VERBS[p.verb].resets || p.resets)) clearAll();
@@ -551,7 +557,7 @@ const confirm = keyConfirm({
   },
   onClose: (p, viaKeys) => {
     if (p?.verb === 'patch') toLevels();
-    else focusBack(viaKeys);
+    else focusBack(viaKeys, false);
   },
 });
 
@@ -679,8 +685,8 @@ function openConfirm(plan) {
     // The pickers come first. In a take of tie routes only, the last picker sends: a send clears the boxes as a patch
     // does. A take with a plain route then opens the confirm.
     return tieTake(plan, prot, {
-      onSent: (p) => (VERBS[p.verb].resets ? clearAll() : back?.isConnected && back.focus()),
-      onClose: () => (plan.verb === 'patch' ? toLevels() : back?.isConnected && back.focus()),
+      onSent: (p) => (VERBS[p.verb].resets ? clearAll() : giveFocus(back)),
+      onClose: () => (plan.verb === 'patch' ? toLevels() : giveFocus(back)),
       confirm: (p, pr) => showConfirm(p, pr, back),
     });
   }
@@ -691,15 +697,23 @@ function showConfirm(plan, prot, back) {
   confirmBack = back;
   confirmKeys = keyMode();
   confirmFromHist = confirmBack === histList || histArea(confirmBack);
+  confirmRow = confirmFromHist ? confirmBack.closest('[data-key]')?.dataset.key : '';
   confirm.open(plan, prot);
 }
 
 // Focus returns to where the confirm opened. Keyboard mode returns only if it was on and the answer came from the
-// keyboard. From History, focus goes to Source and the boxes stay (the row is redrawn).
-function focusBack(viaKeys) {
+// keyboard. After a take from History, focus goes to Source and the boxes stay.
+function focusBack(viaKeys, sent = true) {
   if (confirmKeys && viaKeys) enterKeys();
-  else if (!confirmFromHist && confirmBack?.isConnected) confirmBack.focus();
+  else if (!confirmFromHist) giveFocus(confirmBack);
+  else if (!sent && confirmBack !== histList) giveFocus(againIn(confirmBack));
   else focusBox(boxes.src.input);
+}
+// A draw of History makes new rows, so a button of a row is found again by its row and name.
+function againIn(b) {
+  if (b?.isConnected || !confirmRow) return b;
+  const row = histList.querySelector(`[data-key="${CSS.escape(confirmRow)}"]`);
+  return [...(row?.querySelectorAll('button') || [])].find((x) => x.getAttribute('aria-label') === b.getAttribute('aria-label'));
 }
 
 function clearAll(focus = true) {
@@ -734,7 +748,6 @@ function showList(k, at, keepMoved = false) {
   else b.cb.refresh(keepMoved);
 }
 // A focus on a box scrolls to the top (Settings, This browser).
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 // From down the page, skip the browser's own jump so the scroll animates all the way.
 function focusBox(input) {
   input.focus({ preventScroll: scrollTopPref() });
@@ -742,15 +755,10 @@ function focusBox(input) {
 for (const input of [boxes.src.input, boxes.dst.input, lvlInput]) {
   input.addEventListener('focus', () => {
     input.select();
-    // Not while the Lock goes up or away: the page keeps its scroll. At the top too, as this stops a scroll down to
+    // Not while the Lock goes up or away: the page keeps its scroll. At the top too, as this ends a scroll down to
     // History that started a moment ago (desktophistory.js toHistory).
-    if (active() && scrollTopPref() && !document.documentElement.dataset.sodeLock) {
-      const up = () => window.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
-      const atTop = window.scrollY === 0;
-      up();
-      // A scroll down that started a moment ago can be some pixels on while scrollY is still 0. Then the page stops there.
-      if (atTop) requestAnimationFrame(() => requestAnimationFrame(() => document.activeElement === input && window.scrollY > 0 && up()));
-    }
+    if (active() && scrollTopPref() && !document.documentElement.dataset.sodeLock)
+      glide(document.scrollingElement, () => window.scrollTo({ top: 0, behavior: 'instant' }));
   });
 }
 

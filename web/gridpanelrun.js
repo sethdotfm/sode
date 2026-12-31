@@ -34,6 +34,7 @@ import { createFind, typed, currentMatch, stepMatch, switchMode, clearFind, step
 import { findBoxes } from './gridpanelfindbox.js';
 import { planOf, livePlan } from './gridpanelplan.js';
 import { gridConfirm } from './gridpanelconfirm.js';
+import { focusHome } from './dialogkeys.js';
 import { buildGridPanel } from './gridpanelview.js';
 import { pinsOf } from './gridpanelwindow.js';
 import { CORNER, MOVES, moveCursor, pointOf, cursorAt, barOf, rangeCursor, rangeKind } from './gridpanelcursor.js';
@@ -436,6 +437,7 @@ export function gridBody(ctx, first) {
         })
       : null;
   // The page's own Confirm is open (the Grid popup): that page has the keys.
+  if (parts.ownConfirm && !ctx.embedded) focusHome(() => g?.scroll);
   const asking = () => !!confirm?.isOpen() || !!ctx.asking?.();
 
   // Routes that no longer apply are left out with the reason and dropped here. With the box off (st.ask false), this

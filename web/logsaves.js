@@ -27,22 +27,29 @@ export function fieldText(f) {
 const IMPORT_CAT = {
   settings: 'Settings',
   routers: 'Routers',
+  tieLines: 'Tie lines',
   users: 'Users',
+  profile: 'Profile',
   presets: 'Presets',
   filterSets: 'Filter sets',
   panels: 'Panels',
+  artwork: 'Artwork',
   apiClients: 'API clients',
+  browser: 'This browser',
 };
+
+const since = (why) => (why ? `, since ${why}` : '');
 
 function importSummary(im) {
   const cats = (im.categories || []).map((c) => {
-    if (c.refused) return `${IMPORT_CAT[c.category] || c.category} not imported`;
+    if (c.refused) return `${IMPORT_CAT[c.category] || c.category} not imported${since(c.why)}`;
     const n = [
       [c.added, 'added'],
       [c.updated, 'updated'],
       [c.removed, 'removed'],
       [c.kept, 'kept'],
       [c.broken, 'Broken'],
+      ...(c.left || []).map((l) => [l.count, `${l.kept ? 'kept' : 'not imported'}${since(l.why)}`]),
     ].filter(([v]) => v);
     return `${IMPORT_CAT[c.category] || c.category} ${n.map(([v, w]) => `${v} ${w}`).join(', ') || 'no change'}`;
   });

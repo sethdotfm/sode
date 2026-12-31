@@ -65,13 +65,15 @@ type importItem struct {
 	NoRename bool `json:"noRename,omitempty"`
 	// Refused: why this item alone is not imported; the others of its category are.
 	Refused string `json:"refused,omitempty"`
+	// Kept: why the live item stays as it is, with no choice.
+	Kept string `json:"kept,omitempty"`
 	// Remove: a live item that Replace import removes, since the file does not hold it.
 	Remove bool `json:"remove,omitempty"`
 	Size   int  `json:"size,omitempty"` // bytes of the file item before compression, images included
 }
 
 func (it importItem) writes() bool {
-	return !it.Same && !it.Remove && it.Refused == "" && (it.Clash == "" || it.Choice == useNew || it.Choice == useRename)
+	return !it.Same && !it.Remove && it.Refused == "" && it.Kept == "" && (it.Clash == "" || it.Choice == useNew || it.Choice == useRename)
 }
 
 func (it importItem) overwrites() bool { return it.writes() && it.Clash != "" && it.Choice == useNew }
@@ -718,7 +720,13 @@ func (p *importPlanner) planAPIClients(cand *config.Config, cat *importCat) erro
 			continue
 		}
 		if c.Panel != "" {
-			cat.Items = append(cat.Items, importItem{Key: c.Name, Name: c.Name, Refused: "a panel's own client: the panel needs a new key link"})
+			it := importItem{Key: c.Name, Name: c.Name}
+			if lc, ok := cand.FindAPIClient(c.Name); ok && lc.Panel != "" {
+				it.Kept = "its key is not in the file"
+			} else {
+				it.Refused = "its key is not in the file: make a new key link for the panel"
+			}
+			cat.Items = append(cat.Items, it)
 			continue
 		}
 		if c.Owner != "" {

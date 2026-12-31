@@ -3,11 +3,12 @@
 // for a new PIN for the file's first Administrator. After the restore the page reloads into sign-in.
 
 import { $, el, request } from './core.js';
+import { selfReload } from './leaveguard.js';
 import { applyBrowser } from './browserapply.js';
 import { failedLines, lostText } from './importrules.js';
-import { restorePinProblem, pinMistake, restoreFailedText, restoreRefused } from './setupwizardrules.js';
+import { restorePinProblem, pinMistake, pinsDiffer, restoreFailedText, restoreRefused } from './setupwizardrules.js';
 import { pinShow } from './pinshow.js';
-import { pinWarning } from './pinwarning.js';
+import { pinWarning, differNote } from './pinwarning.js';
 import { setTopic } from './docslink.js';
 import { setTone } from './tones.js';
 
@@ -66,7 +67,7 @@ async function send(file, pin = '') {
     const failed = out?.plan ? failedLines(out.plan, out.failed) : [];
     const refused = restoreRefused(out);
     if (failed.length || refused.length || lost) return showFailed(failed, refused, lost);
-    location.reload();
+    selfReload();
   } catch (e) {
     busy = false;
     say(e.message);
@@ -106,7 +107,7 @@ function showFailed(failed, refused, lost) {
   if (failed.length) part(restoreFailedText(failed.length), failed);
   if (refused.length) part('The restore is complete, but Sode did not restore these items:', refused);
   if (lost) part(lost);
-  showPage('Restore from a backup', body, { label: 'Open Sode', go: () => location.reload() });
+  showPage('Restore from a backup', body, { label: 'Open Sode', go: () => selfReload() });
   $('setup-next').focus();
 }
 
@@ -121,6 +122,7 @@ function askPin(file, text) {
   };
   const [pinBox, pin] = field('setup-restore-pin', 'New PIN');
   const [pin2Box, pin2] = field('setup-restore-pin2', 'Repeat PIN');
+  pin2Box.append(differNote('setup-restore-pin2-err', pin, pin2, hooks.max()));
   const problem = () => restorePinProblem(pin.value, pin2.value, hooks.max());
   const check = () => ($('setup-next').disabled = busy || !!problem());
   const go = () => {
@@ -136,7 +138,9 @@ function askPin(file, text) {
   for (const i of [pin, pin2]) {
     i.addEventListener('input', () => {
       check();
-      if (!busy) say(problem(), pinMistake(pin.value, pin2.value, hooks.max()) ? '' : 'hint');
+      if (busy) return;
+      const args = [pin.value, pin2.value, hooks.max()];
+      say(pinsDiffer(...args) ? '' : problem(), pinMistake(...args) ? '' : 'hint');
     });
   }
   showPage(

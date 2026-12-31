@@ -58,7 +58,7 @@ export function askFreeSode(rows, routers, only, linked, back) {
     body: [
       el('p', null, 'Sode frees each Protect that it set, for every user, API client and panel. The Protects of other devices and Router locks stay.'),
       list,
-      el('div', 'sode__prompt', 'Press', keyEl, 'to confirm'),
+      el('div', 'sode__prompt', 'Press', keyEl, 'to free.'),
       el('p', 'bl-hint sode__hint', 'Sode asks for your PIN again after this step.'),
     ],
     foot: [cancel, go],

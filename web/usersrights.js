@@ -3,7 +3,7 @@
 // router's name when there are two or more. Keeps its own drafts; users.js reads them on save through
 // rightsrules.accessReq. A factory that gets hooks, so nothing imports users.js back.
 
-import { el, S } from './core.js';
+import { el, S, whyTip } from './core.js';
 import { entryKeys, newEntry, pickValid } from './rightsrules.js';
 import { laterHint, rightsRouters } from './rightsrouters.js';
 import { check, field, opt } from './formbits.js';
@@ -72,12 +72,14 @@ export function makeRightsTab({ users, clients, touched }) {
       mode.value = d.all ? 'all' : 'only';
       const text = l.area ? el('textarea', 'bl-input') : el('input', 'bl-input');
       if (l.area) text.rows = 3;
-      text.value = d.text;
       text.spellcheck = false;
-      // The example only where a list is typed: under All it would read as a value.
+      text.placeholder = example;
+      // aria-disabled, not disabled, so the focus reaches the reason. d.text keeps a typed list under All.
       const paint = () => {
-        text.disabled = d.all;
-        text.placeholder = d.all ? '' : example;
+        text.value = d.all ? `All ${l.title.toLowerCase()}` : d.text;
+        text.readOnly = d.all;
+        text.setAttribute('aria-disabled', String(d.all));
+        whyTip(text, d.all ? 'Choose Only these to name them' : '');
       };
       paint();
       text.setAttribute('aria-label', router ? `${router.name}: ${l.title} allowed` : `${l.title} allowed`);

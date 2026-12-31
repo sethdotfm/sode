@@ -15,8 +15,6 @@ import {
   dots,
   actorUser,
   byText,
-  wrongFeedback,
-  WRONG_MS,
   churnKey,
   localIdleLock,
   pinFreeView,
@@ -204,17 +202,6 @@ test('dots', () => {
   assert.equal(dots('123').length, 3);
 });
 
-test('wrongFeedback: Incorrect for a plain wrong PIN, server waits kept as text', () => {
-  assert.deepEqual(wrongFeedback('wrong PIN'), { text: 'Incorrect', ms: WRONG_MS, note: '' });
-  assert.deepEqual(wrongFeedback(''), { text: 'Incorrect', ms: WRONG_MS, note: '' });
-  assert.deepEqual(wrongFeedback('wrong PIN; try again in 30 seconds'), { text: 'Incorrect', ms: WRONG_MS, note: 'Try again in 30 seconds' });
-  const w = wrongFeedback('too many wrong PINs; try again in 25 seconds');
-  assert.equal(w.text, 'Too many wrong PINs');
-  assert.equal(w.note, 'Try again in 25 seconds');
-  assert.equal(w.ms, 0);
-  assert.equal(wrongFeedback('another PIN is being checked; try again').ms, 0);
-});
-
 test('churnKey: a letter, never the one before, never one that is easy to confuse', () => {
   let last = '';
   const seen = new Set();
@@ -363,7 +350,12 @@ test('pad: every other view signs in, lists every user and sends at once for a u
     { name: 'Cy', len: 0 },
   ];
   const s = { lens: [4, 0] };
-  for (const v of [PAGE_VIEW, lockView(PAGE_VIEW, false), startSignIn(PAGE_VIEW, false)]) {
+  const locked = ['Locked', 'Offline, locked', 'Offline, locked'];
+  for (const [v, words] of [
+    [PAGE_VIEW, locked],
+    [lockView(PAGE_VIEW, false), locked],
+    [startSignIn(PAGE_VIEW, false), ['Sign in', 'Sign in, offline', 'Offline']],
+  ]) {
     const p = padOf(v);
     assert.equal(p.send, 'signIn');
     assert.equal(p.go, 'Sign in');
@@ -371,7 +363,7 @@ test('pad: every other view signs in, lists every user and sends at once for a u
     assert.equal(p.prefill(s, 'ana', users), 'Ana');
     assert.equal(p.pickSends(s, users[1]), true);
     assert.equal(p.pickSends(s, users[0]), false);
-    assert.deepEqual([p.note, p.label, p.offLabel, p.offline, p.lapses], ['', 'Locked', 'Offline, locked', 'Offline, locked', false]);
+    assert.deepEqual([p.note, p.label, p.offLabel, p.offline, p.lapses], ['', ...words, false]);
   }
 });
 
@@ -461,9 +453,11 @@ test('byText names the user and the panel page that made a take', () => {
   const fromPanel = { client: 'Ana (Panel wall)', actor: { kind: 'user', name: 'Ana', key: 'Panel wall' }, panel: 'Lobby Wall', instance: 'Front desk' };
   assert.equal(byText(fromPanel, users), 'by Ana on panel Lobby Wall, instance Front desk');
   assert.equal(byText({ ...fromPanel, instance: undefined }, users), 'by Ana on panel Lobby Wall');
-  // A panel's own client is no user: only the panel shows.
+  // The key of a panel is no user: nobody is signed in on that page.
   const client = { client: 'Ana (Panel wall)', actor: { kind: 'client', name: 'Panel wall' }, panel: 'Lobby Wall', instance: 'Front desk' };
-  assert.equal(byText(client, users), 'on panel Lobby Wall, instance Front desk');
+  assert.equal(byText(client, users), 'by Guest on panel Lobby Wall, instance Front desk');
+  // The page of a Public panel has its address as the instance, or its stand-in.
+  for (const instance of ['192.0.2.1', 'fe80::1', 'a browser']) assert.equal(byText({ ...client, instance }, users), 'by Guest on panel Lobby Wall', instance);
   assert.equal(byText({ client: 'Ana' }, users), 'by Ana');
   // A Group shows what every take shares.
   assert.equal(byText({ entries: [fromPanel, fromPanel] }, users), 'by Ana on panel Lobby Wall, instance Front desk');

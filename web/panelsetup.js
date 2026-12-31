@@ -5,6 +5,7 @@ import { assignAddress } from './panelassignrules.js';
 import { instanceFrom } from './panellink.js';
 import { moveInstanceId } from './instanceid.js';
 import { writeStr } from './store.js';
+import { selfOpen } from './leaveguard.js';
 import { DEVICE_KEY } from './panelkeepalive.js';
 import { limitFetch, READ_LIMIT_MS } from './fetchlimit.js';
 import { publicAskPath } from './panelbackrules.js';
@@ -110,5 +111,5 @@ export function followAssign(msg) {
   const link = instanceFrom(location.search);
   if (link) moveInstanceId(link, msg.instance);
   else writeStr(DEVICE_KEY, msg.instance);
-  location.replace(new URL(assignAddress(msg, location, stored).href, document.baseURI).href);
+  selfOpen(new URL(assignAddress(msg, location, stored).href, document.baseURI).href);
 }

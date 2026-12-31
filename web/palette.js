@@ -677,14 +677,6 @@ async function readPanels() {
   return true;
 }
 
-// The Palette arrives with the kit's entry motion. --bl-motion-enter is 0 under reduced motion, so it opens at once there.
-function enter() {
-  const d = dlg.dialog;
-  d.classList.remove('bl-enter');
-  d.getBoundingClientRect();
-  d.classList.add('bl-enter');
-}
-
 export function openPalette({ from = null } = {}) {
   if (dlg.shown()) return;
   stopWatch();
@@ -702,7 +694,6 @@ export function openPalette({ from = null } = {}) {
   stopFade(dlg.root);
   dlg.show();
   draw();
-  if (from) enter();
   input.focus();
   Promise.all([readPanels(), settingsRows()]).then(([panelsOk, s]) => {
     settings = s;
@@ -736,7 +727,7 @@ const shownNode = (n) => !!n?.isConnected && n.getClientRects().length > 0 && !n
 const homeBox = () => document.getElementById(layout() === 'phone' ? 'm-src' : 'src');
 // A dialog or the Lock that is open and has no focus: the focus waits for it to close.
 const covered = () =>
-  document.documentElement.hasAttribute('data-sode-lock') || [...document.querySelectorAll('[aria-modal="true"], .sode-lock.is-on')].some(shownNode);
+  document.documentElement.hasAttribute('data-sode-lock') || [...document.querySelectorAll('[aria-modal="true"]:not(.sode-lock)')].some(shownNode);
 function stopWatch() {
   clearInterval(watch);
   clearTimeout(watchEnd);

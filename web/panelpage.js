@@ -1,5 +1,6 @@
 // Entry for /panels, /panels/public, /panels/editor and /panels/<id>.
 import { once, connect, S } from './core.js';
+import { selfReload } from './leaveguard.js';
 import './lock.js';
 import './inboxdialog.js';
 import { runPanel } from './panelrun.js';
@@ -51,7 +52,7 @@ function editorOnPhone() {
   panelsBar(head);
   for (const n of document.querySelectorAll('.sode-ed > *')) if (n !== head) n.hidden = true;
   head.after(desktopOnly('edit panels'));
-  onLayout(() => location.reload());
+  onLayout(() => selfReload());
 }
 
 if (!id) showApprovalCards();

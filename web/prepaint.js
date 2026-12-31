@@ -46,20 +46,15 @@
   // The one bridge to the kit's prefs.js (loaded before this file), which puts Theme, Scale and Density on <html>.
   // Sode's prefs win: the kit's own stored copy is only a copy. device.js calls sodeKit.apply after each change.
   const KIT_THEME = { system: 'auto', light: 'light', dark: 'dark' };
-  // The kit drops the view transition it starts for a theme change. A skipped one (hidden tab, a change before the last
-  // one ran) then rejects with nobody to catch it. So mark its promises handled, only for the time of the set call.
+  // The kit changes the theme inside a view transition. The page under one takes no press for 400 ms, so here the change
+  // comes at once. A stand-in only for the time of the set call.
   const kitSet = (kit, k, v) => {
-    const start = document.startViewTransition;
-    if (start)
-      document.startViewTransition = (cb) => {
-        const t = start.call(document, cb);
-        for (const p of [t.ready, t.finished, t.updateCallbackDone]) p?.catch(() => {});
-        return t;
-      };
+    const own = !!document.startViewTransition;
+    if (own) document.startViewTransition = (change) => change();
     try {
       kit.set(k, v);
     } finally {
-      if (start) delete document.startViewTransition;
+      if (own) delete document.startViewTransition;
     }
   };
   // theme is the Sode theme pref; held is 'light' or 'dark' while a page holds its own theme (a panel that stores one).
@@ -78,9 +73,8 @@
     } catch {}
   };
   globalThis.sodeKit = { apply };
-  // The kit changes the theme inside a view transition, which runs after the first frame. If its stored copy (or a
-  // ?theme= in the URL) is not Sode's theme, the first frame shows the wrong theme. So the theme goes on <html> here
-  // first, and the transition then changes nothing. This is the one place Sode sets data-theme.
+  // The kit writes the theme on <html> only when it differs from its own stored copy (or a ?theme= in the URL). So the
+  // theme goes there here first. This is the one place Sode sets data-theme.
   const theme = pick('sode-theme', 'theme', ['system', 'light', 'dark'], 'system');
   if (theme === 'system') delete root.dataset.theme;
   else root.dataset.theme = theme;

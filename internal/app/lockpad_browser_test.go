@@ -205,12 +205,12 @@ func TestChromeLockPadLayout(t *testing.T) {
 	for range 4 {
 		b.eval(`document.querySelector('.sode-lock__key[data-key="9"]').click()`)
 	}
-	b.waitFor("the wait in words on the message line", `(() => { const m = document.querySelector('.sode-lock__body .sode-lock__msg'); return /^Try again in \d+ seconds$/.test(m.textContent) && m.classList.contains('bl-note--error') && document.querySelector('.sode-lock__dots').textContent === 'Too many wrong PINs'; })()`)
+	b.waitFor("the wait in words on the message line", `(() => { const m = document.querySelector('.sode-lock__body .sode-lock__msg'); return /^Too many wrong PINs; try again in \d+ seconds\.$/.test(m.textContent) && m.classList.contains('bl-note--error'); })()`)
 	if got := b.eval(keys); got != keysAt {
 		t.Errorf("1366x768: the wait moved the keys: %v, then %v", keysAt, got)
 	}
-	// A wait of minutes ("Try again in 4 minutes 30 seconds") moves nothing too.
-	b.eval(`(() => { document.querySelector('.sode-lock__dots').textContent = 'Too many wrong PINs'; document.querySelector('.sode-lock__dots').className = 'sode-lock__dots is-text is-bad'; document.querySelector('.sode-lock__msg').textContent = 'Try again in 4 minutes 30 seconds'; })()`)
+	// A wait of minutes of nine words moves nothing too.
+	b.eval(`(() => { document.querySelector('.sode-lock__msg').textContent = 'Too many wrong PINs; try again in 4 minutes 30 seconds.'; })()`)
 	near("1366x768: the pad's top with a wait shown", one(".sode-lock__pad").Top, padTop)
 	near("1366x768: the dots line's height with a wait shown", one(".sode-lock__dots").height(), dotsH)
 	column("1366x768 with a wait")

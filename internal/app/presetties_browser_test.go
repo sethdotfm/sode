@@ -69,7 +69,7 @@ func TestChromePresetTieConfirm(t *testing.T) {
 	b.tieConfirm()
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 2, 10)
-	b.waitFor("the result says Success via TIE 1", `(() => { const t = document.getElementById('result').textContent; return t.includes('Success') && t.includes('Via TIE 1'); })()`)
+	b.waitFor("the result says that it was taken via TIE 1", `(() => { const t = document.getElementById('result').textContent; return /routes? taken/.test(t) && t.includes('Via TIE 1'); })()`)
 	es, _ := a.hist.Page(-1, 2)
 	if len(es) != 2 || es[0].Preset != "Far" || es[1].Preset != "Far" {
 		t.Fatalf("History does not name the preset: %+v", es)

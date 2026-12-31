@@ -26,10 +26,10 @@ body:has(.sode-bar) {
   padding-top: calc(var(--sode-bar-h, var(--bl-toolbar-h)) + var(--bl-space-6) + var(--sode-down-h, 0px));
 }
 /* One width, the longest title's ("Sode Communication Log"), so the icons have one place on every page. A longer name is
-   cut with an ellipsis (its tip gives it in full). */
+   cut with an ellipsis (its tip gives it in full). In em, since the text grows with the Density. */
 .sode-bar > .sode-panels__title {
   display: flex;
-  flex: 0 1 12.5rem;
+  flex: 0 1 14.5em;
   margin: 0;
   min-width: 0;
 }

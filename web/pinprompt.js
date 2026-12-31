@@ -34,6 +34,8 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
     foot: [btn('bl-btn--outline', 'Cancel', () => close(false), `${id}-cancel`), go],
     onEsc: () => close(false),
   });
+  // A refusal stays until the next digit.
+  pin.addEventListener('input', () => showSlot(err, false));
   pin.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
@@ -51,12 +53,12 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
     showSlot(err, false);
     go.disabled = false;
     commitLook(go);
-    if (back?.isConnected) back.focus();
+    if (back?.isConnected) back.focus({ preventScroll: true });
     back = null;
     onClose(ok);
   }
 
-  // Selected, not cleared: the next key replaces a wrong PIN, and a missing name keeps the typed PIN.
+  // The answer to a send clears the PIN, so Enter cannot send a wrong one again. A missing name keeps it.
   function fail(text, field = pin) {
     if (!open) return;
     go.disabled = false;
@@ -64,13 +66,14 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
     err.textContent = sentence(text);
     showSlot(err, true);
     field.focus();
-    if (field === pin) pin.select();
+    if (field === pin) pin.value = '';
   }
 
   function submit() {
     if (go.disabled) return;
     const who = picker ? picker.value().trim() : '';
     if (picker && !who) return fail(name.missing, picker.input);
+    if (!pin.value) return pin.focus();
     showSlot(err, false);
     if (!send(pin.value, who)) return fail(LINK_DOWN);
     go.disabled = true;

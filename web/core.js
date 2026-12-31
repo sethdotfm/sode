@@ -1,11 +1,12 @@
-// Imports only tooltip.js, sprite.js, fuzzy.js, buildrules.js, routerprefix.js and routerlinkrules.js, so no import
-// cycle occurs.
+// Imports only tooltip.js, sprite.js, fuzzy.js, buildrules.js, routerprefix.js, routerlinkrules.js and leaveguard.js, so
+// no import cycle occurs.
 
 import './tooltip.js';
 import { iconHref, adoptIcons } from './sprite.js';
 import { fuzzyScore } from './fuzzy.js';
 import { searchText, prefixOf, typedPrefix, labelPrefix, bareRouter, routerQuery, routerSuggest } from './routerprefix.js';
 import { buildChanged } from './buildrules.js';
+import { selfReload } from './leaveguard.js';
 import { propRefusal, tagRefusal } from './elrules.js';
 import { routerLinks, wholeState, lost, routerName, LINK_WORDS, lostTitle } from './routerlinkrules.js';
 
@@ -463,12 +464,12 @@ function handle(m) {
     case 'hello':
       // This page's code is from the old build, and the new server can send messages it does not know.
       if (buildChanged(S.version, m.version)) {
-        globalThis.location?.reload();
+        selfReload();
         return;
       }
       // The prefix changed while this socket was down, so the reload message never came.
       if (routerData('').prefix && m.routers?.[0]?.prefix && routerData('').prefix !== m.routers[0].prefix) {
-        globalThis.location?.reload();
+        selfReload();
         return;
       }
       S.prevNumbering = S.cfg && { mode: routerData('').numbering, max: routerData('').levels.length };
@@ -556,7 +557,7 @@ function handle(m) {
     case 'ping':
       break;
     case 'reload':
-      globalThis.location?.reload();
+      selfReload();
       break;
     case 'logPage':
     case 'uptimeResult':
@@ -627,7 +628,7 @@ export function connState() {
   let down = null;
   if (S.wsLost) {
     down = { title: lostTitle(LINK_WORDS.server), err: S.wsErr, links: [false, null], routers: list.length > 1 ? list : undefined };
-  } else if (list.length === 1 && S.wsState === 'up' && lead.link === 'down' && !lead.addr) {
+  } else if (list.length === 1 && S.wsState === 'up' && lead.link === 'down' && !lead.addr && !S.setup) {
     down = { title: 'No router set', text: 'Set the router address in Settings.' };
   } else if (list.length === 1 && whole === 'down') {
     down = { title: lostTitle(LINK_WORDS.router), err: lead.err, links: [true, false] };
@@ -782,6 +783,19 @@ export function whyTip(b, why) {
     b.removeAttribute('data-sode-tip-live');
   }
 }
+// Off for a reason that a person can act on ('' is on). Not the disabled attribute: the focus reaches the control, and a
+// press shows the reason and does nothing else (tooltip.js).
+export function setOff(b, why) {
+  b.toggleAttribute('data-sode-off', !!why);
+  b.classList.toggle('disabled', !!why);
+  for (const [k, v] of [
+    ['aria-disabled', 'true'],
+    ['aria-description', why],
+  ])
+    if (why) b.setAttribute(k, v);
+    else b.removeAttribute(k);
+  whyTip(b, why);
+}
 export const linkWhy = () => (!S.ws || S.wsState !== 'up' ? LINK_WORDS.server : linkList().length > 1 ? LINK_WORDS.every : LINK_WORDS.router);
 
 // The kit's pending look (GUIDE.md rule 2): the label stays, and bl-btn--async on the button keeps its size.
@@ -819,6 +833,12 @@ on('conn', () => {
 // the words hide. The icons are made only on a change: panel pages repaint often.
 const STATE_GLYPH = { ok: 'circle-check', warn: 'loader-circle', caution: 'triangle-alert', error: 'circle-x', idle: 'circle-minus', info: 'circle-dot' };
 const STATE_COLOR = { warn: 'bl-icon--warn', caution: 'bl-icon--warn', error: 'bl-icon--error' };
+// The mark of a link state, the same in the header, the router list and Settings > Routers.
+export function stateMark(state) {
+  const glyph = icon(STATE_GLYPH[state]);
+  if (STATE_COLOR[state]) glyph.classList.add(STATE_COLOR[state]);
+  return glyph;
+}
 export function setDot(dotEl, textEl, [state, text], { base, label = text, count = '' } = {}) {
   if (dotEl.dataset.base !== base) {
     dotEl.dataset.base = base;
@@ -829,12 +849,10 @@ export function setDot(dotEl, textEl, [state, text], { base, label = text, count
   }
   if (dotEl.dataset.state !== state) {
     dotEl.dataset.state = state;
-    const glyph = icon(STATE_GLYPH[state]);
-    dotEl.children[1].replaceChildren(glyph);
-    for (const n of [dotEl.firstElementChild, glyph]) {
-      n.classList.remove(...Object.values(STATE_COLOR));
-      if (STATE_COLOR[state]) n.classList.add(STATE_COLOR[state]);
-    }
+    dotEl.children[1].replaceChildren(stateMark(state));
+    const own = dotEl.firstElementChild.classList;
+    own.remove(...Object.values(STATE_COLOR));
+    if (STATE_COLOR[state]) own.add(STATE_COLOR[state]);
   }
   if (dotEl.children[2].textContent !== count) dotEl.children[2].textContent = count;
   if (dotEl.getAttribute('aria-label') !== label) dotEl.setAttribute('aria-label', label);

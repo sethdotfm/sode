@@ -143,8 +143,8 @@ func TestChromeMainGridPopup(t *testing.T) {
 		tallyHas(t, a, ana, s+4, s)
 	}
 	lastGroup(t, a, ana, 4)
-	b.waitFor("the main page shows the Result", `/Success/.test(document.getElementById('result').textContent)`)
-	if b.eval(`!!document.querySelector('#grid-pop .sode-gridpop__msg') || /Success/.test(document.getElementById('grid-pop').textContent)`).(bool) {
+	b.waitFor("the main page shows the Result", `/routes? taken/.test(document.getElementById('result').textContent)`)
+	if b.eval(`!!document.querySelector('#grid-pop .sode-gridpop__msg') || /routes? taken/.test(document.getElementById('grid-pop').textContent)`).(bool) {
 		t.Fatal("the popup shows the take result")
 	}
 	b.waitFor("the staged list goes", `document.getElementById('grid-staged').hidden && !document.querySelector('#grid-pop .sode-gridpanel__xp[data-s="staged"]:not([hidden])')`)

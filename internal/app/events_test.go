@@ -204,9 +204,8 @@ func TestShutdownWritesStopAndOff(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// down (first run's start), off (the stop), down (this start): off is there
-	// because the stop wrote it, not because the reopen guessed.
-	if trans, _, _ := v.Snapshot(); len(trans) != 3 || trans[1].S != logstore.StateOff {
+	// The stop wrote off, not the reopen.
+	if trans, _, _ := v.Snapshot(); len(trans) == 0 || trans[len(trans)-1].S != logstore.StateOff {
 		t.Fatalf("trans = %+v", trans)
 	}
 	if _, mins, _ := u.Snapshot(); len(mins) != 1 || mins[0].Bad != 1 {

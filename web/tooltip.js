@@ -12,6 +12,10 @@ tip.hidden = true;
 tip.setAttribute('aria-hidden', 'true');
 document.body.append(tip);
 let tipFor = null,
+  used = null, // The control that was pressed. Its tip stays closed until the pointer comes again.
+  pressed = [-9, -9], // The place of that press. Chrome sends a mouseover with no move when a dialog comes or goes.
+  keyMove = false, // A key moved the focus. A closed dialog gives the focus back too, and that shows no tip.
+  heldUntil = 0, // A press on a control that is off holds its tip this long, on a touch screen too.
   frame = 0,
   last = '';
 
@@ -97,6 +101,7 @@ function paintTip(text) {
 export function hideTip() {
   tip.hidden = true;
   tipFor = null;
+  heldUntil = 0;
   cancelAnimationFrame(frame);
 }
 
@@ -104,7 +109,8 @@ export function hideTip() {
 // the tip shows, each frame checks those, the text (a data-sode-tip that changes) and the element's place.
 function follow() {
   if (!tipFor) return;
-  if (!tipFor.isConnected || touchOnly.matches || !(tipFor.matches(focusOrHover) || tipFor.control?.matches(':focus-visible'))) return hideTip();
+  const wanted = performance.now() < heldUntil || (!touchOnly.matches && (tipFor.matches(focusOrHover) || tipFor.control?.matches(':focus-visible')));
+  if (!tipFor.isConnected || !wanted) return hideTip();
   const r = tipFor.getBoundingClientRect();
   const now = `${tipFor.dataset.sodeTip}|${r.left}|${r.top}|${r.width}|${r.height}|${innerWidth}|${innerHeight}`;
   if (now !== last) {
@@ -123,6 +129,29 @@ function showTip(t) {
   last = '';
   follow();
 }
+
+// A control that is off with its reason: setOff or whyTip in core.js.
+const isOff = (n) => n.matches('[data-sode-off], :disabled[data-sode-tip-live]');
+const OFF_MS = 4000;
+function sayOff(e) {
+  const n = e.target instanceof Element && e.target.closest('[data-sode-tip]');
+  if (!n || !isOff(n)) return;
+  if (n !== tipFor) hideTip();
+  heldUntil = performance.now() + OFF_MS;
+  showTip(n);
+}
+// A disabled button gets no click, so its reason comes on the pointer.
+document.addEventListener('pointerup', sayOff, true);
+document.addEventListener(
+  'click',
+  (e) => {
+    if (!(e.target instanceof Element && e.target.closest('[data-sode-off]'))) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    sayOff(e);
+  },
+  true,
+);
 
 // Cut-off text shows in full on hover; so does data-hint where CSS sets --sode-hint: visible. Elements with their own title
 // keep it. A data-sode-tip that holds the whole text already says it, so that text does not show two times.
@@ -172,8 +201,14 @@ const touchOnly = globalThis.matchMedia?.('(hover: none)') ?? { matches: false }
 document.addEventListener('mouseover', (e) => {
   if (touchOnly.matches) return;
   const t = e.target instanceof Element && e.target.closest('[data-sode-tip]');
-  if (t) showTip(t);
-  else if (tipFor && !tipFor.matches(':focus-visible, :has(:focus-visible)')) hideTip();
+  // By place too: a page can put a new button where the pressed one was.
+  const still = Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) <= 2;
+  if (!still) {
+    pressed = [-9, -9];
+    if (t !== used) used = null;
+  }
+  if (t && t !== used && !still) showTip(t);
+  else if (tipFor && t !== tipFor && !tipFor.matches(':focus-visible, :has(:focus-visible)')) hideTip();
   const c = cutOff(e.target);
   if (!c) return hideCutTip();
   if (c.n === cutFor) return;
@@ -193,7 +228,21 @@ document.addEventListener('focusin', (e) => {
     e.target instanceof Element &&
     e.target.matches(':focus-visible') &&
     (e.target.closest('[data-sode-tip]') || e.target.labels?.[0]?.closest('[data-sode-tip]'));
-  if (t) showTip(t);
+  if (t && keyMove) showTip(t);
 });
 document.addEventListener('focusout', hideCutTip);
+const MOVE_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
+for (const type of ['pointerdown', 'keydown'])
+  document.addEventListener(
+    type,
+    (e) => {
+      keyMove = MOVE_KEYS.has(e.key);
+      if (type === 'pointerdown') pressed = [e.clientX, e.clientY];
+      if (tipFor && heldUntil) return hideTip();
+      if (!tipFor || isOff(tipFor) || !(e.target instanceof Node) || !(tipFor.contains(e.target) || tipFor.control === e.target)) return;
+      used = tipFor;
+      hideTip();
+    },
+    true,
+  );
 for (const t of ['scroll', 'pointerdown', 'keydown']) document.addEventListener(t, hideCutTip, true);

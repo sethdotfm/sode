@@ -143,7 +143,7 @@ export function stepProblem(d, i, max = 8) {
 // Add a first user and a restore without PINs use it.
 export function restorePinProblem(pin, pin2, max = 8) {
   if (!/^\d+$/.test(pin) || pin.length < PIN_MIN || pin.length > max) return `A PIN has ${PIN_MIN} to ${max} digits.`;
-  if (pin !== pin2) return 'The PINs differ.';
+  if (pin !== pin2) return PINS_DIFFER;
   return '';
 }
 
@@ -177,8 +177,18 @@ export function problemIsMistake(d, i, max = 8) {
   return false;
 }
 
-// A PIN problem is a mistake once Repeat PIN has text, or the PIN has a letter or too many digits.
-export const pinMistake = (pin, pin2, max = 8) => !!restorePinProblem(pin, pin2, max) && (pin2 !== '' || !/^\d*$/.test(pin) || pin.length > max);
+// A PIN problem is a mistake once Repeat PIN has text, or the PIN has a letter or too many digits. The first digits of
+// the PIN in Repeat PIN are no mistake: the person still types.
+export const pinMistake = (pin, pin2, max = 8) =>
+  !!restorePinProblem(pin, pin2, max) && ((pin2 !== '' && !pin.startsWith(pin2)) || !/^\d*$/.test(pin) || pin.length > max);
+
+// The mistake that shows under Repeat PIN and not in the footer.
+export const PINS_DIFFER = 'The PINs differ.';
+export const pinsDiffer = (pin, pin2, max = 8) => restorePinProblem(pin, pin2, max) === PINS_DIFFER && pinMistake(pin, pin2, max);
+
+// Next asks one time when the router of the Router step does not answer.
+export const NO_ANSWER_ASK = 'The router does not answer. Press Next again to go on without it.';
+export const LEVELS_HINT = 'A take fails on a level that the router does not have. Set the number that the router has.';
 
 // The restore page when some stores outside the config were not written.
 export const restoreFailedText = (n) => `The restore is complete, but ${n === 1 ? '1 item was' : `${n} items were`} not written. Check panels and artwork.`;
@@ -201,8 +211,9 @@ export function stopAt(d, want, max) {
 // A chip moves to a visited step until Finish; after it every step is locked.
 export const chipGoes = (i, at, reached, finished) => !finished && i !== at && i <= reached;
 
-// A visited step is not a finished one: a chip shows its check only when a later step was reached.
-export const chipDone = (i, at, reached) => i !== at && i < Math.max(at, reached);
+// A visited step is not a finished one. A chip shows its check only when a later step was reached, and the Router step's
+// only while the router answers.
+export const chipDone = (i, at, reached, answers = true) => i !== at && i < Math.max(at, reached) && (answers || STEPS[i][0] !== 'router');
 
 // The three Level numbering buttons show the real range of the router, as its detail view in Settings > Routers does:
 // "1–17", "0–16" and "V, 1–16".

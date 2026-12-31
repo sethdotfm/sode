@@ -1,9 +1,9 @@
 // Settings > Server > Scheduled backup: the list of the backups, Download and Restore. The two settings are plain form
 // fields. A restore is an import, so it goes through the Import tab with its review and its PIN.
 import { $, el, on, S, whyTip, loadingLook } from './core.js';
-import { fmtTime } from './device.js';
+import { fmtDateTime } from './device.js';
 import { isOpen } from './settingsform.js';
-import { getBackups, fetchBackup, saveFile, wholeFile } from './exportcalls.js';
+import { getBackups, fetchBackup, saveFile, wholeFile, noteBackup } from './exportcalls.js';
 import { savedText } from './exportrules.js';
 import { backupWord, scheduleText, stateText } from './backuprules.js';
 import { emptyBox } from './formbits.js';
@@ -36,6 +36,16 @@ function paint() {
   }
 }
 
+// The newest good backup of the night, or null before the list came.
+export const lastNightly = () => got?.files[0]?.at || null;
+
+async function saveNightly(res) {
+  const at = got.files.find((f) => f.name === pick.value)?.at;
+  const saved = await saveFile(res);
+  noteBackup(at);
+  return saved;
+}
+
 export async function loadBackups() {
   paint();
   if (!isOpen() || !admin || S.notSaved) return;
@@ -49,14 +59,19 @@ export async function loadBackups() {
   const was = pick.value;
   pick.replaceChildren(
     ...(got.files.length
-      ? got.files.map((f) => Object.assign(el('option', null, backupWord(f, fmtTime)), { value: f.name }))
+      ? got.files.map((f) => Object.assign(el('option', null, backupWord(f, fmtDateTime)), { value: f.name }))
       : [el('option', null, 'No backup yet')]),
   );
   if (got.files.some((f) => f.name === was)) pick.value = was;
+  sayState();
+  paint();
+}
+
+// The resting line: what the last nights gave.
+function sayState() {
   if (!got.files.length && !S.backupFailed && S.cfg.scheduledBackup)
     note.replaceChildren(emptyBox('sode__empty', 'No backups yet', `Sode makes the first one${got.at ? ` at ${got.at}` : ' at the set time'}.`));
-  else setNote(stateText({ files: got.files, failed: S.backupFailed, on: S.cfg.scheduledBackup }, fmtTime), !!S.backupFailed);
-  paint();
+  else setNote(stateText({ files: got.files, failed: S.backupFailed, on: S.cfg.scheduledBackup }, fmtDateTime), !!S.backupFailed);
 }
 
 async function run(b, what, use) {
@@ -65,15 +80,18 @@ async function run(b, what, use) {
   paint();
   setNote('Reading the backup…');
   try {
-    setNote((await use(await fetchBackup(pick.value, what))) || '');
+    const text = await use(await fetchBackup(pick.value, what));
+    if (text) setNote(text);
+    else sayState();
   } catch (e) {
-    setNote(e.message, true);
+    if (e.message) setNote(e.message, true);
+    else sayState();
   }
   busy = null;
   paint();
 }
 
-acts[0].addEventListener('click', () => run(acts[0], 'Download', async (res) => savedText(await saveFile(res))));
+acts[0].addEventListener('click', () => run(acts[0], 'Download', async (res) => savedText(await saveNightly(res))));
 acts[1].addEventListener('click', () => {
   const name = pick.value;
   run(acts[1], 'Restore', async (res) => openImport(new File([await wholeFile(res)], name, { type: 'application/zip' })));

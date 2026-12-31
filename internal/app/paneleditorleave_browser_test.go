@@ -40,14 +40,14 @@ func TestChromeEditorLeaveAsks(t *testing.T) {
 	at("with no edit the picker opens Two and asks nothing", two, "Two")
 
 	b.eval(`retitle('Two edited'); pickTo('` + one + `'); true`)
-	b.waitFor("the picker asks, and the focus is on Stay", `leaveAsks() && leaveBody() === 'Two edited has changes that are not saved. If you leave without saving, they are lost.'`)
+	b.waitFor("the picker asks, and the focus is on Keep editing", `leaveAsks() && leaveBody() === 'Two edited has changes that are not saved. If you discard them, they are lost.'`)
 	shotLooks(b, "leave")
 	b.key("Escape", "Escape", 27, "")
-	at("Esc is Stay: the picker, the address and the edit are as they were", two, "Two edited")
+	at("Esc is Keep editing: the picker, the address and the edit are as they were", two, "Two edited")
 	b.eval(`pickTo('` + one + `'); true`)
 	b.waitFor("a second try asks again", `leaveAsks()`)
 	b.eval(`answer('drop'); true`)
-	at("Leave without saving opens One", one, "One")
+	at("Discard and exit opens One", one, "One")
 	name(two, "Two")
 
 	// The history is One, Two, One. Back goes to Two.
@@ -56,23 +56,23 @@ func TestChromeEditorLeaveAsks(t *testing.T) {
 	b.eval(`history.back(); true`)
 	b.waitFor("Back again throws nothing away", `leaveAsks() && opened() === '`+one+`' && nameNow() === 'One edited' && history.state.ed === 2`)
 	b.eval(`answer('stay'); true`)
-	at("Stay keeps One", one, "One edited")
+	at("Keep editing keeps One", one, "One edited")
 	b.eval(`history.back(); true`)
 	b.waitFor("Back asks for the answer to leave", `leaveAsks()`)
 	b.eval(`answer('drop'); true`)
-	at("Leave without saving goes back to Two", two, "Two")
+	at("Discard and exit goes back to Two", two, "Two")
 	name(one, "One")
 	b.eval(`history.forward(); true`)
 	at("and forward to One, as it is stored", one, "One")
 	b.eval(`retitle('One edited'); history.back(); true`)
 	b.waitFor("Back asks again", `leaveAsks()`)
 	b.eval(`answer('save'); true`)
-	at("Save and leave goes back to Two", two, "Two")
+	at("Save and exit goes back to Two", two, "Two")
 	name(one, "One edited")
 	b.eval(`retitle('Two again'); history.forward(); true`)
 	b.waitFor("Forward asks", `leaveAsks()`)
 	b.eval(`answer('drop'); true`)
-	at("Leave without saving goes forward to One", one, "One edited")
+	at("Discard and exit goes forward to One", one, "One edited")
 	name(two, "Two")
 
 	b.eval(`retitle(' '); true`)
@@ -86,16 +86,16 @@ func TestChromeEditorLeaveAsks(t *testing.T) {
 	b.eval(`retitle('One more'); document.querySelector('.sode-ed .sode-bar__home').click(); true`)
 	b.waitFor("the link asks again", `leaveAsks()`)
 	b.eval(`answer('stay'); true`)
-	at("Stay after a link", one, "One more")
+	at("Keep editing after a link", one, "One more")
 	b.eval(`document.querySelector('.sode-ed .sode-bar__panels').click(); answer('save'); true`)
-	b.waitFor("Save and leave opens /panels", `location.pathname === '/panels'`)
+	b.waitFor("Save and exit opens /panels", `location.pathname === '/panels'`)
 	name(one, "One more")
 
 	b.open(strings.Split(b.eval(`location.href`).(string), "/panels")[0] + "/panels/editor?new")
 	b.waitFor("a new panel", `document.getElementById('ed-name').value === 'New panel' && document.querySelectorAll('#ed-pick option').length === 3`)
 	b.eval(leaveSetup)
 	b.eval(`retitle('Fresh'); pickTo('` + two + `'); true`)
-	b.waitFor("a new panel has its own words", `leaveAsks() && leaveBody() === 'This new panel is not saved. If you leave without saving, it is lost.'`)
+	b.waitFor("a new panel has its own words", `leaveAsks() && leaveBody() === 'This new panel is not saved. If you discard it, it is lost.'`)
 	b.eval(`answer('save'); true`)
 	at("the new panel is saved, and Two opens", two, "Two")
 	if n := len(a.panels.list()); n != 3 {
@@ -112,7 +112,7 @@ func TestChromeEditorLeaveAsks(t *testing.T) {
 	press(".sode-ed .sode-bar__home")
 	b.waitFor("the dialog after a real press", `leaveAsks()`)
 	press("#ed-leave-drop")
-	b.waitFor("Leave without saving opens Home with no prompt of the browser", `location.pathname === '/'`)
+	b.waitFor("Discard and exit opens Home with no prompt of the browser", `location.pathname === '/'`)
 	name(two, "Two")
 	for _, e := range b.problems() {
 		if !strings.Contains(e, "status of 400") {
@@ -157,11 +157,11 @@ func TestChromeEditorNoTakeAsks(t *testing.T) {
 	b.waitFor("Cancel starts no Live Editor", `!document.getElementById('ed-notake') && document.getElementById('ed-live-view').hidden`)
 
 	b.eval(`document.querySelector('.sode-ed .sode-bar__home').click(); answer('save'); true`)
-	b.waitFor("Save and leave asks", `asks()`)
+	b.waitFor("Save and exit asks", `asks()`)
 	b.eval(`no(); true`)
 	b.waitFor("Cancel keeps the page", `window.stays === 1 && !document.getElementById('ed-notake') && !document.getElementById('ed-leave') && nameNow() === 'Bare 1'`)
 
-	// A double press on Save and leave does not answer the next question too.
+	// A double press on Save and exit does not answer the next question too.
 	b.eval(`document.querySelector('.sode-ed .sode-bar__home').click(); true`)
 	b.waitFor("the question to leave", `leaveAsks()`)
 	at := b.stillBoxes("#ed-leave-save")[0]
@@ -170,7 +170,7 @@ func TestChromeEditorNoTakeAsks(t *testing.T) {
 	b.mouseAt(x, y)
 	b.eval(`new Promise((ok) => setTimeout(ok, 600))`)
 	if got := b.eval(`!!document.getElementById('ed-notake') + ' ' + window.puts`); got != "true 0" {
-		t.Errorf("after a double press on Save and leave: the question about Take is open and the saves sent are %v, want true 0", got)
+		t.Errorf("after a double press on Save and exit: the question about Take is open and the saves sent are %v, want true 0", got)
 	}
 	b.eval(`no(); true`)
 

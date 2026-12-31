@@ -43,10 +43,10 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
   const importer = importTab({
     own,
     setNote,
-    // The review fills the whole body, so the tabs go while it shows.
-    setReview: (title) => {
+    // A review or a restore fills the whole body, so the tabs go while it shows.
+    setTitle: (title, withTabs) => {
       dlg.title.textContent = title || TITLE;
-      tabs.node.hidden = !!title;
+      tabs.node.hidden = !withTabs || layout() === 'phone';
     },
     backup: () => backupFile && download(() => backupFile(around)),
   });
@@ -137,7 +137,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
     importer.reset();
     exportBtn.textContent = 'Export';
     dlg.hide();
-    if (back?.isConnected) back.focus();
+    if (back?.isConnected) back.focus({ preventScroll: true });
   }
 
   x.openDialog = () => {

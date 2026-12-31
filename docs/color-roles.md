@@ -44,7 +44,7 @@ Level colors are identity, and level 1's default green is a stated exception to 
 | Staged destination (orange) | `--bl-view`, `--bl-view-idle`, `sode-badge--staged` | A staged destination on the main page and on a Grid: its chip in the Staged list (the `--bl-view-idle` tint), the staged label under a Grid panel destination and the "Staged" badge of a plan item in the Confirm (decision G8). The buttons of a panel do not use it (see Panels). The Take control stays amber | "Staged" |
 | Override (blue, the kit's royal) | `--bl-status-override` (`.sode__stepframe`, `.sode__stepbar`) | Stepped in: the border and bar while a user is stepped in as another user. The kit's override is an override that is in force, and Step in puts aside the user who signed in. The keyboard cursor mark (`sode-cursor`) and the pick rings use it too (owner 2026-12-19) | "Bo stepped in" with Step out in the bar |
 | Busy (the kit's info blue, dashed) | `bl-state-busy` | A Settings Save between the press and the server's answer. Nothing else | "Saving…" in the save bar |
-| No data (purple) | `--bl-status-idle`, `bl-badge--idle`, `bl-dot--idle` | A state that Sode does not know yet: a Router link before its first state comes, router names before Sode reads them, and a bar with no data in the uptime strip. Nothing else is purple | The words ("unknown"), the `circle-minus` state glyph |
+| No data (purple) | `--bl-status-idle`, `bl-badge--idle`, `bl-dot--idle` | A state that Sode does not know yet: a Router link before its first state comes, router names before Sode reads them, and a bar with no data in the uptime strip. Nothing else is purple | The words ("not known"), the `circle-minus` state glyph |
 
 Healthy states are neutral:
 
@@ -118,12 +118,13 @@ Every button is a Belay Lab UI button as it is (ADR 0014, "Kit wins everywhere",
 - `bl-btn--ok` (green, `--bl-confirm`): completes a task. Examples are Approve, Add (a preset from History or the patch boxes), Make key, Send, Export, Copy, Copied and Assign. Open Sode at the end of setup is green too. Finish in the setup wizard and the Lock's Sign in key are green too. The owner must confirm this second job for green (ADR 0014 addendum).
 - `bl-btn--danger` (red): an action that cannot be undone. The owner must confirm this second job for red (ADR 0014 addendum). The files that use it:
   - `web/editorchanged.js`: Load new copy, which drops the unsaved edits of a panel that changed elsewhere.
-  - `web/editorleave.js`: Leave without saving, which drops the unsaved edits of a panel.
+  - `web/editorleave.js`: Discard and exit, which drops the unsaved edits of a panel.
   - `web/editorlib.js`: Delete an icon from the library.
   - `web/editorpagebar.js`: Delete a page and its cells.
   - `web/editortemplates.js`: Confirm delete of a template (the armed Delete).
   - `web/panelkeytab.js`: Rotate, Revoke or Replace a panel's key.
   - `web/panelslist.js`: the armed Delete of a panel (Press again to delete).
+  - `web/importtab.js`: Replace and restore, which replaces what the backup holds.
   - `web/keyview.js`: Confirm revoke of an API key.
   - `web/myclients.js`: Confirm remove of one of My API clients (it deletes the client and its keys at once).
   - `web/presetdialog.js`: Delete a preset in the Presets dialog (the armed Delete, Confirm delete).

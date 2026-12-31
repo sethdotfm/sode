@@ -1,5 +1,6 @@
 // The panels page (/panels): a list on the left, the chosen panel on the right. Calls go over /api/v1
 // with the user's session key. The server decides what a user can see and change (canEdit).
+import { focusHome } from './dialogkeys.js';
 import { $, el, icon, on, setTip } from './core.js';
 import { btn, emptyBox } from './formbits.js';
 import { sizeText } from './gridmodel.js';
@@ -35,6 +36,7 @@ import { thumb } from './panelthumb.js';
 import { withChips, noMatchText } from './panelchips.js';
 import { chipRow, panelTags, holdHeight, letGo } from './panelchiprow.js';
 import { liveChange, monitorOf, watchesOf } from './panelslive.js';
+import { glideTo } from './glide.js';
 
 const DISARM_MS = 5000;
 const S = { panels: [], cur: '', stay: false, armed: '', filter: '', me: '', trusted: false, loaded: false, gone: '' };
@@ -430,10 +432,12 @@ function choose(id) {
 function move(step) {
   const ids = shownIds();
   choose(ids.includes(S.cur) ? stepPanel(ids, S.cur, step) : ids[0] || S.cur);
-  document.querySelector('.sode-ov__item[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+  const item = document.querySelector('.sode-ov__item[aria-current="true"]');
+  if (item) glideTo(item, 'nearest');
 }
 
 export function runPanelsList() {
+  focusHome(() => $('panels-find'));
   chips = chipRow($('panels-chips'), () => {
     S.stay = true;
     holdHeight($('panels-list'));

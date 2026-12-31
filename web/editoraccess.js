@@ -1,5 +1,5 @@
 // The server decides who is allowed to set up a client (ADR 0006): a Trusted user, within their own Rights.
-import { $, el, on } from './core.js';
+import { $, el, on, setOff } from './core.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
 import { check, segmented } from './formbits.js';
 import { openShare } from './panelshare.js';
@@ -203,7 +203,7 @@ export function createAccessTab(ed) {
           : `${lead} ${shareLabel(p.share, !!me && p.owner?.toLowerCase() === me.toLowerCase())}`;
       shareList.replaceChildren(...named.map((u) => el('li', null, u)));
       shareList.hidden = !named.length;
-      shareBtn.disabled = !stored;
+      setOff(shareBtn, stored ? '' : 'Save the panel first.');
     },
   };
 }

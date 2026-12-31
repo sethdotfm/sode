@@ -133,7 +133,7 @@ func TestChromeButtonsStayInPlacePanels(t *testing.T) {
 		{"Editor, Add all", func(p stillPage) {
 			p.editor(p.grid)
 			p.eval(`document.getElementById('ed-sources-all').click(); true`)
-			p.waitFor("its own list", `!document.getElementById('ed-sources-clear').disabled`)
+			p.waitFor("its own list", `!document.getElementById('ed-sources-clear').matches('[aria-disabled="true"]')`)
 			p.eval(`document.getElementById('ed-sources-clear').click(); (() => { const f = document.getElementById('ed-sources-find'); f.value = 'cam'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
 			p.wait("#ed-sources-add")
 		}, "#ed-sources-col .sode-edge__add", "#ed-sources-add", `/^All \d+ matches are on the panel\. Clear the search to see more\.$/.test(document.getElementById('ed-sources-router-empty').textContent)`},

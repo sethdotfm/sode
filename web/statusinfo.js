@@ -10,7 +10,7 @@
 //   router (routerFacts), so a click never shows less than a hover. Up to HOVER_ROWS routers, the lines start open. Each line has links to Router settings and the Communication Log. A
 //   find box shows from FIND_FROM routers. The Degraded note's Show routers button opens the list with the bus event
 //   'routerListOpen'.
-import { el, S, on, emit, wsSend, linkList } from './core.js';
+import { el, S, on, emit, wsSend, linkList, stateMark } from './core.js';
 import { layout, onLayout } from './layout.js';
 import { PRESETS, slotFor, fullSummary, shortSummary, uptimeAsk, fitPreset, recordStart } from './uptime.js';
 import { uptimeBars, uptimeAxis } from './uptimebars.js';
@@ -115,12 +115,9 @@ function strip(data, x, n, full = true) {
 const row = (label, ...kids) =>
   el('div', 'sode-statusinfo__row', el('span', 'bl-text-muted sode-statusinfo__label', label), el('span', 'sode-statusinfo__value', ...kids));
 
-// A router's link state: the kit's status, a dot and the word. Connected has no word color (rowState gives ''), and its
-// dot is the grey ok lamp. Purple idle is only a state that is not known (dark cockpit).
-function paintState(node, word, state) {
-  const dot = el('span', `bl-dot bl-dot--${state || 'ok'}`);
-  dot.setAttribute('aria-hidden', 'true');
-  node.replaceChildren(dot, word);
+// A router's link state: the kit's status with the header's mark and the word. Connected has no color (rowState gives '').
+function paintState(node, word, state, mark = state || 'ok') {
+  node.replaceChildren(stateMark(mark), word);
   if (state) node.dataset.state = state;
   else delete node.dataset.state;
   return node;
@@ -130,7 +127,8 @@ const serverRows = (health) => {
   const srv = S.wsState === 'up' ? 'Connected' : S.wsState === 'connecting' ? 'Connecting' : 'Disconnected';
   const run = health ? spanText(health.secs + (Date.now() - health.at) / 1000) : S.wsState === 'up' ? 'Loading…' : 'Not known';
   const bad = backupFailed();
-  const backup = bad && row('Backup', paintState(el('span', 'bl-status sode-statusinfo__backup'), el('span', null, failedText(bad, fmtDateTime)), 'warn'));
+  const backup =
+    bad && row('Backup', paintState(el('span', 'bl-status sode-statusinfo__backup'), el('span', null, failedText(bad, fmtDateTime)), 'warn', 'caution'));
   return el('div', 'sode-statusinfo__rows', row('Server link', srv), row('Server run time', run), backup);
 };
 

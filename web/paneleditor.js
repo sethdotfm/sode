@@ -1,5 +1,7 @@
 // Runs /panels/editor as the signed-in user. runEditor returns the seams the other editor modules use (see the end).
 import { $, on, S, routerData } from './core.js';
+import { selfReload } from './leaveguard.js';
+import { focusHome } from './dialogkeys.js';
 import { newPanelActs, actsSavedNote } from './panelsrules.js';
 import { sessionFetch, jsonCall, startSession } from './sessionkey.js';
 import { namesFrom, NO_NAMES, cellNamesFrom, fixedDestsOf, artLeftOut } from './panelrules.js';
@@ -67,6 +69,7 @@ const edCall = (what, down) => jsonCall(sessionFetch, { failed: (s) => `${what} 
 
 export async function runEditor() {
   noteRoom($('ed-status'), 'bl-note sode__hint');
+  focusHome(() => ($('ed-live-view').hidden ? $('ed-grid') : document.querySelector('#ed-live-view .sode-gridpanel__scroll')));
   let g = createGrid();
   let loaded = null; // the stored panel being edited; null for a new one
   // The panel's Pages. g is the focused Page (focus, its id), so that entry's cells here are stale: livePages() has
@@ -575,7 +578,11 @@ export async function runEditor() {
     if (mine !== opening) return;
     if ($('ed-status').textContent === ROUTERS_UNKNOWN) say('ed-status', '');
     if (!id) {
-      if (boot && (loaded || dirty())) return;
+      if (boot && (loaded || dirty())) {
+        // The edits came before the router names, so the lists still show none.
+        refresh();
+        return fieldsChanged();
+      }
       if (push) leaver.push('panels/editor?new');
       return show(null);
     }
@@ -864,7 +871,7 @@ export async function runEditor() {
     leaving = true;
     live.stop();
     document.querySelector('.sode-ed').hidden = true;
-    location.reload();
+    selfReload();
   }
   // Names come from the REST read, which applies the user's Rights. The socket says when the router's names change,
   // so the cells and the Grid lists show a rename at once, as an open panel does.

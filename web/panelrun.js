@@ -1,6 +1,7 @@
 // Runs one panel: the page /panels/<id>, or embedded in the Live Editor with its own ui and call (no keepalive, no
 // instance). The key is the user's session key, the link's key, or a Public panel's short-lived key (panelpublic.go).
 import { el, emit, on, S, showNote, routerData } from './core.js';
+import { askWhileStaged, selfReload } from './leaveguard.js';
 import { tone } from './tones.js';
 import { sessionFetch, jsonCall, startSession, signInAgain, onSessionKey, nameSessionKey } from './sessionkey.js';
 import { pageUi } from './panelmount.js';
@@ -92,7 +93,7 @@ function makeDoor(seg, ui, embedded, given, run) {
   const comeBack = () => {
     d.backTimer ||= setTimeout(() => {
       markBack(seg);
-      location.reload();
+      selfReload();
     }, backWaitMs());
   };
   const assigned = (msg) => {
@@ -468,12 +469,14 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
   let feed = null;
   let wake = null;
   let keep = null;
+  const unguard = embedded ? () => {} : askWhileStaged(() => !!body?.pending().staged);
   door.feature = ''; // the wake lock note, which a good poll keeps on screen.
   // Nothing calls Sode after this: no poll, update check or keepalive.
   const halt = () => {
     door.ended = true;
     timers.forEach(clearInterval);
     stopWatch();
+    unguard();
     feed?.stop();
     body?.stop();
     keep?.stop();

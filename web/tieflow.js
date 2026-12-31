@@ -9,6 +9,7 @@
 // from the take, and "Choose per destination" gives each of them its own question. The take goes as one tieTake
 // (tiepage.go): POST /takes with every route.
 
+import { resultText } from './gridpanelstage.js';
 import { S, emit, request, routerData, routerOfItem, numText } from './core.js';
 import { showResult } from './banner.js';
 import { noteLast, takeAnswerLost, failTitle, outcomeText } from './plans.js';
@@ -330,13 +331,14 @@ function answer(f, m, text, at) {
     );
     if (m.body.ok) {
       keepLast(f);
+      const taken = resultText(rs.length);
       // A Protect that failed leaves the take a success (docs/tielines-design.md, Protect in a tie take).
       const bad = protectFailures(m.body.protects);
-      if (bad) return showResult('warn', 'Success, Protect failed', `${text}. ${bad}`);
+      if (bad) return showResult('warn', `${taken}, Protect failed`, `${text}. ${bad}`);
       // The router has the Protect, but the server could not save its record (protectDone in protect.go).
       const unsaved = (m.body.protects || []).find((p) => p.error);
-      if (unsaved) return showResult('warn', 'Success, Protect not saved', `${text}. ${unsaved.tieName || unsaved.tie}: ${unsaved.error}.`);
-      return showResult('ok', 'Success', text);
+      if (unsaved) return showResult('warn', `${taken}, Protect not saved`, `${text}. ${unsaved.tieName || unsaved.tie}: ${unsaved.error}.`);
+      return showResult('ok', taken, text);
     }
     // The entry of the last hop says which levels changed. A hop before it that failed has its own words.
     const entryOf = (r) => S.hist.find((e) => e.id === r.entry);
