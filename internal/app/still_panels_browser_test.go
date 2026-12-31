@@ -136,6 +136,32 @@ func TestChromeButtonsStayInPlacePanels(t *testing.T) {
 	})
 }
 
+// Four fills from Find: the selection moves on each, and the flyout, the menu and the scroll of the list stay.
+func TestChromeButtonsStayInPlaceFind(t *testing.T) {
+	stillRun(t, []stillCase{{"Editor, Find", func(p stillPage) {
+		stillCell(2, 1, 1, "Find")(p)
+		realClick(p.tab, `.sode-ed__menu [data-still=item] > .bl-menu__item`)
+		p.waitFor("the list", `document.querySelectorAll('.sode-ed__menu .sode-find__row').length > 40`)
+		p.eval(`document.querySelector('.sode-ed__menu .sode-find__list').scrollTop = 300; true`)
+		at := `JSON.stringify(['.sode-ed__menu', '.sode-ed__menu .sode-find input', '.sode-ed__menu .sode-find__list'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x, r.y, r.width].map(Math.round); })) + document.querySelector('.sode-ed__menu .sode-find__list').scrollTop`
+		sel := `document.querySelector('#ed-grid .is-sel')?.dataset.c`
+		was := p.eval(at)
+		p.eval(`(() => { const l = document.querySelector('.sode-ed__menu .sode-find__list').getBoundingClientRect(); window.spot = [l.x + 80, l.y + 100]; return true; })()`)
+		spot := p.eval(`spot`).([]any)
+		for i := range 4 {
+			from := p.eval(sel)
+			p.mouse("mouseMoved", spot[0].(float64), spot[1].(float64)+float64(i%2))
+			p.mouse("mousePressed", spot[0].(float64), spot[1].(float64)+float64(i%2))
+			p.mouse("mouseReleased", spot[0].(float64), spot[1].(float64)+float64(i%2))
+			p.waitFor("the next square", fmt.Sprintf(`%s && %s !== %q`, sel, sel, from))
+			p.eval(`new Promise((r) => setTimeout(() => r(true), 150))`)
+			if now := p.eval(at); now != was {
+				p.t.Errorf("fill %d moved Find\nwas %v\nnow %v", i+1, was, now)
+			}
+		}
+	}, "main", "#ed-copylink", `!document.getElementById('ed-status').hidden`}})
+}
+
 // TestChromePanelSignInKeepsCells: a sign-out, and a longer user name after it, move no cell and no header button.
 func TestChromePanelSignInKeepsCells(t *testing.T) {
 	stillRun(t, []stillCase{{"Buttons panel, narrow", func(p stillPage) {
