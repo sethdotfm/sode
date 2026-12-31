@@ -27,7 +27,7 @@ Spec: #1086. The notes column starts with the ticket name.
 | #1107 | trust | running | work/1107 | T21 |
 | #1108 | access | merged | work/1108 | T22 |
 | #1109 | access | merged | work/1109 | T23 |
-| #1110 | trust | todo |  | T24 |
+| #1110 | trust | running | work/1110 | T24 |
 | #1111 | last | todo |  | T16 |
 | #1112 | last | todo |  | T17 |
 | #606 | none | deferred | | the release is the owner's step |
