@@ -45,6 +45,9 @@ func TestChromeEditorTemplates(t *testing.T) {
 
 	b.eval(`document.getElementById('ed-templates').click()`)
 	b.waitFor("dialog", `!!document.getElementById('tpl-save') && document.body.textContent.includes('No templates yet.')`)
+	if got := b.eval(`(() => { const s = document.getElementById('tpl-scope'); return s.labels[0]?.textContent + ': ' + [...s.options].map((o) => o.text).join(); })()`); got != "Save for: Me,Everyone" {
+		t.Errorf("the scope of a template is chosen in %q, want a Save for select", got)
+	}
 	b.eval(`document.getElementById('tpl-name').value = 'Show layout'; document.getElementById('tpl-save').click()`)
 	b.waitFor("saved to Me", `document.querySelector('.sode-tpl .bl-modal__footer')?.textContent.includes('Saved Show layout to Me.')`)
 	body := apiDo(a, "GET", "/api/v1/panel-templates", ana, nil).Body.String()
@@ -52,7 +55,7 @@ func TestChromeEditorTemplates(t *testing.T) {
 		t.Fatalf("the template kept cell contents or lost its layout: %s", body)
 	}
 
-	b.eval(`document.getElementById('tpl-name').value = 'For all'; document.getElementById('tpl-scope-everyone').click(); document.getElementById('tpl-save').click()`)
+	b.eval(`document.getElementById('tpl-name').value = 'For all'; document.getElementById('tpl-scope').value = 'everyone'; document.getElementById('tpl-save').click()`)
 	b.waitFor("refused", `document.querySelector('.sode-tpl .bl-modal__footer').textContent.includes('Trusted user') && !document.querySelector('.sode-tpl input[type="password"]')`)
 	b.shot("refused")
 

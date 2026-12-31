@@ -1,0 +1,1 @@
+- **Save for** is one list in each place: presets, filter sets, checkpoint sets and templates.

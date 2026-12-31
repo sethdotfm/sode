@@ -1,6 +1,6 @@
 // The Push modal on the panels page. The server decides who can push to what and keeps a checkpoint of every target first.
 import { el, icon, whyTip } from './core.js';
-import { btn, check, opt } from './formbits.js';
+import { btn, check, labeled, opt } from './formbits.js';
 import { question } from './modal.js';
 import { makeTabs } from './tabs.js';
 import {
@@ -106,8 +106,7 @@ export function openPush(panel, ctx) {
   nameIn.setAttribute('aria-label', 'Set name');
   nameIn.placeholder = 'Set name';
   nameIn.autocomplete = 'off';
-  const scopeSel = el('select', 'bl-select');
-  scopeSel.setAttribute('aria-label', 'Who can use the set');
+  const scopeSel = el('select', { class: 'bl-select', id: 'panel-set-scope' });
   scopeSel.append(opt('me', 'Me'), ...(ctx.trusted ? [opt('everyone', 'Everyone')] : []));
   const incl = check(`Include ${panel.name}`, { checked: true });
   const saveSet = btn('', [icon('copy-plus'), ' Save as a set'], null, 'panel-set-save');
@@ -123,7 +122,7 @@ export function openPush(panel, ctx) {
     el('div', 'sode-ov__acts', el('span', 'bl-select-wrap', setSel), setPush, setDel),
     setHint,
     el('h2', 'sode-ov__sub', 'New set'),
-    el('div', 'sode-ov__acts', nameIn, el('span', 'bl-select-wrap', scopeSel), incl.label, saveSet),
+    el('div', 'sode-ov__acts', nameIn, labeled('panel-set-scope', 'Save for', el('span', 'bl-select-wrap', scopeSel)), incl.label, saveSet),
     saveHint,
   );
 
