@@ -1,0 +1,1 @@
+- Undo on a panel marks and names the right destination when the take was on a second router. Before, it marked the destination with the same number on the first router.

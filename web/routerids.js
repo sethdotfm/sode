@@ -65,6 +65,14 @@ export const wireRoutes = (routes, places) => routes.map((r) => ({ ...r, src: pl
 export const undoIn = (undo, places) =>
   undo?.routes ? { ...undo, routes: undo.routes.map((r) => ({ ...r, src: places.id(r.router, r.src), dst: places.id(r.router, r.dst) })) } : undo;
 
+// The results of an undo on the item numbers of its routes. The server gives plain numbers, in the order of the routes.
+export const undoResultsIn = (results, routes) =>
+  results.map((x, i) => {
+    const same = (r) => !!r && routerN(r.dst) === x.dst && routerN(r.src) === x.src;
+    const r = same(routes[i]) ? routes[i] : routes.find(same);
+    return r ? { ...x, src: r.src, dst: r.dst } : x;
+  });
+
 // The answers of each router as one answer on item numbers. first is the first router's answer, whose levels and
 // settings the page uses. more is [{ place, reply }] for the other routers. With no more, first is given back as it is.
 // The joined tally keeps the levels of each router in byPlace (tallyAt), so a route on a router takes that router's

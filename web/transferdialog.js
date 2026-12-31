@@ -161,6 +161,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
   // The dialog on its Import tab with a file: a restore, so Replace import is picked.
   x.openImport = (file) => {
     x.openDialog();
+    if (layout() === 'phone') return; // the dialog says that it needs a desktop
     tabs.select(`${id}-import-tab`);
     importer.restore(file);
   };
