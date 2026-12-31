@@ -1,0 +1,11 @@
+- Sign in and PIN: a refusal says what is wrong and stays until you type, and the Lock's Sign in key has its own name.
+- Settings: a Save keeps the page where it is, and Manage users says how many changes are not saved and where to save them.
+- Setup wizard: Sode shows no router fault before you type an address, two different PINs say so at once, and Next asks one time before it goes on with a router that does not answer.
+- Settings > This browser: the labels have the full text color, and "Save for me" and "Clear mine" name their setting to a screen reader.
+- Cancel in the PIN recheck shows no error. Scheduled backup shows its last good backup again.
+- Settings > Protects says where to protect a destination, and the search finds it.
+- Settings > Rights: a list under All says "All sources", "All destinations" or "All levels" in place of an empty box.
+- Restore of a Scheduled backup has its own title, "Replace and restore" and "Restored.". An import says why it left an item out, in the review and in the Communication Log.
+- The save review counts a download from Scheduled backup and shows the last scheduled one. The backup list always shows the date.
+- Phone: Settings has no Exit or Save when there is nothing to save, and "Use desktop layout" has its full height.
+- Settings shows "Needs a user with a PIN." and the Broken count only when they apply.
