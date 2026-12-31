@@ -860,44 +860,42 @@ function endSignIn() {
   else signOutNow();
 }
 
-// Capture phase so nothing underneath sees it. Only where it does something.
-document.addEventListener(
+// Capture phase on the window, before each key handler of the page's modules, whatever the order they load in.
+window.addEventListener(
   'keydown',
   (e) => {
+    const up = !!root && !root.hidden && root.classList.contains('is-on');
+    // The page behind must not see a key (not a take, not Ctrl+Z). A chord is kept from the page but left to the browser.
+    if (up || V.mode === MODE.LOCK) e.stopPropagation();
     if (V.mode === MODE.LOCK) {
-      // The page behind must not see a key (not a take, not Ctrl+Z). A shortcut chord is kept
-      // from the page but left to the browser.
-      e.stopImmediatePropagation();
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (e.key === 'Tab' || ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button, a'))) return;
       e.preventDefault();
       if (isLetter(e, letterLock.key) || (S.cfg?.confirmEnter && e.key === 'Enter')) dismissLocalLock();
       return;
     }
-    if (root && !root.hidden && root.classList.contains('is-on')) {
+    if (up) {
+      if (e.key === 'F1') e.preventDefault(); // the browser's own help would cover the Lock
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       // Keep the pad's keys out of the name box; Enter in the list moves on to the PIN.
       if (e.target === nameInput && picker.key(e)) {
         e.preventDefault();
-        e.stopPropagation();
         return;
       }
       if (padAsked(V) && e.key === 'Escape') {
         e.preventDefault();
-        e.stopPropagation();
         cancelSignIn();
         return;
       }
       if (e.target === nameInput) return;
-      // The field takes its own digits (typed); the page behind does not see them.
-      if (e.target === pinInput && /^([0-9]|Backspace)$/.test(e.key)) return e.stopPropagation();
+      // The field takes its own digits (typed).
+      if (e.target === pinInput && /^([0-9]|Backspace)$/.test(e.key)) return;
       const k = /^[0-9]$/.test(e.key) ? e.key : e.key === 'Backspace' ? 'back' : e.key === 'Escape' ? 'clear' : e.key === 'Enter' ? 'enter' : null;
       if (k === 'enter' && e.target.closest?.('button, a')) return;
       // An Enter held on the Manual link gives the focus back, so its repeats must not send the PIN.
       if (k === 'enter' && e.repeat) return e.preventDefault();
       if (k) {
         e.preventDefault();
-        e.stopPropagation();
         press(k);
       }
       return;
@@ -931,7 +929,7 @@ const touch = () => {
   ownActive = Date.now();
   idle.touch();
 };
-for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) document.addEventListener(ev, touch, { capture: true, passive: true });
+for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, touch, { capture: true, passive: true });
 document.addEventListener('pointermove', touch, { passive: true });
 let lastPing = 0;
 setInterval(() => {

@@ -35,7 +35,7 @@ func TestChromeButtonsStayInPlaceSetupSafe(t *testing.T) {
 	type_("setup-name", "Ada")
 	was := b.eval(places)
 	type_("setup-pin", "1111")
-	b.waitFor("the PIN warning, in words", `getComputedStyle(`+note+`).visibility === 'visible' && `+note+`.textContent === 'This PIN is easy to guess. You can still use it.' && !!`+note+`.closest('[role=status]')`)
+	b.waitFor("the PIN warning, in words", `getComputedStyle(`+note+`).visibility === 'visible' && `+note+`.textContent === 'This PIN is easy to guess. You can still use it.' && document.getElementById(document.getElementById('setup-pin').getAttribute('aria-describedby'))?.matches('[role=status]')`)
 	if now := b.eval(places); now != was {
 		t.Errorf("the PIN warning moved a control: %v, was %v", now, was)
 	}

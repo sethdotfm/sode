@@ -28,7 +28,6 @@ const (
 	reportEvery = time.Minute
 	// A Late result comes some seconds after its take, so each read of History goes back this far.
 	lateWithin = 2 * time.Minute
-	slowAckMs  = 300 // as the Router uptime graph (internal/logstore, uptime.go)
 	pageRows   = 500
 	keepDrops  = 50
 	keepPoints = 240
@@ -415,7 +414,7 @@ func (w *watcher) row(e logstore.Sent) {
 		if e.Result != swp08.TxAck || e.Tries > 1 {
 			k.bad++
 		}
-		if e.AckMs > slowAckMs {
+		if e.AckMs > logstore.SlowAckMs {
 			k.slow++
 		}
 		k.worst = max(k.worst, e.AckMs)

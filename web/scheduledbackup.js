@@ -1,6 +1,6 @@
 // Settings > Server > Scheduled backup: the list of the backups, Download and Restore. The two settings are plain form
 // fields. A restore is an import, so it goes through the Import tab with its review and its PIN.
-import { $, el, on, S, whyTip } from './core.js';
+import { $, el, on, S, whyTip, loadingLook } from './core.js';
 import { fmtTime } from './device.js';
 import { isOpen } from './settingsform.js';
 import { getBackups, fetchBackup, saveFile, wholeFile } from './exportcalls.js';
@@ -14,7 +14,7 @@ const note = $('backup-note');
 const acts = [$('backup-download'), $('backup-restore')];
 let admin = false;
 let got = null; // { at, files } of the server
-let busy = false;
+let busy = null; // the pressed button
 let reading = new AbortController(); // ends with the sign-in: a read that is still on its way then gets a 401
 
 function setNote(text, error = false) {
@@ -28,7 +28,9 @@ function paint() {
   $('backup-when').textContent = S.notSaved ? why : scheduleText(got?.at);
   pick.disabled = !files.length;
   for (const b of acts) {
-    b.disabled = busy || !files.length;
+    // The pressed button stays on: a disabled button drops the focus.
+    b.disabled = !files.length || (!!busy && b !== busy);
+    loadingLook(b, b === busy);
     whyTip(b, busy ? '' : why);
   }
 }
@@ -54,8 +56,9 @@ export async function loadBackups() {
   paint();
 }
 
-async function run(what, use) {
-  busy = true;
+async function run(b, what, use) {
+  if (busy) return;
+  busy = b;
   paint();
   setNote('Reading the backup…');
   try {
@@ -63,14 +66,14 @@ async function run(what, use) {
   } catch (e) {
     setNote(e.message, true);
   }
-  busy = false;
+  busy = null;
   paint();
 }
 
-acts[0].addEventListener('click', () => run('Download', async (res) => savedText(await saveFile(res))));
+acts[0].addEventListener('click', () => run(acts[0], 'Download', async (res) => savedText(await saveFile(res))));
 acts[1].addEventListener('click', () => {
   const name = pick.value;
-  run('Restore', async (res) => openImport(new File([await wholeFile(res)], name, { type: 'application/zip' })));
+  run(acts[1], 'Restore', async (res) => openImport(new File([await wholeFile(res)], name, { type: 'application/zip' })));
 });
 
 on('access', (m) => {

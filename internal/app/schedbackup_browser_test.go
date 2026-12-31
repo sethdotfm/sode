@@ -54,20 +54,37 @@ func TestChromeScheduledBackup(t *testing.T) {
 	b.waitFor("the last good one", backupNote+`.startsWith('Last good backup: 2026-12-03')`)
 	b.shot("good")
 
-	b.eval(`document.getElementById('backup-download').click(); true`)
+	b.eval(`(() => {
+		window.reads = 0;
+		const real = window.fetch;
+		window.fetch = (u, o) => { if (/api\/backups\/.*zip/.test(u?.url || u)) window.reads++; return real(u, o); };
+		return true;
+	})()`)
+	busy := func(id string) string {
+		return `(() => { const n = document.getElementById('` + id + `'); return n.getAttribute('aria-busy') === 'true' && !n.disabled && n.matches('.bl-btn--async.bl-btn--loading') && !!n.textContent; })()`
+	}
+	b.eval(`(() => { const n = document.getElementById('backup-download'); n.focus(); n.click(); return true; })()`)
 	b.waitFor("PIN recheck asked", `!!document.getElementById('recheck-pin')?.offsetParent`)
+	b.waitFor("Download is busy and keeps its words", busy("backup-download"))
+	reads := b.eval(`window.reads`)
+	b.eval(`document.getElementById('backup-download').click(); document.getElementById('backup-restore').click(); true`)
+	if now := b.eval(`window.reads`); now != reads {
+		t.Errorf("a press while a backup is read started another read: %v, was %v", now, reads)
+	}
 	b.eval(`document.getElementById('recheck-pin').value = '1234'; document.getElementById('recheck-go').click(); true`)
+	b.waitFor("the focus is on Download again", backupNote+`.startsWith('Saved') && document.activeElement?.id === 'backup-download' && !document.activeElement.hasAttribute('aria-busy')`)
 	b.waitFor("saved", `/^Saved sode-backup-20261203T/.test(`+backupNote+`) && /^sode-backup-20261203T/.test(window.downloaded)`)
 
 	// A restore is the import of today: the review, Replace import, and nothing written before Import.
-	b.eval(`(() => { const s = document.getElementById('backup-pick'); s.selectedIndex = 2; document.getElementById('backup-restore').click(); return true; })()`)
+	b.eval(`(() => { const s = document.getElementById('backup-pick'); s.selectedIndex = 2; const n = document.getElementById('backup-restore'); n.focus(); n.click(); return true; })()`)
 	b.waitFor("the Import tab with the file", `!!document.querySelector('.sode__xi-file')?.offsetParent && /sode-backup-20261201T/.test(document.querySelector('.sode__xi-file').textContent)`)
 	b.waitFor("Replace import picked", `!!document.getElementById('xi-mode-replace')?.checked`)
 	if got := b.eval(`!document.querySelector('.sode__xi-import .sode__xi-head[data-cat="browser"]') && !!document.querySelector('.sode__xi-import .sode__xi-head[data-cat="users"]')`); got != true {
 		t.Error("the file has This browser")
 	}
 	b.shot("restore")
-	b.eval(`document.getElementById('xi-close').click(); true`)
+	realKey(b, "Escape", "Escape", 27)
+	b.waitFor("Esc gives the focus back to Restore", `!document.getElementById('xi-close').offsetParent && document.activeElement?.id === 'backup-restore'`)
 
 	failBackup(a)
 	b.waitFor("the failure in Settings", `/^Failed .*too little free space.*Sode tries again each hour\. Last good backup: 2026-12-03/.test(`+backupNote+`)`)

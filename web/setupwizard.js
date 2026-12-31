@@ -36,7 +36,7 @@ import {
   protectHint,
   whoTakes,
 } from './setupwizardrules.js';
-import { pinWarning, warnPin } from './pinwarning.js';
+import { pinWarning } from './pinwarning.js';
 import { PROTECT_MAX } from './routerdetailrules.js';
 import { readTab, writeTab } from './store.js';
 import { setTone } from './tones.js';
@@ -236,19 +236,22 @@ const nextLink = (text, section, href = '#settings') => el('li', null, el('a', {
 
 const VIEW = {
   // Run setup again has no Add a first user, so it starts at the Router step.
-  welcome: () => [
-    'Set up Sode',
-    section(
-      'Add a first user',
-      'This user will be the administrator.',
-      row3(
-        field('setup-name', 'Name', d.name, { maxlength: '24' }),
-        field('setup-pin', 'PIN', d.pin, { type: 'password', inputmode: 'numeric', placeholder: `4 to ${max()} digits` }),
-        field('setup-pin2', 'Repeat PIN', d.pin2, { type: 'password', inputmode: 'numeric' }),
+  welcome: () => {
+    const pin = field('setup-pin', 'PIN', d.pin, { type: 'password', inputmode: 'numeric', placeholder: `4 to ${max()} digits` });
+    return [
+      'Set up Sode',
+      section(
+        'Add a first user',
+        'This user will be the administrator.',
+        row3(
+          field('setup-name', 'Name', d.name, { maxlength: '24' }),
+          pin,
+          field('setup-pin2', 'Repeat PIN', d.pin2, { type: 'password', inputmode: 'numeric' }),
+        ),
+        pinWarning('setup-pin-simple', pin.querySelector('input')),
       ),
-      pinWarning('setup-pin-simple', d.pin),
-    ),
-  ],
+    ];
+  },
   router: () => [
     'Router setup',
     section('Router', '', row(field('setup-routerTitle', 'Router title', d.routerTitle, { maxlength: '32' }), el('div'))),
@@ -445,7 +448,6 @@ $('setup-body').addEventListener('input', (e) => {
     if (h) h.textContent = protectHint(d);
   } else if (k === 'group' && p && !d.protectTyped) p.value = protectOf(d);
   keep();
-  if (k === 'pin') warnPin($('setup-pin-simple'), d.pin);
   if (k === 'router') {
     tryRouter();
     paintRouter();
@@ -656,8 +658,8 @@ onMsg('setupClaimResult', (m) => {
     sentRouter = '';
     tryRouter();
   }
+  show(); // first, since a hidden field takes no focus
   startWizard();
-  show();
 });
 
 onMsg('setupTaken', () => {
