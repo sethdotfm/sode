@@ -21,6 +21,7 @@ import {
 } from './settingsrouterdetail.js';
 import { readValues, countLine, findMatch, hasProblem, rowMarks, FIND_FROM } from './routerdetailrules.js';
 import { rowStep, orderStep } from './routerlistrules.js';
+import { glideTo } from './glide.js';
 
 const list = $('routers-list');
 const find = $('routers-find');
@@ -98,7 +99,7 @@ function pick(uid, focus) {
   selectRouter(uid);
   const r = list.querySelector(`[data-router="${CSS.escape(uid)}"]`);
   if (focus) r?.focus({ preventScroll: true });
-  r?.scrollIntoView({ block: 'nearest' });
+  if (r) glideTo(r, 'nearest');
 }
 
 list.addEventListener('click', (e) => {

@@ -43,6 +43,7 @@ import { pinWarning, differNote } from './pinwarning.js';
 import { PROTECT_MAX } from './routerdetailrules.js';
 import { readTab, writeTab } from './store.js';
 import { setTone } from './tones.js';
+import { glideTo } from './glide.js';
 import { guardNext, afterPress } from './pressguard.js';
 
 const root = document.documentElement;
@@ -484,7 +485,8 @@ $('setup-body').addEventListener('click', (e) => {
     e.preventDefault();
     openSode();
     emit('settingsOpen');
-    document.querySelector(`fieldset[data-section="${next.dataset.section}"]`)?.scrollIntoView({ block: 'start' });
+    const section = document.querySelector(`fieldset[data-section="${next.dataset.section}"]`);
+    if (section) glideTo(section, 'start');
     return;
   }
   if (e.target.closest('#setup-open')) openSode();

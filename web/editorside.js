@@ -12,6 +12,7 @@ import { createPanelTab } from './editorpanel.js';
 import { createAccessTab } from './editoraccess.js';
 import { createEdgeList } from './editorgridlist.js';
 import { createRowClip } from './editorrowclip.js';
+import { glideTo } from './glide.js';
 
 export function initSidebar(ed) {
   const host = $('ed-side');
@@ -106,7 +107,7 @@ export function initSidebar(ed) {
       const name = $('ed-side-name');
       name.focus({ preventScroll: true });
       name.select();
-      name.scrollIntoView({ block: 'center' });
+      glideTo(name, 'center');
     },
   };
 }

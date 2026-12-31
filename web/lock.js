@@ -15,7 +15,6 @@ import {
   pageType,
   dots,
   padCap,
-  WELCOME_MS,
   churnKey,
   localIdleLock,
   signInOffered,
@@ -68,6 +67,7 @@ import { listedUser } from './namepickrules.js';
 import { motionMs, moveBrand, fitBrand } from './lockbrand.js';
 import { tone } from './tones.js';
 import { docsLink, PAGE } from './docslink.js';
+import { dropPinEnter } from './pressguard.js';
 
 let heldUser = heldUserKept();
 const page = pageType(location.pathname);
@@ -282,7 +282,8 @@ function build() {
 // no icon. The header is the kit toolbar of panelsbar.js, or a Buttons panel's own (panelfull.js). Under a Lock it goes to
 // the body, where lock.css puts it inside the overlay's border. A page with no such header (a Grid panel, or a panel with
 // no title bar) keeps it on the body, where it floats (lock.css).
-// While a Lock holds it, an empty box of its size keeps its place, so the rest of the header does not move.
+// While a Lock holds it, an empty box of its size keeps its place, so the rest of the header does not move. It is back in
+// its place in the first frame of the way out, so no control of the header moves under the pointer.
 let chipRoom = null;
 function dockChip() {
   if (!chip) return;
@@ -371,6 +372,7 @@ function showLock() {
   sayOffline();
   clearTimeout(hideTimer);
   if (!root.hidden && root.classList.contains('is-on')) {
+    welcoming = false;
     // A Lock came over a sign-in or Step in pad that kept Settings open.
     if (keptOpen && !padAsked(V)) {
       keptOpen = false;
@@ -387,7 +389,7 @@ function showLock() {
   say('');
   // The page keeps its scroll; focus moves must not scroll it (desktop.js leaves its
   // focus-scroll alone while this is set).
-  if (root.hidden) scrolled = { x: window.scrollX, y: window.scrollY };
+  scrolled = { x: window.scrollX, y: window.scrollY };
   document.documentElement.dataset.sodeLock = 'on';
   setHand(true);
   root.hidden = false;
@@ -465,39 +467,43 @@ function holdHelp() {
 }
 
 function hideLock() {
-  if (!root || root.hidden) return;
+  // A lockState while the Lock fades must not take the focus again: the person types by now.
+  if (!root || root.hidden || !root.classList.contains('is-on')) return;
   watch?.disconnect();
   clearTimeout(timer);
   for (const c of inerted) c.inert = false;
   inerted = [];
-  const wasOn = root.classList.contains('is-on');
   root.classList.remove('is-on');
   delete document.documentElement.dataset.sodeLockOn;
   chip?.setLocked(false);
   setPin('');
   // Digits typed on the way out must not start a new try.
   if (root.contains(document.activeElement)) document.activeElement.blur();
-  // The way out is slower (OUT_FACTOR); the root is hidden after the site name's flight is over.
-  const out = motionMs() * OUT_FACTOR;
-  if (wasOn) moveBrand(brand, 'out');
+  // The way out is slower (OUT_FACTOR). It is only a look: the page takes each press and key from here on. The root is
+  // hidden after the site name's flight is over.
+  moveBrand(brand, 'out');
   clearTimeout(hideTimer);
-  hideTimer = setTimeout(() => {
-    root.hidden = true;
-    for (const a of brand.getAnimations()) a.cancel();
-    delete document.documentElement.dataset.sodeLock;
-    dockChip();
-    setHand(false);
-    settleFocus(opener); // the chip moved, which drops the focus
-  }, out + 100);
+  hideTimer = setTimeout(
+    () => {
+      root.hidden = true;
+      for (const a of brand.getAnimations()) a.cancel();
+    },
+    motionMs() * OUT_FACTOR + 100,
+  );
   // Signed in from the chip: the page is what the person came for.
   const opener = before;
   giveFocus(L.user && chip?.root.contains(opener) ? null : opener);
   before = null;
+  // After the focus, which must not scroll the page (desktop.js).
+  delete document.documentElement.dataset.sodeLock;
+  dockChip();
+  setHand(false);
+  settleFocus(opener); // the chip moved, which drops the focus
   if (scrolled && (window.scrollX !== scrolled.x || window.scrollY !== scrolled.y)) window.scrollTo({ left: scrolled.x, top: scrolled.y, behavior: 'instant' });
 }
 
 let welcoming = false;
-let settle = null;
+let settle = null; // the rest of a lockState that came before the answer to the PIN
 
 function welcome(text) {
   dotsEl.className = `${DOTS} bl-status is-text is-ok`;
@@ -530,6 +536,7 @@ function showDots() {
 }
 
 function paint() {
+  if (welcoming) return; // the words stay while the Lock fades
   const pin = pinNow();
   dotsEl.textContent = dots(pin);
   // With no Name box (a held user), the empty line says whose PIN the pad asks for, so the dialog is not blank.
@@ -621,6 +628,7 @@ const answered = (m) => {
 };
 on('wsclose', () => {
   trying = null;
+  settle?.();
 });
 
 onMsg('userSignInResult', (m) => {
@@ -632,8 +640,10 @@ onMsg('userSignInResult', (m) => {
     unlocked = true;
     say('');
     keepSignInToken(m);
+    settle?.();
     return;
   }
+  settle?.();
   refused(m.err);
 });
 
@@ -657,9 +667,10 @@ onMsg('lockState', (m) => {
   const wasStepped = steppedIn();
   noteStepState(m);
   if (owed.arrived(m)) return;
-  if (settle) settle();
+  const waited = !!settle; // this state takes the place of the one that waits
+  settle = null;
   const stepWon = stepInWon(V, wasStepped, steppedIn());
-  const was = lockCovers(L) || V.mode === MODE.SIGN_IN || stepWon;
+  const was = waited || lockCovers(L) || V.mode === MODE.SIGN_IN || stepWon;
   const ended = heldEnded(L, m);
   heldUser = heldWho(heldUser, L, m);
   keepHeldUser(heldUser);
@@ -678,9 +689,15 @@ onMsg('lockState', (m) => {
   // Only the answer to our `hi` says whether the token was honored; a state sent for another
   // reason says nothing. A token the server no longer honors is forgotten.
   if (tokenStale(m, L.user)) forgetTokens();
+  if (was && !L.locked && L.user && root?.classList.contains('is-on')) {
+    clearTimeout(timer);
+    say('');
+    welcome(`Welcome, ${L.user}`);
+    welcoming = true;
+    dropPinEnter();
+  }
   const done = () => {
     settle = null;
-    welcoming = false;
     // A sign-in that worked ends the Lock with nobody signed in for good; other states say nothing about this pad.
     V = signInWon(V, { enforced: L.enforced, unlocked, user: L.user });
     unlocked = false;
@@ -688,19 +705,9 @@ onMsg('lockState', (m) => {
     emit('access', { ...L });
     if (was && !stepWon && !lockCovers(L)) emit('unlocked');
   };
-  if (was && !L.locked && L.user && root && !root.hidden && root.classList.contains('is-on') && !welcoming) {
-    welcoming = true;
-    clearTimeout(timer);
-    welcome(`Welcome, ${L.user}`);
-    say('');
-    const t = setTimeout(() => done(), WELCOME_MS);
-    settle = () => {
-      clearTimeout(t);
-      done();
-    };
-    return;
-  }
-  done();
+  // The page hears of the user only when the pad is closed, so this waits for the answer, which comes right after.
+  if (welcoming && trying && !stepWon) settle = done;
+  else done();
 });
 
 // enforced and locked from m, as a Public panel's page sees them. A lock that covers ends the Lock with nobody signed in.

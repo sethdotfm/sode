@@ -124,8 +124,6 @@ export function brandFrames(dir, fly, t) {
 // The Lock's way out is this many times its way in (lock.css --sode-lock-out).
 export const OUT_FACTOR = 1.5;
 
-export const WELCOME_MS = 600;
-
 export const dots = (pin) => '●'.repeat(pin.length);
 
 // The confirm lockout in ms. Pages without a hello have no cfg, so 500. 10000 is the cap Config.Validate

@@ -3,13 +3,11 @@
 // historystickrules.js.
 import { on, onFirst } from './core.js';
 import { searchActive, narrowed } from './history.js';
+import { glide } from './glide.js';
 import { stepScroll, homeScroll } from './historystickrules.js';
 
-const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 // The kit panel's fill, only while something that comes after the tools is under them.
 const FILL = ['bl-panel', 'bl-panel--flush'];
-// For a browser without the scrollend event. Keep in step with historyfound.js.
-const SCROLL_MAX_MS = 1000;
 const SLACK = 1; // px: a scroll position is a whole pixel, and a place in the page is not
 
 export function stickTools(tools) {
@@ -22,7 +20,6 @@ export function stickTools(tools) {
 
   // The scroll that a step is on its way to. It needs its room until it is there.
   let goal = null;
-  let goalTimer = 0;
 
   // The least height of the section, so that a shorter list does not move the page.
   let room = null;
@@ -106,14 +103,6 @@ export function stickTools(tools) {
   }
   // Capture, since the phone scrolls its thread and not the page.
   document.addEventListener('scroll', () => (tools.hasAttribute('data-stick') || room !== null) && follow(), { capture: true, passive: true });
-  // A wheel or a finger stops a scroll that is on its way, and that gives a scrollend too.
-  const arrived = () => {
-    clearTimeout(goalTimer);
-    if (goal === null) return;
-    goal = null;
-    follow();
-  };
-  document.addEventListener('scrollend', arrived, { capture: true, passive: true });
   // A lower window can end over the tools.
   addEventListener('resize', () => {
     if (top === null || !shown()) return;
@@ -127,8 +116,9 @@ export function stickTools(tools) {
   });
 
   // Scrolls to row, which is out of view or under the tools. keep: a box that must stay in view. The phone's boxes are in
-  // the list's scroller, so a letter typed in one could scroll that box away. False when keep stops it.
-  return function show(row, keep) {
+  // the list's scroller, so a letter typed in one could scroll that box away. False when keep stops it, and then done()
+  // does not run.
+  return function show(row, keep, done) {
     const { base, end } = view();
     const h = tools.offsetHeight;
     // A list that got shorter can be all over the tools. The scroll then starts at its first row, not in the empty room.
@@ -139,9 +129,14 @@ export function stickTools(tools) {
     goal = Math.abs(to.scroll - at) > SLACK ? to.scroll : null;
     setTop(to.top);
     setRoom(Math.max(roomFor(at), roomFor(to.scroll)));
-    scroller().scrollTo({ top: to.scroll, behavior: CALM.matches ? 'instant' : 'smooth' });
-    clearTimeout(goalTimer);
-    if (goal !== null) goalTimer = setTimeout(arrived, SCROLL_MAX_MS);
+    const arrived = () => {
+      if (goal !== null) {
+        goal = null;
+        follow();
+      }
+      done();
+    };
+    glide(scroller(), () => scroller().scrollTo({ top: to.scroll, behavior: 'instant' }), { done: arrived });
     return true;
   };
 }
