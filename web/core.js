@@ -627,7 +627,7 @@ export function connState() {
   let down = null;
   if (S.wsLost) {
     down = { title: lostTitle(LINK_WORDS.server), err: S.wsErr, links: [false, null], routers: list.length > 1 ? list : undefined };
-  } else if (list.length === 1 && S.wsState === 'up' && lead.link === 'down' && !lead.addr) {
+  } else if (list.length === 1 && S.wsState === 'up' && lead.link === 'down' && !lead.addr && !S.setup) {
     down = { title: 'No router set', text: 'Set the router address in Settings.' };
   } else if (list.length === 1 && whole === 'down') {
     down = { title: lostTitle(LINK_WORDS.router), err: lead.err, links: [true, false] };

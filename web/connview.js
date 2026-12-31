@@ -2,7 +2,7 @@
 // the page bar (panelsbar.js) and the Grid panel's header (gridpanelheadview.js) draw this one block. The phone header
 // (mobile.js) uses paintServer and paintRouters. The two statuses act the same: each is a button that opens the router
 // list (statusinfo.js), and a hover on either shows the hover box.
-import { el, connState, setDot, routerTitle, routerIcon, linkList } from './core.js';
+import { el, S, connState, setDot, routerTitle, routerIcon, linkList, showSlot } from './core.js';
 import { statusInfo } from './statusinfo.js';
 import { barMark } from './routerlinkrules.js';
 import { backupFailed } from './backupstatus.js';
@@ -13,6 +13,8 @@ export function paintConn(n) {
   const list = linkList();
   const srv = paintServer(n.srvDot, n.srvText, c);
   const open = paintRouters(n.routers, barMark(list));
+  // Setup with no router address yet: no router, so no state. Its room stays, so Server does not move.
+  showSlot(n.routers, !S.setup || !!list[0].addr);
   // Status label (statusLabel of the first router, one setting for the bar) picks the text beside the icon. It names
   // one router, so it shows only while there is one router.
   const [label, isName] = list.length === 1 ? routerTitle() : ['', false];
