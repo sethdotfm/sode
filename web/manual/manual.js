@@ -3,6 +3,9 @@
 (() => {
   const $ = (id) => document.getElementById(id);
 
+  // The kit's default is Auto, which grows a wide window. Sode has fixed steps only.
+  if (window.blPrefs.get().scale === 'auto') window.blPrefs.set('scale', '100');
+
   // Only Sode gives a script an address with its build in it (internal/app/static.go). On GitHub Pages and from a
   // folder there is no Sode to open.
   if (/\/_b\//.test(document.currentScript.src)) $('manual-sode').hidden = false;

@@ -1,4 +1,4 @@
-# Sode uses Belay Lab UI 0.2.2 in place of PatchBay
+# Sode uses Belay Lab UI in place of PatchBay
 
 Sode's web UI moves from PatchBay 2.4.0 (`web/vendor/patchbay`, `pb-` classes) to Belay Lab UI 0.2.2 (`web/vendor/belay-ui`, `bl-` classes). The owner chose Belay Lab UI over PatchBay on 2026-12-15. This closes the v2 gate #888. The kit's rules are its `llms.txt` and `GUIDE.md`. AGENTS.md gives the rules for Sode, and docs/color-roles.md gives the color roles.
 
@@ -89,6 +89,10 @@ The owner did not like the Lock as a kit dialog: "I don't like the new lock scre
 - The keys are the kit's buttons with the kit's corners and shadow. Sign in is `bl-btn--ok` and Cancel is `bl-btn--outline`. The old keys were one grey.
 
 New `ALLOW` entry in `web/test/kitlook.test.mjs`: "Pre-refresh Lock" (40). The Lock's motion moved there from "Motion restored". KIT-FEEDBACK.md: The Lock is not a dialog.
+
+## Update (2026-12-31): the kit is 0.2.5
+
+`web/vendor/belay-ui/` holds the files of the 0.2.5 release as they are. The warn and commit yellow is gold, and the overlay shadow is darker in the dark theme. Two new parts of the kit are not in use yet: the big scroll bar (`js/bigscroll.js`) and Scale Auto. Sode keeps `web/bigscroll.js` and its fixed Scale steps. `panels/` is a draft for control panels and is there for reference. Sode embeds only the kit's `css/`, `fonts/`, `icons/`, `js/` and license files, so a browser gets none of the kit's docs.
 
 ## What does not change
 

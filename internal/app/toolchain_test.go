@@ -90,7 +90,7 @@ func TestDockerignoreKeepsWhatTheBuildNeeds(t *testing.T) {
 	for _, f := range strings.Fields(string(out)) {
 		need = append(need, strings.TrimPrefix(filepath.ToSlash(f), filepath.ToSlash(root)+"/"))
 	}
-	for _, f := range []string{"cmd/sode/main.go", "internal/app/openapi.yaml", "web/core.js", "web/vendor/belay-ui/VERSION"} {
+	for _, f := range []string{"cmd/sode/main.go", "internal/app/openapi.yaml", "web/core.js", "web/vendor/belay-ui/css/bl.css"} {
 		if !slices.Contains(need, f) {
 			t.Errorf("go list does not name %s, so this test looks at too little", f)
 		}

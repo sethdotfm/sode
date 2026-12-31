@@ -1,0 +1,89 @@
+/* SPDX-License-Identifier: Unlicense */
+/* Draft tiles. Every length in a tile is em, and 1em is 22% of the key, so one
+   rule set draws each key size. Hairlines stay px, so they stay sharp at 72 px. */
+
+/* Not a kit token yet. The kit purple for "no data" looks the same as override
+   blue to an operator who cannot see red. */
+:root { --panel-unknown: #b02f90; }
+
+.sheet { margin-inline: auto; max-width: 75rem; padding: var(--bl-space-6); }
+.sheet section { margin-block-start: var(--bl-space-9); }
+.row { display: flex; flex-wrap: wrap; gap: var(--bl-space-6); margin-block-start: var(--bl-space-5); }
+.item { display: flex; flex-direction: column; gap: var(--bl-space-3); margin: 0; }
+.pair { align-items: end; display: flex; gap: var(--bl-space-3); }
+.deck { background: var(--bl-surface-raised); border-radius: var(--bl-radius-panel); color-scheme: dark; display: grid; gap: 12px; grid-template-columns: repeat(5, 72px); padding: 12px; width: max-content; }
+
+.tile {
+  --fill: var(--bl-edge-hard);
+  --ink: var(--bl-text);
+  --rim: transparent;
+  --badge: var(--bl-edge-hard);
+  --badge-ink: var(--bl-text);
+  /* The face has the same corners. The badge colour starts lower, so that it does not fringe the top ones. */
+  background: linear-gradient(var(--fill) 50%, var(--badge) 50%);
+  block-size: var(--key);
+  border-radius: 0.63em;
+  box-shadow: inset 0 0 0 1px var(--rim);
+  color: var(--ink);
+  color-scheme: dark;
+  display: grid;
+  font: var(--bl-weight-medium) calc(var(--key) * 0.22) / 1.05 var(--bl-font);
+  grid-template-rows: 1em 1fr 1.2em;
+  inline-size: var(--key);
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  text-align: center;
+}
+.tile--deck { --key: 72px; }
+.tile--touch { --key: 128px; }
+.tile__face { background: var(--fill); border-radius: inherit; box-shadow: inset 0 0 0 1px var(--rim); inset: 0 0 1.2em; position: absolute; z-index: -1; }
+/* The track needs 3:1 against the key and against the level. */
+.tile__bar { align-self: center; background: var(--bl-edge); block-size: 0.35em; margin-inline: 0.5em; }
+.tile__level { background: var(--bl-text); block-size: 100%; display: block; }
+.tile__name { align-self: center; grid-row: 2; white-space: pre-line; }
+/* One em is 22% of the key. The icon is only a hint, so the name must stay easy to read. */
+.tile__icon { block-size: 3.4em; inline-size: 3.4em; inset: 0; margin: auto; opacity: 0.2; position: absolute; }
+.tile__detail { display: block; font-size: 0.6em; margin-block-start: 0.3em; }
+.tile__badge { align-content: center; font-size: 0.88em; color: var(--badge-ink); grid-row: 3; white-space: nowrap; }
+.tile__count { font-size: 0.8em; inset-block-start: 0.15em; inset-inline-end: 0.3em; position: absolute; }
+
+.is-press { --fill: var(--bl-surface-control); --rim: var(--bl-latch); }
+.is-active { --badge: var(--bl-current); --badge-ink: var(--bl-text-on-latch); }
+.is-active::after { border: 0.2em solid var(--bl-current); border-radius: inherit; content: ""; inset: 0; pointer-events: none; position: absolute; }
+.is-active .tile__face { border-radius: 0.43em; box-shadow: none; inset: 0.2em 0.2em 1.2em; }
+/* Black on black: only the lower edge shows. A full outline would look like a key that accepts a press. */
+.is-value .tile__face { border-block-end: 1px solid var(--bl-edge-light); }
+.is-sending { --badge: var(--bl-latch); --badge-ink: var(--bl-text-on-latch); }
+.is-nodata { --badge: var(--panel-unknown); --badge-ink: var(--bl-text); }
+/* Only the badge: a green key that pulses looks like a red one to an operator with weak green vision. */
+.is-attention { --badge: var(--bl-confirm); --badge-ink: var(--bl-text-on-latch); animation: tile-attention 3.2s steps(1) infinite; }
+@keyframes tile-attention { 50% { --badge: var(--bl-edge-hard); --badge-ink: var(--bl-confirm); } }
+.is-off { --badge-ink: var(--bl-latch); --ink: var(--bl-edge); --rim: var(--bl-edge-light); }
+/* Dim with its action. Without .is-dim, the badge is the reason after a press. */
+.is-dim { --badge-ink: var(--bl-edge); }
+.is-armed, .is-warn, .is-error, .is-override, .is-stale { --badge: var(--bl-edge-hard); --badge-ink: var(--fill); --ink: var(--bl-text-on-latch); }
+.is-armed { --fill: var(--bl-commit-fill); }
+.is-warn { --fill: var(--bl-status-warn); }
+.is-error { --fill: var(--bl-status-error); }
+.is-override { --fill: var(--bl-status-override); }
+/* Magenta on black is under 4.5:1, so the badge text is white. */
+.is-stale { --badge-ink: var(--bl-text); --fill: var(--panel-unknown); --ink: var(--bl-text); }
+.is-quiet-error { --badge-ink: var(--bl-status-error); --ink: var(--bl-status-error); }
+.is-quiet-warn { --badge-ink: var(--bl-status-warn); --ink: var(--bl-status-warn); }
+.is-key { --rim: var(--bl-latch); }
+/* The active frame is 0.2em wide, so the shield starts inside it. */
+.is-guarded::before { background: var(--ink); block-size: 1em; content: ""; inline-size: 1em; inset-block-start: 0.22em; inset-inline-end: 0.25em; mask: var(--bl-guard-glyph) center / contain no-repeat; position: absolute; }
+/* No grey has 3:1 against both the red fill and the dark level. */
+.is-error .tile__bar { background: none; box-shadow: inset 0 0 0 1px var(--ink); }
+.is-error .tile__level { background: var(--ink); }
+
+/* A quiet key is black, so fill against black shows an unacknowledged alarm
+   when reduced motion stops the pulse. */
+.is-loud { animation: tile-pulse 1.6s steps(1) infinite; }
+/* The kit's two reds are only 1.27:1 apart, so the pulse swaps red and black. */
+@keyframes tile-pulse { 50% { --badge: var(--bl-status-error); --badge-ink: var(--bl-text-on-latch); --fill: var(--bl-edge-hard); --ink: var(--bl-status-error); } }
+@media (prefers-reduced-motion: reduce) { .is-loud, .is-attention { animation: none; } }
+
+/* display: none would turn the filters off in some browsers. */
+.vision-defs { block-size: 0; inline-size: 0; position: absolute; }

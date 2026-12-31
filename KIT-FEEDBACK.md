@@ -28,6 +28,16 @@ Types:
 
 ## Entries
 
+### 2026-12-31 · gap · A page cannot turn off Scale Auto
+
+- **Kit version:** 0.2.5
+- **Where:** web/manual/manual.js
+- **What happened:** Auto is now the default Scale in `prefs.js`. A page that wants fixed steps has no way to say so, but for a stored choice that the operator did not make.
+- **What was expected:** A default that the page sets, for example an attribute on `<html>`.
+- **Workaround:** The manual stores Scale 100 when the scale is Auto. The other pages always write Sode's own Scale.
+- **Found by:** agent
+- **Reported:** no
+
 ### 2026-12-21 · gap · Uptime history bar: dark cockpit, second cue, axis
 
 - **Kit version:** 0.2.2
@@ -253,6 +263,7 @@ Types:
 - **What happened:** `bl-toast-stack` sits a fixed space from the right edge of the window, under Sode's big scroll bar when the page scrolls.
 - **What was expected:** A token or a variable for the space at the right edge.
 - **Workaround:** `sode-toasts` beside the stack adds `--sode-page-bar` to its right offset.
+- **Fixed in:** 0.2.5 (`--bl-bigscroll-page-w`), for the kit's own page bar. Sode keeps the workaround while it keeps its own bar.
 - **Found by:** agent
 - **Reported:** no
 
@@ -279,7 +290,7 @@ Types:
 ### 2026-12-16 · gap · prefs.js drops the view transition of a theme change
 
 - **Kit version:** 0.2.1
-- **Where:** web/prepaint.js (`kitSet`), web/vendor/belay-ui/js/prefs.js:64
+- **Where:** web/prepaint.js (`kitSet`), web/vendor/belay-ui/js/prefs.js:76
 - **What happened:** `set("theme", …)` calls `document.startViewTransition` and drops the result. When the transition is skipped (a hidden tab, or a second change before the first ran), its promises reject with nobody to catch them, and the page logs "Uncaught (in promise) AbortError".
 - **What was expected:** `set` catches the rejection, or returns the transition so the caller can.
 - **Workaround:** Sode wraps `document.startViewTransition` for the time of each `set` call and marks the promises handled.
@@ -414,6 +425,7 @@ Types:
 - **What happened:** `bl-scroll--lg` gives a large bar in Chrome and Safari, but Firefox uses the bars of the OS. macOS overlay bars also hide until a scroll. Sode's users work with trackpads, touch screens and trackballs, often under pressure.
 - **What was expected:** A large bar that always shows in each supported browser.
 - **Workaround:** `web/bigscroll.js` draws its own bar in a `sode-bigscroll` element.
+- **Fixed in:** 0.2.5 (`js/bigscroll.js`). Sode does not load it yet and keeps its own bar.
 - **Found by:** agent
 - **Reported:** no
 

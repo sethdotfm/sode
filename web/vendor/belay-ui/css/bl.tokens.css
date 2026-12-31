@@ -30,7 +30,7 @@
   /* ----------------------------------------------------------------------
      SURFACE RAMP
      A 7-step near-black ramp, dead neutral. Steps are small and hard;
-     depth reads from 1px edges, not from soft light or shadow.
+     panels read depth from 1px edges. Only overlays have a shadow.
      ---------------------------------------------------------------------- */
   --bl-surface-sunken:   light-dark(#ffffff, #0f1012);  /* input wells, grid canvas             */
   --bl-surface-base:     light-dark(#f3f4f5, #0f1012);  /* page background                      */
@@ -49,11 +49,11 @@
   --bl-overlay-press:    light-dark(rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.25));
   --bl-overlay-scrim:    light-dark(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.82));
   --bl-shadow-control:   inset 0 0 0 1px light-dark(#c3c8ce, #3a3f46);  /* hard 1px rim, no blur */
-  /* The blocky offset behind modals, menus, tooltips and toasts. Black in
-     light mode; a lifted grey in dark mode, where black on near-black would
-     vanish. Hard-edged, no blur. */
+  /* Behind modals, menus, tooltips and toasts. In dark, overlay and raised
+     surfaces are one colour, so the rim separates them; the blur needs a high
+     alpha to show at all on near-black. */
   --bl-shadow-rim:       light-dark(#a9b0ba, #5a616b);
-  --bl-shadow-block:     light-dark(rgba(23, 25, 28, 0.14), rgba(0, 0, 0, 0.5));
+  --bl-shadow-block:     light-dark(rgba(23, 25, 28, 0.14), rgba(0, 0, 0, 0.8));
   --bl-shadow-overlay:   0 0 0 1px var(--bl-shadow-rim), 0 8px 24px var(--bl-shadow-block);
 
 
@@ -66,10 +66,10 @@
      ---------------------------------------------------------------------- */
   --bl-hue-periwinkle:       light-dark(#075478, #45bdf0);
   --bl-hue-periwinkle-hover: light-dark(#05405c, #7dd1f5);
-  --bl-hue-yellow:           light-dark(#5c5000, #f5d60a);
-  --bl-hue-yellow-hover:     light-dark(#463d00, #f8e25c);
-  --bl-hue-yellow-fill:      light-dark(#facc15, #f5d60a);  /* clear yellow, fills only; text uses -yellow */
-  --bl-hue-yellow-fill-hover: light-dark(#eab308, #f8e25c);
+  --bl-hue-yellow:           light-dark(#7e5e01, #facc15);
+  --bl-hue-yellow-hover:     light-dark(#624800, #fcd34d);
+  --bl-hue-yellow-fill:      light-dark(#facc15, #facc15);  /* clear yellow, fills only; text uses -yellow */
+  --bl-hue-yellow-fill-hover: light-dark(#eab308, #fcd34d);
   --bl-hue-red:              light-dark(#8c1d18, #ff7b7f);
   --bl-hue-red-hover:        light-dark(#701712, #ff9a9d);
   --bl-hue-green:            light-dark(#11643b, #5ccf8f);
@@ -82,11 +82,12 @@
   --bl-hue-grey:             light-dark(#454b54, #a9b0ba);
   /* Lamp fills: saturated, for status dots only. Light-theme lamps can be
      below 3:1 on white, so each dot gets a rim in its text-safe hue. */
-  --bl-hue-yellow-lamp:      light-dark(#facc15, #ffd60a);
+  --bl-hue-yellow-lamp:      light-dark(#facc15, #facc15);
   --bl-hue-red-lamp:         light-dark(#ef3b3b, #ff5257);
   --bl-hue-blue-lamp:        light-dark(#0ea5e9, #38bdf8);
   --bl-hue-royal-lamp:       light-dark(#3b6ff6, #6f95ff);
   --bl-hue-purple-lamp:      light-dark(#a855f7, #b57bff);
+  --bl-hue-green-lamp:       light-dark(#22c55e, #1e9e50);  /* traditional ok; dark is dim so protanopes can tell it from yellow */
 
 
   /* ----------------------------------------------------------------------
@@ -109,8 +110,8 @@
   --bl-text-on-latch:    var(--bl-text-on-accent);  /* same ink as the check glyphs */
 
   --bl-danger-hover:     var(--bl-hue-red-hover);
-  --bl-commit:           var(--bl-hue-yellow);  /* unsaved work, shares warn yellow · 10.35:1 dk · 6.76:1 lt */
-  --bl-commit-hover:     var(--bl-hue-yellow-hover);  /* 11.43:1 dk · 9.12:1 lt */
+  --bl-commit:           var(--bl-hue-yellow);  /* unsaved work, shares warn yellow · 9.78:1 dk · 5.04:1 lt */
+  --bl-commit-hover:     var(--bl-hue-yellow-hover);  /* 10.39:1 dk · 7.19:1 lt */
   /* Commit as a surface: yellow with dark ink. --bl-commit is the text-safe
      value (and the button rim); a fill made from it reads as olive in light. */
   --bl-commit-fill:      var(--bl-hue-yellow-fill);
@@ -137,7 +138,7 @@
      system is grey, so only states that need the operator draw the eye.
      ---------------------------------------------------------------------- */
   --bl-status-ok:        var(--bl-hue-grey);  /* good · 6.85:1 dk · 7.36:1 lt */
-  --bl-status-warn:      var(--bl-hue-yellow);  /* 8.82:1 dk (on the warn wash) · 6.76:1 lt */
+  --bl-status-warn:      var(--bl-hue-yellow);  /* 8.39:1 dk (on the warn wash) · 5.04:1 lt */
   --bl-status-error:     var(--bl-hue-red);  /* fault · 5.99:1 dk · 7.63:1 lt */
   --bl-status-info:      var(--bl-hue-blue);  /* 6.99:1 dk · 6.90:1 lt */
   --bl-status-override:  var(--bl-hue-royal);  /* operator override in force · 6.06:1 dk · 5.61:1 lt */
@@ -279,12 +280,28 @@
   /* bl-scroll--lg: for touch screens and screens read from across a room. */
   --bl-scroll-w-lg:     1.125rem;
   --bl-scroll-inset-lg: 0.1875rem;
+  /* Big scroll bars (js/bigscroll.js): drawn bars, so Firefox and macOS
+     show them at this size too. Little is for small secondary lists. */
+  --bl-bigscroll-w:             1.4rem;
+  --bl-bigscroll-w-little:      0.7rem;
+  --bl-bigscroll-inset-little:  0.125rem;
+  --bl-bigscroll-thumb-min-little: 1.5rem;
+  /* The page bar's width while it shows, 0 otherwise. Fixed items at the
+     inline end add it so the bar does not cover them. */
+  --bl-bigscroll-page-w:        0px;
 
   --bl-split-w:        9px;
 
   /* Floor below which a grid scrolls sideways inside its pane instead of
      squeezing its columns. data-bl-layout="phone" on <html> removes it. */
   --bl-page-min-w:     42.5rem;
+
+  /* Scale "auto" (data-scale="auto" on <html>, the prefs.js default): a
+     window wider than 2400 px is a big screen with no OS scale, so the root
+     grows 1px for each 180 px over 2400, to 150% (24px) at 3840x2160. It
+     reads the smaller of the width and 16/9 of the height, so an ultrawide
+     grows as a 16:9 screen of its height. 100% up to 2400 px: no step. */
+  --bl-scale-auto: clamp(100%, 100% + (min(100vw, 177.78vh) - 2400px) / 180, 150%);
 
   /* iOS zooms into any field under 16px computed. Deliberately px: a rem
      value would drop below 16px under a smaller root font size. */
@@ -326,6 +343,7 @@
      A menu sits below the modal scrim: an open page menu must not paint over
      a dialog. A menu inside a modal or drawer stacks within that layer.
      ---------------------------------------------------------------------- */
+  --bl-z-bar:      2;   /* a big scroll bar over its scroller's content */
   --bl-z-sticky:   100;
   --bl-z-summary:  300;
   --bl-z-drawer:   500;
@@ -343,6 +361,17 @@
   --bl-tip-max-w:      20rem;
 
 
+}
+
+/* Traditional status colours: ok is green and idle (no data) is grey.
+   For graphs and history bars, where a large grey area of "good" reads the
+   same as "no data". Warn, error, info and override do not change. The lamp
+   tokens are set again here because --bl-lamp-ok resolves where it is declared. */
+[data-bl-status="traditional"] {
+  --bl-status-ok:        var(--bl-confirm);
+  --bl-status-idle:      var(--bl-hue-grey);
+  --bl-lamp-ok:          var(--bl-hue-green-lamp);
+  --bl-lamp-idle:        var(--bl-hue-grey);
 }
 
 
