@@ -165,7 +165,8 @@ export function tieEditor(t, { defRouter = '', onSave, onNext, tieLines, onClose
   );
   const save = btn('', editing ? 'Save tie line' : 'Add tie line', go, 'tieline-add');
   const next = editing ? null : btn('', 'Add next', () => (guardNext(), submit(true)), 'tieline-add-next');
-  if (next) setTip(next, 'Add this tie line, then fill the next number at each end');
+  // The tip goes over the button: the line under it says what Add next did.
+  if (next) setTip(next, 'Add this tie line, then fill the next number at each end', 'top');
   const cancel = btn('bl-btn--outline', 'Cancel', stop, 'tieline-cancel');
   const node = el(
     'div',
