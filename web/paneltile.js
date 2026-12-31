@@ -82,11 +82,9 @@ export function strip(m) {
   return line('sode-tile__state', m.text, ...(i ? [i] : []), ...(m.text ? [el('span', 'bl-clamp-2 sode-tile__say', m.text)] : []));
 }
 
-// The state of a cell that has the kit's crosspoint look. Its green fill is the mark of the current source, and the mark in
-// its corner has the icon of a good Result.
+// The state of a cell that has the kit's crosspoint look. The mark in its corner has the icon of a good Result.
 export function plainMark(cell, ctx) {
   const m = markOf(cell, ctx);
-  if (m?.s === 'here') return null;
   return m?.s === 'done' ? m.text && { ...m, icon: '' } : m;
 }
 

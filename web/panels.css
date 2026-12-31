@@ -593,7 +593,7 @@ body {
 
 /* Cell states (docs/color-roles.md, Panels). A cell keeps its role fill in each state, and the strip at its bottom says the
    state (paneltile.js; its look is in sodeparts.css with the dashed ring of the viewed destination). Only the current source
-   has a fill of its own, the routed green. The buttons of a Multiview Page and a Source Page are sode-tile. */
+   has a fill of its own, the routed green, under the words Showing here. The buttons of a Multiview Page and a Source Page are sode-tile. */
 .sode-panel__cell:where(:not(.sode-tile))[data-s="current"] {
   background-color: var(--bl-confirm);
   color: var(--bl-text-on-accent);
@@ -845,13 +845,25 @@ body {
   gap: 0;
   padding: 0;
 }
-.sode-panel__cell > * {
+.sode-panel__cell > *,
+.sode-panel__cell::after {
   --sode-strip: max(1.05rem, min(27cqh, 16cqi));
 }
 /* A cell of a panel with no set shape has no height to measure (cqh), so the strip follows the height of a row. */
-:root:not([data-layout="phone"]) .sode-panel__grid:not([data-cell-shape]) > .sode-panel__cell:not(.sode-tile) > * {
+:root:not([data-layout="phone"]) .sode-panel__grid:not([data-cell-shape]) > .sode-panel__cell:not(.sode-tile) > *,
+:root:not([data-layout="phone"]) .sode-panel__grid:not([data-cell-shape]) > .sode-panel__cell:not(.sode-tile)::after {
   --sode-state-max: calc(10vh / var(--sode-rows, 1));
   --sode-strip: max(1.05rem, min(15vh / var(--sode-rows, 1), 16cqi));
+}
+/* The place of the dashed ring of a viewed destination (sodeparts.css): the cell, or the room over a strip with words. */
+.sode-panel__cell[data-v="1"]::after {
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+.sode-panel__cell[data-v="1"]:not([data-state=""])::after {
+  inset-block-end: var(--sode-strip);
 }
 /* The words of a cell with the kit's crosspoint look stand in the middle of the room over its strip, which has the full
    width of the cell. The words give way before the strip does. */
@@ -927,6 +939,19 @@ body {
   overflow: hidden;
   padding-inline: var(--bl-space-1);
 }
+/* The check of a change that landed has the end of the strip. A wide cell keeps that room, so the words stay in place. In a
+   narrow cell the words come when the check goes. */
+.sode-panel__cell[data-landed][data-state="here"] .sode-tile__say {
+  visibility: hidden;
+}
+@container (min-width: 9rem) {
+  .sode-panel__cell[data-state="here"]:not(.sode-tile) > .sode-tile__state {
+    padding-inline: calc(var(--sode-strip) + var(--bl-space-2));
+  }
+  .sode-panel__cell[data-landed][data-state="here"] .sode-tile__say {
+    visibility: visible;
+  }
+}
 .sode-tile__state > .sode-tile__icon {
   flex: none;
   height: 1.1em;
@@ -942,7 +967,8 @@ body {
   white-space: nowrap;
 }
 /* A phone's strip has room for two lines, since its cells are narrow. */
-:root[data-layout="phone"] .sode-panel__grid > .sode-panel__cell > * {
+:root[data-layout="phone"] .sode-panel__grid > .sode-panel__cell > *,
+:root[data-layout="phone"] .sode-panel__grid > .sode-panel__cell::after {
   --sode-strip: 1.75rem;
 }
 /* Take has the size of the words beside it. */

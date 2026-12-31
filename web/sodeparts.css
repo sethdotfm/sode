@@ -310,9 +310,10 @@ button.sode-level:disabled {
   background-color: var(--bl-status-error);
   color: var(--bl-text-on-accent);
 }
-/* The Destination cell that a source press changes, where it opens no Page. Dashed, so it is not Showing here. This, Staged
+/* The Destination cell that a source press changes, where it opens no Page. Dashed, so it is not Showing here. It ends
+   over a strip that has words (panels.css). This, Staged
    and the failure strip are one look for each Buttons panel (paneltile.js). */
-.sode-panel__cell[data-v="1"]:not(.sode-pip, :focus-visible) {
+.sode-panel__cell[data-v="1"]:not(.sode-pip, :focus-visible)::after {
   outline: var(--bl-state-border-w) dashed var(--bl-text-muted);
   outline-offset: calc(var(--bl-state-border-w) * -2);
 }

@@ -141,8 +141,8 @@ Panel pages (`/panels/<id>`, the Grid panel and the panel editor) keep their col
 |---|---|---|
 | Source cell, idle | The kit's source crosspoint, `bl-xpt--source` (`--bl-source`) | The source name |
 | Destination cell, idle | The kit's destination crosspoint, `bl-xpt--dest` (`--bl-dest`) | The destination name |
-| Current source on a Buttons panel | `--bl-confirm`, solid | The source name; "current" for a screen reader |
-| Viewed destination | A dashed ring in `--bl-text-muted`, with no fill. A solid frame means Showing here | The dashed ring, and the row over the cells |
+| Current source on a Buttons panel | `--bl-confirm`, solid | "Showing here" at the bottom of the cell |
+| Viewed destination | A dashed ring in `--bl-text-muted`, with no fill. It ends over a strip that has words. A solid frame means Showing here | The dashed ring, and the row over the cells |
 | Waits for Take, each button of a panel | A strip in `--bl-commit-fill`, as Take is (owner, 2026-12-30, for the Multiview picker) | "Staged", with the source on a destination |
 | Current source on a Multiview Page and a Source Page | A frame and a strip in `--bl-text-strong`, white in dark and black in light. No green on these Pages (ADR 0014 addendum) | "Showing here" |
 | Protected, Sending, each button of a panel | Muted text on the button, no fill | "Protected", "Sending" |

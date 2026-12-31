@@ -87,7 +87,7 @@ func TestChromePanelStateWords(t *testing.T) {
 		b.waitFor(what+": Protected and the source that it has", `strip(cells('destination')[3]) === 'Protected' && cells('destination')[3].querySelector('small').textContent !== ''`)
 
 		b.eval(`press('destination', 1); true`)
-		b.waitFor(what+": viewed is a dashed ring", `cells('destination')[1].dataset.v === '1' && getComputedStyle(cells('destination')[1]).outlineStyle === 'dashed'`)
+		b.waitFor(what+": viewed is a dashed ring", `cells('destination')[1].dataset.v === '1' && getComputedStyle(cells('destination')[1], '::after').outlineStyle === 'dashed'`)
 		still("viewed")
 		b.eval(`press('source', 2); true`)
 		b.waitFor(what+": staged is a word", `strip(cells('destination')[1]) === 'Staged: STUDIO A HANDH 3' && strip(cells('source')[2]) === 'Staged' && fill(cells('source')[2]) === idleSrc[2]`)
