@@ -1,0 +1,1 @@
+- A router that stops answering and keeps its connection open shows as down in 6 seconds or less. It was up to 14 seconds. A take that waits for it fails at the same time.

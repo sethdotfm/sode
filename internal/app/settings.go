@@ -234,6 +234,13 @@ func (a *App) syncAccessAllMu() {
 func (u *routerUnit) cutRoutes() {
 	for w := range u.waiters {
 		w.cut = true
+	}
+	u.endWaits()
+}
+
+// endWaits: the router's waits stop at once with what they have, since no answer comes. Caller holds mu.
+func (u *routerUnit) endWaits() {
+	for w := range u.waiters {
 		w.finish()
 	}
 	clear(u.waiters)
@@ -247,6 +254,10 @@ func (u *routerUnit) cutRoutes() {
 		}
 	}
 	clear(u.protWaits)
+	if u.fire != nil {
+		close(u.fire.over)
+		u.fire = nil
+	}
 }
 
 // reconnectMu starts the unit again for a router change to addr: new state and External tracking, takes cut, status
