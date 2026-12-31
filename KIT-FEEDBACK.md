@@ -233,6 +233,7 @@ Types:
 - **What happened:** `bl-badge::before` always draws a colored square. The owner wants the word, the text color, the edge and the fill to give the status.
 - **What was expected:** A badge modifier with no square.
 - **Workaround:** none since 2026-12-16. The owner chose "Kit wins everywhere" (ADR 0014 addendum), so Sode shows the kit's look as it is.
+- **Update 2026-12-31:** The design review of run 2 asks for this again. The square is also on words that are not a status, such as Administrator, Trusted, Default, Best and Kiosk mode. Sode keeps the kit's square, as the owner chose.
 - **Found by:** agent
 - **Reported:** no
 
