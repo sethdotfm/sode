@@ -1,11 +1,11 @@
 // The phone's Confirm sheet: a bottom sheet with a slider to send. It is a dialog as the others are (trapDialog): Esc, a
 // press beside it and a Lock close it, and Tab stays in it.
 import { $, el } from './core.js';
-import { planVerb, showResult, planBlocked, planNow, planStopped, stopWords, planSummary, sendTakes, VERBS } from './plans.js';
+import { planVerb, showResult, planBlocked, planNow, planStopped, stopWords, planSummary, planRoutes, PREVIEW_DRAW, sendTakes, VERBS } from './plans.js';
 import { lockout } from './widgets.js';
 import { slider } from './slide.js';
 import { trapDialog } from './dialogkeys.js';
-import { NO_TAKE, onRouterChange, drawnAs, redrawBody } from './confirmlive.js';
+import { NO_TAKE, onRouterChange, drawnAs, redrawBody, changeNote } from './confirmlive.js';
 import { tieTake } from './tieflow.js';
 import { guardTieUndo } from './tieundo.js';
 
@@ -13,6 +13,7 @@ import { guardTieUndo } from './tieundo.js';
 export function mobileConfirm(reset) {
   let pending = null; // { plan, text, lock }
   let back = null; // what had focus before the sheet opened
+  const note = changeNote();
   const trap = trapDialog($('m-sheet'), $('m-sheet').firstElementChild, () => closeSheet());
 
   function openSheet(plan) {
@@ -26,6 +27,7 @@ export function mobileConfirm(reset) {
   // showSheet opens the sheet on plan. A take with tie routes opens it after its pickers (tieflow.js).
   function showSheet(plan) {
     const prot = planNow(plan);
+    note.reset();
     draw(plan, prot, summary(plan, prot));
     $('m-sheet-title').textContent = `Confirm ${planVerb(plan)}`;
     $('m-slide-label').textContent = `Slide to ${planVerb(plan)}`;
@@ -45,7 +47,7 @@ export function mobileConfirm(reset) {
   function draw(plan, prot, nodes) {
     pending?.lock.cancel(); // one replaced: its lockout must not unlock this one
     const text = drawnAs(nodes);
-    $('m-sheet-body').replaceChildren(...nodes);
+    $('m-sheet-body').replaceChildren(...nodes, ...[note.node(planRoutes(plan, prot), PREVIEW_DRAW.words)].filter(Boolean));
     slide.reset(true);
     pending = { plan, text, lock: planStopped(plan, prot) ? NO_TAKE : lockout(slide.enable) };
   }

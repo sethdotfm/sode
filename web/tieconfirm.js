@@ -9,7 +9,7 @@
 
 import { el, on, icon, routerData, routerOfItem, commitLook, labelNode } from './core.js';
 import { focusBox } from './dialogkeys.js';
-import { NO_TAKE, onRouterChange, drawnAs, pinFoot, unpin, redrawBody } from './confirmlive.js';
+import { NO_TAKE, onRouterChange, drawnAs, pinFoot, unpin, redrawBody, changeNote } from './confirmlive.js';
 import { modal } from './modal.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
@@ -27,6 +27,7 @@ import { tone } from './tones.js';
 let ui = null; // { root, dialog, count, body, back, cancel, take, slide, handle, track, trap }
 let cur = null; // { o, text, key, lock }
 let lastKey = '';
+const note = changeNote();
 
 const prefix = (uid) => routerData(uid).prefix;
 
@@ -108,6 +109,7 @@ export function reviewTake(o) {
   ui.count.textContent = [o.head, `${n} ${n === 1 ? 'tie line' : 'tie lines'}`].filter(Boolean).join(': ');
   if (o.back) ui.back.replaceChildren(icon('arrow-left'), 'Back', el('span', 'sode__keyname', ` (${keyLabel('escape')})`));
   else ui.back.replaceChildren('Tie lines');
+  note.reset();
   draw(o, planNodes(o));
   ui.trap.show();
   ui.body.scrollTop = 0;
@@ -210,6 +212,7 @@ function draw(o, nodes) {
   const hint = o.back ? 'Esc goes back to the tie lines and keeps your choices.' : 'Esc cancels.';
   ui.body.replaceChildren(
     ...nodes,
+    ...[note.node(tiePreview(o.picks).routes, PREVIEW_DRAW.words)].filter(Boolean),
     el(
       'div',
       'sode__prompt',

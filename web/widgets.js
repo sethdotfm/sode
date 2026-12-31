@@ -455,13 +455,13 @@ export function stackFrom(e, onPickSrc) {
 export function stackSteps(e, { restore: onRestore, pickSrc: onPickSrc, pickDst: onPickDst, addDst: onAddDst, bar = levelBar }) {
   const uid = e.router || '';
   const lv = (ls) => ls.filter((u) => routerData(uid).levelBy.has(u));
-  const step = (time, levels, text, btn, follows = null, src = null, of = undefined) =>
+  const step = (time, levels, text, btn, follows = null, src = null, of = undefined, who = null) =>
     el(
       'div',
       'sode__route sode__step',
       el('span', 'bl-num bl-text-muted sode__step-time', time),
       bar(levels, uid, of),
-      el('span', 'sode__step-what', srcEnd(src, text, pickSrcOf(e, onPickSrc)), follows),
+      el('span', 'sode__step-what', srcEnd(src, text, pickSrcOf(e, onPickSrc)), who, follows),
       btn,
     );
   const restore = (then, at) => {
@@ -491,6 +491,7 @@ export function stackSteps(e, { restore: onRestore, pickSrc: onPickSrc, pickDst:
         ),
         c.src,
         `#${c.id}`,
+        byLabel(c),
       ),
     ),
     ...beforeGroups(e).map((g, i) => step(i === 0 ? 'Before' : '', g.levels, tallyText(g.src, uid), null, null, g.src)),

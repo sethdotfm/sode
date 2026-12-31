@@ -52,6 +52,8 @@ import {
   VERBS,
   planVerb,
   planSummary,
+  planRoutes,
+  PREVIEW_DRAW,
 } from './plans.js';
 import { layout } from './layout.js';
 import { presetHost } from './presets.js';
@@ -526,6 +528,8 @@ const confirm = keyConfirm({
   verb: planVerb,
   summary: planSummary,
   now: planNow,
+  routes: planRoutes,
+  words: PREVIEW_DRAW.words,
   stopped: planStopped,
   stopText: stopWords,
   enter: () => !!S.cfg?.confirmEnter,
