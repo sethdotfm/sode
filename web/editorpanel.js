@@ -15,7 +15,7 @@ import { createTieField } from './editorties.js';
 import { createLayoutButton } from './editorlayout.js';
 import { multiviewOn } from './multiviewrules.js';
 import { nextStep } from './multiviewwarnings.js';
-import { manualLink } from './manuallink.js';
+import { docsLink } from './docslink.js';
 import { fixedDestsOf } from './panelrules.js';
 import { CELL_SHAPES, cellShapeOf } from './cellshape.js';
 import { isGridPanel } from './gridpaneledges.js';
@@ -139,7 +139,7 @@ export function createPanelTab(ed) {
   const switchLabel = multiview.firstChild;
   const switchHead = el('div', 'sode-side__head sode-side__head--switch');
   switchLabel.replaceWith(switchHead);
-  switchHead.append(switchLabel, manualLink('multiview', 'Multiview'));
+  switchHead.append(switchLabel, docsLink('multiview', 'Multiview'));
   const fixed = createFixedField(ed);
   const multi = toggle('multi', 'Stage more than one destination');
   const multiNote = el('span', 'bl-hint sode__hint');

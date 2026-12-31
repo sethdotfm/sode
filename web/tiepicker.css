@@ -429,7 +429,7 @@
 .sode-tiepick__count {
   margin-inline-start: auto;
 }
-.sode-tiepick__count + .sode-manual-link {
+.sode-tiepick__count + .sode-docs-link {
   margin-inline-start: 0;
 }
 .sode-tiepick__why {
@@ -574,7 +574,7 @@
 :root[data-layout="phone"] .sode-tiepick__keys {
   display: none;
 }
-:root[data-layout="phone"] .sode-tiepick__count + .sode-manual-link {
+:root[data-layout="phone"] .sode-tiepick__count + .sode-docs-link {
   margin-inline-start: auto;
 }
 :root[data-layout="phone"] .sode-tiepick__body {

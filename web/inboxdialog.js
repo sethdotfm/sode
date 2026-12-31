@@ -252,7 +252,7 @@ const slots = document.querySelectorAll('[data-inbox]');
 if (slots.length) {
   dlg = modal({
     titleId: 'inbox-title',
-    manual: 'presetsSend',
+    docs: 'presetsSend',
     title: 'Inbox',
     cls: 'bl-modal--md sode-inbox',
     body: el('div', 'bl-modal__body sode-inbox__body', tabs.node, phoneNote, inboxPanel, sentPanel, review),

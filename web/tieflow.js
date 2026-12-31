@@ -57,7 +57,7 @@ function routesOf(plan) {
 // confirm(plan, prot) opens the churning-letter confirm (its plan sends with send).
 // f.protect: the tie lines that the person wants Protected. f.oneOffs: the Other routes that the person stated.
 // f.split: the questions opened per destination. f.prev: the tie lines of each route before a reopen or a Back.
-// f.asked: the routes that had a question. f.manual: the person wants the question of each stored tie line.
+// f.asked: the routes that had a question. f.askEach: the person wants the question of each stored tie line.
 // f.undo: the take as it was before the last question was answered, for Back on the tie confirm page.
 export function tieTake(plan, prot, opts) {
   const f = {
@@ -74,7 +74,7 @@ export function tieTake(plan, prot, opts) {
     reopen: null,
     undo: null,
     asked: new Set(),
-    manual: false,
+    askEach: false,
   };
   next(f);
 }
@@ -107,7 +107,7 @@ async function next(f) {
 // is docs/tielines-design.md, Presets, rule 8. One plan has all of them, so each route counts the ones before it. When
 // one drops out, the plan of the others can change, so Sode plans them again.
 async function useStored(f) {
-  if (f.manual) return;
+  if (f.askEach) return;
   const seen = f.routes.every((r) => r.tie);
   let at = storedAt(f.routes, f.picks, f.asked);
   while (at.length) {
@@ -234,7 +234,7 @@ function back(f) {
 
 // choose asks the question of each route again, also of those whose stored tie lines need none.
 function choose(f) {
-  Object.assign(f, { manual: true, picks: [], seq: 0 });
+  Object.assign(f, { askEach: true, picks: [], seq: 0 });
   next(f);
 }
 

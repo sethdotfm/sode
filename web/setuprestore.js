@@ -8,7 +8,7 @@ import { failedLines, lostText } from './importrules.js';
 import { restorePinProblem, pinMistake, restoreFailedText, restoreRefused } from './setupwizardrules.js';
 import { pinShow } from './pinshow.js';
 import { pinWarning } from './pinwarning.js';
-import { setTopic } from './manuallink.js';
+import { setTopic } from './docslink.js';
 import { setTone } from './tones.js';
 
 const KEY_HEADER = 'X-Sode-Setup'; // setupKeyHeader in internal/app/setuprestore.go
@@ -79,7 +79,7 @@ async function send(file, pin = '') {
 function showPage(title, body, next, back = null) {
   page = { next: next.go, back: back || (() => {}), check: next.check || (() => {}) };
   $('setup-title').textContent = title;
-  setTopic(document.querySelector('#setup-dialog a[data-manual]'), 'setupRestore');
+  setTopic(document.querySelector('#setup-dialog a[data-docs]'), 'setupRestore');
   $('setup-body').replaceChildren(...body);
   $('setup-back').hidden = !back;
   $('setup-back').textContent = 'Back';

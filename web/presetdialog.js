@@ -168,7 +168,7 @@ const saveBtn = btn('bl-btn--async', 'Save', () => save(), 'presets-save');
 
 const dlg = modal({
   titleId: 'presets-title',
-  manual: 'presets',
+  docs: 'presets',
   title: 'Presets',
   cls: 'bl-modal--lg sode-presets',
   rootId: 'presets',

@@ -99,7 +99,7 @@ ADR 0017 tells why it is a mode of a Buttons panel (decided on 2026-12-30). The 
 - One press acts on one pip. A Preset cell on a Multiview Page can set many pips.
 - The phone layout is the same as for any Buttons panel.
 - Cell shape is the person's choice (owner, 2026-12-30). The cells are 16:9 when the panel has no stored Cell shape, since a pip is a picture of a 16:9 screen.
-- The manual's Buttons panels page has a Multiview section with pictures. The Multiview switch and the Ready layout dialog link to it.
+- The Buttons panels page of the Docs has a Multiview section with pictures. The Multiview switch and the Ready layout dialog link to it.
 
 ## Grid panels
 
@@ -403,9 +403,9 @@ Proposed, not prototyped.
 - The Panels link is an icon-only ghost button with the Sode Panels logo. While the header shows, it is in the header, as on Sode's other pages. It is first on a Buttons panel and after Settings on a Grid panel. With the title bar off it is at the bottom left. There it is fixed on the desktop layout, and the page is padded so it never covers the grid. On a phone it is in the flow at the end. A kiosk hides it with the header. A page whose panel cannot open has the header of a Buttons panel (`refusedChrome` in `panelfull.js`).
 - The Current cell reads "<destination> is currently:" for the viewed destination, and its caption when it has one. The Take cell is solid when nothing is staged, and pulses when a route waits for it. It fills left to right (a transition, not an animation) while a hold or double-press guard waits.
 
-## The manual
+## The Docs
 
-A panel page links to the manual only for a signed-in user, and never in kiosk mode. A person at a Public panel or a wall panel cannot fix a router, and a new tab would hide the panel. The links are on the Offline cover and beside Open Panels when a panel cannot open. A panel page has no Manual icon and no F1. `/panels`, `/panels/public` and the editor have the Manual icon in the header, as Home and `/log` do.
+A panel page links to the Docs only for a signed-in user, and never in kiosk mode. A person at a Public panel or a wall panel cannot fix a router, and a new tab would hide the panel. The links are on the Offline cover and beside Open Panels when a panel cannot open. A panel page has no Docs icon and no F1. `/panels`, `/panels/public` and the editor have the Docs icon in the header, as Home and `/log` do.
 
 ## Look and device settings (as built)
 

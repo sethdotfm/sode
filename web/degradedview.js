@@ -6,7 +6,7 @@
 import { el, emit, icon, routerData } from './core.js';
 import { degradedNote } from './routerlinkrules.js';
 import { setTone } from './tones.js';
-import { fixLink } from './manuallink.js';
+import { fixLink } from './docslink.js';
 
 // c is connState(). Redraw only when the words change, so a screen reader does not read the note again on each paint.
 // brief: also the words that the phone shows while a field has the focus (mobile.css).

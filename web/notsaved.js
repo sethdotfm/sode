@@ -1,7 +1,7 @@
 // The Not saved banner for env-only mode (the hello's notSaved). Each layout draws its own copy.
 
 import { S, on } from './core.js';
-import { setTopic } from './manuallink.js';
+import { setTopic } from './docslink.js';
 
 // The page's own copy is sticky and in the flow, so --sode-down-h leaves it out. The fixed Settings sidebar
 // (base.css .sode__toc) adds --sode-notsaved-h, so the banner never covers Settings search.

@@ -1,0 +1,1 @@
+- Sode's help is now called the Docs, at `/docs/`. An old `/manual/` address, in Sode or on the web, goes to the same place.

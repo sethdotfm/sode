@@ -946,17 +946,17 @@
   padding: var(--bl-space-5) 0 0;
   width: 100%;
 }
-/* The section's Manual link (settingsmanual.js), at the right end of the heading. It floats, and its margins take the
+/* The section's Docs link (settingsdocs.js), at the right end of the heading. It floats, and its margins take the
    height of the press area away again, so the heading keeps its height. */
-.sode__sec-manual {
+.sode__sec-docs {
   align-items: center;
   display: inline-flex;
   float: right;
   margin-bottom: calc(var(--bl-space-3) * -2);
   min-height: var(--bl-target-min);
 }
-/* The Manual link of a dialog header (manuallink.js), at its end. Its press area adds no height to the header. */
-.sode-manual-link {
+/* The Docs link of a dialog header (docslink.js), at its end. Its press area adds no height to the header. */
+.sode-docs-link {
   align-items: center;
   display: inline-flex;
   flex: none;

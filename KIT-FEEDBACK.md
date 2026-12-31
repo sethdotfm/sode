@@ -31,10 +31,10 @@ Types:
 ### 2026-12-31 · gap · A page cannot turn off Scale Auto
 
 - **Kit version:** 0.2.5
-- **Where:** web/manual/manual.js
+- **Where:** web/docs/docs.js
 - **What happened:** Auto is now the default Scale in `prefs.js`. A page that wants fixed steps has no way to say so, but for a stored choice that the operator did not make.
 - **What was expected:** A default that the page sets, for example an attribute on `<html>`.
-- **Workaround:** The manual stores Scale 100 when the scale is Auto. The other pages always write Sode's own Scale.
+- **Workaround:** The Docs store Scale 100 when the scale is Auto. The other pages always write Sode's own Scale.
 - **Found by:** agent
 - **Reported:** no
 
@@ -732,8 +732,8 @@ Types:
 ### 2026-12-24 · gap · A link as a vertical tab or a menu item is underlined
 
 - **Kit version:** 0.2.2
-- **Where:** web/manual/*.html (`.sode-manual__name`), web/manual/manual.js
-- **What happened:** The page list of the manual is `<a class="bl-tab">` in a `bl-tabs--vertical`, and its search matches are `<a class="bl-menu__item">`. The browser underlines the text of both, since the kit takes the underline off neither.
+- **Where:** web/docs/*.html (`.sode-docs__name`), web/docs/docs.js
+- **What happened:** The page list of the Docs is `<a class="bl-tab">` in a `bl-tabs--vertical`, and its search matches are `<a class="bl-menu__item">`. The browser underlines the text of both, since the kit takes the underline off neither.
 - **What was expected:** A tab or a menu item that is a link looks the same as one that is a button. A list of pages (a `nav` part) would also do.
 - **Workaround:** The text is in an inline-block span, which the underline of the link does not reach.
 - **Found by:** agent

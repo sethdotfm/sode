@@ -30,7 +30,7 @@ import { paintServer, paintRouters } from './connview.js';
 import { barMark } from './routerlinkrules.js';
 import { statusInfo } from './statusinfo.js';
 import { renderDegraded } from './degradedview.js';
-import { downLink, fixIcon } from './manuallink.js';
+import { downLink, fixIcon } from './docslink.js';
 import { patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastButton } from './plans.js';
 import { layout, onLayout } from './layout.js';
 import { kbdUp } from './keyboard.js';
@@ -177,7 +177,7 @@ function paintWhy(stop) {
   const text = stop.text || news || (M.dsts.length === 1 ? nowWords(M.dsts[0]) : M.dsts.map((d) => d.label).join(', '));
   $('m-why-row').hidden = M.step !== 'lvl';
   const fix = $('m-why-row').querySelector('a');
-  if ((fix?.dataset.manual || '') !== (stop.topic || '')) {
+  if ((fix?.dataset.docs || '') !== (stop.topic || '')) {
     fix?.remove();
     if (stop.topic) $('m-why-row').append(fixIcon(stop.topic));
   }

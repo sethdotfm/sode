@@ -8,7 +8,7 @@
 
 Sode is a web page for patching video routers that speak SW-P-08, built and tested on a Ross Ultrix. You type a source, a destination and levels, press Enter, and confirm with one key, from any browser on the network. It runs as one small container beside your router, and it needs no internet connection.
 
-[![The Sode main page: the Source, Destination and Levels boxes, the Presets strip and History](web/manual/img/main.webp)](https://sethdotfm.github.io/sode/manual/take.html)
+[![The Sode main page: the Source, Destination and Levels boxes, the Presets strip and History](web/docs/img/main.webp)](https://sethdotfm.github.io/sode/docs/take.html)
 
 ## What it does
 
@@ -85,18 +85,18 @@ The Go commands have no setup wizard and keep changes in memory only.
 
 ## Documentation
 
-Each Sode has the manual at `/manual/`, for example `http://localhost:8080/manual/`. It needs no internet connection. The links below go to [the same manual on the web](https://sethdotfm.github.io/sode/manual/). In a checkout, open `web/manual/index.html`.
+Each Sode has the Docs at `/docs/`, for example `http://localhost:8080/docs/`. They need no internet connection. The links below go to [the same Docs on the web](https://sethdotfm.github.io/sode/docs/). In a checkout, open `web/docs/index.html`.
 
 | You want to | Read |
 |---|---|
-| Set up Sode | [First setup](https://sethdotfm.github.io/sode/manual/setup.html) |
-| Take a route | [Take a route](https://sethdotfm.github.io/sode/manual/take.html), [Levels](https://sethdotfm.github.io/sode/manual/levels.html), [Keyboard](https://sethdotfm.github.io/sode/manual/keyboard.html) |
-| Undo a take | [History and Undo](https://sethdotfm.github.io/sode/manual/history.html) |
-| Save routes to fire again | [Presets](https://sethdotfm.github.io/sode/manual/presets.html) |
-| Make a page of buttons or a grid | [Buttons panels](https://sethdotfm.github.io/sode/manual/buttons-panels.html), [Grid panels](https://sethdotfm.github.io/sode/manual/grid-panels.html) |
-| Add people, PINs and limits | [Users and locks](https://sethdotfm.github.io/sode/manual/users.html) |
-| Add a second router | [Routers and tie lines](https://sethdotfm.github.io/sode/manual/routers.html) |
-| Find what is wrong | [Troubleshooting](https://sethdotfm.github.io/sode/manual/troubleshooting.html) |
+| Set up Sode | [First setup](https://sethdotfm.github.io/sode/docs/setup.html) |
+| Take a route | [Take a route](https://sethdotfm.github.io/sode/docs/take.html), [Levels](https://sethdotfm.github.io/sode/docs/levels.html), [Keyboard](https://sethdotfm.github.io/sode/docs/keyboard.html) |
+| Undo a take | [History and Undo](https://sethdotfm.github.io/sode/docs/history.html) |
+| Save routes to fire again | [Presets](https://sethdotfm.github.io/sode/docs/presets.html) |
+| Make a page of buttons or a grid | [Buttons panels](https://sethdotfm.github.io/sode/docs/buttons-panels.html), [Grid panels](https://sethdotfm.github.io/sode/docs/grid-panels.html) |
+| Add people, PINs and limits | [Users and locks](https://sethdotfm.github.io/sode/docs/users.html) |
+| Add a second router | [Routers and tie lines](https://sethdotfm.github.io/sode/docs/routers.html) |
+| Find what is wrong | [Troubleshooting](https://sethdotfm.github.io/sode/docs/troubleshooting.html) |
 | Look up a variable, a config key, a file or a key | [docs/reference.md](docs/reference.md) |
 | Write an app that uses Sode | [docs/api.md](docs/api.md) |
 | Connect an AI assistant | [docs/mcp.md](docs/mcp.md) |
