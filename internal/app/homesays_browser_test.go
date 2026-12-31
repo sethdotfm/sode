@@ -265,7 +265,7 @@ func TestChromeChipsKeepTheCount(t *testing.T) {
 	}
 	b.shot("chips")
 	b.waitFor("the presets", `!!document.querySelector('#patch-view .sode__presets .sode__sets-run .sode__set')`)
-	b.eval(`document.querySelector('#patch-view .sode__presets .sode__sets-run .sode__set').focus({ focusVisible: true }); document.activeElement.scrollIntoView({ block: 'center' }); true`)
+	b.eval(`document.querySelector('#patch-view .sode__presets .sode__sets-run .sode__set').focus({ focusVisible: true }); document.activeElement.scrollIntoView({ block: 'center', behavior: 'instant' }); true`)
 	b.shot("ring")
 	if got := evalText(b, `(() => {
 		const c = document.activeElement, r = c.getBoundingClientRect(), p = c.closest('.sode__sets-run').getBoundingClientRect(), s = getComputedStyle(c);
