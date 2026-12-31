@@ -20,6 +20,6 @@ Spec: #1113. The notes column starts with the ticket name.
 | #1127 | cleanup | deferred |  | R14 |
 | #1128 | cleanup | deferred |  | R15 |
 | #1129 | cleanup | deferred |  | R16 |
-| #1130 | cleanup | todo |  | R17 |
+| #1130 | cleanup | running |  | R17 |
 | #606 | none | deferred | | the release is the owner's step |
 | #889 | none | deferred | | brief 2026-12-24 is built; the owner edits the words |
