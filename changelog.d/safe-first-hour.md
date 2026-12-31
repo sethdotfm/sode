@@ -1,0 +1,4 @@
+- The Quickstart names the exact version `2.0.0-rc.2`, since `latest` has no setup wizard yet.
+- The compose files need a setup code that you pick. With no `SODE_SETUP_CODE`, Docker Compose stops and says so. If you build Sode from a checkout, put the code in a file `.env` beside `compose.yaml`. The simulator has its own test code: `docker compose --env-file sim.env --profile sim up --build`.
+- The setup wizard warns you about a PIN of one digit again and again, such as 1111, or of digits in order, such as 1234. It still accepts the PIN.
+- The Access step of the setup wizard says in one sentence who can make takes with no sign-in.

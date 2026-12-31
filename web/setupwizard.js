@@ -34,7 +34,9 @@ import {
   FIRE_MODE_TIP,
   protectOf,
   protectHint,
+  whoTakes,
 } from './setupwizardrules.js';
+import { pinWarning, warnPin } from './pinwarning.js';
 import { PROTECT_MAX } from './routerdetailrules.js';
 import { readTab, writeTab } from './store.js';
 import { setTone } from './tones.js';
@@ -175,8 +177,9 @@ function sheet() {
   const picked = (p) => (d.preset === p.key ? 'is-picked' : '');
   const head = el('tr', null, el('th', { class: 'bl-text-strong sode-setup__corner' }, el('span', { class: 'bl-check' }, SHEET_CORNER)));
   for (const p of presets()) {
-    const input = el('input', { type: 'radio', class: 'bl-check__input', name: 'preset', value: p.key });
+    const input = el('input', { type: 'radio', class: 'bl-check__input', name: 'preset', id: `setup-preset-${p.key}`, value: p.key });
     input.checked = d.preset === p.key;
+    if (input.checked) input.setAttribute('aria-describedby', 'setup-who');
     head.append(
       el(
         'th',
@@ -197,6 +200,11 @@ function sheet() {
     body.append(row);
   }
   return el('table', { class: 'bl-table bl-table--compact sode-setup__sheet' }, el('thead', null, head), body);
+}
+
+function whoLine() {
+  const p = presets().find((x) => x.key === d.preset);
+  return el('p', { class: 'bl-text-strong sode-setup__who', id: 'setup-who' }, p ? whoTakes(p) : '');
 }
 
 function doneText() {
@@ -238,6 +246,7 @@ const VIEW = {
         field('setup-pin', 'PIN', d.pin, { type: 'password', inputmode: 'numeric', placeholder: `4 to ${max()} digits` }),
         field('setup-pin2', 'Repeat PIN', d.pin2, { type: 'password', inputmode: 'numeric' }),
       ),
+      pinWarning('setup-pin-simple', d.pin),
     ),
   ],
   router: () => [
@@ -288,7 +297,7 @@ const VIEW = {
       ),
     ),
   ],
-  access: () => ['Access', ...(hint('preset') ? [el('p', { class: 'bl-hint sode__hint', id: 'setup-preset-hint' }, hint('preset'))] : []), sheet()],
+  access: () => ['Access', ...(hint('preset') ? [el('p', { class: 'bl-hint sode__hint', id: 'setup-preset-hint' }, hint('preset'))] : []), sheet(), whoLine()],
   done: () => [
     'Sode is set up',
     el(
@@ -385,7 +394,8 @@ function render(focus) {
   check();
   const f = focus ? $(focus) : $('setup-body').querySelector('input:not([type="radio"])');
   if (f) {
-    f.focus();
+    // A redraw after a choice keeps its scroll place, so the choice stays under the pointer.
+    f.focus({ preventScroll: !!focus });
     if (focus && f.type === 'text') f.setSelectionRange(f.value.length, f.value.length);
   } else if (step === 'done') $('setup-open')?.focus();
 }
@@ -435,6 +445,7 @@ $('setup-body').addEventListener('input', (e) => {
     if (h) h.textContent = protectHint(d);
   } else if (k === 'group' && p && !d.protectTyped) p.value = protectOf(d);
   keep();
+  if (k === 'pin') warnPin($('setup-pin-simple'), d.pin);
   if (k === 'router') {
     tryRouter();
     paintRouter();
@@ -449,7 +460,7 @@ $('setup-body').addEventListener('click', (e) => {
   if (cell && d && d.preset !== cell.dataset.preset) {
     d.preset = cell.dataset.preset;
     keep();
-    render();
+    render(`setup-preset-${d.preset}`);
     return;
   }
   const next = e.target.closest('.sode-setup__next a[data-section]');

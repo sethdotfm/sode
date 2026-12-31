@@ -22,7 +22,7 @@ go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...   (2026.2.2; CI runs it i
 node --test 'web/test/*.test.mjs'
 go run ./cmd/swp08sim   (simulator on :8910, SIM_* env in cmd/swp08sim and docs/reference.md)
 SODE_ROUTER=127.0.0.1:8910 SODE_DEBUG=true go run ./cmd/sode   (:8080, SODE_DEBUG hex-dumps SW-P-08)
-docker compose --profile sim up --build
+docker compose --env-file sim.env --profile sim up --build   (the setup code is `test`; compose stops with no code)
 ```
 
 Format and lint run as a PostToolUse hook (.claude/settings.json, .claude/hooks/lint.sh). On .go: gofmt + go vet. On web/*.js, web/test/*.mjs, web/*.css: Prettier 3.3.3 through npx (config .prettierrc.json, no package.json) + node --check. On web/*.js and web/test/*.mjs: ESLint 10.14.0 through npx (eslint.config.mjs, `no-undef` and `no-unused-vars` only, browser globals listed by hand). CI's lint job fails on drift: `gofmt -l`, `prettier --check` on the same globs, and `npx --yes eslint@10.14.0 web`. Never `eslint .`, since .claude/worktrees holds a repo copy. The first npx run per machine downloads ESLint and can look hung. Exit 2 reports back. Do not hand-format. Web modules are capped at 1000 lines (imports.test.mjs); split a module before it crosses the cap.
