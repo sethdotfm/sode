@@ -42,10 +42,9 @@ export function forgetTokens() {
   if (readTab(TAB_KEY)) writeTab(TAB_KEY, null);
 }
 
-// Sign out: tokens, the remembered name and the held-Lock name all go.
+// Sign out: the tokens and the held-Lock name go. The last name stays for the next sign-in.
 export function forgetSignIn() {
   writeStr(TOKEN_KEY, null);
-  writeStr(LAST_KEY, null);
   writeTab(TAB_KEY, null);
   writeTab(HELD_KEY, null);
 }
