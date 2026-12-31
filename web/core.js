@@ -833,6 +833,12 @@ on('conn', () => {
 // the words hide. The icons are made only on a change: panel pages repaint often.
 const STATE_GLYPH = { ok: 'circle-check', warn: 'loader-circle', caution: 'triangle-alert', error: 'circle-x', idle: 'circle-minus', info: 'circle-dot' };
 const STATE_COLOR = { warn: 'bl-icon--warn', caution: 'bl-icon--warn', error: 'bl-icon--error' };
+// The mark of a link state, the same in the header, the router list and Settings > Routers.
+export function stateMark(state) {
+  const glyph = icon(STATE_GLYPH[state]);
+  if (STATE_COLOR[state]) glyph.classList.add(STATE_COLOR[state]);
+  return glyph;
+}
 export function setDot(dotEl, textEl, [state, text], { base, label = text, count = '' } = {}) {
   if (dotEl.dataset.base !== base) {
     dotEl.dataset.base = base;
@@ -843,12 +849,10 @@ export function setDot(dotEl, textEl, [state, text], { base, label = text, count
   }
   if (dotEl.dataset.state !== state) {
     dotEl.dataset.state = state;
-    const glyph = icon(STATE_GLYPH[state]);
-    dotEl.children[1].replaceChildren(glyph);
-    for (const n of [dotEl.firstElementChild, glyph]) {
-      n.classList.remove(...Object.values(STATE_COLOR));
-      if (STATE_COLOR[state]) n.classList.add(STATE_COLOR[state]);
-    }
+    dotEl.children[1].replaceChildren(stateMark(state));
+    const own = dotEl.firstElementChild.classList;
+    own.remove(...Object.values(STATE_COLOR));
+    if (STATE_COLOR[state]) own.add(STATE_COLOR[state]);
   }
   if (dotEl.children[2].textContent !== count) dotEl.children[2].textContent = count;
   if (dotEl.getAttribute('aria-label') !== label) dotEl.setAttribute('aria-label', label);

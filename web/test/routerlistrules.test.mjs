@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   LIST_KEY,
   addKey,
@@ -96,11 +97,11 @@ test('routerDisplay: the prefix and the Router title, or Router and the prefix w
 
 test('linkState: the link in words; only Down and Never connected are red, and Connected has no color', () => {
   assert.equal(linkState({ link: '' }, true), null);
-  assert.deepEqual(linkState({ link: 'up' }, false), { key: 'connected', word: 'Connected', glyph: 'circle-check', state: '' });
-  assert.deepEqual(linkState({ link: 'connecting', err: '' }, false), { key: 'connecting', word: 'Connecting', glyph: 'loader-circle', state: 'warn' });
-  assert.deepEqual(linkState({ link: 'connecting', err: 'refused' }, true), { key: 'down', word: 'Down', glyph: 'circle-x', state: 'error' });
-  assert.deepEqual(linkState({ link: 'down', err: 'refused' }, true), { key: 'down', word: 'Down', glyph: 'circle-x', state: 'error' });
-  assert.deepEqual(linkState({ link: 'down', err: 'refused' }, false), { key: 'never', word: 'Never connected', glyph: 'circle-x', state: 'error' });
+  assert.deepEqual(linkState({ link: 'up' }, false), { key: 'connected', word: 'Connected', state: '' });
+  assert.deepEqual(linkState({ link: 'connecting', err: '' }, false), { key: 'connecting', word: 'Connecting', state: 'warn' });
+  assert.deepEqual(linkState({ link: 'connecting', err: 'refused' }, true), { key: 'down', word: 'Down', state: 'error' });
+  assert.deepEqual(linkState({ link: 'down', err: 'refused' }, true), { key: 'down', word: 'Down', state: 'error' });
+  assert.deepEqual(linkState({ link: 'down', err: 'refused' }, false), { key: 'never', word: 'Never connected', state: 'error' });
   assert.deepEqual(linkState({ link: 'connecting', err: 'refused' }, false).word, 'Never connected');
 });
 
@@ -123,4 +124,13 @@ test('orderStep: Alt and an arrow move a router one place', () => {
   assert.equal(orderStep('ArrowRight'), 1);
   assert.equal(orderStep('ArrowDown'), 1);
   assert.equal(orderStep('Home'), 0);
+});
+
+test('the header, the router list and Settings take the mark of a link from stateMark', () => {
+  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  assert.match(read('core.js'), /children\[1\]\.replaceChildren\(stateMark\(/);
+  for (const f of ['statusinfo.js', 'settingsrouterdetail.js']) {
+    assert.match(read(f), /stateMark\(/, f);
+    assert.doesNotMatch(read(f), /bl-dot|circle-check|loader-circle/, f);
+  }
 });

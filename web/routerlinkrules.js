@@ -31,7 +31,7 @@ export function routerLink(s, uid, prefix, title, addr, link, err, never = false
     ...base,
     link: known ? link : '',
     state: known ? STATE[link] || 'idle' : 'idle',
-    word: known ? WORD[link] || link : 'unknown',
+    word: known ? WORD[link] || link : 'not known',
     err: link !== 'up' ? err || '' : '',
     never: false,
   };
@@ -66,7 +66,7 @@ export function barMark(list) {
   else if (allUp(list)) state = 'ok';
   if (n === 1) return { state, word: 'Router', aria: `Router ${list[0].word}`, down };
   if (down) return { state, word: `${down} of ${n} down`, aria: `Routers: ${down} of ${n} down`, down };
-  const aria = { ok: `Routers: all ${n} connected`, warn: 'Routers connecting', idle: 'Routers unknown' }[state];
+  const aria = { ok: `Routers: all ${n} connected`, warn: 'Routers connecting', idle: 'Routers not known' }[state];
   return { state, word: 'Routers', aria, down };
 }
 

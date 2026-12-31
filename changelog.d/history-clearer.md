@@ -3,3 +3,4 @@
 - A Group in History names its first two destinations and how many more it has ("MON 1, MON 2 +1"), and its button says "Show 3 routes".
 - An undone row in History says so one time ("undone by #8") and has the status Undone. Its Undo is off, and its tip says which row undid it.
 - In the Communication Log, a panel that lost its link has the result "Lost", not "Done". "Problems only" shows it too.
+- A Router link has the same mark in the header, the router list and Settings > Routers: a check for a connected router. Before, the list had a dot.

@@ -44,7 +44,7 @@ Level colors are identity, and level 1's default green is a stated exception to 
 | Staged destination (orange) | `--bl-view`, `--bl-view-idle`, `sode-badge--staged` | A staged destination on the main page and on a Grid: its chip in the Staged list (the `--bl-view-idle` tint), the staged label under a Grid panel destination and the "Staged" badge of a plan item in the Confirm (decision G8). The buttons of a panel do not use it (see Panels). The Take control stays amber | "Staged" |
 | Override (blue, the kit's royal) | `--bl-status-override` (`.sode__stepframe`, `.sode__stepbar`) | Stepped in: the border and bar while a user is stepped in as another user. The kit's override is an override that is in force, and Step in puts aside the user who signed in. The keyboard cursor mark (`sode-cursor`) and the pick rings use it too (owner 2026-12-19) | "Bo stepped in" with Step out in the bar |
 | Busy (the kit's info blue, dashed) | `bl-state-busy` | A Settings Save between the press and the server's answer. Nothing else | "Saving…" in the save bar |
-| No data (purple) | `--bl-status-idle`, `bl-badge--idle`, `bl-dot--idle` | A state that Sode does not know yet: a Router link before its first state comes, router names before Sode reads them, and a bar with no data in the uptime strip. Nothing else is purple | The words ("unknown"), the `circle-minus` state glyph |
+| No data (purple) | `--bl-status-idle`, `bl-badge--idle`, `bl-dot--idle` | A state that Sode does not know yet: a Router link before its first state comes, router names before Sode reads them, and a bar with no data in the uptime strip. Nothing else is purple | The words ("not known"), the `circle-minus` state glyph |
 
 Healthy states are neutral:
 
