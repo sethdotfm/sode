@@ -365,7 +365,7 @@ function renderLast() {
     return b;
   });
   $('m-last-row').hidden = k !== 'lvl' && (!chips.length || !view.classList.contains('sode-m--typing'));
-  // The Levels step has no Next, so Select All has its half of the row.
+  // The Levels step has no Next, so All levels has its half of the row.
   $('m-last').replaceChildren(...(k === 'lvl' ? [chips[0] || el('span'), allBtn] : chips));
 }
 

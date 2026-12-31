@@ -1,9 +1,10 @@
-import { $, emit } from './core.js';
+import { $, S, emit } from './core.js';
 import { chord, modChord, undoKey, redoKey, ctrlChar, browseStep } from './keys.js';
 import { layout } from './layout.js';
 import { flipped } from './device.js';
 import { levelsShown } from './levelview.js';
 import { keyListTab } from './shortcuts.js';
+import { ROUTER_CHORD } from './boxrouter.js';
 
 // A box with text keeps the OS text-undo and text-redo chords for its typing.
 const typedUndo = (e, undo) => undo.own && e.target instanceof HTMLInputElement && !!e.target.value;
@@ -110,6 +111,13 @@ export function desktopKeys({
       if (typedUndo(e, step)) return;
       e.preventDefault();
       step.run();
+      return;
+    }
+
+    // With one router there is no button, and a Mac types the character of Option+r.
+    if (b && S.routers.length > 1 && chord(e) === ROUTER_CHORD) {
+      e.preventDefault();
+      if (!e.repeat) b.router.step();
       return;
     }
 

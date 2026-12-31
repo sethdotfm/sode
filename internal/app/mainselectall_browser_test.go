@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// The Levels box's Select All keeps one size when its words change to Select None, at every Scale and Density.
+// The Levels box's All levels keeps one size when its words change to No levels, at every Scale and Density.
 func TestChromeSelectAllKeepsItsSize(t *testing.T) {
 	b := startBrowser(t)
 	a := simApp(t, startSim(t))
@@ -26,15 +26,15 @@ func TestChromeSelectAllKeepsItsSize(t *testing.T) {
 			px, _ := strconv.ParseFloat(scale, 64)
 			rootIs(b, at, px*0.16)
 			laidOut(b)
-			b.eval(`(() => { const a = document.getElementById('lvl-all'); if (a.innerText.includes('None')) a.click(); return true; })()`)
-			b.waitFor(at+": Select All", words+` === 'Select All'`)
+			b.eval(`(() => { const a = document.getElementById('lvl-all'); if (a.innerText.includes('No')) a.click(); return true; })()`)
+			b.waitFor(at+": All levels", words+` === 'All levels'`)
 			all := b.eval(size)
 			b.eval(`document.getElementById('lvl-all').click(); true`)
-			b.waitFor(at+": Select None", words+` === 'Select None'`)
+			b.waitFor(at+": No levels", words+` === 'No levels'`)
 			if none := b.eval(size); none != all {
-				t.Errorf("%s: Select None is %v, Select All is %v, want one size", at, none, all)
+				t.Errorf("%s: No levels is %v, All levels is %v, want one size", at, none, all)
 			}
-			b.noClip(at+": Select None", "#lvl-all")
+			b.noClip(at+": No levels", "#lvl-all")
 			if x := b.boxes("#lvl-all > span:last-child > span:first-child"); math.IsNaN(x[0].Left) {
 				t.Errorf("%s: no word box", at)
 			}

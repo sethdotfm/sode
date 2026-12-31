@@ -17,10 +17,10 @@ func TestChromePhoneRouterButton(t *testing.T) {
 	waitRouterRead(t, a, key, uids[1], "Truck Mon")
 	v := phoneViews[3]
 	b.phoneOpen(v, srv.URL)
-	b.waitFor("the button", `document.getElementById('m-src-router').textContent === 'Router A' && document.getElementById('m-src-router').offsetParent !== null`)
+	b.waitFor("the button", `document.getElementById('m-src-router').innerText === 'Router A' && document.getElementById('m-src-router').offsetParent !== null`)
 	b.shot("rest")
 	b.phoneTap("#m-src-router")
-	b.waitFor("router B", `document.getElementById('m-src-router').textContent === 'Router B' && document.getElementById('m-dst-router').textContent === 'Router A'`)
+	b.waitFor("router B", `document.getElementById('m-src-router').innerText === 'Router B' && document.querySelector('#m-dst-router .sode__allword > span').textContent === 'Router A'`)
 	b.phoneType(v, "src", "12")
 	b.waitFor("the number is on router B", `/Truck Cam/.test(document.querySelector('#m-matches [aria-selected="true"]')?.textContent)`)
 	b.shot("typing")
@@ -58,7 +58,7 @@ func TestChromePhoneRouterList(t *testing.T) {
 			t.Errorf("%s: %s", v, bad)
 		}
 		b.phoneTap(fmt.Sprintf(item, 3))
-		b.waitFor("router C", `document.getElementById('m-src-router').textContent === 'Router C' && document.getElementById('m-src').value === 'C.CAM' && !!document.querySelector('.sode-m__router--src .sode__router-menu[hidden]')`)
+		b.waitFor("router C", `document.getElementById('m-src-router').innerText === 'Router C' && document.getElementById('m-src').value === 'C.CAM' && !!document.querySelector('.sode-m__router--src .sode__router-menu[hidden]')`)
 		b.eval(`localStorage.removeItem('sode-box-routers'); document.getElementById('m-cancel').click(); document.activeElement.blur(); true`)
 	}
 	b.check()

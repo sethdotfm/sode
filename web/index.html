@@ -148,10 +148,12 @@
             <input id="lvl" class="bl-input sode__input sode-role sode-role--levels" spellcheck="false">
             <span class="sode__key-note" aria-hidden="true"><kbd>f</kbd></span>
           </span>
-          <div class="sode__picker">
-            <div class="sode__levels" id="lvl-pick" role="group" aria-label="Pick levels"></div>
+          <div class="sode__lvlrow">
+            <div class="sode__picker">
+              <div class="sode__levels" id="lvl-pick" role="group" aria-label="Pick levels"></div>
+            </div>
+            <button type="button" class="bl-btn sode__all" id="lvl-all" tabindex="-1"><span class="sode__allword"><span>All levels</span><span class="sode__allword-ghost" aria-hidden="true">No levels</span></span></button>
           </div>
-          <button type="button" class="bl-btn sode__all" id="lvl-all" tabindex="-1"><span>Select</span><span>All</span></button>
         </div>
         <div class="sode__box sode__box--take">
           <div class="sode__box-head" aria-hidden="true"><span class="bl-label sode__label">&nbsp;</span></div>
@@ -901,7 +903,7 @@
         </div>
       </div>
       <!-- Part of the open picker: only while a field has the focus, and on the Levels step. -->
-      <div class="sode-m__last" id="m-last-row" hidden><div class="sode-m__last-chips" id="m-last" data-m-touch="chip"><button type="button" class="bl-btn bl-btn--sm" id="m-all" tabindex="-1"><span>Select</span><span>All</span></button></div></div>
+      <div class="sode-m__last" id="m-last-row" hidden><div class="sode-m__last-chips" id="m-last" data-m-touch="chip"><button type="button" class="bl-btn bl-btn--sm" id="m-all" tabindex="-1">All levels</button></div></div>
       <div class="sode-m__bar" id="m-bar" data-step="src">
         <div class="sode-m__bar-head">
           <!-- One place for the step and its refusal, so "No match" moves nothing. -->
@@ -1006,6 +1008,7 @@
         <dt><kbd data-key="mod">Ctrl</kbd>+click</dt><dd>Add a destination from History or the match list</dd>
         <dt><kbd data-key="ctrl+s">Ctrl+s</kbd> <kbd data-key="ctrl+d">Ctrl+d</kbd> <kbd data-key="ctrl+f">Ctrl+f</kbd></dt><dd>Last take's source, destination, levels</dd>
         <dt><kbd data-key="ctrl+shift+s">Ctrl+Shift+s</kbd> <kbd data-key="ctrl+shift+d">Ctrl+Shift+d</kbd></dt><dd>Next source, destination</dd>
+        <dt><kbd data-key="alt+r">Alt+r</kbd></dt><dd>With two or more routers, in the Source or Destination box: change the router of that box. Two routers: go to the other one. More: open the list of the routers</dd>
         <dt><kbd>Enter</kbd></dt><dd>Take: the staged routes and the route in the boxes, in one Confirm</dd>
         <dt><kbd data-key="mod+z">Ctrl+z</kbd></dt><dd>Undo the last take or Free Protect from this browser. Each press goes one take further back</dd>
         <dt><kbd data-key="mod+shift+z">Ctrl+Shift+z</kbd></dt><dd>Redo the last take that the undo key undid. Each press goes one take further forward</dd>

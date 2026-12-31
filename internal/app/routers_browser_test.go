@@ -108,7 +108,7 @@ func TestChromeMainPatchesTwoRouters(t *testing.T) {
 	}
 
 	// Router A: with two routers, every match shows its prefix.
-	b.waitFor("each box shows its default router", `document.getElementById('src-router').textContent === 'Router A' && !document.getElementById('dst-router').hidden`)
+	b.waitFor("each box shows its default router", `document.getElementById('src-router').innerText === 'Router A' && !document.getElementById('dst-router').hidden`)
 	pick("src", simSrcName, "A.11 "+simSrcName)
 	pick("dst", "DSM1", "A.3 DSM1")
 	take()
@@ -118,7 +118,7 @@ func TestChromeMainPatchesTwoRouters(t *testing.T) {
 	// box's default router makes a bare number a number on router B. This browser keeps it after a reload.
 	pick("src", "B12", "B.12 Stage Cam")
 	b.eval(`document.getElementById('dst-router').click(); true`)
-	b.waitFor("the Destination box's default router is B", `document.getElementById('dst-router').textContent === 'Router B'`)
+	b.waitFor("the Destination box's default router is B", `document.getElementById('dst-router').innerText === 'Router B'`)
 	pick("dst", "4", "B.4 Stage Mon")
 	b.waitFor("the route view shows router B's tally", `document.getElementById('dst-under').textContent.includes('Currently on B.4 Stage Mon')`)
 	take()
@@ -139,7 +139,7 @@ func TestChromeMainPatchesTwoRouters(t *testing.T) {
 		return o.length > 0 && o.every((x) => x.textContent.trim().startsWith('B.')); })()`)
 	pick("src", "B.12 Stage", "B.12 Stage Cam")
 	b.open(srv.URL + "/")
-	b.waitFor("the default router stays after a reload", `document.getElementById('dst-router')?.textContent === 'Router B' && document.getElementById('src-router').textContent === 'Router A'`)
+	b.waitFor("the default router stays after a reload", `document.getElementById('dst-router')?.innerText === 'Router B' && document.getElementById('src-router').innerText === 'Router A'`)
 	b.check()
 }
 

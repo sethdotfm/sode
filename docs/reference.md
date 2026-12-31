@@ -105,6 +105,7 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | Boxes | Ctrl*+click | Add a destination from History or the match list |
 | Boxes | Ctrl+s, Ctrl+d, Ctrl+f | Fill the source, destination or levels of the last take |
 | Boxes | Ctrl+Shift+s, Ctrl+Shift+d | Fill the next source or destination |
+| Boxes | Alt+r | With two or more routers, in the Source or Destination box: change the router of that box. With three or more, it opens the list of the routers |
 | Boxes | Enter | Take: the staged routes and the route in the boxes, in one Confirm |
 | Boxes | Ctrl*+z, Ctrl*+Shift+z | Undo or redo the last take from this browser. Each press goes one take further |
 | Boxes | Ctrl+e | Open or close the Grid popup |
