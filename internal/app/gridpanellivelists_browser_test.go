@@ -43,10 +43,10 @@ func TestChromeGridPanelLiveLists(t *testing.T) {
 		return d.width > 300 && sc.right <= d.left + 1 && sc.width < gridW - 300 && d.top >= deck.bottom - 1 && liveBand() === bandWas &&
 			document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2) === take;
 	})()`)
-	b.waitFor("Edit lists opens the drawer with the editor's own Sources list, which has height, and Add from the router folds away with nothing to add", `(() => {
+	b.waitFor("Edit lists opens the drawer with the editor's own Sources list, which has height, and Add from the router says that nothing is left to add", `(() => {
 		const d = document.getElementById('ed-live-drawer');
 		return d.classList.contains('bl-drawer--open') && !d.inert && document.getElementById('ed-live-lists').getAttribute('aria-pressed') === 'true' && d.contains(document.getElementById('ed-sources-col'))
-			&& document.getElementById('ed-sources-list').clientHeight > 0 && document.querySelector('#ed-sources-col .sode-rlist').hidden
+			&& document.getElementById('ed-sources-list').clientHeight > 0 && document.getElementById('ed-sources-router').hidden && document.getElementById('ed-sources-router-empty').textContent === 'All sources are on the panel.'
 			&& !!document.getElementById('ed-sources-list').offsetParent && !document.getElementById('ed-destinations-list').offsetParent;
 	})()`)
 	b.waitFor("the drawer has its full width", `document.getElementById('ed-live-drawer').getBoundingClientRect().width > 300`)

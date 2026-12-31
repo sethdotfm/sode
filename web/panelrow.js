@@ -1,9 +1,10 @@
 // What the row over the cells of a Buttons panel says (#panel-status), and the count on its Take. Pure. The order is one
 // rule, rowSays: a failure, then a status, then a line that helps. The destination that a press changes stands before
-// each of them, since no other text is allowed to hide it. On a Multiview Page and a Source Page the line says what to do.
+// each of them, since no other text is allowed to hide it. The line says what Take sends, else what to do next.
 import { errorText, undoneText, routersDownText } from './panelrules.js';
+import { pagesOf } from './panelpages.js';
 import { isPip, pipOf, pageRole } from './multiviewrules.js';
-import { undoneOf, resultShown, currentSource } from './panelmodel.js';
+import { undoneOf, resultShown, armed, takeWhy, routed } from './panelmodel.js';
 
 // The words of the Instant hint in sidebarrules.js (test/panelrow.test.mjs).
 export const INSTANT_LINE = 'A press sends the route at once.';
@@ -17,11 +18,12 @@ function hiddenTargets({ st, cells }) {
   return (st.fixed || (st.view ? [st.view.dst] : [])).filter((dst) => !onPage(cells, dst));
 }
 
-function targetText(ctx) {
+const listed = (dsts, names) => (dsts.length > 3 ? `${dsts.length} destinations: ` : '') + dsts.map(names.destination).join(', ');
+
+// said: the destinations that the rest of the line names.
+function targetText(ctx, said = []) {
   const dsts = hiddenTargets(ctx);
-  if (!dsts.length) return '';
-  const list = dsts.map(ctx.names.destination).join(', ');
-  return dsts.length > 3 ? `Changing ${dsts.length} destinations: ${list}.` : `Changing ${list}.`;
+  return dsts.every((dst) => said.includes(dst)) ? '' : `Changing ${listed(dsts, ctx.names)}.`;
 }
 
 // A failed Result shows in its own cell. This is for one with no cell on this Page.
@@ -34,21 +36,55 @@ function failedElsewhere({ st, cells, names, now }) {
   return `Failed on ${failed.map(names.destination).join(', ')}${why}`;
 }
 
-// The next step on a Page of Multiview. With no window open, a Source Page cannot take a source press.
-function stepText({ st, panel, cells, names, env, now }) {
-  const { multiview, source } = pageRole(panel, st.page);
-  if (!multiview && !source) return '';
-  const sources = has(cells, 'source');
-  if (sources && st.view) {
-    const name = names.destination(st.view.dst);
-    const result = resultShown(st, st.view.dst, now)?.result;
-    const { src } = st.results[st.view.dst] || {};
-    // Only while the router still shows it there: another person can change it in the same seconds.
-    if ((result === 'connected' || result === 'already') && currentSource(env, st) === src) return `${names.source(src)} is now in ${name}.`;
-    return env?.protectedDsts.has(st.view.dst) ? `${name} is protected. Choose a different window.` : `Choose a source for ${name}.`;
+// What Take sends. A Take that is off says why.
+function stagedText({ st, panel, cells, names, env }) {
+  if (st.mode !== 'take' || !st.staged.length) return '';
+  const one = (x) => `${names.source(x.src)} to ${names.destination(x.dst)}`;
+  if (st.busy) return st.sent.length === 1 ? `Sending: ${one(st.sent[0])}.` : `Sending ${st.sent.length} routes.`;
+  const [x, ...more] = st.staged;
+  const count = takeCount({ st, cells });
+  const what = more.length
+    ? `${st.staged.length} routes are staged.`
+    : count
+      ? `Staged: ${one(x)}.`
+      : `${names.source(x.src)} is staged for ${names.destination(x.dst)}.`;
+  if (!has(cells, 'take')) return what;
+  return `${what} ${armed(st, env) ? `Press Take${count ? ` ${count}` : ''}.` : takeWhy(st, env, panel)}`;
+}
+
+// Only while the router still shows it there: another person can change it before the next press.
+function takenText({ st, names, env }) {
+  const [x, ...more] = st.taken;
+  if (more.length) return `${st.taken.length} routes taken.`;
+  return x && routed(env, x) ? `${names.source(x.src)} is now in ${names.destination(x.dst)}.` : '';
+}
+
+function chooseText({ st, panel, cells, names, env }, dsts, windows) {
+  if (dsts.length) {
+    const held = dsts.find((dst) => env.protectedDsts.has(dst));
+    if (held === undefined) return `Choose a source for ${listed(dsts, names)}.`;
+    return `${names.destination(held)} is protected.${st.fixed ? '' : ` Choose a different ${windows ? 'window' : 'destination'}.`}`;
   }
-  if (multiview) return 'Choose a window to change.';
-  return sources ? 'Choose a window first.' : '';
+  if (windows) return 'Choose a window to change.';
+  const anywhere = pagesOf(panel).flatMap((p) => p.cells || []);
+  return has(cells, 'preset') && !has(anywhere, 'destination') ? 'Choose a preset.' : 'Choose a destination.';
+}
+
+// { lead, text }: the next step, and what Take sends or sent. A window with a staged source has no next step but Take.
+function stepText(ctx) {
+  const { st, panel, cells } = ctx;
+  const { multiview, source } = pageRole(panel, st.page);
+  const windows = multiview || source;
+  if (!windows && st.mode !== 'take') return { lead: targetText(ctx), text: '' };
+  const staged = stagedText(ctx);
+  const text = staged || takenText(ctx);
+  const routes = staged ? st.staged : text ? st.taken : [];
+  // A press on a window opens its Page, so a Page of windows alone has none open.
+  const chosen = st.fixed || (st.view && (!multiview || has(cells, 'source')) ? [st.view.dst] : []);
+  const open = text && st.fixed ? [] : chosen.filter((dst) => !routes.some((x) => x.dst === dst));
+  const said = [...open, ...(routes.length === 1 ? [routes[0].dst] : [])];
+  const lead = [targetText(ctx, said), open.length || !text ? chooseText(ctx, open, windows) : ''].filter(Boolean).join(' ');
+  return { lead, text };
 }
 
 const SENDERS = { source: 'a source', preset: 'a preset', undo: 'Undo' };
@@ -61,10 +97,16 @@ function instantText({ st, panel, cells }) {
   return `A press on ${senders.map((k) => SENDERS[k]).join(' or ')} sends the route at once.`;
 }
 
+const pressError = ({ st, panel, names }) => {
+  const { multiview, source } = pageRole(panel, st.page);
+  return errorText(st.error, names, multiview || source);
+};
+// A source pressed first is a wrong order and no failure.
+const needsChoice = (st) => st.error?.code === 'no-destination' && !st.error.unsent;
+
 function failure(ctx) {
   const undone = undoneOf(ctx.st, ctx.now);
-  const { multiview, source } = pageRole(ctx.panel, ctx.st.page);
-  return errorText(ctx.st.error, ctx.names, multiview || source) || (undone?.failed.length ? undoneText(undone, ctx.names) : '') || failedElsewhere(ctx);
+  return (needsChoice(ctx.st) ? '' : pressError(ctx)) || (undone?.failed.length ? undoneText(undone, ctx.names) : '') || failedElsewhere(ctx);
 }
 
 // A window has the words of its cell in each text.
@@ -77,16 +119,21 @@ export function rowSays(all) {
   const { st, names, now, cells, places, down, why, ask, banner, ended } = ctx;
   if (ended) return { lead: '', text: '', kind: 'info' };
   const undone = undoneOf(st, now);
+  const isDown = routersDownText(places, down, cells);
   const status = [
     ['error', failure(ctx)],
+    ['info', needsChoice(st) && pressError(ctx)],
     ['info', why],
     ['info', ask],
     ['ok', undone && undoneText(undone, names)],
-    ['error', routersDownText(places, down, cells)],
+    ['error', isDown],
   ].find((x) => x[1]);
-  const step = status || banner ? '' : stepText(ctx);
-  const [kind, text] = status || ['info', instantText(ctx)];
-  return { lead: step || targetText(ctx), text, kind };
+  const staged = stagedText(ctx);
+  const step = stepText(ctx);
+  // A down router can stay down for the whole show, so what Take sends stays beside it.
+  if (status) return { lead: status[1] === isDown && staged ? `${step.lead} ${staged}`.trim() : targetText(ctx), text: status[1], kind: status[0] };
+  if (banner) return { lead: targetText(ctx), text: staged || instantText(ctx), kind: 'info' };
+  return { lead: step.lead, text: [step.text, instantText(ctx)].filter(Boolean).join(' '), kind: 'info' };
 }
 
 // The number on Take: how many routes it sends, when that is more than one or this Page does not name one of them. 0 for

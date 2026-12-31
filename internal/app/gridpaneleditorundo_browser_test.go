@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"testing"
 )
 
@@ -83,6 +84,28 @@ func TestChromeGridPanelEditorUndo(t *testing.T) {
 	b.eval(`document.getElementById('ed-sources-list').focus(); true`)
 	redo()
 	b.waitFor("redo from the list", `said() === 'Redid move.' && order('sources') === '0,1,3,2,4,5'`)
+
+	// Clear says what it removed and keeps the focus in the column, so undo needs no click.
+	clear := func() {
+		b.eval(`document.getElementById('ed-sources-clear').focus(); document.getElementById('ed-sources-clear').click(); true`)
+		b.waitFor("Clear says how many it removed, with Undo", `/^Removed \d+ sources\.$/.test(document.getElementById('ed-sources-removed').textContent) && !!document.getElementById('ed-sources-undo').offsetParent && document.getElementById('ed-sources-state').textContent === '0'`)
+		b.waitFor("the focus is on the empty list", `document.activeElement.id === 'ed-sources-empty'`)
+	}
+	rows := b.eval(`document.getElementById('ed-sources-state').textContent`)
+	back := fmt.Sprintf(`document.getElementById('ed-sources-state').textContent === %q && !document.getElementById('ed-sources-undo').offsetParent && document.activeElement.id === 'ed-sources-list'`, rows)
+	clear()
+	undo()
+	b.waitFor("Ctrl+Z right after Clear puts the rows back", back)
+	clear()
+	b.eval(`document.getElementById('ed-sources-undo').click(); true`)
+	b.waitFor("the Undo button puts them back too", back)
+	clear()
+	b.eval(`document.activeElement.blur(); true`)
+	undo()
+	b.waitFor("Ctrl+Z works with the focus on nothing", `document.getElementById('ed-sources-state').textContent !== '0'`)
+	redo()
+	b.waitFor("redo too", `document.getElementById('ed-sources-state').textContent === '0'`)
+	undo()
 
 	// The Live Editor saves first, and the stack stays.
 	b.eval(`

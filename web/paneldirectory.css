@@ -28,6 +28,9 @@
   flex: 0 1 24rem;
   min-width: 0;
 }
+.sode-pub__down {
+  margin: 0;
+}
 .sode-pub__note {
   margin: 0;
   min-height: 1lh;

@@ -49,7 +49,7 @@ func TestChromePanelWatchToast(t *testing.T) {
 	if c := keepalive(a, id, ana, "Lobby tablet"); c != 200 {
 		t.Fatalf("keepalive %d", c)
 	}
-	b.waitFor("online mark", `document.querySelector('[data-online]')?.textContent === 'All online'`)
+	b.waitFor("online mark", `document.querySelector('[data-online]')?.textContent === 'Open on 1 screen'`)
 	b.waitFor("instance watch box", `!!document.querySelector('[data-watch-instance="Lobby tablet"]')`)
 	b.waitFor("the watch of the panel is for its instance too", `document.querySelector('[data-watch-instance="Lobby tablet"]').checked`)
 	watchInst(t, a, id, ana, "Lobby tablet", 204)
@@ -60,6 +60,7 @@ func TestChromePanelWatchToast(t *testing.T) {
 	b.waitFor("toast title links to the panel", fmt.Sprintf(`document.querySelector('[data-panel-toast="lost"] a')?.getAttribute('href') === 'panels/%s'`, id))
 	first, _ := b.eval(`document.querySelector('[data-panel-toast="lost"] .bl-toast__msg').textContent`).(string)
 	b.waitFor("the silence counts up", fmt.Sprintf(`document.querySelector('[data-panel-toast="lost"] .bl-toast__msg').textContent !== %q`, first))
+	b.waitFor("the list says that the link is lost", `document.querySelector('[data-online]').textContent === '1 of 1 screen lost'`)
 	b.waitFor("last seen wording", `/last seen/.test(document.getElementById('panels-open')?.textContent || '')`)
 	b.shot("lost")
 
@@ -71,6 +72,11 @@ func TestChromePanelWatchToast(t *testing.T) {
 	b.waitFor("badge gone", `document.querySelector('[data-panel-badge]').hidden`)
 	b.shot("back")
 
+	b.waitFor("only the sentence in the first hour", `/1 drop/.test(document.getElementById('panels-open').textContent) && !document.querySelector('#panels-open .sode-up__bar')`)
+	skew.Store(int64(61 * time.Minute))
+	if c := keepalive(a, id, ana, "Lobby tablet"); c != 200 {
+		t.Fatalf("keepalive %d", c)
+	}
 	b.waitFor("uptime strip", `document.querySelectorAll('#panels-open .sode-up__bar').length === 96 && /1 drop/.test(document.getElementById('panels-open').textContent)`)
 	b.eval(`document.querySelectorAll('.bl-toast').forEach((t) => t.remove()); document.getElementById('panels-open').scrollIntoView()`)
 	b.shot("uptime")
@@ -82,7 +88,7 @@ func TestChromePanelWatchToast(t *testing.T) {
 	}
 	b.shot("hidden")
 	b.eval(`document.querySelector('[data-show-hidden]').click()`)
-	b.waitFor("shown again", `!!document.querySelector('[data-hide-instance="Lobby tablet"]') && document.querySelector('[data-online]').textContent === 'All online'`)
+	b.waitFor("shown again", `!!document.querySelector('[data-hide-instance="Lobby tablet"]') && document.querySelector('[data-online]').textContent === 'Open on 1 screen'`)
 	b.check()
 }
 

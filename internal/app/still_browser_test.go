@@ -459,19 +459,20 @@ func stillRun(t *testing.T, cases []stillCase) {
 		return stillPage{tab: b, url: srv.URL, panel: panel, buttons: buttons, grid: grid}
 	}
 	var p stillPage
+	signed := false // set in the case, since -run can leave out the first ones
 	for _, c := range cases {
-		fresh := p.tab == nil
-		if fresh {
-			p = start()
+		if p.tab == nil {
+			p, signed = start(), false
 		}
 		ok := t.Run(c.name, func(sub *testing.T) {
 			b := p.tab
 			b.t = sub
 			defer func() { b.t = t }()
-			if fresh {
+			if !signed {
 				p.home(false)
 				p.click("#settings-open")
 				signInSettings(b)
+				signed = true
 			}
 			c.open(p)
 			b.pressHoldsStill(c.name, c.root, c.press, c.until)

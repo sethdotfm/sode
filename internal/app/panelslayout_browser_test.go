@@ -23,7 +23,7 @@ func TestChromePanelsListLayout(t *testing.T) {
 	}
 	studio := makePanel(t, a, ana, `{"name":"Studio A"}`)
 	makePanel(t, a, ana, `{"name":"Two rows","rows":2,"cols":8}`)
-	makePanel(t, a, ana, `{"name":"Square","rows":4,"cols":4}`)
+	makePanel(t, a, ana, `{"name":"Square","rows":4,"cols":4,"cells":[{"r":1,"c":1,"rs":2,"cs":2,"kind":"destination","n":1},{"r":1,"c":3,"rs":2,"cs":2,"kind":"destination","n":2},{"r":3,"c":1,"rs":2,"cs":2,"kind":"destination","n":3},{"r":4,"c":4,"kind":"source","n":1},{"r":3,"c":4,"kind":"take"}]}`)
 	makePanel(t, a, ana, gridBody(t, `{"name":"Small grid","type":"grid","settings":{"mode":"take","levels":[1]},"sources":`+members(4)+`,"destinations":`+members(2)+`}`))
 	makePanel(t, a, ana, gridBody(t, `{"name":"Large grid","type":"grid","settings":{"mode":"take","levels":[1]}}`))
 	// Two of Sode's own panel pages hold their streams, and a third page has no key.
@@ -52,6 +52,13 @@ func TestChromePanelsListLayout(t *testing.T) {
 	b.waitFor("five rows", `document.querySelectorAll('.sode-ov__item').length === 5`)
 	row := func(id string) string { return `document.querySelector('.sode-ov__item[data-id="` + id + `"]')` }
 	b.eval(row(studio) + `.click(); true`)
+	b.waitFor("the picture of a panel with three windows: three shapes in the Destination color, one source in its color, and blank squares", `(() => {
+		const t = [...document.querySelectorAll('.sode-ov__item')].find((n) => n.textContent.includes('Square')).querySelector('.sode-ov__thumb');
+		const of = (k) => [...t.querySelectorAll('.sode-ov__' + k)];
+		const token = (name) => { const x = document.body.appendChild(document.createElement('i')); x.style.background = 'var(' + name + ')'; const c = getComputedStyle(x).backgroundColor; x.remove(); return c; };
+		const fill = (n) => getComputedStyle(n).backgroundColor;
+		return of('k-destination').length === 3 && of('k-destination').every((n) => fill(n) === token('--bl-dest')) && fill(of('k-source')[0]) === token('--bl-source') &&
+			of('blank').length === 2 && of('blank').every((n) => fill(n) === 'rgba(0, 0, 0, 0)'); })()`)
 	b.waitFor("Open now with three instances", `document.querySelectorAll('#panels-open .sode-ov__inst').length === 3 && !!document.querySelector('#panels-open [data-reload-all]')`)
 	b.eval(`document.activeElement.blur(); true`)
 	b.shot("detail")
@@ -74,7 +81,7 @@ func TestChromePanelsListLayout(t *testing.T) {
 	if got := text(`.sode-ov__item:not([data-id="` + studio + `"]) [data-online]`); got != "Not open" {
 		t.Errorf("a panel with no instance reads %q", got)
 	}
-	if got := text(`.sode-ov__item[data-id="` + studio + `"] [data-online]`); got != "All online" {
+	if got := text(`.sode-ov__item[data-id="` + studio + `"] [data-online]`); got != "Open on 2 screens" {
 		t.Errorf("a panel with every instance online reads %q", got)
 	}
 	if got := text(`.sode-ov__item[data-id="` + studio + `"] .sode-ov__muted`); got != "You · User sign-in" {
@@ -148,6 +155,15 @@ func TestChromePanelsListLayout(t *testing.T) {
 	}
 	if n, _ := b.eval(`getComputedStyle(document.querySelector('.sode-ov__big')).gridTemplateColumns.split(' ').length`).(float64); n != 1 {
 		t.Errorf("the detail keeps %v columns at 960 px", n)
+	}
+	for _, w := range []int{1280, 960, 320} {
+		sizeTo(b, w, 900)
+		b.eval(del + `.click(); true`)
+		b.waitFor("Delete armed again", del+`?.textContent.trim() === 'Press again to delete'`)
+		b.shot(fmt.Sprintf("armed-%d", w))
+		b.noClip(fmt.Sprintf("the armed Delete at %d px", w), ".sode-ov__acts .bl-btn")
+		b.eval(row(studio) + `.click(); true`)
+		b.waitFor("Delete disarmed again", del+`?.textContent.trim() === 'Delete'`)
 	}
 	b.check()
 }

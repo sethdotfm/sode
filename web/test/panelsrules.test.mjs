@@ -5,6 +5,7 @@ import {
   actionsFor,
   deleteStep,
   thumbCells,
+  thumbBlanks,
   actsText,
   actsShort,
   hasClient,
@@ -18,6 +19,7 @@ import {
   listKey,
   stepPanel,
   panelStatus,
+  uptimeShows,
   shownInstances,
   hiddenShown,
   notifies,
@@ -25,13 +27,22 @@ import {
   actsSwitch,
 } from '../panelsrules.js';
 
-test('a panel reads All online, Some online, All offline or Not open across its instances', () => {
-  assert.deepEqual(panelStatus({ instancesOnline: 2, instancesKnown: 2 }), { text: 'All online', tone: 'ok' });
-  assert.deepEqual(panelStatus({ instancesOnline: 1, instancesKnown: 3 }), { text: 'Some online', tone: 'warn' });
-  assert.deepEqual(panelStatus({ instancesOnline: 0, instancesKnown: 3 }), { text: 'All offline', tone: '' });
-  // Nothing open, or an older Sode without the counts.
-  assert.deepEqual(panelStatus({ instancesOnline: 0, instancesKnown: 0 }), { text: 'Not open', tone: '' });
+test('a panel says on how many screens it is open, and lost only for a lost link', () => {
+  const says = (instancesOnline, instancesKnown, instancesLost) => panelStatus({ instancesOnline, instancesKnown, instancesLost });
+  assert.deepEqual(says(1, 1, 0), { text: 'Open on 1 screen', tone: 'ok' });
+  assert.deepEqual(says(2, 5, 0), { text: 'Open on 2 screens', tone: 'ok' }, 'the three that a person closed are no fault');
+  assert.deepEqual(says(0, 3, 0), { text: 'Not open', tone: '' });
+  assert.deepEqual(says(2, 3, 1), { text: '1 of 3 screens lost', tone: 'warn' });
+  assert.deepEqual(says(0, 4, 1), { text: '1 of 1 screen lost', tone: 'warn' });
   assert.deepEqual(panelStatus({ online: true }), { text: 'Not open', tone: '' });
+});
+
+test('the uptime bar of an instance shows after one hour of record', () => {
+  const to = 1e12;
+  assert.equal(uptimeShows({ from: to - 864e5, to, start: '', trans: [{ t: to - 60e3, s: 'up' }] }), false);
+  assert.equal(uptimeShows({ from: to - 864e5, to, start: '', trans: [{ t: to - 3600e3, s: 'up' }] }), true);
+  assert.equal(uptimeShows({ from: to - 864e5, to, start: 'up', trans: [] }), true);
+  assert.equal(uptimeShows({ from: to - 864e5, to, start: '', trans: [] }), false);
 });
 
 test('Open now lists known and watched instances, less the hidden ones', () => {
@@ -189,7 +200,7 @@ test('labels say who a panel acts as and who may use it', () => {
   assert.equal(shareLabel({ mode: 'named', users: [] }), 'Nobody');
 });
 
-test('Launch opens the panel and Edit opens the editor on it, both relative to Sode root', () => {
+test('Open panel opens the panel and Edit opens the editor on it, both relative to Sode root', () => {
   assert.equal(launchHref('p-1'), 'panels/p-1');
   assert.equal(editHref('p-1'), 'panels/editor?panel=p-1');
 });
@@ -294,85 +305,49 @@ test('each Authentication mode switch says what it does to keys, and only those 
   assert.equal(actsSwitch('public', 'session').confirm, true);
 });
 
-test('a Grid panel on the list says how many sources and destinations it holds, or all', async () => {
+test('a Grid panel says how many sources and destinations it holds, or all, and its picture has no count', async () => {
   const { gridSize, gridThumb, GRID_MEDIUM_FROM, GRID_LARGE_FROM, GRID_SQUARES } = await import('../panelsrules.js');
-  assert.equal(gridSize({ type: 'grid', sources: { members: [1, 2, 3] }, destinations: { members: [4] } }), 'Grid, 3 sources by 1 destination');
-  assert.equal(gridSize({ type: 'grid', sources: { members: 'all', hide: [2] } }), 'Grid, all sources by all destinations');
-  // A Source bar at the top, a Destination bar at the side and a diagonal of routes, in three sizes.
   const edge = (n) => ({ members: Array.from({ length: n }, (_, i) => i + 1) });
+  assert.equal(gridSize({ sources: edge(10), destinations: edge(5) }), '10 sources, 5 destinations');
+  assert.equal(gridSize({ sources: edge(3), destinations: edge(1) }), '3 sources, 1 destination');
+  assert.equal(gridSize({ sources: { members: 'all', hide: [2] } }), 'All sources, all destinations');
+  assert.equal(gridSize({ sources: { count: 4 }, destinations: {} }), '4 sources, all destinations', 'the public directory sends a count');
+  // A Source bar at the top, a Destination bar at the side and a diagonal of routes, in three sizes.
   const t = (s, d) => gridThumb({ sources: edge(s), destinations: edge(d) });
   assert.equal(t(3, 2).size, 'small');
   assert.equal(t(GRID_MEDIUM_FROM - 1, 1).size, 'small');
   assert.equal(t(1, GRID_MEDIUM_FROM).size, 'medium');
   assert.equal(t(GRID_LARGE_FROM - 1, 2).size, 'medium');
   assert.equal(t(2, GRID_LARGE_FROM).size, 'large');
-  assert.deepEqual(
-    t(40, 12).tiles.map((x) => x.label),
-    ['4', '0', '1', '2'],
-  );
-  const all = gridThumb({ sources: { members: 'all' }, destinations: edge(4) });
-  assert.equal(all.size, 'large');
-  // The list caps a picture at Medium, so every row has one height; Medium still holds "ALL".
-  const listed = gridThumb({ sources: { members: 'all' }, destinations: edge(4) }, 'medium');
-  assert.equal(listed.size, 'medium');
-  assert.deepEqual(
-    listed.tiles.map((x) => x.label),
-    ['A', 'L', 'L', '4'],
-  );
-  assert.equal(gridThumb({ sources: edge(3), destinations: edge(2) }, 'medium').size, 'small');
-  assert.deepEqual(
-    all.tiles.map((x) => x.label),
-    ['A', 'L', 'L', '4'],
-  );
-  // One character per square, centred. Large has 8 squares: "750" leaves 5, so it starts a half square in. "40" in Medium leaves 3.
-  const s750 = gridThumb({ sources: edge(750), destinations: edge(2) });
-  assert.deepEqual(
-    s750.tiles.filter((x) => x.kind === 'source').map((x) => [x.label, x.c, x.cs, x.half]),
-    [
-      ['7', 4, 1, true],
-      ['5', 5, 1, true],
-      ['0', 6, 1, true],
-    ],
-  );
-  assert.deepEqual(
-    t(40, 12)
-      .tiles.filter((x) => x.kind === 'source')
-      .map((x) => [x.label, x.c, x.half]),
-    [
-      ['4', 3, true],
-      ['0', 4, true],
-    ],
-  );
-  // The Destination bar reads from the bottom up, so its first character is in the lowest square.
-  assert.deepEqual(
-    t(40, 12)
-      .tiles.filter((x) => x.kind === 'destination')
-      .map((x) => [x.label, x.r]),
-    [
-      ['1', 4],
-      ['2', 3],
-    ],
-  );
-  for (const k of ['small', 'medium', 'large']) {
-    const g = k === 'small' ? t(3, 2) : k === 'medium' ? t(20, 20) : t(200, 8);
-    assert.equal(g.cols, GRID_SQUARES[k] + 1);
-    assert.equal(g.cells.filter((c) => c.kind === 'source').length, g.cols - 1);
-    assert.equal(g.cells.filter((c) => c.kind === 'destination').length, g.rows - 1);
-    for (const kind of ['source', 'destination']) {
-      const ts = g.tiles.filter((x) => x.kind === kind);
-      const at = (x) => (kind === 'source' ? x.c : x.r);
-      const len = (x) => (kind === 'source' ? x.cs : x.rs);
-      const lo = Math.min(...ts.map(at));
-      const hi = Math.max(...ts.map((x) => at(x) + len(x) - 1));
-      const gap = lo - 2 - (g.cols - hi);
-      assert.ok(Math.abs(gap) <= 1, `${k} ${kind}`);
-      assert.equal(
-        ts.every((x) => x.half),
-        Math.abs(gap) === 1,
-      );
-    }
-    const on = g.cells.filter((c) => c.kind === 'on');
-    assert.ok(on.length > 0, `${k} has on cells`);
-    assert.ok(on.every((c) => c.c >= 2 && c.c <= g.cols && c.r >= 2 && c.r <= g.rows));
+  assert.deepEqual(Object.keys(t(3, 2)), ['size', 'rows', 'cols', 'cells']);
+  for (const g of [t(3, 2), t(20, 2), t(70, 2)]) {
+    const n = GRID_SQUARES[g.size];
+    const count = (kind) => g.cells.filter((c) => c.kind === kind).length;
+    assert.deepEqual([g.rows, g.cols, count('source'), count('destination'), count('on')], [n + 1, n + 1, n, n, n]);
   }
+  const all = { sources: { members: 'all' }, destinations: edge(4) };
+  assert.equal(gridThumb(all).size, 'large');
+  // The list caps a picture at Medium, so every row has one height.
+  assert.equal(gridThumb(all, 'medium').size, 'medium');
+  assert.equal(gridThumb({ sources: edge(3), destinations: edge(2) }, 'medium').size, 'small');
+});
+
+test('the picture of a panel with three windows has three windows, each one shape, and blank squares', () => {
+  const p = P('a', 'Ana', {
+    rows: 4,
+    cols: 6,
+    cells: [
+      { r: 1, c: 1, rs: 2, cs: 2, kind: 'destination', n: 1 },
+      { r: 1, c: 3, rs: 2, cs: 2, kind: 'destination', n: 2 },
+      { r: 1, c: 5, rs: 2, cs: 2, kind: 'destination', n: 3 },
+      { r: 4, c: 1, kind: 'source', n: 1 },
+    ],
+  });
+  assert.deepEqual(
+    thumbCells(p).map((x) => x.kind),
+    ['destination', 'destination', 'destination', 'source'],
+  );
+  const blanks = thumbBlanks(p);
+  assert.equal(blanks.length, 24 - 12 - 1, 'no square is under a window');
+  assert.ok(blanks.every((b) => b.r > 2));
 });

@@ -100,10 +100,6 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* What each name in a Buttons panel's header is. Not on a phone or in a narrow window, where the names need the room. */
-.sode-panels__tag {
-  display: none;
-}
 #panel-instance:not([hidden]):has(> .sode-panels__device-name) {
   align-items: center;
   display: flex;
@@ -115,19 +111,13 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A word's space is between a tag and its name, as in "Signed in as", and one wide gap is between the pairs and at each
-   side of them. The empty edges of the Rename button are taken out, so the gaps that show are even. */
+/* One wide gap is at each side of the panel name and the instance name. The empty edges of the Rename button are taken out, so the gaps that show are even. */
 @media (min-width: 720px) {
-  :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > .sode-panels__tag:not(:has(+ [hidden])) {
-    display: block;
-    flex: none;
-    margin-inline: calc(var(--bl-space-9) - var(--bl-space-3)) calc(var(--bl-space-2) - var(--bl-space-3));
-    white-space: nowrap;
-  }
   :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > .sode-panels__spacer {
     margin-inline-start: calc(var(--bl-space-9) - var(--bl-space-3));
   }
   :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > .sode-panels__title {
+    margin-inline: calc(var(--bl-space-9) - var(--bl-space-3)) calc(var(--bl-space-5) - var(--bl-space-3));
     padding: 0;
   }
   /* The name cuts itself, so the box does not cut the button's focus ring. */
@@ -292,14 +282,29 @@ body {
 }
 
 /* The Instance name form, the note, Sign in, the status line and the update banner share one row between the header and
-   the grid. The row is always one control high, so none of them moves a cell (AGENTS.md, Buttons stay in place). A Grid panel shows both in its deck on the desktop
-   layout, so it needs no row there. */
+   the grid. The row always has one height, so none of them moves a cell (AGENTS.md, Buttons stay in place). A Grid panel shows both in its deck on the desktop
+   layout, so it needs no row there. --sode-line-fs is about the size of a cell name. It comes from the window and not from
+   the grid, since the height of the row changes the grid (panelfull.js fitHeight). */
+.sode-panels:not(:has(.sode-gridpanel)) > .sode-panel__foot {
+  --sode-line-cell: min((100vw - 2rem) / var(--sode-cols, 8), (100vh - 9rem) * var(--sode-shape, 1) / var(--sode-rows, 4));
+  --sode-line-fs: min(5vh, max(1.15rem, 0.12 * var(--sode-line-cell)) * var(--sode-line-scale, 1));
+}
 .sode-panel__foot {
   align-items: center;
   display: flex;
   flex: none;
   gap: var(--bl-space-3);
-  height: var(--bl-control-h);
+  height: max(var(--bl-control-h), 1.6 * var(--sode-line-fs, 0px));
+}
+/* A long line gets smaller letters before it is cut: --sode-chars is its length. A phone has two lines for it. */
+.sode-panel__foot > .sode-panel__status {
+  container-type: inline-size;
+}
+.sode-panel__foot > .sode-panel__status > span {
+  font-size: max(var(--bl-text-sm), min(var(--sode-line-fs, var(--bl-text-md)), var(--sode-line-fit, 175cqi) / var(--sode-chars, 1)));
+}
+:root[data-layout="phone"] .sode-panel__foot > .sode-panel__status > span {
+  --sode-line-fit: 320cqi;
 }
 :root:not([data-layout="phone"]) :is(.sode-panels, .sode-live):has(.sode-gridpanel) > .sode-panel__foot:not(:has(> :not([hidden]))) {
   display: none;
@@ -477,7 +482,7 @@ body {
   gap: var(--bl-space-3);
   width: 100%;
 }
-/* A row is never higher than its share, or a long name would change the shape. Square cells with Multiview off grow, as
+/* A row is never higher than its share, or a long name would change the shape. Square cells with Multiview off grow for two lines of a name, as
    panels from before the Cell shape do. */
 .sode-panel__grid[data-even-rows] {
   --sode-row-min: 0px;
@@ -485,7 +490,7 @@ body {
 }
 /* On a phone a Buttons panel fills the screen under its header: square cells of 8 columns would be 40 px wide and
    leave half the screen empty. The cells grow tall instead, with room for their words and a finger. Each row keeps
-   the kit's large control height, so a panel of many rows scrolls before its cells get too small to press. A cell is
+   room for two lines of text, so a panel of many rows scrolls before its cells get too small to press. A cell is
    never narrower than a short name: a panel of many columns scrolls sideways in its own box, under its header. Its
    Clear and Take cells stay on screen in the bar under it (pinEnds in panelview.js). */
 :root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
@@ -494,9 +499,9 @@ body {
 }
 :root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed) > .sode-panel__grid:not(.sode-gridpanel) {
   --sode-cell-min: 4.5rem;
-  --sode-row-min: auto;
+  --sode-row-min: 5.25rem; /* a name, a second line and the strip */
   aspect-ratio: auto;
-  flex: 1 0 calc(var(--sode-rows, 1) * var(--bl-control-h-lg));
+  flex: 1 0 calc(var(--sode-rows, 1) * (var(--sode-row-min) + var(--bl-space-3)));
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
@@ -578,7 +583,7 @@ body {
 
 /* Cell states (docs/color-roles.md, Panels). A cell keeps its role fill in each state, and the strip at its bottom says the
    state (paneltile.js; its look is in sodeparts.css with the dashed ring of the viewed destination). Only the current source
-   has a fill of its own, the routed green. The buttons of a Multiview Page and a Source Page are sode-tile. */
+   has a fill of its own, the routed green, under the words Showing here. The buttons of a Multiview Page and a Source Page are sode-tile. */
 .sode-panel__cell:where(:not(.sode-tile))[data-s="current"] {
   background-color: var(--bl-confirm);
   color: var(--bl-text-on-accent);
@@ -682,11 +687,22 @@ body {
   position: relative;
 }
 .sode-panel__cell small {
-  font-size: min(
-    calc(min(max(var(--bl-text-xs) * var(--sode-big), var(--sode-grow) * 0.8cqi), 14cqi) * var(--panel-fs, 1) * var(--cell-fs, 1)),
-    var(--sode-fit, 100cqi),
-    max(var(--bl-text-2xs), min(var(--sode-small-max, 100vmax), var(--sode-small-high, 100vmax) * var(--panel-fs, 1) * var(--cell-fs, 1)))
+  font-size: var(
+    --sode-name-fs,
+    min(
+      calc(min(max(var(--bl-text-xs) * var(--sode-big), var(--sode-grow) * 0.8cqi), 14cqi) * var(--panel-fs, 1) * var(--cell-fs, 1)),
+      var(--sode-fit, 100cqi),
+      max(var(--bl-text-2xs), min(var(--sode-small-max, 100vmax), var(--sode-small-high, 100vmax) * var(--panel-fs, 1) * var(--cell-fs, 1)))
+    )
   );
+}
+/* A name on its lines (namefit.js), which breaks at spaces only. */
+:is(.sode-panel__cell, .sode-ed__sq) [data-fit] {
+  display: block;
+  white-space: nowrap;
+}
+.sode-name__line {
+  display: block;
 }
 /* Text never runs past its square. Each cell and editor square is an inline-size container: text is held to its
    width, breaks anywhere, and shrinks with the square (cqi) when the font size would not fit a word or two. */
@@ -727,7 +743,10 @@ body {
 }
 .sode-ed__text,
 .sode-ed__sq > .sode-ed__id {
-  font-size: min(1em, var(--sode-fit, 20cqi * var(--cell-fs, 1)), max(var(--bl-text-2xs), var(--sode-text-high, 100vmax) * var(--cell-fs, 1)));
+  font-size: var(
+    --sode-name-fs,
+    min(1em, var(--sode-fit, 20cqi * var(--cell-fs, 1)), max(var(--bl-text-2xs), var(--sode-text-high, 100vmax) * var(--cell-fs, 1)))
+  );
 }
 /* No room for both: the ID stays, and the fill of the square still tells a Source from a Destination. */
 @container (max-width: 2.75rem) {
@@ -749,10 +768,13 @@ body {
 /* The cell's font size, or more in a big cell; the panel's Text size and the cell's Font size multiply both (1em has
    them). cqi here is the cell's width, since the cell is the container. */
 .sode-panel__cell span.sode-panel__text {
-  font-size: min(
-    max(1em, var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1)),
-    20cqi * var(--panel-fs, 1) * var(--cell-fs, 1),
-    max(var(--bl-text-2xs), min(var(--sode-text-max, 100vmax), var(--sode-text-high, 100vmax) * var(--panel-fs, 1) * var(--cell-fs, 1)))
+  font-size: var(
+    --sode-name-fs,
+    min(
+      max(1em, var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1)),
+      20cqi * var(--panel-fs, 1) * var(--cell-fs, 1),
+      max(var(--bl-text-2xs), min(var(--sode-text-max, 100vmax), var(--sode-text-high, 100vmax) * var(--panel-fs, 1) * var(--cell-fs, 1)))
+    )
   );
 }
 /* A 16:9 or 4:3 cell is short for its width, so its height caps the text too, for about three lines. The Text size and
@@ -793,25 +815,31 @@ body {
 /* On the phone a panel of 8 columns has cells about 40 px wide, where the 14cqi and 20cqi caps give text of 4 to 6 px.
    The phone keeps the text at text-2xs or more; it breaks onto more lines in the cell's height instead. */
 [data-layout="phone"] .sode-panel__cell span.sode-panel__text {
-  font-size: max(
-    var(--bl-text-2xs) * var(--panel-fs, 1) * var(--cell-fs, 1),
-    min(
-      max(1em, var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1)),
-      20cqi * var(--panel-fs, 1) * var(--cell-fs, 1),
-      var(--sode-text-max, 100vmax)
+  font-size: var(
+    --sode-name-fs,
+    max(
+      var(--bl-text-2xs) * var(--panel-fs, 1) * var(--cell-fs, 1),
+      min(
+        max(1em, var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1)),
+        20cqi * var(--panel-fs, 1) * var(--cell-fs, 1),
+        var(--sode-text-max, 100vmax)
+      )
     )
   );
 }
 [data-layout="phone"] .sode-panel__cell small {
-  font-size: min(
-    max(
-      var(--bl-text-2xs) * var(--panel-fs, 1) * var(--cell-fs, 1),
-      min(
-        min(max(var(--bl-text-xs) * var(--sode-big), var(--sode-grow) * 0.8cqi), 14cqi) * var(--panel-fs, 1) * var(--cell-fs, 1),
-        var(--sode-small-max, 100vmax)
-      )
-    ),
-    var(--sode-fit, 100cqi)
+  font-size: var(
+    --sode-name-fs,
+    min(
+      max(
+        var(--bl-text-2xs) * var(--panel-fs, 1) * var(--cell-fs, 1),
+        min(
+          min(max(var(--bl-text-xs) * var(--sode-big), var(--sode-grow) * 0.8cqi), 14cqi) * var(--panel-fs, 1) * var(--cell-fs, 1),
+          var(--sode-small-max, 100vmax)
+        )
+      ),
+      var(--sode-fit, 100cqi)
+    )
   );
 }
 [data-layout="phone"] .sode-panel__cell {
@@ -822,7 +850,6 @@ body {
    sodeparts.css. */
 :root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed) > .sode-panel__grid:has(.sode-tile) {
   --sode-cell-min: 5rem;
-  flex-basis: calc(var(--sode-rows, 1) * (var(--bl-control-h-lg) * 1.5 + var(--bl-space-3)));
 }
 .sode-panel__cell.sode-tile {
   align-items: stretch;
@@ -830,13 +857,25 @@ body {
   gap: 0;
   padding: 0;
 }
-.sode-panel__cell > * {
+.sode-panel__cell > *,
+.sode-panel__cell::after {
   --sode-strip: max(1.05rem, min(27cqh, 16cqi));
 }
 /* A cell of a panel with no set shape has no height to measure (cqh), so the strip follows the height of a row. */
-:root:not([data-layout="phone"]) .sode-panel__grid:not([data-cell-shape]) > .sode-panel__cell:not(.sode-tile) > * {
+:root:not([data-layout="phone"]) .sode-panel__grid:not([data-cell-shape]) > .sode-panel__cell:not(.sode-tile) > *,
+:root:not([data-layout="phone"]) .sode-panel__grid:not([data-cell-shape]) > .sode-panel__cell:not(.sode-tile)::after {
   --sode-state-max: calc(10vh / var(--sode-rows, 1));
   --sode-strip: max(1.05rem, min(15vh / var(--sode-rows, 1), 16cqi));
+}
+/* The place of the dashed ring of a viewed destination (sodeparts.css): the cell, or the room over a strip with words. */
+.sode-panel__cell[data-v="1"]::after {
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+.sode-panel__cell[data-v="1"]:not([data-state=""])::after {
+  inset-block-end: var(--sode-strip);
 }
 /* The words of a cell with the kit's crosspoint look stand in the middle of the room over its strip, which has the full
    width of the cell. The words give way before the strip does. */
@@ -851,7 +890,7 @@ body {
 .sode-panel__cell:not(.sode-tile):has(> .sode-tile__state) > :is(span, small):not(.sode-tile__state, .sode-panel__art) {
   min-block-size: 0;
   overflow: hidden;
-  padding-inline: var(--bl-space-2);
+  padding-inline: min(var(--bl-space-2), 5cqi);
 }
 :root[data-layout="phone"] .sode-panel__cell:not(.sode-tile):has(> .sode-tile__state) > :is(span, small):not(.sode-tile__state, .sode-panel__art) {
   padding-inline: calc(var(--bl-space-1) / 2);
@@ -912,6 +951,19 @@ body {
   overflow: hidden;
   padding-inline: var(--bl-space-1);
 }
+/* The check of a change that landed has the end of the strip. A wide cell keeps that room, so the words stay in place. In a
+   narrow cell the words come when the check goes. */
+.sode-panel__cell[data-landed][data-state="here"] .sode-tile__say {
+  visibility: hidden;
+}
+@container (min-width: 9rem) {
+  .sode-panel__cell[data-state="here"]:not(.sode-tile) > .sode-tile__state {
+    padding-inline: calc(var(--sode-strip) + var(--bl-space-2));
+  }
+  .sode-panel__cell[data-landed][data-state="here"] .sode-tile__say {
+    visibility: visible;
+  }
+}
 .sode-tile__state > .sode-tile__icon {
   flex: none;
   height: 1.1em;
@@ -927,7 +979,8 @@ body {
   white-space: nowrap;
 }
 /* A phone's strip has room for two lines, since its cells are narrow. */
-:root[data-layout="phone"] .sode-panel__grid > .sode-panel__cell > * {
+:root[data-layout="phone"] .sode-panel__grid > .sode-panel__cell > *,
+:root[data-layout="phone"] .sode-panel__grid > .sode-panel__cell::after {
   --sode-strip: 1.75rem;
 }
 /* Take has the size of the words beside it. */
@@ -937,7 +990,7 @@ body {
 /* The line starts where the cells do, which are in the middle of the page (the max-width of the grid). The Instance name form takes that room. */
 :root:not([data-layout="phone"])
   .sode-panels
-  > .sode-panel__foot:has(~ .sode-panel__grid > .sode-tile):not(:has(> .sode-panel__device:not([hidden])))
+  > .sode-panel__foot:has(~ .sode-panel__grid:not(.sode-gridpanel)):not(:has(> .sode-panel__device:not([hidden])))
   > .sode-panel__status {
   padding-inline-start: max(0px, (100% - (100dvh - var(--sode-panel-chrome, 6rem)) * var(--sode-cols) * var(--sode-shape, 1) / var(--sode-rows)) / 2);
 }
@@ -945,19 +998,6 @@ body {
 @container (max-height: 3.4rem) {
   .sode-tile__name {
     display: none;
-  }
-  .sode-tile__cut {
-    display: block;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-/* The same with the higher strip of a phone, where the name still has room. */
-@container (max-height: 5.2rem) {
-  :root[data-layout="phone"] .sode-tile__cut {
-    display: block;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 }
 /* A Broken or Name moved mark is in the corner. Room on both sides, so a short name stays in the middle. */
@@ -1000,7 +1040,7 @@ body {
     flex: 1 1 0;
   }
 }
-.sode-panel__take {
+.sode-panel__grid > .sode-panel__take {
   --sode-grow: 10; /* the Take word is text-xl, about 1.6 times text-md */
   font-size: calc(var(--bl-text-xl) * var(--panel-fs, 1) * var(--cell-fs, 1));
 }
@@ -1137,15 +1177,6 @@ body {
   container: sode-ovlist / inline-size;
   min-width: 0;
 }
-/* A narrow list (320 px at Scale 150): the online state goes under the name, so the name keeps the row's width. */
-@container sode-ovlist (max-width: 16rem) {
-  .sode-ov__item {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .sode-ov__item > .sode-ov__online {
-    grid-column: 2;
-  }
-}
 .sode-ov__find {
   align-items: center;
   display: flex;
@@ -1172,7 +1203,7 @@ body {
   align-items: center;
   display: grid;
   gap: var(--bl-space-3);
-  grid-template-columns: 6rem 1fr auto;
+  grid-template-columns: 6rem minmax(0, 1fr) auto;
   min-height: 4.5rem;
   padding: var(--bl-space-3);
   text-align: left;
@@ -1194,6 +1225,16 @@ body {
 }
 .sode-ov__status {
   gap: var(--bl-space-2);
+  white-space: normal;
+}
+/* A narrow list (320 px at Scale 150): the online state goes under the name, so the name keeps the row's width. */
+@container sode-ovlist (max-width: 16rem) {
+  .sode-ov__item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .sode-ov__item > .sode-ov__online {
+    grid-column: 2;
+  }
 }
 .sode-ov__title {
   margin: 0 0 var(--bl-space-4);
@@ -1220,25 +1261,42 @@ body {
   gap: var(--bl-space-3);
   margin-bottom: var(--bl-space-3);
 }
-/* Both rows have one set of columns, each at least 12.5rem (the armed Delete's words), so the buttons line up and a narrow window wraps them
-   before a label is cut. Delete stays apart in the last column of the first row. */
-.sode-ov__acts-main,
-.sode-ov__acts-more {
-  align-items: center;
+/* The rows have one set of three equal columns, so the buttons line up. A column has room for "Push to panels", so a
+   narrow window has fewer of them and no label is cut. Delete is in the last column of its row. */
+.sode-ov__acts-row {
   display: grid;
   gap: var(--bl-space-3);
-  grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(min(9.25rem, 100%), (100% - 2 * var(--bl-space-3)) / 3), 1fr));
 }
 .sode-ov__acts .bl-btn {
   height: var(--sode-h-action);
   min-width: 0;
 }
-/* The armed Delete reads "Press again to delete"; the min-width (the column's) holds both labels, so it does not move. */
+/* The armed Delete reads "Press again to delete". It has the room for both labels, so it does not move. It is alone in its
+   row, so it can be wider than its column. */
 .sode-ov__acts .sode-ov__delete {
   grid-column: -2 / -1;
-  justify-content: flex-end;
   justify-self: end;
-  min-width: min(12.5rem, 100%);
+  min-width: min(12.5rem, 88vw);
+  width: 100%;
+}
+/* A dialog's fields, then its buttons at the left with the reason beside them. */
+.sode-ov__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bl-space-3);
+}
+.sode-ov__do {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-3);
+}
+.sode-ov__do > .sode-ov__why {
+  flex: 1 1 10rem;
+}
+.sode-ov__why {
+  min-height: 1lh;
 }
 /* Room for "Push to 99 panels" and "Press again to delete" (panelpush.js). */
 .sode-ov__push,
@@ -1266,9 +1324,6 @@ body {
   flex-direction: column;
   gap: var(--bl-space-3);
   padding-left: var(--bl-space-6);
-}
-.sode-ov__sub {
-  margin: var(--bl-space-5) 0 var(--bl-space-3);
 }
 .sode-ov__cp {
   align-items: center;
@@ -1312,6 +1367,11 @@ body {
 .sode-ov__thumb i {
   background: var(--bl-surface-control);
 }
+/* A square with no cell: an outline and no fill. */
+.sode-ov__thumb .sode-ov__blank {
+  background: none;
+  border: var(--bl-border-w) solid var(--bl-edge-soft);
+}
 /* A Grid panel's picture has three sizes with one square size (--sode-ov-sq): the picture grows with its squares
    (--sode-ov-cols). The width counts the gaps, padding and border (border-box). The list shows Medium at most
    (gridThumb), and its Medium picture is --sode-ov-thumb-h high. */
@@ -1333,10 +1393,10 @@ body {
   --sode-ov-sq: calc((var(--sode-ov-thumb-h) - 7 * var(--bl-space-1) - 2 * var(--bl-border-w)) / 6);
 }
 .sode-ov__thumb .sode-ov__k-source {
-  background: var(--bl-current-idle);
+  background: var(--bl-source);
 }
 .sode-ov__thumb .sode-ov__k-destination {
-  background: var(--bl-surface-control);
+  background: var(--bl-dest);
 }
 .sode-ov__thumb .sode-ov__k-take {
   background: var(--bl-commit-fill);
@@ -1443,9 +1503,6 @@ body {
 /* Under Push: the line stays when a tick empties it. */
 .sode-ov__tabbody > [role="status"] {
   min-height: 1lh;
-}
-.sode-ov__tabbody > .sode-ov__sub {
-  margin-top: var(--bl-space-4);
 }
 /* The Push dialog's answer: one height, so it moves no button. A long one scrolls. */
 .sode-ov__answer + .sode-ov__close {
@@ -1946,7 +2003,7 @@ body {
 .sode-live__tab .sode-edge__on {
   flex: 3 1 0;
 }
-.sode-live__tab .sode-edge__add:has(> .sode-rlist:not([hidden])) {
+.sode-live__tab .sode-edge__add {
   flex: 2 1 0;
 }
 .sode-live__tab :is(.sode-edge__list, .sode-rlist) {
@@ -1991,9 +2048,8 @@ body {
 }
 /* On a desktop the editor is one window high and the page does not scroll: only the sidebar, the Pages list and a
    Grid panel's lists scroll, each inside itself. The status line keeps its height, so a message never moves the grid.
-   The grid fits its room by width and by height (.sode-ed__fit). In a Grid panel's lists the panel's list takes the
-   free height and Add from the router opens only for search results (editorgridlist.js), so an add never moves the
-   rows under the pointer. */
+   The grid fits its room by width and by height (.sode-ed__fit). In a Grid panel's lists the panel's list and Add
+   from the router each have a fixed share of the column, so an add moves nothing. */
 @media (min-width: 64.0625rem) {
   :root:not([data-layout="phone"]) .sode-ed {
     box-sizing: border-box;
@@ -2050,7 +2106,7 @@ body {
   :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] .sode-edge__on {
     flex: 3 1 0;
   }
-  :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] .sode-edge__add:has(> .sode-rlist:not([hidden])) {
+  :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] .sode-edge__add {
     flex: 2 1 0;
   }
   :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] :is(.sode-edge__list, .sode-rlist) {
@@ -2088,9 +2144,19 @@ body {
 .sode-edge__note[hidden] {
   display: none;
 }
-/* The Follow the router note keeps its line while it is hidden. */
+/* The Follow the router note, and what a Clear removed with its Undo. The slot keeps its room while it is empty. */
 .sode-edge__noteslot {
-  min-height: 1lh;
+  align-items: center;
+  display: flex;
+  min-height: var(--bl-control-h-sm);
+}
+.sode-edge__undo {
+  align-items: center;
+  display: flex;
+  gap: var(--bl-space-4);
+}
+.sode-edge__undo[hidden] {
+  display: none;
 }
 .sode-edge__noteslot > .sode-edge__note {
   overflow: hidden;
@@ -2154,11 +2220,20 @@ body {
 }
 .sode-edge__list {
   gap: var(--bl-border-w);
-  max-height: 24rem;
+  height: 24rem;
 }
 .sode-rlist {
   display: block;
   height: 16rem;
+}
+.sode-rlist__empty {
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--bl-space-3);
+}
+/* The width of "Add all 999", so a change of its count moves nothing beside it. */
+.sode-edge__addall {
+  min-width: 7rem;
 }
 .sode-rlist__field {
   height: calc(var(--sode-rows, 0) * 2rem);
@@ -2805,42 +2880,8 @@ body {
 .sode-ov__thumb--grid[data-size="medium"] {
   --sode-ov-cols: 6;
 }
-.sode-ov__thumb--grid .sode-ov__tile {
-  align-items: center;
-  color: var(--bl-text-strong);
-  display: flex;
-  font-family: var(--bl-font-num);
-  font-size: calc(0.6 * var(--sode-ov-sq));
-  font-style: normal;
-  justify-content: center;
-  line-height: 1;
-  overflow: visible;
-}
-.sode-ov__thumb--sm.sode-ov__thumb--grid .sode-ov__tile {
-  font-size: max(calc(0.6 * var(--sode-ov-sq)), 0.55rem);
-}
-.sode-ov__thumb--grid .sode-ov__tile--destination {
-  rotate: -90deg;
-}
-/* An odd number of spare squares: move half a square to stay centred. */
-.sode-ov__thumb--grid .sode-ov__tile--source.sode-ov__tile--half {
-  translate: 50% 0;
-}
-.sode-ov__thumb--grid .sode-ov__tile--destination.sode-ov__tile--half {
-  translate: 0 50%;
-}
-/* The large preview has wide gaps, so a half-square move would merge neighbouring tiles. Each character stays in its own square. */
-.sode-ov__thumb--grid:not(.sode-ov__thumb--sm) .sode-ov__tile--half {
-  translate: none;
-}
-/* A Grid panel's picture (panelsrules.js gridThumb): the role colors of the grid's bars, a field and routes. */
-.sode-ov__thumb--grid .sode-ov__k-source {
-  background: var(--bl-source);
-}
-.sode-ov__thumb--grid .sode-ov__k-destination {
-  background: var(--bl-dest);
-}
-.sode-ov__thumb--grid i {
+/* A Grid panel's picture (panelsrules.js gridThumb): bars in the role colors, a field and routes. */
+.sode-ov__thumb .sode-ov__field {
   background: var(--bl-surface-sunken);
 }
 .sode-ov__thumb--grid .sode-ov__k-on {

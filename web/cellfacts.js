@@ -26,7 +26,6 @@ function oneCell(c, { names, pages }) {
     if (c.name) rows.push(['Scope', c.scope === 'me' ? 'Me' : 'Everyone']);
   } else if (c.kind === 'goToPage') rows.push(['Page', pageOf(c, pages)]);
   rows.push(['Type', kindLabel(c.kind)]);
-  if (c.caption) rows.push(['Text', c.caption]);
   return rows;
 }
 

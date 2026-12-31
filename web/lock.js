@@ -105,6 +105,8 @@ let padBody, letterBody, letterKey, letterBtn, letterNote, signInAsBtn, signOutB
 const owed = createOwed(wsSend); // a Lock the server has not got yet
 let unlocked = false; // the lockState after a userSignIn ends a sign-in
 let V = PAGE_VIEW;
+let publicLink = null;
+const offerPublic = () => publicLink && (publicLink.hidden = S.cfg?.publicPanels === false);
 let covering = false;
 let cancelBtn;
 let letterLock = null;
@@ -224,6 +226,10 @@ function build() {
   // The name stays out of the form. With a user name beside the PIN, Chrome asks its leak service about the PIN, and its
   // warning takes all input from the page.
   const pinForm = el('form', 'sode-lock__pinform', pinField, state, msg, digits);
+  // The way on from /panels for a person with no name here. The directory needs no sign-in.
+  publicLink = PAGE === 'panels' ? el('a', { class: 'bl-btn', id: 'lock-public', href: 'panels/public' }, 'Public panels') : null;
+  if (publicLink) pinForm.append(publicLink);
+  offerPublic();
   padBody = el('div', 'sode-lock__body', nameField, pinForm);
   pinForm.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -731,6 +737,7 @@ on('publicPanel', ({ on: free }) => {
 });
 
 on('hello', () => {
+  offerPublic();
   if (!picker) return;
   picker.refresh();
   if (!root.hidden && !nameValue()) picker.set(pad().prefill(L, lastUser(), S.users));

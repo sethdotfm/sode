@@ -13,6 +13,7 @@ import { shapeFactor } from './cellshape.js';
 import { PAGE_KINDS, pageCellText, isHeading } from './pagecells.js';
 import { CATEGORY_ICON, findIcon } from './findrules.js';
 import { paintCellColor } from './cellcolor.js';
+import { fitNames } from './namefit.js';
 
 // A cell's text in the editor: the caption, else the router name, else what is still to be chosen. pages is the
 // panel's Page list, for a Go to Page cell's target; page is the id of the Page the cell sits on.
@@ -156,9 +157,14 @@ export function createEditorGrid(host, on) {
               b.append(el('span', 'bl-sr-only', words));
             }
           }
+          b._fresh = !!cell;
           host.append(b);
         }
       }
+      const squares = [...host.querySelectorAll('.has-cell')];
+      fitNames(host, squares, () => true);
+      // A selection has the smart menu beside it, and a tip there would cover its items.
+      if (g.sel) for (const b of squares) if (b._cutTip) b.removeAttribute('data-sode-tip');
     },
     // The selection's box on screen, for the smart menu to sit beside, with the box of the square it started on.
     selectionBox() {

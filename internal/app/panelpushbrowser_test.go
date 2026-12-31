@@ -40,6 +40,7 @@ func TestChromePushFlow(t *testing.T) {
 	b.waitFor("Push waits for a target", `[...document.querySelectorAll('#panel-push .bl-btn')].find((x) => /^Push( to |$)/.test(x.textContent.trim())).disabled === true`)
 	b.eval(`document.querySelector('.sode-ov__share input[data-group="EVS"]').click()`)
 	b.waitFor("both targets ticked", `document.querySelectorAll('.sode-ov__indent input:checked').length === 2`)
+	b.waitFor("each button has the width of its words, at the left", `(() => { const all = [...document.querySelectorAll('#panel-push .bl-btn')].filter((n) => n.offsetParent); return all.length === 1 && all.every((n) => n.offsetWidth <= 240); })()`)
 	b.shot("push-group")
 	b.eval(`[...document.querySelectorAll('#panel-push .bl-btn')].find((x) => /^Push( to |$)/.test(x.textContent.trim())).click()`)
 	b.waitFor("the answer", `document.querySelector('.sode-ov__share .bl-modal__footer .sode__hint').textContent.startsWith('Pushed to EVS 2 and EVS 3.')`)
@@ -51,6 +52,8 @@ func TestChromePushFlow(t *testing.T) {
 	}
 
 	b.eval(`document.querySelector('#tab-sets').click()`)
+	b.waitFor("each button has the width of its words, at the left", `(() => { const all = [...document.querySelectorAll('#panel-sets .bl-btn')].filter((n) => n.offsetParent); return all.length === 3 && all.every((n) => n.offsetWidth <= 240); })()`)
+	b.shot("sets")
 	b.waitFor("Save needs a name", `document.querySelector('#panel-set-save').disabled === true`)
 	b.eval(`(() => { const i = document.querySelector('#panel-sets input.bl-input'); i.value = 'Show A'; i.dispatchEvent(new Event('input', {bubbles: true})); })()`)
 	b.waitFor("Save enabled", `document.querySelector('#panel-set-save').disabled === false`)

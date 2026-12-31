@@ -39,6 +39,7 @@ export function createState(settings = {}) {
     queue: [],
     queuedAt: 0,
     answerFailed: false, // the last take or undo failed, was refused or had no answer
+    taken: [], // good routes of the last take; the next press ends them (panelrow.js).
     results: {}, // dst -> { result, src, at, error }
     error: null,
     undone: null, // the Undo cell's last finished undo: { routes, failed, at }.
@@ -142,7 +143,7 @@ export const seenSource = (env, st) => ({ dst: st.view?.dst ?? -1, src: currentS
 export const landedSource = (was, is) => (was?.known && was.dst === is.dst && was.src !== is.src ? is.src : -1);
 
 // The router already has the route on every level it sends; a level with no tally yet counts as different.
-const routed = (env, x) => x.levels.every((l) => env.tally.get(x.dst)?.get(l) === x.src);
+export const routed = (env, x) => x.levels.every((l) => env.tally.get(x.dst)?.get(l) === x.src);
 
 // A refusal or a take with no answer has no clock: the next press on a cell that opens no Page ends it.
 const fail = (st, error) => ({ ...st, error });
@@ -327,7 +328,7 @@ export const plan = (st) => st.staged.map((x) => ({ src: x.src, dst: x.dst, leve
 export const start = (st) => ({
   routes: plan(st),
   undoId: st.undoId,
-  state: { ...dropFailed(st), busy: true, sent: st.staged, answerFailed: false, error: null, undone: null },
+  state: { ...dropFailed(st), busy: true, sent: st.staged, answerFailed: false, taken: [], error: null, undone: null },
 });
 
 export function startTake(st, env) {
@@ -384,6 +385,7 @@ export function finishTake(st, reply, now) {
     ...st,
     busy: false,
     answerFailed: anyFailed(reply),
+    taken: st.sent.filter((x) => gone.has(`${x.dst}:${x.src}`)),
     results: resultsOf(st, reply, now),
     staged: st.staged.filter((x) => !gone.has(`${x.dst}:${x.src}`)),
   };
@@ -500,8 +502,8 @@ function cellOfView(pages, view, at) {
 // an update is no press.
 export function carryView(next, prev, pages) {
   if (prev !== next) {
-    const { multiviewFrom, trail, error, results, undone } = prev;
-    next = { ...next, multiviewFrom, trail, error, results, undone };
+    const { multiviewFrom, trail, error, taken, results, undone } = prev;
+    next = { ...next, multiviewFrom, trail, error, taken, results, undone };
   }
   if (!prev.view || next.fixed) return next;
   const at = viewedCell(prev);

@@ -184,8 +184,9 @@ export async function runEditor() {
   function editEdges(patch, what) {
     const keys = Object.keys(patch);
     const before = edgeSnap(fields(), keys);
+    // First the step, since the lists that setFields paints read lastStep.
+    if (!sameEdges(before, edgeSnap({ ...fields(), ...patch }, keys))) steps = record(steps, { what, before });
     setFields(patch);
-    if (!sameEdges(before, edgeSnap(fields(), keys))) steps = record(steps, { what, before });
   }
   // The Live Editor's bar shows the status line too, since the editor's own is hidden while it runs.
   const tell = (text, failed = false) => {
@@ -973,6 +974,8 @@ export async function runEditor() {
     editEdges,
     // Editor undo (true) or redo (false), for the Grid lists and the Live Editor.
     step,
+    // What the next undo takes back: one object for each step.
+    lastStep: () => steps.past.at(-1),
     fixedOn,
     // A panel stored elsewhere (the Share modal). My unsaved parts stay. When someone else changed one of them too, only
     // the new sharing comes in and the old rev stays, so the next save asks. A save that is out ends first. An answer for

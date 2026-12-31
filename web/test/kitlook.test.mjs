@@ -295,10 +295,10 @@ export const ALLOW = [
   {
     name: 'Buttons panel text size',
     file: /^panels\.css$/,
-    sel: /sode-panel__(grid|cell|take|text|staged|art-b)\b|sode-ed__(text|sq)\b/,
+    sel: /sode-panel__(grid|cell|take|text|staged|art-b|status)\b|sode-ed__(text|sq)\b/,
     prop: /^font-size$/,
-    max: 16,
-    why: "A Buttons panel's text follows the panel's and the cell's Font size settings and grows with the cell (cqi), so a wall panel reads from afar. The kit's type scale is fixed",
+    max: 17,
+    why: "A Buttons panel's text follows the panel's and the cell's Font size settings and grows with the cell (cqi), so a wall panel reads from afar. The kit's type scale is fixed. The line over the cells has about the size of a cell name (a choice of the overnight run, not confirmed by the owner)",
     ref: 'KIT-FEEDBACK.md: Text that grows with its cell',
   },
   {
@@ -331,9 +331,9 @@ export const ALLOW = [
   {
     name: 'Panel picture',
     file: /^panels\.css$/,
-    sel: /sode-ov__(thumb|tile|k-)/,
-    prop: /^(background|border|color|font-(family|size|style)|line-height|rotate|translate)$/,
-    max: 20,
+    sel: /sode-ov__(thumb|field|blank|k-)/,
+    prop: /^(background|border)$/,
+    max: 10,
     why: "A panel's picture in the /panels list and its page: a small drawing of its cells or its Grid. The kit has no small drawing of a layout",
     ref: 'KIT-FEEDBACK.md: No small picture of a panel',
   },

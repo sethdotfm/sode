@@ -153,3 +153,43 @@ func TestWatchedInstanceNotSeenCountsAsKnownAndOffline(t *testing.T) {
 		t.Fatalf("hidden watched instance still counted: %v of %v", on, known)
 	}
 }
+
+// A page that a person closed is not a lost link. One that goes silent is, until it comes back.
+func TestInstancesLostCountsOnlyALostLink(t *testing.T) {
+	a, clk := monApp(t)
+	ana := userKey(t, a, "Ana")
+	id := makePanel(t, a, ana, `{"name":"Wall"}`)
+	lost := func(want float64, when string) {
+		t.Helper()
+		if got := panelOf(t, a, id, ana)["instancesLost"]; got != want {
+			t.Errorf("%s: %v lost, want %v", when, got, want)
+		}
+	}
+	drop, _, _, err := a.mon.openStream(id, "Desk", "", streamWho{}, func() {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	keepalive(a, id, ana, "Lobby")
+	lost(0, "both open")
+	drop()
+	clk.advance(10 * time.Second)
+	a.monSweep()
+	lost(0, "Desk was closed")
+	clk.advance(50 * time.Second)
+	lost(1, "Lobby is silent, before the sweep")
+	a.monSweep()
+	lost(1, "Lobby is silent")
+	keepalive(a, id, ana, "Lobby")
+	lost(0, "Lobby is back")
+
+	drop, _, _, err = a.mon.openStream(id, "Desk", "", streamWho{}, func() {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	clk.advance(monMiss + time.Second)
+	keepalive(a, id, ana, "Lobby")
+	a.monSweep()
+	drop()
+	clk.advance(monGrace + time.Second)
+	lost(1, "the stream of Desk ended a long time after its link was lost")
+}

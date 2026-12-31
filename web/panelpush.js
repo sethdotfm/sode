@@ -49,15 +49,14 @@ export function openPush(panel, ctx) {
 
   const targets = el('div', 'sode-ov__people');
   const pushBtn = btn('sode-ov__push', [icon('send'), ' Push']);
-  const pushHint = el('p', 'bl-hint sode__hint');
+  const pushHint = el('p', 'bl-hint sode__hint sode-ov__why');
   pushHint.setAttribute('role', 'status');
   const pushTab = el(
     'div',
     'sode-ov__tabbody',
     el('p', 'bl-hint sode__hint', "Push copies this panel's layout to the panels you tick. Each panel keeps a checkpoint of what it had."),
     targets,
-    el('div', 'sode-ov__acts', pushBtn),
-    pushHint,
+    el('div', 'sode-ov__do', pushBtn, pushHint),
   );
 
   function paintTargets() {
@@ -101,7 +100,7 @@ export function openPush(panel, ctx) {
   setSel.setAttribute('aria-label', 'Checkpoint set');
   const setPush = btn('', [icon('send'), ' Push set']);
   const setDel = btn('bl-btn--ghost sode-ov__delete-set', [icon('trash-2'), ' Delete set']);
-  const setHint = el('p', 'bl-hint sode__hint');
+  const setHint = el('p', 'bl-hint sode__hint sode-ov__why');
   const nameIn = el('input', 'bl-input');
   nameIn.setAttribute('aria-label', 'Set name');
   nameIn.placeholder = 'Set name';
@@ -110,7 +109,7 @@ export function openPush(panel, ctx) {
   scopeSel.append(opt('me', 'Me'), ...(ctx.trusted ? [opt('everyone', 'Everyone')] : []));
   const incl = check(`Include ${panel.name}`, { checked: true });
   const saveSet = btn('', [icon('copy-plus'), ' Save as a set'], null, 'panel-set-save');
-  const saveHint = el('p', 'bl-hint sode__hint');
+  const saveHint = el('p', 'bl-hint sode__hint sode-ov__why');
   const setsTab = el(
     'div',
     'sode-ov__tabbody',
@@ -119,11 +118,11 @@ export function openPush(panel, ctx) {
       'bl-hint sode__hint',
       'A checkpoint set keeps one saved layout per panel, so one Push gives each panel its own. Tick panels on the Push tab to pick some, or leave them unticked to push all of a set.',
     ),
-    el('div', 'sode-ov__acts', el('span', 'bl-select-wrap', setSel), setPush, setDel),
-    setHint,
-    el('h2', 'sode-ov__sub', 'New set'),
-    el('div', 'sode-ov__acts', nameIn, labeled('panel-set-scope', 'Save for', el('span', 'bl-select-wrap', scopeSel)), incl.label, saveSet),
-    saveHint,
+    el('div', 'sode-ov__fields', el('span', 'bl-select-wrap', setSel), setHint),
+    el('div', 'sode-ov__do', setPush, setDel),
+    el('h3', 'bl-section__title', 'New set'),
+    el('div', 'sode-ov__fields', nameIn, labeled('panel-set-scope', 'Save for', el('span', 'bl-select-wrap', scopeSel)), incl.label),
+    el('div', 'sode-ov__do', saveSet, saveHint),
   );
 
   function paintSets() {

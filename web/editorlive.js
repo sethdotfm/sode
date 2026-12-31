@@ -62,16 +62,18 @@ export function createLive(host, body, button, ed) {
   return api;
 }
 
-// The bar over a run: "Live Editor", then end, from the left. The title says the run is live; it has no badge
-// (owner decision).
+// The bar over a run: "Live Editor" and what a take does, then end, from the left. It has no badge (owner decision).
 // liveUi (panelmount.js) adds Back to the editor.
 function liveBar(...end) {
   const title = el('h2', 'bl-toolbar__title sode-live__title', 'Live Editor');
   title.id = 'ed-live-title';
-  const bar = el('div', 'bl-banner sode-live__bar', title, ...end);
+  const says = el('strong', null, 'A take here changes the router.');
+  says.id = 'ed-live-says';
+  const bar = el('div', 'bl-banner sode-live__bar', title, says, ...end);
   bar.id = 'ed-live-bar';
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-labelledby', title.id);
+  bar.setAttribute('aria-describedby', says.id);
   return bar;
 }
 

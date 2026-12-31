@@ -133,7 +133,7 @@ func TestChromeButtonsStayInPlaceMultiviewStates(t *testing.T) {
 			b.eval(`after(450).then(() => { press('destination', 3); press('goToPage'); return true; })`)
 			b.waitFor("the Source Page for a plain Destination cell", `cells('source').length === 3`)
 			b.eval(`after(450).then(() => { press('source', 1); press('backToMultiview'); return true; })`)
-			b.waitFor("Staged with no colon", `stateOf('destination', 3) === 'next Staged `+second+`'`)
+			b.waitFor("Staged and the source", `stateOf('destination', 3) === 'next Staged: `+second+`'`)
 
 			b.eval(`window.hang = true; press('take'); true`)
 			b.waitFor("on its way", `stateOf('destination', 0) === 'sending Sending: `+second+`' && !document.querySelector('[data-state="next"]')`)

@@ -33,14 +33,14 @@ test('a second press turns a chip off', () => {
   assert.deepEqual(pressChip(['kiosk', 'grid'], 'kiosk'), ['grid']);
 });
 
-test('the chip set never changes; one that no panel has is disabled, but not while it is pressed', () => {
+test('a chip shows when a panel has its property, or while it is pressed', () => {
   const states = (panels, pressed) => chipStates(panels, pressed);
   assert.deepEqual(ids(states([], [])), ids(PANEL_CHIPS));
-  assert.ok(states([], []).every((s) => s.disabled && !s.on));
-  const off = states(all, ['kiosk']).filter((s) => s.disabled);
+  assert.ok(states([], []).every((s) => !s.shows && !s.on));
+  const off = states(all, ['kiosk']).filter((s) => !s.shows);
   assert.deepEqual(ids(off), ['landscape', 'wake']);
   const gone = states([plain], ['kiosk']).find((s) => s.id === 'kiosk');
-  assert.deepEqual([gone.on, gone.disabled], [true, false]);
+  assert.deepEqual([gone.on, gone.shows], [true, true]);
 });
 
 test('the empty line names what filters the list', () => {

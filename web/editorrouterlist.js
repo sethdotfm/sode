@@ -6,7 +6,8 @@ import { el, icon, setTip } from './core.js';
 import { keyLabel } from './keys.js';
 import { btn } from './formbits.js';
 import { axisSpan, spanMax, OVER } from './gridpanelwindow.js';
-import { routerRows, findRows, addItems, selectRows, numChars } from './editorgridrules.js';
+import { routerRows, findRows, addItems, selectRows, numChars, routerEmpty } from './editorgridrules.js';
+import { allowed } from './rightsrules.js';
 import { numText } from './routerids.js';
 
 const ROW_REM = 2; // keep in step with .sode-rlist__row in panels.css
@@ -31,7 +32,7 @@ export function createRouterList(o) {
   setTip(find, FIND_TIP);
   const count = el('span', 'bl-num bl-text-muted sode-edge__count');
   count.id = `ed-${key}-shown`;
-  const addAll = btn('bl-btn--sm', '', () => addMatches());
+  const addAll = btn('bl-btn--sm sode-edge__addall', '', () => addMatches());
   addAll.id = `ed-${key}-add`;
   setTip(addAll, keyLabel('shift+enter'));
   const box = el('div', 'bl-panel sode-rlist');
@@ -41,6 +42,10 @@ export function createRouterList(o) {
   box.setAttribute('aria-label', `${what[0].toUpperCase()}${what.slice(1)}s on the router`);
   const field = el('div', 'sode-rlist__field');
   box.append(field);
+  // It takes the place of the list, so the parts over it stay.
+  const empty = el('p', 'bl-hint bl-panel sode-rlist sode-rlist__empty');
+  empty.id = `ed-${key}-router-empty`;
+  empty.setAttribute('role', 'status');
   const search = el('div', 'bl-input-group sode-rlist__find', find, el('span', 'bl-input-group__addon', icon('search')));
   const selNote = el('span', 'bl-hint bl-num sode-edge__sel');
   selNote.id = `ed-${key}-rsel`;
@@ -63,6 +68,7 @@ export function createRouterList(o) {
     el('div', 'sode-rlist__bar', search),
     acts,
     box,
+    empty,
   );
 
   let text = '';
@@ -143,9 +149,8 @@ export function createRouterList(o) {
     const why = o.fixed?.() || '';
     const off = o.readOnly() || !!why;
     count.textContent = text ? `${shown.length} of ${rows.length}` : String(rows.length);
-    addAll.hidden = !text || !shown.length;
-    addAll.textContent = `Add all ${shown.length}`;
-    addAll.disabled = off;
+    addAll.textContent = text && shown.length ? `Add all ${shown.length}` : 'Add all';
+    addAll.disabled = off || !text || !shown.length;
     const n = sel.selected.size;
     selNote.textContent = `${n} selected`;
     addSel.disabled = off || !n;
@@ -153,10 +158,16 @@ export function createRouterList(o) {
     find.disabled = !!why;
     setTip(find, why || FIND_TIP);
     node.toggleAttribute('data-off', !!why);
-    // While Follow the router is on nothing can be added, so the part hides. An empty list folds away and leaves its
-    // room to the panel's list; Find stays, and the list opens again for what it finds.
+    // While Follow the router is on nothing can be added, so the part hides.
     node.hidden = !!why;
-    box.hidden = acts.hidden = !shown.length;
+    box.hidden = !shown.length;
+    empty.hidden = !!shown.length;
+    empty.textContent = shown.length || why ? '' : emptyWords();
+  }
+
+  function emptyWords() {
+    const all = (o.router() || []).filter((x) => allowed(o.rights(), o.kind, x.n));
+    return routerEmpty({ what, text, found: text ? findRows(all, text, o.names()).length : 0, all: all.length, left: rows.length });
   }
 
   function paint() {

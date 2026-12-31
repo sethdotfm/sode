@@ -105,7 +105,7 @@ test('only whole cells inside the grid are drawn, and the first of two that over
 
 test('error text names the Source and Destination the way the cells do', () => {
   const n = namesFrom({ numberOffset: 0, sources: [{ n: 4, name: 'CAM 5' }], destinations: [{ n: 0, name: 'MON A' }] });
-  assert.equal(errorText({ code: 'no-destination' }, n), 'Select a destination first');
+  assert.equal(errorText({ code: 'no-destination' }, n), 'Choose a destination first.');
   assert.equal(errorText({ code: 'protected', dst: 0 }, n), 'MON A is protected');
   assert.equal(errorText({ code: 'no-common-levels', src: 4, dst: 0 }, n), 'CAM 5 and MON A have no level in common');
   assert.equal(
