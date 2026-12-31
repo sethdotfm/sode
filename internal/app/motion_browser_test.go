@@ -86,6 +86,24 @@ func TestChromeInputWaitsForNoMotion(t *testing.T) {
 	b.waitFor("Ctrl+E right after the PIN opens the Grid", stillGridShown)
 	realKey(b, "Escape", "Escape", 27)
 
+	// An Enter by habit after the PIN is not for the page. The next one is.
+	b.eval(`window.enters = 0; document.addEventListener('keydown', (e) => e.key === 'Enter' && window.enters++); document.getElementById('lock-chip-more').click(); true`)
+	realClick(b, "#lock-chip-signout")
+	b.waitFor("signed out", `!!document.getElementById('lock-chip-signin')?.offsetParent`)
+	pad()
+	b.padName("Ana")
+	b.eval(`document.getElementById('lock-pin').focus(); true`)
+	b.typePin("1234")
+	b.waitFor("the page after a second PIN", lockOff+` && `+keysOn)
+	realKey(b, "Enter", "Enter", 13)
+	if n := b.eval(`window.enters`).(float64); n != 0 {
+		t.Errorf("the page got %v Enter right after the PIN, want 0", n)
+	}
+	realKey(b, "Enter", "Enter", 13)
+	if n := b.eval(`window.enters`).(float64); n != 1 {
+		t.Errorf("the page got %v Enter after the dropped one, want 1", n)
+	}
+
 	b.eval(`document.getElementById('settings-open').click(); true`)
 	b.waitFor("Settings", `document.documentElement.dataset.view === 'settings'`)
 	const find = `document.getElementById('settings-find')`

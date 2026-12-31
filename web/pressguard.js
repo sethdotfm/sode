@@ -77,3 +77,21 @@ if (globalThis.document) {
     true,
   );
 }
+
+// The pad sends a PIN at its last digit, and many people press Enter after it. That Enter is for the pad, and the page
+// under it must not use it: it could open a Confirm of a route that was in the boxes. The first other key ends the wait.
+const PIN_ENTER_MS = 1000;
+let pinUntil = 0;
+export const dropPinEnter = () => (pinUntil = performance.now() + PIN_ENTER_MS);
+globalThis.document?.defaultView?.addEventListener(
+  'keydown',
+  (e) => {
+    if (!pinUntil) return;
+    const drop = e.key === 'Enter' && performance.now() < pinUntil;
+    pinUntil = 0;
+    if (!drop) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  },
+  true,
+);

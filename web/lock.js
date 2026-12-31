@@ -67,6 +67,7 @@ import { listedUser } from './namepickrules.js';
 import { motionMs, moveBrand, fitBrand } from './lockbrand.js';
 import { tone } from './tones.js';
 import { docsLink, PAGE } from './docslink.js';
+import { dropPinEnter } from './pressguard.js';
 
 let heldUser = heldUserKept();
 const page = pageType(location.pathname);
@@ -693,6 +694,7 @@ onMsg('lockState', (m) => {
     say('');
     welcome(`Welcome, ${L.user}`);
     welcoming = true;
+    dropPinEnter();
   }
   const done = () => {
     settle = null;
