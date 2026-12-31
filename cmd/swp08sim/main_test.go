@@ -294,6 +294,21 @@ func TestSimGoAnswers(t *testing.T) {
 	}
 }
 
+func TestSimStallsAfterSomeConnects(t *testing.T) {
+	s := newSim(20, 30, 16)
+	s.stall[1] = 1
+	dial := serveSim(t, s)
+	a := dial()
+	a.send(swp08.ExtConnect(0, 0, 1, 7))
+	a.want("the first connect", swp08.ExtConnected(0, 0, 1, 7))
+	a.send(swp08.ExtConnect(0, 1, 1, 7))
+	a.send(swp08.ExtInterrogate(0, 0, 1))
+	a.quiet("a frozen simulator", 100*time.Millisecond)
+	b := dial()
+	b.send(swp08.ExtInterrogate(0, 0, 1))
+	b.quiet("a frozen simulator with a new client", 100*time.Millisecond)
+}
+
 func TestSimDeafSilentAndSlowDestinations(t *testing.T) {
 	s := newSim(20, 30, 16)
 	s.deaf[1], s.silent[2], s.slow[3] = true, true, 300*time.Millisecond

@@ -291,11 +291,19 @@
   height: auto;
 }
 
+/* A result is in view with no scroll: when its place under the boxes is below the window, it sticks to the lower edge. A
+   refusal or a failure sticks to the top edge too, for an Undo far down in History. */
 .sode__result {
+  bottom: var(--bl-space-4);
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-3);
+  position: sticky;
   width: 100%;
+  z-index: var(--bl-z-sticky);
+}
+.sode__result:has(.bl-alert--error, .bl-alert--warn) {
+  top: calc(var(--sode-down-h, 0px) + var(--bl-space-4));
 }
 .sode__route {
   align-items: center;

@@ -183,7 +183,7 @@ test('an undo marks each destination as a take does', () => {
     ok: false,
     results: [
       { src: 1, dst: 2, result: 'failed', error: 'no result' },
-      { src: 1, dst: 4, result: 'failed', error: 'destination is protected on levels 1' },
+      { src: 1, dst: 4, result: 'failed', error: 'destination is protected on level 1' },
     ],
   };
   const st = createState();

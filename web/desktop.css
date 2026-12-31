@@ -351,7 +351,6 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   min-width: 0;
   row-gap: var(--bl-space-4);
 }
-.sode__boxes[data-sent] > .sode__below,
 .sode__below:not(:has(> .sode__under--src:not(:empty), .sode__chips:not([hidden]), .sode__under-routes:not(:empty))) {
   display: none;
 }
@@ -427,7 +426,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   display: none;
 }
 /* The header and the banners keep their place at the top; the block sits in the middle of the room under them. The
-   match lists are already out of flow; #result hangs below Presets out of flow too, so a failed take does not move the
+   match lists are already out of flow; the result hangs below Presets out of flow too, so a failed take does not move the
    boxes. */
 :root[data-layout="desktop"][data-sode-hide-history]:not([data-sode-pick=""], [data-view="settings"]) .sode {
   min-height: 100dvh;
@@ -442,12 +441,22 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   position: relative;
   top: var(--sode-centre-y, 0px);
 }
+/* The box covers the block, and its blank top puts the banner under Presets. The banner can then stick up to there. */
 :root[data-layout="desktop"][data-sode-hide-history]:not([data-sode-pick=""]) #patch-view > .sode__result {
-  left: 0;
-  margin-top: var(--bl-space-4);
+  display: block;
+  inset: 0;
+  pointer-events: none;
   position: absolute;
-  top: 100%;
-  width: 100%;
+}
+:root[data-layout="desktop"][data-sode-hide-history]:not([data-sode-pick=""]) #patch-view > .sode__result::before {
+  content: "";
+  display: block;
+  height: calc(100% + var(--bl-space-4));
+}
+:root[data-layout="desktop"][data-sode-hide-history]:not([data-sode-pick=""]) #patch-view > .sode__result > .sode__banner {
+  bottom: var(--bl-space-4);
+  pointer-events: auto;
+  position: sticky;
 }
 /* Label, preset chips and More sit together in the middle, under the centred boxes. */
 :root[data-layout="desktop"][data-sode-hide-history]:not([data-sode-pick=""]) #patch-view .sode__presets {

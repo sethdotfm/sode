@@ -25,7 +25,7 @@ test('a Grid panel take: a source already routed is already there, the rest chan
     ],
   };
   const m = previewModel(gridPreview(plan));
-  assert.equal(m.head, '3 routes, 2 change, 1 already there, 1 left out');
+  assert.equal(m.head, '3 routes, 2 changes, 1 already there, 1 left out');
   assert.deepEqual(
     m.rows.map((r) => [r.dstShow ?? '', r.state]),
     [
@@ -39,7 +39,7 @@ test('a Grid panel take: a source already routed is already there, the rest chan
 
 test('a Grid panel take made without the tally says nothing is there', () => {
   const m = previewModel(gridPreview({ verb: 'take', items: [item(1, [[7, [1]]])] }));
-  assert.equal(m.head, '1 route, 1 changes');
+  assert.equal(m.head, '1 route, 1 change');
 });
 
 test('a Grid panel take: a left-out part names its destination, and a destination counts once', () => {
@@ -53,7 +53,7 @@ test('a Grid panel take: a left-out part names its destination, and a destinatio
     items: [item(1, [[7, [1]]]), item(2, [[7, [1]]])],
   };
   const m = previewModel(gridPreview(plan));
-  assert.equal(m.head, '2 routes, 2 change, 1 partly left out, 1 left out');
+  assert.equal(m.head, '2 routes, 2 changes, 1 partly left out, 1 left out');
   assert.deepEqual(
     m.rows.map((r) => [r.dstShow ?? '', r.state, r.reason ?? '']),
     [
@@ -91,5 +91,5 @@ test('a Grid panel take asks about as many routes as the head line counts', asyn
   };
   assert.equal(takeTitle(plan), 'Take 2 routes?');
   assert.equal(previewModel(gridPreview(plan)).counts.routes, 2);
-  assert.equal(previewModel(gridPreview(plan)).head, '2 routes, 2 change');
+  assert.equal(previewModel(gridPreview(plan)).head, '2 routes, 2 changes');
 });

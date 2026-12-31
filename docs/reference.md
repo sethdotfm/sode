@@ -711,6 +711,7 @@ The simulator (`go run ./cmd/swp08sim`) is a fake router for tests and for a try
 | `SIM_IGNORE_DSTS` | none | `5,7`: acknowledge a connect to these, but do not do it |
 | `SIM_SILENT_DSTS` | none | `5,7`: do the connect, but do not announce it |
 | `SIM_SLOW_DSTS` | none | `9:6000` (destination:ms): announce the connect after this delay |
+| `SIM_STALL_DSTS` | none | `5:4` (destination:connects): after this many connects to the destination, freeze. The connections stay open, but no answer comes, also not to a new client |
 | `SIM_NO_SALVO` | off | `1`: a router without the group send commands |
 | `SIM_SALVO_ANNOUNCE` | off | `1`: announce the routes of a group send, as the Ultrix sometimes does |
 | `SIM_EXTERNAL_SECONDS` | `0` | Make a route this often, as a router panel does. 0 is off |

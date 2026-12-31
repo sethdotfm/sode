@@ -122,7 +122,7 @@ func (x *mcpRun) toolHistory(args map[string]any) (any, error) {
 		out.Note = fmt.Sprintf("For older entries, send before %d.", last)
 	}
 	if find != "" && left == 0 {
-		out.Note = joinText(fmt.Sprintf("The search looked at %d entries.", len(b.Entries)), out.Note)
+		out.Note = joinText(fmt.Sprintf("The search looked at %d %s.", len(b.Entries), plural(len(b.Entries), "entry", "entries")), out.Note)
 	}
 	return out, nil
 }

@@ -139,7 +139,7 @@ const GROUP = {
     return {
       undo: {
         plan: groupUndoPlan(f),
-        label: `Undo all ${f.entries.length} routes of ${groupIds(f)}`,
+        label: `Undo all ${noun(f.entries.length, 'route')} of ${groupIds(f)}`,
         text: groupPartial(f) ? `Undo all ${f.entries.length}` : 'Undo all',
         tip: UNDO_TIP_ALL,
       },

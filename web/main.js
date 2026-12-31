@@ -11,6 +11,7 @@ import './filters.js';
 import './searchbox.js';
 import { openItemLinks } from './itemlinkopen.js';
 import './mobile.js';
+import './composerclear.js';
 import './presetdialog.js';
 import './presetkeys.js';
 import './presetstrip.js';

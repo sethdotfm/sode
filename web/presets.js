@@ -21,6 +21,8 @@ const shown = () => hosts.find((h) => h.active());
 export const presetShown = () => !!shown();
 // The layout's host, for the Grid popup (gridpopup.js), or undefined while neither layout shows.
 export const boxHost = () => shown();
+// Also the layout that does not show, since its picks come back with it.
+export const clearComposers = () => hosts.forEach((h) => h.clearAll());
 
 export function fire(scope, name) {
   const s = findPreset(scope, name);
