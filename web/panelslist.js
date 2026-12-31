@@ -1,5 +1,6 @@
 // The panels page (/panels): a list on the left, the chosen panel on the right. Calls go over /api/v1
 // with the user's session key. The server decides what a user can see and change (canEdit).
+import { focusHome } from './dialogkeys.js';
 import { $, el, icon, on, setTip } from './core.js';
 import { sizeText } from './gridmodel.js';
 import { sessionFetch, jsonCall, startSession, signInAgain, onSessionKey } from './sessionkey.js';
@@ -442,6 +443,7 @@ function move(step) {
 }
 
 export function runPanelsList() {
+  focusHome(() => $('panels-find'));
   chips = chipRow($('panels-chips'), () => {
     S.stay = true;
     holdHeight($('panels-list'));

@@ -79,6 +79,7 @@ import { guardTieUndo } from './tieundo.js';
 import { guardNext } from './pressguard.js';
 import { picksNow, endNow, sayGone } from './picknow.js';
 import { askWhileStaged } from './leaveguard.js';
+import { giveFocus } from './dialogkeys.js';
 
 let dsts = [];
 askWhileStaged(() => layout() !== 'phone' && dsts.length > 0);
@@ -534,6 +535,7 @@ function focusSearch(k) {
 let confirmBack = null;
 let confirmKeys = false;
 let confirmFromHist = false; // decided at open: rows get redrawn
+let confirmRow = '';
 
 const confirm = keyConfirm({
   verb: planVerb,
@@ -553,7 +555,7 @@ const confirm = keyConfirm({
   },
   onClose: (p, viaKeys) => {
     if (p?.verb === 'patch') toLevels();
-    else focusBack(viaKeys);
+    else focusBack(viaKeys, false);
   },
 });
 
@@ -681,8 +683,8 @@ function openConfirm(plan) {
     // The pickers come first. In a take of tie routes only, the last picker sends: a send clears the boxes as a patch
     // does. A take with a plain route then opens the confirm.
     return tieTake(plan, prot, {
-      onSent: (p) => (VERBS[p.verb].resets ? clearAll() : back?.isConnected && back.focus()),
-      onClose: () => (plan.verb === 'patch' ? toLevels() : back?.isConnected && back.focus()),
+      onSent: (p) => (VERBS[p.verb].resets ? clearAll() : giveFocus(back)),
+      onClose: () => (plan.verb === 'patch' ? toLevels() : giveFocus(back)),
       confirm: (p, pr) => showConfirm(p, pr, back),
     });
   }
@@ -693,15 +695,23 @@ function showConfirm(plan, prot, back) {
   confirmBack = back;
   confirmKeys = keyMode();
   confirmFromHist = confirmBack === histList || histArea(confirmBack);
+  confirmRow = confirmFromHist ? confirmBack.closest('[data-key]')?.dataset.key : '';
   confirm.open(plan, prot);
 }
 
 // Focus returns to where the confirm opened. Keyboard mode returns only if it was on and the answer came from the
-// keyboard. From History, focus goes to Source and the boxes stay (the row is redrawn).
-function focusBack(viaKeys) {
+// keyboard. After a take from History, focus goes to Source and the boxes stay.
+function focusBack(viaKeys, sent = true) {
   if (confirmKeys && viaKeys) enterKeys();
-  else if (!confirmFromHist && confirmBack?.isConnected) confirmBack.focus();
+  else if (!confirmFromHist) giveFocus(confirmBack);
+  else if (!sent && confirmBack !== histList) giveFocus(againIn(confirmBack));
   else focusBox(boxes.src.input);
+}
+// A draw of History makes new rows, so a button of a row is found again by its row and name.
+function againIn(b) {
+  if (b?.isConnected || !confirmRow) return b;
+  const row = histList.querySelector(`[data-key="${CSS.escape(confirmRow)}"]`);
+  return [...(row?.querySelectorAll('button') || [])].find((x) => x.getAttribute('aria-label') === b.getAttribute('aria-label'));
 }
 
 function clearAll(focus = true) {

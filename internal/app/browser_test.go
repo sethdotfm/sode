@@ -291,7 +291,8 @@ func (b *tab) event(method string, params json.RawMessage) {
 		}
 		msg = "console.error: " + strings.Join(parts, " ")
 	case "Log.entryAdded":
-		if p.Entry.Level != "error" {
+		// Chrome says this when a test that never pressed leaves staged routes. A person always pressed.
+		if p.Entry.Level != "error" || strings.HasPrefix(p.Entry.Text, "Blocked attempt to show a 'beforeunload'") {
 			return
 		}
 		msg = "log: " + p.Entry.Text + " " + p.Entry.URL

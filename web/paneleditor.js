@@ -1,6 +1,7 @@
 // Runs /panels/editor as the signed-in user. runEditor returns the seams the other editor modules use (see the end).
 import { $, on, S, routerData } from './core.js';
 import { selfReload } from './leaveguard.js';
+import { focusHome } from './dialogkeys.js';
 import { newPanelActs, actsSavedNote } from './panelsrules.js';
 import { sessionFetch, jsonCall, startSession } from './sessionkey.js';
 import { namesFrom, NO_NAMES, cellNamesFrom, fixedDestsOf, artLeftOut } from './panelrules.js';
@@ -68,6 +69,7 @@ const edCall = (what, down) => jsonCall(sessionFetch, { failed: (s) => `${what} 
 
 export async function runEditor() {
   noteRoom($('ed-status'), 'bl-note sode__hint');
+  focusHome(() => ($('ed-live-view').hidden ? $('ed-grid') : document.querySelector('#ed-live-view .sode-gridpanel__scroll')));
   let g = createGrid();
   let loaded = null; // the stored panel being edited; null for a new one
   // The panel's Pages. g is the focused Page (focus, its id), so that entry's cells here are stale: livePages() has

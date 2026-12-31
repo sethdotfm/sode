@@ -29,6 +29,26 @@ export function topDialog(entries) {
 // would read as selected. Focus and Enter stay where the caller puts them.
 export const focusBox = (box, opts) => box.focus({ ...opts, focusVisible: false });
 
+// The focus never falls to the page body, where a key does nothing. home() is the page's best place, for a control that
+// is off or gone when its dialog closes. A phone has none, since a text field brings its keyboard up.
+let home = () => null;
+export const focusHome = (fn) => (home = fn);
+const usable = (n) => !!n?.isConnected && !n.disabled && n !== document.body && n.getClientRects?.().length !== 0;
+export function giveFocus(back) {
+  const to = [back, home()].find(usable);
+  to?.focus({ preventScroll: true });
+}
+
+// After the caller's own code: a take can turn the opener off, and that code can move the focus itself.
+export function settleFocus(back) {
+  queueMicrotask(() => {
+    if (usable(document.activeElement) || document.documentElement.dataset.sodeLock) return;
+    const top = topDialog(stack);
+    if (top && !(usable(back) && top.root.contains(back))) focusBox(top.dialog);
+    else giveFocus(back);
+  });
+}
+
 // Close only when mousedown and mouseup both hit the backdrop: a press released inside, or a selection dragged out, fires click on root.
 export function backdropClose(downTarget, upTarget, root) {
   return downTarget === root && upTarget === root;
@@ -124,7 +144,10 @@ export function trapTab(dialog, e) {
 // Stopped at root so the layouts' own keys do not act behind it. The stack holds a dialog only while it is shown.
 // A modal built per open is removed from the page on close, and a held root would keep its whole tree alive.
 export function trapDialog(root, dialog, onEsc) {
-  const entry = { root, onEsc, order: 0 };
+  const entry = { root, dialog, onEsc, order: 0 };
+  let back = null; // what had the focus before the dialog
+  // A control of the dialog that goes off or away while it has the focus gives it to the dialog.
+  const watch = globalThis.MutationObserver && new MutationObserver(() => topDialog(stack) === entry && settleFocus(dialog));
   stack.push(entry);
   listen();
   onBackdropPress(root, onEsc);
@@ -139,15 +162,21 @@ export function trapDialog(root, dialog, onEsc) {
   });
   return {
     show() {
+      const at = document.activeElement;
+      if (at && at !== document.body && !root.contains(at)) back = at;
       root.hidden = false;
       bringToFront(root);
       entry.order = ++shows;
       if (!stack.includes(entry)) stack.push(entry);
+      watch?.observe(dialog, { subtree: true, childList: true, attributeFilter: ['disabled', 'hidden'] });
     },
     hide() {
       root.hidden = true;
       const i = stack.indexOf(entry);
       if (i >= 0) stack.splice(i, 1);
+      watch?.disconnect();
+      settleFocus(back);
+      back = null;
     },
   };
 }

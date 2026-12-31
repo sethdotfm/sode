@@ -46,7 +46,7 @@ const ids = ['confirm', 'confirm-dialog', 'confirm-title', 'confirm-body', 'conf
 let dom;
 function fakeDocument() {
   dom = new Map(ids.map((id) => [id, fake('div')]));
-  globalThis.document = { getElementById: (id) => dom.get(id) ?? null, createElement: fake, body: fake('body') };
+  globalThis.document = { getElementById: (id) => dom.get(id) ?? null, createElement: fake, body: fake('body'), documentElement: { dataset: {} } };
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 5));
