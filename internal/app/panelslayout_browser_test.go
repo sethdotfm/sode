@@ -156,5 +156,14 @@ func TestChromePanelsListLayout(t *testing.T) {
 	if n, _ := b.eval(`getComputedStyle(document.querySelector('.sode-ov__big')).gridTemplateColumns.split(' ').length`).(float64); n != 1 {
 		t.Errorf("the detail keeps %v columns at 960 px", n)
 	}
+	for _, w := range []int{1280, 960, 320} {
+		sizeTo(b, w, 900)
+		b.eval(del + `.click(); true`)
+		b.waitFor("Delete armed again", del+`?.textContent.trim() === 'Press again to delete'`)
+		b.shot(fmt.Sprintf("armed-%d", w))
+		b.noClip(fmt.Sprintf("the armed Delete at %d px", w), ".sode-ov__acts .bl-btn")
+		b.eval(row(studio) + `.click(); true`)
+		b.waitFor("Delete disarmed again", del+`?.textContent.trim() === 'Delete'`)
+	}
 	b.check()
 }

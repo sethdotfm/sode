@@ -56,7 +56,7 @@ export function initTemplates(editor) {
       withSettings.label,
       withSources.label,
       withDests.label,
-      saveBtn,
+      el('div', 'sode-ov__do', saveBtn),
     );
 
     function paintList() {

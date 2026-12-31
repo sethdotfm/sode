@@ -1261,20 +1261,42 @@ body {
   gap: var(--bl-space-3);
   margin-bottom: var(--bl-space-3);
 }
-/* The rows have one set of three equal columns, so the buttons line up. A column is 12.5rem or more (the armed Delete's words),
-   so a narrow window has fewer of them and no label is cut. Delete is in the last column of its row. */
+/* The rows have one set of three equal columns, so the buttons line up. A column has room for "Push to panels", so a
+   narrow window has fewer of them and no label is cut. Delete is in the last column of its row. */
 .sode-ov__acts-row {
   display: grid;
   gap: var(--bl-space-3);
-  grid-template-columns: repeat(auto-fill, minmax(max(min(10.5rem, 100%), (100% - 2 * var(--bl-space-3)) / 3), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(min(9.25rem, 100%), (100% - 2 * var(--bl-space-3)) / 3), 1fr));
 }
 .sode-ov__acts .bl-btn {
   height: var(--sode-h-action);
   min-width: 0;
 }
-/* The armed Delete reads "Press again to delete"; the column holds both labels, so it does not move. */
+/* The armed Delete reads "Press again to delete". It has the room for both labels, so it does not move. It is alone in its
+   row, so it can be wider than its column. */
 .sode-ov__acts .sode-ov__delete {
   grid-column: -2 / -1;
+  justify-self: end;
+  min-width: min(12.5rem, 88vw);
+  width: 100%;
+}
+/* A dialog's fields, then its buttons at the left with the reason beside them. */
+.sode-ov__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bl-space-3);
+}
+.sode-ov__do {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-3);
+}
+.sode-ov__do > .sode-ov__why {
+  flex: 1 1 10rem;
+}
+.sode-ov__why {
+  min-height: 1lh;
 }
 /* Room for "Push to 99 panels" and "Press again to delete" (panelpush.js). */
 .sode-ov__push,
@@ -1302,9 +1324,6 @@ body {
   flex-direction: column;
   gap: var(--bl-space-3);
   padding-left: var(--bl-space-6);
-}
-.sode-ov__sub {
-  margin: var(--bl-space-5) 0 var(--bl-space-3);
 }
 .sode-ov__cp {
   align-items: center;
@@ -1484,9 +1503,6 @@ body {
 /* Under Push: the line stays when a tick empties it. */
 .sode-ov__tabbody > [role="status"] {
   min-height: 1lh;
-}
-.sode-ov__tabbody > .sode-ov__sub {
-  margin-top: var(--bl-space-4);
 }
 /* The Push dialog's answer: one height, so it moves no button. A long one scrolls. */
 .sode-ov__answer + .sode-ov__close {

@@ -14,3 +14,4 @@
 - The Panels page says on how many screens a panel is open, for example "Open on 2 screens". It says "1 of 3 screens lost" only when the link of a screen is lost, not when a person closes the page. The uptime bar of a screen shows after its first hour. The API has `instancesLost` for this.
 - The panel lists show a filter only when a panel in the list has that property. With none, there is no filter row.
 - The small picture of a panel shows sources and destinations in their colors, and a merged cell as one shape. An empty square is an outline. A Grid panel has words under its picture, for example "10 sources, 5 destinations", in place of digits in the picture.
+- The buttons of the Push and Templates dialogs have the width of their words, and the reason why a button is off is beside it.

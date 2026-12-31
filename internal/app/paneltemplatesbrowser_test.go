@@ -48,6 +48,8 @@ func TestChromeEditorTemplates(t *testing.T) {
 	if got := b.eval(`(() => { const s = document.getElementById('tpl-scope'); return s.labels[0]?.textContent + ': ' + [...s.options].map((o) => o.text).join(); })()`); got != "Save for: Me,Everyone" {
 		t.Errorf("the scope of a template is chosen in %q, want a Save for select", got)
 	}
+	b.waitFor("each button has the width of its words, at the left", `(() => { const all = [...document.querySelectorAll('#tpl-save')].filter((n) => n.offsetParent); return all.length === 1 && all.every((n) => n.offsetWidth <= 240); })()`)
+	b.shot("dialog")
 	b.eval(`document.getElementById('tpl-name').value = 'Show layout'; document.getElementById('tpl-save').click()`)
 	b.waitFor("saved to Me", `document.querySelector('.sode-tpl .bl-modal__footer')?.textContent.includes('Saved Show layout to Me.')`)
 	body := apiDo(a, "GET", "/api/v1/panel-templates", ana, nil).Body.String()
