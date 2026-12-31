@@ -234,7 +234,7 @@ test('Last and Next compare and step on the router of each end', () => {
   store.delete('sode-last-take');
 });
 
-test('the result of a take counts one number on two routers as two destinations', () => {
+test('the result of a take counts one number on two routers as two routes', () => {
   const plan = { verb: 'preset', items: ['aaa', 'bbb'].map((uid) => m.patchPlan(m.srcItem(1, '', uid), [m.dstItem(5, '', uid)], [1]).items[0]) };
   const sent = [];
   sock.send = (d) => sent.push(JSON.parse(d));
@@ -243,7 +243,7 @@ test('the result of a take counts one number on two routers as two destinations'
   assert.match(String(m.S.result.text), /A\.2 CAM A2.*B\.2 CAM B2/s);
   const ids = sent.find((x) => x.t === 'take').items.map((i) => i.id);
   for (const id of ids) sock.onmessage({ data: JSON.stringify({ t: 'takeResult', id, ok: true }) });
-  assert.equal(m.S.result.title, 'Success: 2 destinations');
+  assert.equal(m.S.result.title, '2 routes taken');
   delete sock.send;
 });
 

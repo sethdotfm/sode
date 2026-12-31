@@ -246,7 +246,7 @@ func TestChromeHistoryHoldEnds(t *testing.T) {
 	}
 
 	came = aim(32)
-	b.eval(`import('./banner.js').then((m) => { m.showResult('ok', 'Success', 'CAM 2 to DSM1'); return true; })`)
+	b.eval(`import('./banner.js').then((m) => { m.showResult('ok', '1 route taken', 'CAM 2 to DSM1'); return true; })`)
 	idle(b, 100)
 	if b.eval(came) != true {
 		t.Error("the row of the person's own take waits after its result")

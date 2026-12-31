@@ -133,7 +133,7 @@ func TestChromeTiePickerGroupsAndSplitsHops(t *testing.T) {
 	b.waitFor("the last question opens the tie confirm page", `document.getElementById('tiepick-take').textContent.startsWith('Review')`)
 	p.key("Enter")
 	b.tieConfirm()
-	b.waitFor("the take goes", `document.getElementById('tiepick').hidden && document.getElementById('result').textContent.includes('Success')`)
+	b.waitFor("the take goes", `document.getElementById('tiepick').hidden && /routes? taken/.test(document.getElementById('result').textContent)`)
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 2, 11)
 	routerTallyHas(t, a, ana, uids[1], 3, 11)

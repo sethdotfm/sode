@@ -365,7 +365,7 @@ func auditHome(au *audit) {
 	}
 
 	au.last = "undo confirm"
-	if route("DSM1") && au.answerConfirm() && au.wait("Success", `/Success/.test(document.getElementById('result').textContent)`) {
+	if route("DSM1") && au.answerConfirm() && au.wait("Success", `/routes? taken/.test(document.getElementById('result').textContent)`) {
 		clearAll()
 		realKeyMods(au.b, "z", "KeyZ", 90, modCtrl)
 		if au.wait("the Undo confirm", `!document.getElementById('confirm').hidden && !document.getElementById('confirm-ok').disabled`) {
