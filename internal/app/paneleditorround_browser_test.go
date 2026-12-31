@@ -115,7 +115,7 @@ func TestChromeEditorFailuresSaySomething(t *testing.T) {
 	b.open(srv.URL + "/panels/editor?panel=" + bens)
 	b.waitFor("PIN pad", `!!document.querySelector('.sode-lock__key[data-key="1"]')?.offsetParent`)
 	pin("9999")
-	b.waitFor("the pad says the PIN was wrong", `/Incorrect/.test(document.querySelector('.sode-lock__body')?.textContent || '')`)
+	b.waitFor("the pad says the PIN was wrong", `/Wrong PIN/.test(document.querySelector('.sode-lock__body')?.textContent || '')`)
 	b.eval(`[...document.querySelectorAll('.sode-lock__body button')].find((x) => x.textContent === 'Cancel').click(); true`)
 	b.waitFor("cancelled: a note and Sign in", `!`+note+`.hidden && /Sign in with your PIN/.test(`+note+`.textContent) && !`+signin+`.hidden && `+signin+`.textContent === 'Sign in'`)
 	b.waitFor("and the page is built while it waits", `!!document.querySelector('#ed-side .bl-tab')`)

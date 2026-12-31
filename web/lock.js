@@ -5,7 +5,7 @@
 // With no PIN lock, a Lock with nobody signed in (churning letter, behind the confirm lockout) can still go up. It
 // guards against keyboard mashing. It is page-local state, and a reload clears it.
 
-import { el, icon, S, on, emit, onMsg, wsSend, LINK_DOWN } from './core.js';
+import { el, icon, S, on, emit, onMsg, wsSend, sentence, LINK_DOWN } from './core.js';
 import { heldUserKept, keepHeldUser, lastUser, keepLastUser, startHandshake, keepSignInToken, forgetTokens, forgetSignIn, onSessionToken } from './signin.js';
 import {
   padKey,
@@ -14,7 +14,6 @@ import {
   OUT_FACTOR,
   pageType,
   dots,
-  wrongFeedback,
   padCap,
   WELCOME_MS,
   churnKey,
@@ -161,7 +160,7 @@ function build() {
   pinInput.addEventListener('input', typed);
   state.id = 'lock-pin-state';
   state.setAttribute('role', 'status');
-  // The words that take the place of the dots, for a screen reader. They stay until the next digit.
+  // The words that take the place of the dots, for a screen reader.
   said = el('p', { class: 'bl-sr-only', id: 'lock-pin-said', role: 'alert' });
   const pinLabel = Object.assign(el('label', 'bl-sr-only', 'PIN'), { htmlFor: 'lock-pin' });
   const pinField = el('div', 'sode-lock__pinfield', pinLabel, dotsEl, pinInput, said);
@@ -494,36 +493,22 @@ function hideLock() {
   if (scrolled && (window.scrollX !== scrolled.x || window.scrollY !== scrolled.y)) window.scrollTo({ left: scrolled.x, top: scrolled.y, behavior: 'instant' });
 }
 
-let fbTimer = 0;
 let welcoming = false;
 let settle = null;
 
-// Fade in; a wrong PIN also shakes (restarts each time). Reduced motion: only the text.
-function feedback(text, kind, ms = 0, shake = false) {
-  clearTimeout(fbTimer);
-  // The words carry the status; a wrong PIN also gets the kit's error dot.
-  dotsEl.className = `${DOTS} bl-status is-text is-${kind}`;
-  dotsEl.replaceChildren(...(kind === 'bad' ? [el('span', { class: tone('error', 'dot'), 'aria-hidden': 'true' })] : []), text);
-  said.textContent = text;
-  markPin(kind === 'bad');
-  if (motionMs() && dotsEl.animate) {
-    for (const a of dotsEl.getAnimations()) a.cancel();
-    dotsEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
-    if (shake) {
-      dotsEl.animate(
-        [
-          { transform: 'translateX(0)' },
-          { transform: 'translateX(-0.6rem)' },
-          { transform: 'translateX(0.6rem)' },
-          { transform: 'translateX(-0.4rem)' },
-          { transform: 'translateX(0.4rem)' },
-          { transform: 'translateX(0)' },
-        ],
-        { duration: 400, easing: 'ease-in-out' },
-      );
-    }
-  }
-  if (ms) fbTimer = setTimeout(showDots, ms);
+function welcome(text) {
+  dotsEl.className = `${DOTS} bl-status is-text is-ok`;
+  dotsEl.textContent = said.textContent = text;
+  if (motionMs()) dotsEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+}
+
+function shakeMsg() {
+  if (!motionMs()) return;
+  for (const a of msg.getAnimations()) a.cancel();
+  msg.animate(
+    ['0', '-0.6rem', '0.6rem', '-0.4rem', '0.4rem', '0'].map((x) => ({ transform: `translateX(${x})` })),
+    { duration: 400, easing: 'ease-in-out' },
+  );
 }
 
 const markPin = (bad) => pinInput.setAttribute('aria-invalid', String(bad));
@@ -536,7 +521,6 @@ function clearFeedback() {
 }
 
 function showDots() {
-  clearTimeout(fbTimer);
   for (const a of dotsEl.getAnimations()) a.cancel();
   dotsEl.className = DOTS;
   paint();
@@ -565,11 +549,10 @@ function press(k) {
   clearTimeout(timer);
   if (welcoming) return;
   if (k === 'enter') {
-    clearFeedback();
     if (canSend(L, pinNow(), who())) sendPin();
     else if (asksName(L) && !nameValue().trim()) say('Enter your name.', true);
     else if (asksName(L) && !who()) say('Unknown name.', true);
-    else refusePin(pinNow() ? 'Wrong number of digits.' : 'Enter your PIN.');
+    else if (pinNow()) refusePin('Wrong number of digits.');
     return;
   }
   setPin(padKey(pinNow(), k, padLens(L, who()), S.cfg?.maxPinLen || 0));
@@ -589,8 +572,10 @@ function typed() {
 }
 
 function entered() {
-  clearFeedback();
-  if (pinNow()) say('');
+  if (pinNow()) {
+    clearFeedback();
+    say('');
+  } else showDots();
   sendWhenFull();
 }
 
@@ -623,10 +608,9 @@ function sendPin() {
 
 function refused(err) {
   setPin('');
-  const w = wrongFeedback(err);
   clearFeedback();
-  feedback(w.text, 'bad', w.ms, true);
-  say(w.note, !!w.note);
+  refusePin(sentence(err || 'Wrong PIN.'));
+  shakeMsg();
 }
 
 const answered = (m) => {
@@ -704,7 +688,7 @@ onMsg('lockState', (m) => {
   if (was && !L.locked && L.user && root && !root.hidden && root.classList.contains('is-on') && !welcoming) {
     welcoming = true;
     clearTimeout(timer);
-    feedback(`Welcome, ${L.user}`, 'ok');
+    welcome(`Welcome, ${L.user}`);
     say('');
     const t = setTimeout(() => done(), WELCOME_MS);
     settle = () => {

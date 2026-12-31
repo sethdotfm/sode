@@ -1,6 +1,6 @@
 // The server plans every step (POST api/import, docs/agents/profiles.md); the page sends ticks and choices.
 
-import { el, S, sentence } from './core.js';
+import { el, S, sentence, showSlot } from './core.js';
 import { call } from './exportcalls.js';
 import { recheckPin } from './recheck.js';
 import { check as checkBox, segmented, btn, emptyBox } from './formbits.js';
@@ -264,9 +264,15 @@ export function importTab({ setNote, setReview, backup, own = false }) {
     e.preventDefault();
     apply();
   });
-  const pinErr = el('span', 'bl-hint sode__hint sode__error-text');
+  pinInput.addEventListener('input', () => showSlot(pinErr, false));
+  const pinErr = el('div', tone('error', 'note'));
   pinErr.id = `${ids}-pin-err`;
   pinErr.setAttribute('role', 'alert');
+
+  const sayPin = (text) => {
+    pinErr.textContent = sentence(text);
+    showSlot(pinErr, true);
+  };
 
   const needsPin = () => planned?.critical && S.users.length > 0;
   const label = (cat) => cats.find(([c]) => c === cat)?.[1] || cat;
@@ -326,7 +332,8 @@ export function importTab({ setNote, setReview, backup, own = false }) {
 
   async function apply() {
     if (step !== 'review' || importBtn.disabled) return;
-    pinErr.textContent = '';
+    if (needsPin() && !pinInput.value) return pinInput.focus();
+    showSlot(pinErr, false);
     importBtn.disabled = true;
     const my = ++seq;
     try {
@@ -334,8 +341,9 @@ export function importTab({ setNote, setReview, backup, own = false }) {
         const r = await recheckPin(pinInput.value);
         if (my !== seq) return;
         if (!r.ok) {
-          pinErr.textContent = r.err;
-          pinInput.select();
+          sayPin(r.err);
+          pinInput.value = '';
+          pinInput.focus();
           return;
         }
       }
@@ -354,7 +362,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
       if (my !== seq) return;
       if (e.code === 'recheck') {
         setNote('');
-        pinErr.textContent = e.message;
+        sayPin(e.message);
       } else setNote(e.message, true);
     } finally {
       importBtn.disabled = false;
@@ -400,7 +408,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
     step = 'file';
     pinInput.value = '';
     hidePin(pinInput);
-    pinErr.textContent = '';
+    showSlot(pinErr, false);
     render();
   }
 
