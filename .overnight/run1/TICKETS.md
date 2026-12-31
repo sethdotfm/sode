@@ -27,10 +27,7 @@ All tickets: the spec's Testing section applies, and a `changelog.d` fragment wh
 - [ ] After Back, a source press stages nothing and says why. The focus is on the window that was changed. Live update and reload work as before.
 - [ ] States are clear in gray pictures and cannot be taken for a failure.
 
-**T6. The map on Back to Multiview.** Blocked by: T5.
-- [ ] As the spec says, with several Multiview Pages, merged cells, the smallest size, and a screen reader. One `ALLOW` entry, owner approved, with its reason.
-
-**T7. Artwork beside words and not behind them.** Blocked by: T6.
+**T7. Artwork beside words and not behind them.** Blocked by: T5.
 - [ ] A geometry check: on pips and Back to Multiview, artwork and words never overlap, in each Cell shape, for icon, glyph, tall, wide and clear-edged images, and a long name.
 
 **T8. Cell color on Source cells.** Blocked by: T7.
