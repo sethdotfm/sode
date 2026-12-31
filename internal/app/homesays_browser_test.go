@@ -213,3 +213,32 @@ func TestChromePhoneSourceOverTheList(t *testing.T) {
 	}
 	b.check()
 }
+
+// The phone says Take with the number of routes, and Clear for the button that empties the boxes. No number changes the
+// width of Take. In History the person has a line of their own.
+func TestChromePhoneTakeAndClear(t *testing.T) {
+	b, a, url := phoneApp(t)
+	if rec := apiPost(a, "/api/v1/takes", userKey(t, a, "Ana"), `{"routes":[{"src":20,"dst":60}]}`, nil); rec.Code != 200 {
+		t.Fatalf("take: %d %s", rec.Code, rec.Body)
+	}
+	for _, v := range phoneViews {
+		b.phoneOpen(v, url)
+		b.waitFor("the person under the levels", `(() => { const f = document.querySelector('#m-recent-list .sode-m__recent-face'), by = f?.querySelector('.sode-m__recent-by'); return !!by && by.textContent.includes('Ana') && by.getBoundingClientRect().top >= f.querySelector('.sode-m__recent-levels').getBoundingClientRect().bottom; })()`)
+		b.shot(fmt.Sprintf("history-%d-%s", v.w, v.scale))
+		b.phoneType(v, "src", "CAM 2")
+		b.waitFor("the matches", `!document.getElementById('m-matches').hidden`)
+		b.eval(`document.getElementById('m-go').click(); true`)
+		for _, n := range []string{"DSM1", "DSM2", "DSM3"} {
+			b.call("Input.insertText", map[string]any{"text": n})
+			b.waitFor("the match "+n, `document.querySelector('#m-matches [role="option"]')?.textContent.includes('`+n+`')`)
+			b.eval(`document.getElementById('m-add').click(); true`)
+		}
+		b.eval(`document.getElementById('m-go').click(); true`)
+		b.waitFor("Take 3 and Clear", `document.getElementById('m-go').textContent === 'Take 3' && document.getElementById('m-cancel').textContent === 'Clear'`)
+		b.shot(fmt.Sprintf("take-%d-%s", v.w, v.scale))
+		if got := evalText(b, `(() => { const g = document.getElementById('m-go'), w = g.getBoundingClientRect().width; g.textContent = 'Take 999'; const r = g.getBoundingClientRect(); return Math.abs(r.width - w) < 0.1 && g.scrollWidth <= g.clientWidth && r.right <= innerWidth ? '' : w + ' to ' + r.width + ', ' + g.scrollWidth + ' in ' + g.clientWidth; })()`); got != "" {
+			t.Errorf("%v: Take 999 has no room: %s", v, got)
+		}
+	}
+	b.check()
+}

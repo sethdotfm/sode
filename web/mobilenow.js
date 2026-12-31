@@ -1,5 +1,5 @@
 // What a destination has now, over the phone's composer: the source first, on one line when all levels agree. And the line
-// over Go, which says before the press why the take stops (docs/agents/web-layout.md, Phone main page).
+// over Take, which says before the press why the take stops (docs/agents/web-layout.md, Phone main page).
 import { el, S, routerOfItem, tallyText, endSrcLabel } from './core.js';
 import { allLevels, levelsPhrase } from './levelview.js';
 import { bySource, endShow, isDown, prefixOf, downNote, lastKnown } from './routes.js';
@@ -43,7 +43,7 @@ export function nowCard(dst, { more = 0, confirm = null, open = false, onToggle 
     // The match list can cover the rows under the heading, so the heading holds the source.
     first && sourceRow(first, uid),
     lastKnown(uid),
-    confirm && protectButton(dst, confirm, 'bl-btn'),
+    confirm && protectButton(dst, confirm, 'bl-btn sode-m__now-protect'),
   );
   const out = el('div', 'sode-m__now-card', head, ...rest.map((g) => sourceRow(g, uid)));
   if (hidden || (open && rows.length > nowRows(rows, false).rows.length)) {
@@ -65,7 +65,7 @@ export function nowWords(dst) {
   return nowLine(groupsOf(dst).map((g) => ({ text: g.via ? viaText(g.via, endSrcLabel) : tallyText(g.src, uid), levels: levelWords(g.levels, uid) })));
 }
 
-// One source and no protect: the line over Go says it all.
+// One source and no protect: the line over Take says it all.
 export const plainNow = (dst) => groupsOf(dst).length === 1 && !protectState(dst.n, routerOfItem(dst)).holds.length;
 
 // The rules of the Confirm (planBlocked): a route with one protected level is left out on all its levels. This only says it

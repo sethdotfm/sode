@@ -74,14 +74,17 @@ export function mobileHistory({ sheetFor, pickSrc }) {
   const redoBtn = (plan, label) => commitLook(againButton(plan, label, sheetFor, { cls: 'bl-btn bl-btn--commit sode-m__redo' }), true);
 
   // The first line of a card: when, the levels in words, the status and the button that opens the card.
-  const topLine = (time, levels, by, status, key, disc) =>
+  const topLine = (time, levels, status, key, disc) =>
     el(
       'div',
       'sode-m__recent-top',
       el('span', 'bl-num bl-text-muted sode__hist-time', fmtTime(time)),
-      el('span', 'bl-text-muted sode-m__recent-levels', levels, by && ' ', by),
+      el('span', 'bl-text-muted sode-m__recent-levels', levels),
       el('span', 'sode-m__recent-status', status, ...(picking() ? [pickBox(key)] : []), disc),
     );
+
+  // The person has a line of their own, so a long name cuts no levels.
+  const byLine = (by) => (by ? el('div', 'bl-text-muted sode-m__recent-by', by) : null);
 
   // The actions of an open card. The Confirm sheet still asks before each one.
   const actionRow = (acts) =>
@@ -125,7 +128,8 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     const face = el(
       'div',
       'bl-panel sode-m__recent-face' + failedClass({ e }),
-      topLine(e.time, levels.length ? levelWords(levels, e.router) : '', byLabel(e), status, `e${e.id}`, disc),
+      topLine(e.time, levels.length ? levelWords(levels, e.router) : '', status, `e${e.id}`, disc),
+      byLine(byLabel(e)),
       el(
         'div',
         'sode-m__recent-route',
@@ -175,7 +179,8 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     const face = el(
       'div',
       'bl-panel sode-m__recent-face' + failedClass({ f }),
-      topLine(f.entries[0].time, words.join(', '), byLabel(f), statusNode({ f }), `f${f.group}`, disc),
+      topLine(f.entries[0].time, words.join(', '), statusNode({ f }), `f${f.group}`, disc),
+      byLine(byLabel(f)),
       el('div', 'sode-m__recent-route', ...title, undoneBadge(f.undone)),
       ...(picking() || open ? [] : putBackButtons(acts.putBack, sheetFor)),
       open && !picking() ? el('div', 'sode-m__detail', grid, actionRow(acts)) : null,

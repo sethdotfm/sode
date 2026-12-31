@@ -6,3 +6,5 @@
 - The empty Source box has the red edge only after a press on Take or Enter with it empty. An Enter that picks a destination does not mark it.
 - The Confirm of an Undo shows the same table as a take, with Destination, Currently and Will get. The sentence with the letter to press is always in view, in each Confirm.
 - On the phone, the heading "Currently on" also has the source that the destination has now. It is over the match list, so the list does not cover it.
+- On the phone, the button that starts a take is Take, with the number of routes, and no longer Go. The button that empties the boxes is Clear, and no longer Cancel.
+- In the History of the phone, the person who made a take has a line of their own.

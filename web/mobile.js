@@ -32,7 +32,7 @@ import { barMark } from './routerlinkrules.js';
 import { statusInfo } from './statusinfo.js';
 import { renderDegraded } from './degradedview.js';
 import { downLink, fixIcon } from './docslink.js';
-import { patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastButton } from './plans.js';
+import { patchPlan, planTakes, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastButton } from './plans.js';
 import { layout, onLayout } from './layout.js';
 import { kbdUp } from './keyboard.js';
 import { guardNext } from './pressguard.js';
@@ -45,6 +45,7 @@ import { lastFill } from './historyrows.js';
 import { presetAdd } from './presetadd.js';
 import { boxRouter, setBoxRouter, wireBoxRouter } from './boxrouter.js';
 import { pickBox } from './boxpick.js';
+import { takeWord } from './gridpanelphone.js';
 import { noMatchNote } from './boxlist.js';
 import { listHold } from './protects.js';
 import { combobox, feeding } from './widgets.js';
@@ -151,14 +152,16 @@ function renderConn() {
   if (phone()) renderThread();
 }
 
-// What stops the take that Go would confirm now: { off, text }.
+// What stops the take that Take would confirm now, and how many routes it sends: { off, text, n }.
 function goStop() {
   const levels = M.step === 'lvl' && S.cfg && !presetAdd.active() ? lvl.levels() : null;
-  if (!levels?.length || !M.sel.src || !M.dsts.length) return { off: M.step === 'lvl' && !presetAdd.active() && !linked(), text: '' };
-  return stopOf(patchPlan(M.sel.src, M.dsts, levels));
+  if (!levels?.length || !M.sel.src || !M.dsts.length) return { off: M.step === 'lvl' && !presetAdd.active() && !linked(), text: '', n: 0 };
+  const plan = patchPlan(M.sel.src, M.dsts, levels);
+  const stop = stopOf(plan);
+  return { ...stop, n: planTakes(plan, stop.prot) };
 }
 
-// Next works offline. Go is off while Sode knows that the take sends nothing, and the line over the picks says why, with
+// Next works offline. Take is off while Sode knows that the take sends nothing, and the line over the picks says why, with
 // its help link. A press on it shakes that line and lets the keyboard go, so it is off by aria-disabled.
 function syncGo(stop) {
   const b = $('m-go');
@@ -167,9 +170,9 @@ function syncGo(stop) {
   whyTip(b, stop.off ? stop.text : '');
 }
 
-// Go on the last step. While a preset adds patches (presetadd.js) it is Add in the add colour: it adds the patch and
+// Take on the last step. While a preset adds patches (presetadd.js) it is Add in the add colour: it adds the patch and
 // sends nothing.
-const takeState = () => ({ word: presetAdd.active() ? 'Add' : 'Go', ok: presetAdd.active(), disabled: false });
+const takeState = () => ({ word: presetAdd.active() ? 'Add' : takeWord(goStop().n), ok: presetAdd.active(), disabled: false });
 function paintGo() {
   const last = M.step === 'lvl';
   const t = takeState();
@@ -199,7 +202,7 @@ function paintWhy(stop) {
 }
 on('presetAdd', () => paintGo());
 
-// While a field has the focus, Cancel also closes the keyboard, so it stays on.
+// While a field has the focus, Clear also closes the keyboard, so it stays on.
 function paintCancel() {
   $('m-cancel').disabled =
     M.step === order()[0] && !M.sel.src && !M.dsts.length && STEPS.every((k) => !inputs[k].value) && !view.classList.contains('sode-m--typing');
@@ -208,7 +211,7 @@ function paintCancel() {
 function setStep(step, focus = true) {
   unshake();
   routers.forEach((r) => r.close());
-  // Another button can come under the finger: Go in the place of Next.
+  // Another button can come under the finger: Take in the place of Next.
   if (step !== M.step && globalThis.event?.type === 'click') guardNext();
   M.step = step;
   $('m-bar').dataset.step = step;
@@ -523,7 +526,7 @@ function renderPin(show) {
   );
 }
 
-// Over the composer: what the newest destination has now, else what the source feeds. The line over Go says it on the
+// Over the composer: what the newest destination has now, else what the source feeds. The line over Take says it on the
 // Levels step, where the picks need the room while the keyboard is up.
 function renderNow(typing) {
   const nodes = [];
@@ -720,7 +723,7 @@ presetHost({
   active,
   confirm: sheetFor,
   patch: () => boxPatch(M.sel.src, [...M.dsts], lvl),
-  // The phone's Grid popup has its own Take and Clear (gridpaneltake.js), so these are Go and the reset.
+  // The phone's Grid popup has its own Take and Clear (gridpaneltake.js), so these are Take and the reset.
   take: () => (presetAdd.active() ? addBoxes() : (advance(), null)),
   clearAll: reset,
   takeState,
