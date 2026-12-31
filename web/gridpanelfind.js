@@ -23,11 +23,16 @@ export function stepBox(f) {
 
 // order is item numbers (routerids.js) in display order; list is that edge of GET /names ({ n, name }). reply is the
 // names answer, or its numberOffset, so a typed number matches the number as shown. A typed router prefix (B.12, B12)
-// matches only that router's items. Best first; equal scores keep display order.
+// matches only that router's items. Best first; equal scores keep display order. A router with nothing after it (B.)
+// matches all its items, marked bare.
 export function findMatches(order, list, text, reply = 0) {
   const r = typeof reply === 'number' ? { numberOffset: reply } : reply || {};
   const typedAt = typedPlace(r, text.trim());
   const q = typedAt.text.trim().toLowerCase();
+  if (typedAt.bare) {
+    const all = order.filter((n) => typedAt.place === null || placeOf(n) === typedAt.place);
+    return Object.assign(all, { bare: true });
+  }
   if (!q) return [];
   const num = numText({ ...r, prefixes: r.prefixes?.map((p) => ({ ...p, prefix: '' })) });
   const by = new Map((list || []).map((x) => [x.n, x.name || '']));
@@ -47,14 +52,15 @@ export const clearFind = (f, kind) => ({ ...f, [kind]: { ...f[kind], text: '', a
 
 export const switchMode = (f) => ({ ...f, mode: f.mode === 'find' ? 'filter' : 'find' });
 
-// matches is findMatches for that box. A current match that went (a live update, a rename) gives the first.
-export const currentMatch = (f, kind, matches) => (matches.includes(f[kind].at) ? f[kind].at : (matches[0] ?? null));
+// matches is findMatches for that box. A current match that went (a live update, a rename) gives the first. With only a
+// router typed there is none before a step, so the cursor stays.
+export const currentMatch = (f, kind, matches) => (matches.includes(f[kind].at) ? f[kind].at : matches.bare ? null : (matches[0] ?? null));
 
 // dir 1 is the next match, -1 the one before; both wrap.
 export function stepMatch(f, kind, matches, dir) {
   if (!matches.length) return f;
   const i = matches.indexOf(currentMatch(f, kind, matches));
-  const next = (i + dir + matches.length) % matches.length;
+  const next = i < 0 && dir < 0 ? matches.length - 1 : (i + dir + matches.length) % matches.length;
   return { ...f, [kind]: { ...f[kind], at: matches[next] }, last: kind };
 }
 

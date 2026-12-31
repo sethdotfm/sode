@@ -158,7 +158,9 @@ function matchesOf(k) {
     const rt = named != null ? routerData(named) : null;
     const on = rt && `router ${rt.prefix}${rt.title ? ` (${rt.title})` : ''}`;
     const note = !rt ? '' : queryRest(hold.text).trim() ? `Searches ${on} first.` : `Type a name or number on ${on}.`;
-    return hints.length || note ? Object.assign([...hints, ...found], { total: found.total, start: found.length ? hints.length : 0, note }) : found;
+    return hints.length || note
+      ? Object.assign([...hints, ...found], { total: found.total, browse: found.browse, start: found.length ? hints.length : 0, note })
+      : found;
   }
   if (k === 'src') return Object.assign([], { note: `One source only. For many routes, use the Grid (${keyLabel('ctrl+e')}).` });
   if (list.tooMany) return Object.assign([], { note: `A list can have ${LIST_MAX} destinations or fewer.` });

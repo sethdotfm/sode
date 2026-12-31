@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFind, findMatches, typed, currentMatch, stepMatch, switchMode, clearFind, shownOrder, stepBox } from '../gridpanelfind.js';
+import { makePlaces, mergeNames } from '../routerids.js';
 import { namesReply } from './gridpanelfixture.mjs';
 
 const names = namesReply({
@@ -110,4 +111,15 @@ test('Find shows every item; Filter shows the pinned items and the matches, in p
 test('Filter with no match shows only the pinned items', () => {
   const f = switchMode(typed(createFind(), 'srcs', 'zz'));
   assert.deepEqual(shownOrder([9, 0, 1], 1, f, 'srcs', []), [9]);
+});
+
+test('a prefix and a dot matches each item in display order, with no current match before a step', () => {
+  const one = mergeNames(names, [], makePlaces([{ uid: 'aaa', prefix: 'A' }]));
+  const m = findMatches([3, 4, 1, 0, 2], one.sources, 'A.', one);
+  assert.deepEqual([...m], [3, 4, 1, 0, 2]);
+  const f = typed(createFind(), 'srcs', 'A.');
+  assert.equal(currentMatch(f, 'srcs', m), null);
+  assert.equal(currentMatch(stepMatch(f, 'srcs', m, 1), 'srcs', m), 3);
+  assert.equal(currentMatch(stepMatch(f, 'srcs', m, -1), 'srcs', m), 2);
+  assert.deepEqual([...findMatches([0, 1], one.sources, 'B.', one)], [], 'no router has B');
 });
