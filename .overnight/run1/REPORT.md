@@ -48,6 +48,8 @@
 - **T23:** a sign-out right after Settings opened left a read of the backups on its way, and it ended in an error in the browser's console. The sign-out ends the read now.
 - **T10:** with the name and the PIN in one form, Chrome asked Google's leaked password service about the PIN after a sign-in. This made up to six browser checks flaky, and a person could have lost the mouse and the keys right after a sign-in. `main` never had it. It is fixed on the Lock, and the checks start Chrome with its password services off. Proof: in 186 runs with a network log, the check failed in the 3 runs in which Google answered (HTTP 200), and passed in the 173 with "quota used up" (HTTP 429) and in 10 with no logged answer.
 - **T9** found the same fault on a Grid panel in Take mode with no Confirm: a held Space staged a route and then sent it, again and again. A held key is one press there now.
+- **T21:** the early review found that one late answer to a check could drop a healthy link, right after two commands that the router ignored. It is fixed, with a check.
+- **T24:** `gearcheck watch` counted about one in five of the slow or repeated answers to a check, since Sode wrote no row for the others. One slow answer always has its row now.
 - Two checks did not fit the window and the speed of the CI machines: the panel editor's menu lay over the square that the check pressed (T1 made the menu smaller, so it goes to a new place), and a banner check counted one frame too many.
 
 ## Left
@@ -69,4 +71,6 @@
 - **T5:** in very low cells (12 rows at Scale 130) "Showing here" is cut to "Showing…", and the frame still shows. On a phone a long failure is cut in the strip, and the row over the cells gives it in full. The editor's squares keep the kit's crosspoint colors.
 - **T7:** the editor's square of a pip still has its artwork dimmed behind the name. Source cells with Label at Middle keep the artwork behind the name, as the spec says (run 2 looks at it). In cells about 56 px high, the second line of a source name is cut a little.
 - **T9:** when the layout of a panel changes while the Offline cover shows, the focus does not come back to its cell. The second Take for a tie line and the Tie line picker's second confirm had the held-Enter fault from a reading of the code. The shared fix covers them, but they have no check of their own.
+- **T24:** `gearcheck connect` can put back a take that another person makes in the milliseconds between its last read and its connect. Its result says so.
+- **T22:** `.github/winkeys` is in a directory that `go vet ./...` and the tests do not see. Only its own workflow builds it.
 - **T8:** New Source Page and the ready layouts add no Headings. The small picture of a panel still draws a box for a Heading. An Info cell with many parts in a low cell cuts its last line. The run did not check if it did so before.
