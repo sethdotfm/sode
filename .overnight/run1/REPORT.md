@@ -2,6 +2,7 @@
 
 ## The owner must confirm
 - **T10:** the PIN field needs five more looks in the Lock's `ALLOW` entry (40 to 45): no border, transparent background and text, text size, and opacity 0 on a filled field. The owner asked for a transparent field over the dots, but did not see these entries. ADR 0014, addendum 2026-12-31.
+- **T10:** the Name box on the Lock is not in the PIN's form. sethdotfm/sode#1071 asks for both in one form. With a name beside the PIN, Chrome sends a check of the PIN to Google's leaked password service after each sign-in. The browser checks lost all mouse and key input when that service could answer. So the PIN has its own form, and Chrome sends nothing. A password manager still finds the field, but it can save the PIN without the name.
 
 - **T12:** the owner asked for narrower level picks. With 17 levels they are already at 24 px, the least for a touch, so the Levels group got wider. Home goes to two rows, and to one column, at windows 3.5 to 4 rem wider than before. At Density 3 a 1280 px window now has two rows. Two layout checks follow this.
 
@@ -42,6 +43,7 @@
 - **T12** left the boxes of Home 1.3 px off center with Hide History on. T19's builder found it, and it is fixed on T19's branch.
 - **T11** made the setup dialog scroll when a choice out of view was selected. T20's builder found it, and it is fixed on T20's branch.
 - **T23:** a sign-out right after Settings opened left a read of the backups on its way, and it ended in an error in the browser's console. The sign-out ends the read now.
+- **T10:** with the name and the PIN in one form, Chrome asked Google's leaked password service about the PIN after a sign-in. This made up to six browser checks flaky, and a person could have lost the mouse and the keys right after a sign-in. `main` never had it. It is fixed on the Lock, and the checks start Chrome with its password services off.
 - Two checks did not fit the window and the speed of the CI machines: the panel editor's menu lay over the square that the check pressed (T1 made the menu smaller, so it goes to a new place), and a banner check counted one frame too many.
 
 ## Left
