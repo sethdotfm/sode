@@ -355,7 +355,7 @@ Proposed, not prototyped.
 - A Preset cell stages every route of the preset (`GET /presets`, polled with names) and views its first destination (not on a Source Page of Multiview). One refused route (Protected, no common level) refuses the whole preset. With `multi` off, a preset with more than one destination is refused. A taken route is sent as an ordinary `POST /takes`, so History shows routes, not the preset name. Clear, Undo, Current Destination, Panel Name and Instance Name have no stored fields beyond `caption`. The last three are disabled, as are Page Name and Info, which also store `show`.
 - The row over the cells (`#panel-status`, rules in `web/panelrow.js`). It has a fixed height, so no text in it moves a cell.
   - `rowSays` chooses one text: a failure, then a status, then a line that helps. A new line goes in its list.
-  - When the Source cells of this Page change a destination that it does not show, the row starts with the name: "Changing DSM1." Fixed destinations count too. The name stays before each other text.
+  - Sometimes Source cells change a destination that this Page does not show. The row then starts with its name, for example "Changing DSM1". This applies to fixed destinations too. The name stays before each other text.
   - A failure has no clock. A refusal or a take with no answer stays until the next press on a cell that opens no Page. A failed Result whose destination has no cell on this Page is in the row too. A live update keeps them all.
   - On a page with Instant mode, the line is "A press sends the route at once." It gives way to the Instance name form.
   - A press on a cell that is off shows the reason there for 4 seconds, since a finger gets no tooltip.
