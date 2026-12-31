@@ -3,7 +3,7 @@ import { layout } from './layout.js';
 import { liftFrom, shouldFly, brandFrames, OUT_FACTOR } from './lockrules.js';
 
 // A page header's title flies from its site name (panelsbar.js barTitle), not from the whole title.
-// Home's large name comes first, since the bar over it keeps the room of a title that does not show.
+// Home's large name comes first, since the bar over it has a small one too.
 const logo = () =>
   ['.sode__mark, .sode-m__mark', '.sode-bar__site, .sode-panels__title:not(:has(.sode-bar__site))']
     .flatMap((s) => [...document.querySelectorAll(s)])
