@@ -30,6 +30,7 @@
 - **T14:** with two or more routers, `A ` (a space) and a router title list that router too, on Home and the phone. Grid Find shows the count ("2690 matches") and marks nothing until a step.
 - **T23:** the backup runs at 03:00 in the time zone of the server. One that was missed runs a minute after the start, and a failed one again each hour. It needs free space of twice the larger of the last and the new file. Sode keeps 1 to 100 files. "This browser" settings are not in the file. The pages show a failure only to an Administrator, but the server sends its cause to each page.
 - **T21:** the Communication Log gets one row for each 10 s of good link checks, and a row for each check that failed. A take now lets the router be silent for 3 s before the link drops. It was 6 s.
+- **T15:** slow wheel clicks add up until a pause of 1.5 s. Loaded rows come in with the kit's short motion, and the spinner shows only while the server loads. The levels bars of a Group across routers have the router's prefix (A, B).
 
 ## Faults that the run made and fixed
 - **T12** left the boxes of Home 1.3 px off center with Hide History on. T19's builder found it, and it is fixed on T19's branch.
@@ -47,3 +48,4 @@
 - **T10:** at 568 x 320 the keys of the Lock overlap the dots. It was so before.
 - #606 is deferred: the release is the owner's step. #889 is deferred: brief 2026-12-24 is built, and the owner edits the words.
 - **T21:** the time until a panel page shows a frozen router was not measured. Home shows it in 3.0 to 4.1 s.
+- **T15:** the touch pull at the end of a list is as before. Loaded rows of the Communication Log do not move in when another column sorts the table.
