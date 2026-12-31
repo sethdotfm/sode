@@ -733,6 +733,38 @@ The simulator (`go run ./cmd/swp08sim`) is a fake router for tests and for a try
 | `SIM_EXTERNAL_SILENT` | off | `1`: do not announce those routes, so Sode finds them only when it reads all routes again |
 | `SIM_EXTERNAL_FOLLOW` | none | `2>40,3>41`: destination 40 changes to the source of destination 2 a moment after it |
 
+## Checks on real gear
+
+`cmd/gearcheck` has two checks for a person to run on real gear. No address has a default. They were tested on the simulator only.
+
+### Watch Sode for a long time
+
+```
+read -rs SODE_KEY && export SODE_KEY
+go run ./cmd/gearcheck watch -sode http://<Sode address> -for 72h -report watch-1.txt
+```
+
+The key is that of an API client with the scopes `status`, `log` and `history` only. The key of a user cannot have `log`. Paste the key after the first line, or put it in a file and add `-key-file <file>`. The check never prints it.
+
+- **What it sends.** Each 10 seconds it sends GET requests to `/api/v1/status`, `/log` and `/history` of Sode. It sends nothing to a router, no take, no Protect and no settings. It reads Sode, since the Communication Log has each drop of each Router link, also a short one.
+- **How it ends.** It prints a report when the time ends or when you press Ctrl+C. It also writes the report file one time each minute, so a crash of the computer loses little. The report has names and addresses of your system, so read it before you share it.
+- **A good result.** Drops, Late, Failed and Bad are 0 for each router, and Up is 100%. "Memory in use" goes up and down but does not grow all the time. "Log size" stops at the limit of the log.
+- **A slow router.** Sode checks a quiet link each 2 seconds. A router that is slow but well has a count in Slow and a high "Slowest ACK", and "Drops" and "No reply" stay 0. If "No reply" goes up while the router is well, the check is too strict for that router.
+
+Turn off *Log API reads* first. If it is on, each read of the check writes a row in the log.
+
+### Connect the source that a destination already has
+
+```
+go run ./cmd/gearcheck connect -router <address>:<port> -dst <number> -level <number>
+```
+
+This is the openGear step: does the bridge send Connected (0x84) for a connect that changes nothing? The numbers are those of the protocol, from 0. With a Number offset of 1, destination 5 in Sode is `-dst 4`. Add `-matrix` if the matrix is not 0. Do not use a destination that is on air. Choose one that nobody uses and that is not Protected. A router can refuse a connect to a Protected destination in silence, and that looks the same as a good result.
+
+- **What it sends.** It asks two times and shows the address and the bytes each time. After you type `read`, it sends one interrogate (0x81). After you type `connect`, it sends an interrogate, one connect (0x82) with the source that is there, and an interrogate 3 seconds later. It also sends an ACK for each message from the router.
+- **When it stops.** With no terminal or no first answer, it sends nothing. It sends no connect if the source is not known, or if it changed before your second answer. Another person can still change the destination in the moment between the last read and the connect.
+- **A good result.** "Connected (0x84)" says "no, only an ACK came", and "Source" says "It stayed". If Connected came back, Sode needs a follow-up ticket. If the source did not stay, look at the destination at once.
+
 ## Releases and image tags
 
 You cut releases by tag and promote them without a rebuild. [RELEASING.md](../RELEASING.md) has the steps and the rules. In short, bump `Version` in `internal/app/version.go`, the `**Version:**` line in README.md and the `## Beta <version>` heading in [CHANGELOG.md](../CHANGELOG.md), which `TestVersionNoted` checks. Then merge to `main`, push a `vX.Y.Z-rc.N` tag to build a signed candidate, and run the *promote* workflow to make it `X.Y.Z` and `latest`.

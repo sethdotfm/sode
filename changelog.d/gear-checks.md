@@ -1,0 +1,2 @@
+- `cmd/gearcheck` has two checks to run on real gear. One reads Sode for hours or days and reports drops of each Router link, Late results, memory and the size of the Communication Log. The other one tests if a router sends Connected for a connect that changes nothing, and it asks before it sends.
+- `GET /api/v1/status` gives the memory of Sode and the size of the Communication Log to a key with the `log` scope.

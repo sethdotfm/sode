@@ -363,7 +363,8 @@ paths:
         has one element for each router, in the order of Settings. There are no flat link fields:
         read `state`, and `routers` for each link. The router address and the error text name the router. So
         only a caller that also has the scope `log` gets `address` and `err`. Every other
-        caller gets the `error` flag.
+        caller gets the `error` flag. That scope also gives the memory and the size of the
+        Communication Log. The stream topic `status` does not have these four numbers.
       responses:
         "200":
           description: Link state
@@ -2748,6 +2749,10 @@ components:
                   title: { type: string }
         version: { type: string }
         uptimeSeconds: { type: integer }
+        memoryLiveBytes: { type: integer, description: "With the scope `log` only, as the next three. The memory that Sode uses, after its last garbage collection. 0 before the first one" }
+        memoryHeldBytes: { type: integer, description: The memory that Sode has from the operating system }
+        logBytes: { type: integer, description: "The size of the Communication Log files. 0 when Sode keeps the log in memory" }
+        logLost: { type: integer, description: Communication Log rows that Sode could not save since it started }
     TakeResult:
       type: object
       required: [ok, checkSkipped, results]

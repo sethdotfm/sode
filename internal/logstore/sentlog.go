@@ -355,6 +355,17 @@ func (l *SentLog) Oldest() int64 {
 // Total takes no lock, so it is safe under App.mu while Append waits for the disk.
 func (l *SentLog) Total() int64 { return l.total.Load() }
 
+// Size is the bytes of the log files. It is 0 in memory mode.
+func (l *SentLog) Size() int64 {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	var n int64
+	for _, s := range l.segments() {
+		n += s.size
+	}
+	return n
+}
+
 // Caller holds mu.
 func (l *SentLog) count() {
 	n := len(l.mem)

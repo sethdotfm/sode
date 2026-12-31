@@ -117,7 +117,7 @@ type Client struct {
 var (
 	errNoRouter = errors.New("no router configured")
 	errRetarget = errors.New("reconnecting with new settings")
-	errSilent   = errors.New("no reply from router")
+	ErrSilent   = errors.New("no reply from router")
 )
 
 func NewClient(addr string, probe []byte) *Client {
@@ -445,7 +445,7 @@ func (c *Client) check(ctx context.Context, l *link) error {
 			return err
 		}
 	}
-	return errSilent
+	return ErrSilent
 }
 
 // transmit sends o until the router ACKs it, sendTries times at most. The last write that can be silent is the
