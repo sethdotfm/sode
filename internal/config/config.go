@@ -71,6 +71,10 @@ type Config struct {
 	NewPanelActs string `yaml:"newPanelActs" json:"newPanelActs"`
 	// RequireHTTPS refuses requests a trusted proxy did not mark secure (ADR 0005).
 	RequireHTTPS bool `yaml:"requireHttps" json:"requireHttps"`
+	// ScheduledBackup: each night Sode writes Back up everything beside the config file, and keeps BackupKeep of them
+	// (internal/app/schedbackup.go).
+	ScheduledBackup bool `yaml:"scheduledBackup" json:"scheduledBackup"`
+	BackupKeep      int  `yaml:"backupKeep" json:"backupKeep"`
 	// Extra holds keys a newer release wrote, so a rollback keeps them; never mutated in place, so Clone shares it.
 	Extra map[string]any `yaml:",inline" json:"-"`
 	// idsFilled: Normalize gave a user an id; Load writes it back, or the next start makes new ones.
@@ -80,6 +84,8 @@ type Config struct {
 // PanelActs are a panel's Authentication modes as stored (acts); keep in step with panelActs* in
 // internal/app/panelstore.go.
 var PanelActs = []string{"session", "api", "both", "public"}
+
+const MaxBackupKeep = 100
 
 // MaxFilterSetsBytes keeps a filterSets message under the 64 KiB read limit.
 const MaxFilterSetsBytes = 48 << 10
@@ -163,6 +169,8 @@ func Defaults() Config {
 		PublicPanels:         true,
 		NewPanelActs:         "public",
 		MaxPinLen:            DefaultMaxPinLen,
+		ScheduledBackup:      true,
+		BackupKeep:           14,
 		API:                  DefaultAPISettings(),
 		GuestAPIScopes:       slices.Clone(DefaultGuestScopes),
 		DeviceDefaults:       DeviceDefaults{Theme: "system", Scale: "100", Density: "2", Layout: "auto", Clock: "24", ScrollTop: true, SetStack: "and", NextMode: "number", StackGap: "30", PaletteChar: PaletteDefault},

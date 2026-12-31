@@ -101,3 +101,5 @@ guestApiScopes:
 publicPanels: true
 newPanelActs: public
 requireHttps: false
+scheduledBackup: true
+backupKeep: 14

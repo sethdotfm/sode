@@ -154,16 +154,24 @@ var syncWrites = true
 func SyncWrites() bool { return syncWrites }
 
 func AtomicWrite(path string, parts ...[]byte) error {
+	return AtomicWriteTo(path, func(w io.Writer) error {
+		for _, p := range parts {
+			if _, err := w.Write(p); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// AtomicWriteTo is AtomicWrite for a file too large for memory: write gives the content.
+func AtomicWriteTo(path string, write func(io.Writer) error) error {
 	tmp, err := os.CreateTemp(filepath.Dir(path), ".sode-*.tmp")
 	if err != nil {
 		return err
 	}
 	defer os.Remove(tmp.Name())
-	for _, p := range parts {
-		if _, err = tmp.Write(p); err != nil {
-			break
-		}
-	}
+	err = write(tmp)
 	if err == nil && syncWrites {
 		err = tmp.Sync()
 	}

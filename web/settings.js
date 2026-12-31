@@ -24,7 +24,7 @@ import './apisettings.js';
 import './accesspreset.js';
 import './setupagain.js';
 import './profiles.js';
-import './exportdialog.js';
+import { loadBackups } from './scheduledbackup.js';
 import './ownexport.js';
 import './swap.js';
 import './settingsprotects.js';
@@ -70,6 +70,7 @@ function openSettings() {
   $('settings-err').hidden = true;
   root.dataset.view = 'settings';
   roles.apply();
+  loadBackups();
   renderHiddenNote();
   window.scrollTo(0, 0);
   markSection();

@@ -42,6 +42,7 @@ export const TOPICS = Object.freeze({
   server: 'settings.html#server',
   export: 'settings.html#export',
   import: 'settings.html#import',
+  scheduledBackup: 'settings.html#restore',
   api: 'assistants.html#api',
   apiKeys: 'assistants.html#keys',
   log: 'logs.html#log',

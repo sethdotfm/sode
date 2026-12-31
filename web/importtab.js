@@ -79,7 +79,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
   }
 
   // again: a router target changed, so the check plans again with the ticks and choices kept.
-  async function load(f, again = false) {
+  async function load(f, again = false, mode = '') {
     file = f;
     const my = ++seq;
     setNote('Reading…');
@@ -92,6 +92,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
       remap = remapState(check, again ? remap : null);
       if (!again) {
         pick = R.newPick(check);
+        if (mode) pick.mode = mode;
         expanded.clear();
         for (const cat of R.PLANNED) if (check.plan.categories[cat]?.items.length) expanded.add(cat);
       }
@@ -407,5 +408,5 @@ export function importTab({ setNote, setReview, backup, own = false }) {
   }
 
   reset();
-  return { panel, acts, reset };
+  return { panel, acts, reset, restore: (f) => load(f, false, 'replace') };
 }

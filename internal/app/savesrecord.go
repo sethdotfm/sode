@@ -31,6 +31,7 @@ var sectionNames = map[string]string{
 	"panels":            "Panels",
 	"proxy":             "Proxy",
 	"export-import":     "Export & Import",
+	"scheduled-backup":  "Scheduled backup",
 	"run-setup-again":   "Run setup again",
 }
 
@@ -42,7 +43,7 @@ func topicOf(section string) string {
 		return "Routers"
 	case "locks", "users", "api", "panels":
 		return "Access"
-	case "proxy", "export-import", "run-setup-again":
+	case "proxy", "export-import", "scheduled-backup", "run-setup-again":
 		return "Server"
 	}
 	return "Look and feel"

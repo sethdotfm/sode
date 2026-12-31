@@ -17,6 +17,9 @@ import { uptimeBars, uptimeAxis } from './uptimebars.js';
 import { logReadable, spanText, routerUpSince, hoverRows, moreText, errText, HOVER_ROWS } from './statusinforules.js';
 import { listRows, FIND_FROM } from './routerlinkrules.js';
 import { readTab, writeTab } from './store.js';
+import { backupFailed } from './backupstatus.js';
+import { failedText } from './backuprules.js';
+import { fmtTime as fmtDateTime } from './device.js';
 
 // An open box asks the uptime again this often, so a drop shows without a reopen.
 const TICK_MS = 30_000;
@@ -126,7 +129,9 @@ function paintState(node, word, state) {
 const serverRows = (health) => {
   const srv = S.wsState === 'up' ? 'Connected' : S.wsState === 'connecting' ? 'Connecting' : 'Disconnected';
   const run = health ? spanText(health.secs + (Date.now() - health.at) / 1000) : S.wsState === 'up' ? 'Loading…' : 'Not known';
-  return el('div', 'sode-statusinfo__rows', row('Server link', srv), row('Server run time', run));
+  const bad = backupFailed();
+  const backup = bad && row('Backup', paintState(el('span', 'bl-status sode-statusinfo__backup'), el('span', null, failedText(bad, fmtDateTime)), 'warn'));
+  return el('div', 'sode-statusinfo__rows', row('Server link', srv), row('Server run time', run), backup);
 };
 
 // Which routers are up, to tell a conn event that changes a strip from the others. A router that is down goes to

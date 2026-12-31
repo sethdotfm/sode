@@ -48,6 +48,8 @@ var settingFields = []settingField{
 	{"tieHopWeight", "tie-lines", "Hop weight", "tie-lines", false},
 	{"trustedProxies", "proxy", "Trusted proxies", "proxy", false},
 	{"requireHttps", "proxy", "Require HTTPS", "proxy", false},
+	{"scheduledBackup", "scheduled-backup", "Back up each night", "scheduled-backup", false},
+	{"backupKeep", "scheduled-backup", "Backups to keep", "scheduled-backup", false},
 }
 
 // saveFields: key to section. Every Config JSON key is here or saved apart
