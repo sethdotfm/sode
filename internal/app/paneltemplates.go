@@ -61,15 +61,16 @@ type Template struct {
 }
 
 // keepsContents reports whether a cell of this kind keeps its Source, Destination or Preset and its
-// caption. A Take, Clear, Undo or Current caption is layout, so either option keeps it.
-func (t *Template) keepsContents(kind any) bool {
-	switch kind {
+// caption. A Take, Clear, Undo or Current caption is layout, so either option keeps it. The text of a Heading is all that
+// it has, so it always stays.
+func (t *Template) keepsContents(c map[string]any) bool {
+	switch c["kind"] {
 	case "source", "preset":
 		return t.Sources
 	case "destination":
 		return t.Dests
 	}
-	return t.Sources || t.Dests
+	return t.Sources || t.Dests || isHeading(c)
 }
 
 // migrate turns the old single flag into the two it became, and an old grid into one Page.
@@ -112,7 +113,7 @@ func (t *Template) clean() error {
 		cells := make([]map[string]any, 0, len(g.Cells))
 		for _, c := range g.Cells {
 			c = maps.Clone(c)
-			if !t.keepsContents(c["kind"]) {
+			if !t.keepsContents(c) {
 				// The cell's levels are levels of its router, so the router stays with them.
 				router, kept := c["router"]
 				for _, k := range contentKeys {

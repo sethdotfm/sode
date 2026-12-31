@@ -344,7 +344,7 @@ The Levels box (see Patch boxes) as a Grid panel shows it, in the band over the 
 The two modes of the search boxes of a Grid panel and of History. Find marks the names or rows that match and moves to them; Filter shows only those that match. A switch beside the boxes changes the mode. Not the same as a History Filter in a filter set.
 
 **Cell color**:
-A display cell's own color on a Buttons panel, set in the editor's Cell tab. The display cells are Current Source, Panel Name, Instance Name, Page Name and Info. Muted mixes it into the control fill and Saturated fills the cell with it. A Role color never replaces it.
+A display cell's own color on a Buttons panel, set in the editor's Cell tab. The display cells are Current Source, Panel Name, Instance Name, Page Name and Info, but not a Heading. Muted mixes it into the control fill and Saturated fills the cell with it. A Role color never replaces it.
 
 **Role colors**:
 The Settings section in Look and feel where an Administrator chooses one color each for Source, Destination, Preset and Take, for every page and panel. A blank color keeps the kit's color. The Take color is also the color of an unsaved Save. Not the same as a Level color or a Cell color.
@@ -440,7 +440,10 @@ What a paste's Wrap choice does when it runs past the last square of a Page. The
 A cell that shows the name, the number or both of the Page it sits on. It cannot be pressed.
 
 **Info** (cell kind):
-A cell that combines the panel's name, its Page's number, its Page's name and the instance's name, each switched on or off. It cannot be pressed.
+A cell that combines the panel's name, its Page's number, its Page's name and the instance's name, each switched on or off. It cannot be pressed. It can also be a Heading.
+
+**Heading** (part of an Info cell):
+The short text of an Info cell that names the cells beside it, such as Cameras, Replay or Graphics. The cell has no box and no color, and its text has the heading role.
 
 **Multiview**:
 A mode of a Buttons panel, set in the editor. The panel then routes sources to the pips of a multiviewer. It never changes the layout of the multiviewer itself.

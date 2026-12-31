@@ -167,7 +167,7 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
   - `page` on a `goToPage` cell: its target Page's id. A missing Page is kept and reads as unassigned.
   - `page` on a `destination` cell (Opens Page): the Page that a pip opens. It stays stored while Multiview is off. A missing Page is kept and greys the pip.
   - `show` on a `pageName` cell: a list of `number` and `name`; without it, `name`.
-  - `show` on an `info` cell: a list of `panel`, `number`, `page` and `instance`; without it, all but `number`.
+  - `show` on an `info` cell: a list of `heading`, `panel`, `number`, `page` and `instance`; without it, all but `heading` and `number`. With `heading`, `caption` is the text of the Heading.
   - `caption`, `levels` (UI levels).
 
   Panel `settings` read so far:
