@@ -2,6 +2,7 @@
 // with the user's session key. The server decides what a user can see and change (canEdit).
 import { focusHome } from './dialogkeys.js';
 import { $, el, icon, on, setTip } from './core.js';
+import { btn, emptyBox } from './formbits.js';
 import { sizeText } from './gridmodel.js';
 import { sessionFetch, jsonCall, startSession, signInAgain, onSessionKey } from './sessionkey.js';
 import { paintOnline, paintOpenNow, openNow, watchBox, sameControl, MON_POLL_MS } from './panelsmon.js';
@@ -18,7 +19,6 @@ import {
   listKey,
   stepPanel,
   afterWatch,
-  emptyText,
 } from './panelsrules.js';
 import { resultStep, mac, keyLabel, ariaKeys } from './keys.js';
 import { openShare } from './panelshare.js';
@@ -98,26 +98,18 @@ function list() {
     nav.append(el('h2', 'bl-label sode-ov__group', g.title));
     for (const p of g.panels) nav.append(row(p));
   }
-  if (all.length) return;
-  const text = S.panels.length ? noMatchText(S.filter, chips.pressed()) : emptyText(S.loaded);
-  if (!text) return;
-  // The kit's empty state: its words, and Clear under them for a Find or chips with no hits.
-  const empty = el('div', 'bl-empty sode-ov__empty', el('p', 'bl-empty__msg', text));
-  if (S.loaded && S.panels.length) {
-    const clear = el('button', 'bl-btn', 'Clear');
-    clear.type = 'button';
-    clear.dataset.clearFind = '';
-    clear.addEventListener('click', () => {
-      const find = $('panels-find');
-      find.value = '';
-      S.filter = '';
-      chips.clear();
-      draw();
-      find.focus();
-    });
-    empty.append(el('div', 'bl-empty__actions', clear));
-  }
-  nav.append(empty);
+  if (all.length || !S.loaded) return;
+  if (!S.panels.length) return nav.append(emptyBox('sode-ov__empty', 'No panels yet', 'Press New panel to make one.'));
+  const clear = btn('', 'Clear', () => {
+    const find = $('panels-find');
+    find.value = '';
+    S.filter = '';
+    chips.clear();
+    draw();
+    find.focus();
+  });
+  clear.dataset.clearFind = '';
+  nav.append(emptyBox('sode-ov__empty', 'No matches', noMatchText(S.filter, chips.pressed()), clear));
 }
 
 function button(label, ico, cls, act, id) {

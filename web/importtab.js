@@ -3,7 +3,7 @@
 import { el, S, sentence } from './core.js';
 import { call } from './exportcalls.js';
 import { recheckPin } from './recheck.js';
-import { check as checkBox, segmented, btn } from './formbits.js';
+import { check as checkBox, segmented, btn, emptyBox } from './formbits.js';
 import { missingList, tick, caret, catHead, adminRow, planRow, keepFocus } from './transfertree.js';
 import { CATEGORIES, OWN_CATEGORIES, ADMIN_ONLY, sizeText } from './exportrules.js';
 import * as R from './importrules.js';
@@ -380,10 +380,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
   function render() {
     keepFocus(panel, () => {
       if (step === 'file')
-        panel.replaceChildren(
-          el('div', 'bl-empty sode__empty', el('p', 'bl-hint sode__hint', 'Choose a Sode export file. You see what it holds before anything changes.')),
-          fileInput,
-        );
+        panel.replaceChildren(emptyBox('sode__empty', 'No file yet', 'Choose a Sode export file. You see what it holds before anything changes.'), fileInput);
       else if (step === 'list') panel.replaceChildren(...listView(), fileInput);
       else if (step === 'review') panel.replaceChildren(...reviewView());
       else panel.replaceChildren(...doneView());

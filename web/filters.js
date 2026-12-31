@@ -226,7 +226,7 @@ tSave.type = 'button';
 const tBar = el('div', 'sode__filters-set', labeled('Name', tName), tNote);
 tBar.hidden = true;
 $('flt-set').closest('.sode__filters-sets').before(tBar);
-$('flt-done').after(tSave);
+$('flt-save').after(tSave);
 tSave.hidden = true;
 const tNoteSet = (text, error = false) => {
   tNote.textContent = text;

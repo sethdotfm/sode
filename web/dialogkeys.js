@@ -145,7 +145,7 @@ export function trapTab(dialog, e) {
 // A modal built per open is removed from the page on close, and a held root would keep its whole tree alive.
 export function trapDialog(root, dialog, onEsc) {
   const entry = { root, dialog, onEsc, order: 0 };
-  let back = null; // what had the focus before the dialog
+  let back = null; // What had the focus before the dialog.
   // A control of the dialog that goes off or away while it has the focus gives it to the dialog.
   const watch = globalThis.MutationObserver && new MutationObserver(() => topDialog(stack) === entry && settleFocus(dialog));
   stack.push(entry);

@@ -31,7 +31,7 @@ export function buildChangePin() {
     cls: 'bl-modal--sm sode-lock__pin-dlg',
     rootCls: 'sode-lock__pin',
     body: form,
-    foot: [remove, cancel, save],
+    foot: [cancel, remove, save],
     onEsc: () => closePin(),
   });
   const back = dlg.root;

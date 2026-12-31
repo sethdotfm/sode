@@ -2,7 +2,7 @@
 // the left, the selected preset on the right. The list is in the person's strip order (striplist.js); a drag or
 // Alt+Up/Down moves one. The preset shows Name and Save for, then its routes in the take Confirm's table
 // (presetroutes.js), edited in place. One Add routes menu adds from the patch boxes, from History or as text
-// (presetadders.js). The footer has Delete, Duplicate, Item link, Send a copy, Close, Take and Save. Save stays open.
+// (presetadders.js). The footer has Close, Delete, Duplicate, Item link, Send a copy, Save and Take. Save stays open.
 // No press moves or resizes a button: each keeps its slot and is disabled while it has nothing to do.
 // With unsaved changes, a move to another preset, New or a close warns once in the note; a second try discards them.
 // The phone stacks it: the list, then the selected preset with Back. More, Ctrl+G, the Broken banner's Edit, an Item link
@@ -10,7 +10,7 @@
 // profile (editortargets.js), with no list.
 
 import { el, on, emit, icon, nameProblem, setTip, whyTip, commitLook, loadingLook } from './core.js';
-import { btn, labeled } from './formbits.js';
+import { btn, emptyBox, labeled } from './formbits.js';
 import { chord, listStep, keyLabel } from './keys.js';
 import { parseLevels } from './levelview.js';
 import { presetPlan } from './plans.js';
@@ -129,12 +129,7 @@ const addMenu = menuButton(
 );
 addMenu.button.id = 'presets-add';
 const linkUI = itemLinkBox();
-const emptyMsg = el('p', 'bl-empty__msg');
-const paintEmpty = () =>
-  (emptyMsg.textContent = layout() === 'phone' ? 'Press New preset to make one.' : 'Press New preset to make one, or use Save as preset beside Take.');
-paintEmpty();
-onLayout(paintEmpty);
-const emptyMain = el('div', 'bl-panel bl-empty sode-presets__none', el('p', 'bl-empty__title', 'No presets'), emptyMsg);
+const emptyMain = emptyBox('bl-panel sode-presets__none', 'No presets yet', 'Press New preset.');
 const editBox = el(
   'div',
   'sode-presets__preset',
@@ -173,7 +168,7 @@ const dlg = modal({
   cls: 'bl-modal--lg sode-presets',
   rootId: 'presets',
   body: el('div', 'bl-modal__body sode-presets__body', side, main),
-  foot: [noteEl, delBtn, dupBtn, linkBtn, sendBtn, closeBtn, takeBtn, saveBtn],
+  foot: [noteEl, closeBtn, delBtn, dupBtn, linkBtn, sendBtn, saveBtn, takeBtn],
   onEsc() {
     if (search.value && target.own) {
       search.value = '';
@@ -184,14 +179,14 @@ const dlg = modal({
   describedBy: 'presets-note',
 });
 const { dialog, title: titleEl } = dlg;
-// A phone's footer has Close, Take and Save only, in reach of a thumb. The other actions are under the preset's routes.
+// A phone's footer has Close, Save and Take only, in reach of a thumb. The other actions are under the preset's routes.
 function placeActs() {
   const acts = [delBtn, dupBtn, linkBtn, sendBtn];
   if (layout() === 'phone') {
     more.append(...acts);
     editBox.append(more);
   } else {
-    closeBtn.before(...acts);
+    saveBtn.before(...acts);
     more.remove();
   }
   if (open) drawList();

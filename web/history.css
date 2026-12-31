@@ -417,13 +417,6 @@
     grid-row: 2;
   }
 }
-.sode__filters .bl-modal__footer {
-  gap: var(--bl-space-3);
-  justify-content: flex-end;
-}
-.sode__filters .bl-modal__footer > :first-child:not(:only-child) {
-  margin-right: auto;
-}
 
 .sode__recent-head > .sode__label {
   flex: none;
@@ -950,7 +943,6 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   align-items: center;
   flex-wrap: wrap;
   gap: var(--bl-space-2);
-  justify-content: flex-end;
 }
 /* The note has the footer's first row and keeps one line while it is empty. The footer ends at the dialog's bottom, so a
    longer note grows up and moves no button. */
@@ -961,7 +953,6 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
 }
 /* As wide as Confirm delete, its other label. */
 .sode-presets__delete {
-  margin-inline-end: auto;
   min-width: 9.5rem;
 }
 @media (max-width: 599.98px) {

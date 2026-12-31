@@ -12,10 +12,10 @@ tip.hidden = true;
 tip.setAttribute('aria-hidden', 'true');
 document.body.append(tip);
 let tipFor = null,
-  used = null, // the control that was pressed: its tip stays closed until the pointer comes again
-  pressed = [-9, -9], // the place of that press: Chrome sends a mouseover with no move when a dialog comes or goes
-  keyMove = false, // a key moved the focus. A closed dialog gives the focus back too, and that shows no tip.
-  heldUntil = 0, // a press on a control that is off holds its tip this long, on a touch screen too
+  used = null, // The control that was pressed. Its tip stays closed until the pointer comes again.
+  pressed = [-9, -9], // The place of that press. Chrome sends a mouseover with no move when a dialog comes or goes.
+  keyMove = false, // A key moved the focus. A closed dialog gives the focus back too, and that shows no tip.
+  heldUntil = 0, // A press on a control that is off holds its tip this long, on a touch screen too.
   frame = 0,
   last = '';
 
@@ -201,9 +201,14 @@ const touchOnly = globalThis.matchMedia?.('(hover: none)') ?? { matches: false }
 document.addEventListener('mouseover', (e) => {
   if (touchOnly.matches) return;
   const t = e.target instanceof Element && e.target.closest('[data-sode-tip]');
-  if (t !== used && Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) > 2) used = null;
-  if (t && t !== used) showTip(t);
-  else if (tipFor && !tipFor.matches(':focus-visible, :has(:focus-visible)')) hideTip();
+  // By place too: a page can put a new button where the pressed one was.
+  const still = Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) <= 2;
+  if (!still) {
+    pressed = [-9, -9];
+    if (t !== used) used = null;
+  }
+  if (t && t !== used && !still) showTip(t);
+  else if (tipFor && t !== tipFor && !tipFor.matches(':focus-visible, :has(:focus-visible)')) hideTip();
   const c = cutOff(e.target);
   if (!c) return hideCutTip();
   if (c.n === cutFor) return;

@@ -48,10 +48,6 @@ export function groupPanels(panels, me, trusted, filter = '') {
   return out;
 }
 
-// The empty line of a list with no panel at all (noMatchText in panelchips.js has the filters' line). Blank until the
-// list loads.
-export const emptyText = (loaded) => (loaded ? 'No panels yet. Press New panel to make one.' : '');
-
 export const actionsFor = (p) => (p.canEdit ? ['launch', 'edit', 'share', 'push', 'delete'] : ['launch', 'copy']);
 
 // The server keeps names for Named users only.

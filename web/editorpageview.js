@@ -27,6 +27,10 @@ export function createPageView(frame, title, on) {
     return slot;
   });
 
+  // In the title's row, so it takes no height from the grid when it goes.
+  const hint = el('p', 'bl-hint sode-ed__frame-hint', 'Press a square, then type a name such as CAM 1.');
+  frame.append(hint);
+
   const heading = (pages, id) => {
     const i = pages.findIndex((p) => p.id === id);
     const off = pages[i]?.enabled === false ? ' (disabled)' : '';
@@ -42,6 +46,7 @@ export function createPageView(frame, title, on) {
       host.dataset.open = String(shown.length);
       frame.style.order = order(focus);
       title.textContent = heading(pages, focus);
+      hint.hidden = look.readOnly || pages.some((p) => p.cells?.length);
       frame.classList.toggle('is-focus', shown.length > 1);
       const rest = shown.filter((p) => p.id !== focus);
       pool.forEach((slot, i) => {

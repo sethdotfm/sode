@@ -615,7 +615,7 @@ export async function runEditor() {
     }
     openPanel(id, true);
   });
-  panelsBar(document.querySelector('.sode-ed > .sode-panels__head'), { panels: true, leave: leaver.link });
+  panelsBar(document.querySelector('.sode-ed > .sode-panels__head'), { leave: leaver.link });
 
   // One save at a time. A second Save, Ctrl+S or Live Editor press during a save gets the same answer. So a new panel is
   // never made twice.

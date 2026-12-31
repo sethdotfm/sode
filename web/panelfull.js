@@ -84,7 +84,6 @@ function holdLockBar(ui, on) {
 // The header of a page whose panel cannot open. It has no panel, so no kiosk mode and no width.
 export function refusedChrome(ui) {
   ui.head.prepend(ui.home);
-  ui.home.firstElementChild.classList.add('bl-btn--sm');
   holdLockBar(ui, true);
 }
 
@@ -114,8 +113,6 @@ export function initChrome(ui) {
     }
     holdLockBar(ui, inHead && !grid);
     ui.head.toggleAttribute('data-sode-named', !!panel && !grid);
-    // In the header it is as small as the other header buttons.
-    ui.home.firstElementChild.classList.toggle('bl-btn--sm', inHead);
     document.documentElement.toggleAttribute('data-sode-kiosk', kiosk); // hides the Lock bar too (panels.css)
     // Without the header there is no Full width button, so the page is full width.
     ui.main.classList.toggle('sode-panels--full', width.stored() || ui.head.hidden);

@@ -491,10 +491,11 @@
 .sode-presetsave .sode-preview__head {
   margin-top: var(--bl-space-4);
 }
-/* Dialog footers (modal.js) follow the kit: Cancel left, confirm right. The kit's space-between puts a lone button on
-   the left, so a lone Close or confirm goes to the right here, in every dialog, with no empty span before it. */
-.sode-foot > :only-child {
-  margin-inline-start: auto;
+/* Dialog footers (modal.js) follow the kit: Cancel or Close at the left, every action at the right. The kit's
+   space-between would put the middle one of three buttons in the middle. The Tie line picker, its confirm and a
+   Confirm after it have their own places (above and tiepicker.css). */
+.bl-modal:not(.sode-tiepick, [data-after-picker]) > .sode-foot > button:first-of-type:not(:last-child) {
+  margin-inline-end: auto;
 }
 /* A row of buttons wider than a narrow window wraps, and no dialog is wider than its window. The confirm stays right. */
 @media (max-width: 599.98px) {
@@ -507,12 +508,6 @@
   .sode-foot > :last-child {
     margin-inline-start: auto;
   }
-}
-/* :only-child counts hidden siblings. A footer whose buttons show by state puts its note first and Close with the
-   other buttons in this group, so Close is on the right alone and left of the confirm. */
-.sode__foot-end {
-  display: flex;
-  gap: var(--bl-space-3);
 }
 /* A staged destination's badge is orange (G8, tones.js). The kit has no badge for --bl-view, so this mixes the fill,
    rim and ink as the kit's own badge tones do; the lamp is currentColor. */

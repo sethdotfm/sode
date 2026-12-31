@@ -49,7 +49,7 @@ function runLinked() {
 // No phone editor (docs/panels-design.md, Phone and touch).
 function editorOnPhone() {
   const head = document.querySelector('.sode-ed > .sode-panels__head');
-  panelsBar(head, { panels: true });
+  panelsBar(head);
   for (const n of document.querySelectorAll('.sode-ed > *')) if (n !== head) n.hidden = true;
   head.after(desktopOnly('edit panels'));
   onLayout(() => selfReload());
@@ -76,7 +76,7 @@ else if (document.getElementById('ed-grid'))
     initNameEdit(initSidebar(editor).renameField);
   });
 else if (document.getElementById('public-list')) {
-  panelsBar(document.querySelector('.sode-panels__head'), { panels: true, own: false });
+  panelsBar(document.querySelector('.sode-panels__head'), { own: false });
   runDirectory();
 } else {
   panelsBar(document.querySelector('.sode-panels__head'));

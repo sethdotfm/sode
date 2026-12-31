@@ -247,9 +247,7 @@ body {
 .sode-panels__device-input {
   width: 14rem;
 }
-/* In a panel's header the field adds no height to the row, so Rename moves no cell. */
 #panel-instance > .sode-panels__device-input {
-  margin-block: calc((var(--bl-control-h-sm) - var(--bl-control-h)) / 2);
   max-width: 100%;
 }
 .sode-panels__spacer {
@@ -2295,6 +2293,18 @@ body {
 .sode-ed__frame-title {
   margin: 0;
 }
+.sode-ed__frame-hint {
+  align-content: center;
+  height: var(--bl-control-h-sm);
+  margin: 0;
+  max-width: calc(100% - 6rem);
+  overflow: hidden;
+  position: absolute;
+  right: 0;
+  text-overflow: ellipsis;
+  top: 0;
+  white-space: nowrap;
+}
 /* One height, so the Pages box and the grid start on one line. */
 .sode-pages__bar,
 .sode-ed__frame-title {
@@ -2450,6 +2460,7 @@ body {
   flex-direction: column;
   gap: var(--bl-space-2);
   min-width: 0;
+  position: relative;
 }
 .sode-ed__sq.has-cell {
   font-size: calc(var(--bl-text-sm) * var(--cell-fs, 1));

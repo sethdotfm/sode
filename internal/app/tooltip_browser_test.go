@@ -194,6 +194,8 @@ func TestChromeTipClosesOnPress(t *testing.T) {
 	realClick(b, more)
 	b.waitFor("the dialog", list)
 	b.waitFor("the press closed the tip", noTip)
+	// A change of the presets makes a new More in the same place.
+	b.eval(`import('./presetstrip.js').then((m) => (m.renderStrips(), true))`)
 	b.key("Escape", "Escape", 27, "")
 	b.waitFor("the dialog closes, and More has the focus and no tip", `!(`+list+`) && document.activeElement.matches('`+more+`') && `+noTip)
 

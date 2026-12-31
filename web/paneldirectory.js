@@ -1,6 +1,7 @@
 // The public directory (/panels/public): a tile for each Public panel that this page can open. It has no sign-in and no
 // key (ADR 0008 addendum), and it never edits.
 import { $, el, on, emit, S } from './core.js';
+import { btn, emptyBox } from './formbits.js';
 import { matches } from './panelsrules.js';
 import { withChips, noMatchText } from './panelchips.js';
 import { chipRow, panelTags, holdHeight, letGo } from './panelchiprow.js';
@@ -35,18 +36,17 @@ function empty() {
   if (!D.loaded) return null;
   if (!D.panels.length) {
     const off = S.cfg?.publicPanels === false;
-    const text = off ? 'Public panels are off. An Administrator can allow them in Settings > Access.' : 'No public panels to show.';
-    return el('div', 'bl-empty', el('p', 'bl-empty__msg', text));
+    return off
+      ? emptyBox('', 'Public panels are off', 'An Administrator can allow them in Settings > Access.')
+      : emptyBox('', 'No public panels yet', 'Ask the person who makes your panels for a link.');
   }
-  const clear = el('button', 'bl-btn', 'Clear');
-  clear.type = 'button';
-  clear.addEventListener('click', () => {
+  const clear = btn('', 'Clear', () => {
     D.find = $('public-find').value = '';
     chips.clear();
     draw();
     $('public-find').focus();
   });
-  return el('div', 'bl-empty', el('p', 'bl-empty__msg', noMatchText(D.find, chips.pressed())), el('div', 'bl-empty__actions', clear));
+  return emptyBox('', 'No matches', noMatchText(D.find, chips.pressed()), clear);
 }
 
 function draw() {
