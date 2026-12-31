@@ -1,3 +1,4 @@
 - The uptime of a router counts from the first connect after Sode starts. Before, the minute of the start had an amber bar and "99.9% up" with no drops.
 - A take from a panel page with nobody signed in says "by Guest on panel Lobby" in History, not the address of the browser.
 - A Group in History names its first two destinations and how many more it has ("MON 1, MON 2 +1"), and its button says "Show 3 routes".
+- An undone row in History says so one time ("undone by #8") and has the status Undone. Its Undo is off, and its tip says which row undid it.

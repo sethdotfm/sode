@@ -6,7 +6,7 @@ import { levelBar, levelsShown, levelsPhrase, oneLevel } from './levelview.js';
 import { srcRow, endShow, endButton } from './routes.js';
 import { viaWordMark } from './viaview.js';
 import { timeNodes, hideHistoryOn } from './device.js';
-import { historyPager, beforeGroups, entryNote, undoneBadge, statusNode, failedClass, groupBars, groupIds, routeNote, setFoot } from './history.js';
+import { historyPager, beforeGroups, entryNote, statusNode, failedClass, groupBars, groupIds, routeNote, setFoot } from './history.js';
 import { planEmpty, showResult } from './plans.js';
 import { forwardStep, redoSteps, keepRedo } from './stepback.js';
 import { undoStep, rowOf, planOf } from './undostep.js';
@@ -119,7 +119,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     const known = e.levels.filter((u) => routerData(e.router).levelBy.has(u));
 
     const acts = view.actions(e);
-    const btn = undoButton(acts.undo.plan, acts.undo.label, openConfirm, { text: acts.undo.text, tip: acts.undo.tip, cls: ACT });
+    const btn = undoButton(acts.undo.plan, acts.undo.label, openConfirm, { ...acts.undo, cls: ACT });
     const retry = retryButton(acts.again);
 
     const open = expanded.has(e.id);
@@ -138,18 +138,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
         ['bl-num bl-text-muted sode__hist-id', ids],
         histTime(e.time),
         ['sode__hist-bar', gridOf(known, e.router, ids)],
-        [
-          null,
-          el(
-            'span',
-            'sode__hist-route sode__hist-route--boxes',
-            ...(e.chain ? stackFrom(e, useRowSrc) : []),
-            ...routeNodes(r),
-            entryNote(e),
-            undoneBadge(e.undone),
-            byLabel(e),
-          ),
-        ],
+        [null, el('span', 'sode__hist-route sode__hist-route--boxes', ...(e.chain ? stackFrom(e, useRowSrc) : []), ...routeNodes(r), entryNote(e), byLabel(e))],
         [null, statusNode({ e })],
         [null, disc],
         [
@@ -284,7 +273,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     const kidsId = `hist-folder-${f.group}`;
     const view = rowView({ f });
     const acts = view.actions(f);
-    const undo = undoButton(acts.undo.plan, acts.undo.label, openConfirm, { text: acts.undo.text, tip: acts.undo.tip, cls: ACT });
+    const undo = undoButton(acts.undo.plan, acts.undo.label, openConfirm, { ...acts.undo, cls: ACT });
     const retry = retryButton(acts.again);
 
     const disc = disclosure(open, groupShowWords(open, f, view.noun), kidsId, () => {
@@ -298,7 +287,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       ['bl-num bl-text-muted sode__hist-id', groupIds(f)],
       histTime(f.entries[0].time),
       ['sode__hist-bar', groupGrids(f)],
-      [null, el('span', 'sode__hist-route sode__hist-route--boxes', ...routeNodes(view.route(f)), undoneBadge(f.undone), byLabel(f))],
+      [null, el('span', 'sode__hist-route sode__hist-route--boxes', ...routeNodes(view.route(f)), byLabel(f))],
       [null, statusNode({ f })],
       [null, disc],
       [
@@ -675,7 +664,8 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
   function undoRow(row) {
     const view = rowView(row);
     const x = row.f || row.e;
-    const plan = view.actions(x).undo.plan;
+    const { plan, why } = view.actions(x).undo;
+    if (why) return showResult('info', 'Nothing to undo', `${why}.`);
     if (planEmpty(plan)) return showResult('warn', 'Nothing to undo', view.empty(x));
     openConfirm(plan);
   }

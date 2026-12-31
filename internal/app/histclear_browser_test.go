@@ -17,7 +17,7 @@ func histClearPage(t *testing.T, b *tab, add func(rec func(logstore.Entry))) sti
 	now := time.Now().Add(-time.Hour)
 	add(func(e logstore.Entry) {
 		now = now.Add(time.Minute)
-		e.Time, e.Client, e.Levels, e.OK = now, "Ana", []int{1}, true
+		e.Time, e.Client, e.Levels, e.OK = now, "Ana", []int{1}, e.Err == ""
 		if e.Prev == nil {
 			e.Prev = [][2]int{{1, 1}}
 		}
@@ -61,5 +61,49 @@ func TestChromeHistoryGroupNamesItsDestinations(t *testing.T) {
 	page.home(true)
 	b.waitFor("the phone's button", `[...document.querySelectorAll('#m-recent-list .sode__hist-toggle')].some((n) => n.offsetParent && n.textContent === '3 routes' && n.getAttribute('aria-label') === 'Show 3 routes')`)
 	b.shot("group-phone")
+	b.check()
+}
+
+// An undone take says it one time in the row and has the status Undone. Its Undo is off and says why. A Failed take keeps
+// its status.
+func TestChromeHistoryUndoneRow(t *testing.T) {
+	b := startBrowser(t)
+	undo := func(id int) *int { return &id }
+	page := histClearPage(t, b, func(rec func(logstore.Entry)) {
+		rec(logstore.Entry{Src: 3, Dst: 4})                                                                // 0
+		rec(logstore.Entry{Src: 3, Dst: 5, Failed: []int{1}, Err: "no confirmation"})                      // 1
+		rec(logstore.Entry{Src: 3, Dst: 6, Group: "g1", GroupN: 2})                                        // 2
+		rec(logstore.Entry{Src: 3, Dst: 7, Group: "g1", GroupN: 2})                                        // 3
+		rec(logstore.Entry{Src: 1, Dst: 4, Prev: [][2]int{{1, 3}}, Undo: undo(0)})                         // 4
+		rec(logstore.Entry{Src: 1, Dst: 5, Prev: [][2]int{{1, 3}}, Undo: undo(1)})                         // 5
+		rec(logstore.Entry{Src: 1, Dst: 6, Prev: [][2]int{{1, 3}}, Undo: undo(2), Group: "g2", GroupN: 2}) // 6
+		rec(logstore.Entry{Src: 1, Dst: 7, Prev: [][2]int{{1, 3}}, Undo: undo(3), Group: "g2", GroupN: 2}) // 7
+	})
+	check := func(root, undoSel string, keys ...string) {
+		t.Helper()
+		row := func(key string) string {
+			return `(() => { const r = document.querySelector('` + root + ` [data-key="` + key + `"]'); if (!r) return 'no row';
+				const u = r.querySelector('` + undoSel + `');
+				return [r.querySelector('.sode__status-text').textContent, (r.textContent.match(/undone/gi) || []).length, u.getAttribute('aria-disabled'), u.dataset.sodeTip].join('|'); })()`
+		}
+		want := map[string]string{
+			"e0": "Undone|2|true|Already undone by #4", "e1": "Failed|1|true|Already undone by #5", "fg1": "Undone|2|true|Already undone by #6, #7",
+		}
+		for _, key := range keys {
+			b.waitFor(root+" "+key, `!!document.querySelector('`+root+` [data-key="`+key+`"]')`)
+			if got := b.eval(row(key)).(string); got != want[key] {
+				t.Errorf("%s %s: %q, want %q", root, key, got, want[key])
+			}
+		}
+	}
+	check("#history", ".sode__hist-actions .bl-btn:not(.bl-btn--icon):nth-last-child(2)", "e0", "e1", "fg1")
+	b.eval(`document.querySelector('#history [data-key="e0"] .sode__hist-actions .bl-btn[aria-disabled]').click(); true`)
+	if b.eval(`document.getElementById('confirm').hidden`) != true {
+		t.Error("a press of the off Undo opens the Confirm")
+	}
+	b.shot("undone")
+	page.home(true)
+	check("#m-recent-list", ".sode-m__undo", "e1", "fg1") // the phone starts with five rows
+	b.shot("undone-phone")
 	b.check()
 }
