@@ -9,12 +9,12 @@
 - Models: Sonnet and Opus, with Fable for the key review only.
 
 ## The owner must confirm
-- Lock: the blur goes in 0.2 s and not in about 1 s, and the number pad comes with the frame. A change of theme has no fade.
+- Lock: the number pad comes with the frame, not after it. A change of theme has no fade.
 - After a sign-out the sign-in has the last name again, as the docs say.
 - C51 is not built: the Find/Filter switch keeps the look of 2026-11-21.
 
 ## Choices
-- Motion audit (asked by the owner on 2026-12-31): `docs/research/motion-2026-12-31.md`. The keys work 145 ms after a PIN (1861 before), a far Find in a Grid panel takes 262 ms (1561), the last Settings topic 248 ms (1388). Kept on purpose: the Lock's frame and the flight of its name, the row of a new History entry, the pulses of staged and lost things, each safety time.
+- Motion audit (asked by the owner on 2026-12-31): `docs/research/motion-2026-12-31.md`. The keys work 145 ms after a PIN (1861 before), each jump to a place takes 1 s (the owner set it after the audit), and no key waits for it. Kept on purpose: the Lock's frame and the flight of its name, the row of a new History entry, the pulses of staged and lost things, each safety time.
 - After the PIN, one Enter by habit is dropped for a second, since the Lock no longer covers it.
 - Review: one round, four reviewers (three Opus on a running Sode, one Fable on 366 pictures, who also judged). 115 findings, 59 fixes to build. Five faults were planted: the three live reviewers found theirs. The judge did not name its one (a button 5 px too low on the panels list), so small misalignments can be left.
 - Not built, and they break a must: the wizard keeps 17 levels for a router with fewer (it needs a server probe; a sentence warns now), and a Guest can take after Sign out on the Lock (the owner was asked).

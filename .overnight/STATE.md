@@ -4,7 +4,7 @@ run: 2
 phase: building
 session: session_01EGyR6Mq3UnVmipbzDiQohn
 last step: 2026-12-31T13:42:00Z R9 and the motion audit merged. R7 and R8 are being built
-heartbeat: 2026-12-31T13:40:50Z
+heartbeat: 2026-12-31T13:50:52Z
 
 Approved: run 1 with its merge into main after the gate, then run 2 with no merge. Run 3 after the owner merged run 2.
 
@@ -27,3 +27,4 @@ The owner said: "This project has used 10% of my limit so far. I don't want to u
 - Run 2 started after the owner's meter reading (2026-12-31): 11%. The owner: "Public is fine" (a new panel stays Public) and "Staged is clearer? Next? Next what?" (the word on the buttons).
 - When run 2's pull request is ready, stop and ask the owner. Do not start R1 or R11 without a new meter reading.
 - Owner, 2026-12-31, during run 2: "I don't like the blank space. Make a decision." (the empty title room in Home's header: it now says "Sode"). "doublecheck animations throughout too. They can be a useful tool when scrolling to keep operator awareness, but they can also be pointless delay. Audit them."
+- Owner, 2026-12-31, on the motion audit: "I think we target 1s animations. Too fast and it breaks the point." So a motion that shows a place or a change takes about 1 s, and no input waits for it. Hover, press and menu feedback stays quick.
