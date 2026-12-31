@@ -88,9 +88,8 @@ export const takeCount = (routes, box) => (box ? withBoxRoute(routes, box).lengt
 
 const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-// The popup's note after a click adds to a preset. r is the body's { kind, n, items, outside } (gridpanelnow.js), rows
-// what the editor added. src(n) and dst(n) are labels.
-export function addedLine(r, rows, { src, dst }) {
+// The popup's note after a click adds to a preset. r is the body's { kind, n, items, outside } (gridpanelnow.js). src(n) and dst(n) are labels.
+export function addedLine(r, { src, dst }) {
   const left = r.outside ? ` ${many(r.outside, 'level')} left out: the source is not in your Rights.` : '';
   if (r.kind === 'xp') return `Added ${src(r.n.src)} to ${dst(r.n.dst)}.`;
   if (r.kind === 'dsts') {
@@ -99,7 +98,7 @@ export function addedLine(r, rows, { src, dst }) {
   }
   const n = r.items.reduce((k, it) => k + it.dsts.length, 0);
   const to = n === 1 ? dst(r.items[0].dsts[0]) : many(n, 'destination');
-  return `Added ${src(r.n)} to ${to}${rows > 1 ? ` (${many(rows, 'row')})` : ''}.`;
+  return `Added ${src(r.n)} to ${to}.`;
 }
 
 // The note when a click on a name finds no route to add.
@@ -132,4 +131,4 @@ export function itemsOnGrid(it, places) {
   return { ...it, src: places.id(known(it.router), it.src), dsts: it.dsts.map((n) => places.id(known(it.dstRouter || it.router), n)) };
 }
 
-export const rowsWord = (n) => `${many(n, 'row')} in the preset`;
+export const presetRoutesWord = (n) => `${many(n, 'route')} in the preset`;

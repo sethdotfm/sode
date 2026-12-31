@@ -20,7 +20,9 @@ import {
   whyTip,
   linked,
   setLinkDisabled,
+  showSlot,
 } from './core.js';
+import { tone } from './tones.js';
 import { keyLabel } from './keys.js';
 import { boxRouter, setBoxRouter, wireBoxRouter, ROUTER_CHORD } from './boxrouter.js';
 import { pickBox } from './boxpick.js';
@@ -221,17 +223,35 @@ function renderConn() {
 }
 needsLink($('patch'));
 
+// While a preset adds routes, the empty box that stopped Add has the reason under it. The line keeps its room for the
+// whole session.
+let needs = '';
+const NEEDS = { src: 'Choose a source.', dst: 'Choose a destination.' };
+function whyLine(k) {
+  const n = el('div', tone('failed', 'note'), NEEDS[k]);
+  showSlot(n, needs === k);
+  return n;
+}
+
 // The error edge of a box that stops a take. A text with no match is said one time.
 function mark(k) {
   const { input, cb } = boxes[k];
   input.classList.add('bl-input--invalid');
   input.setAttribute('aria-invalid', 'true');
   if (input.value.trim() && !cb.open) cb.refresh();
+  if (presetAdd.active() && !input.value.trim()) {
+    needs = k;
+    renderTally();
+  }
   const say = cb.note;
   if (say && $('box-say').textContent !== say) $('box-say').textContent = say;
 }
 function unmark(k) {
   const { input } = boxes[k];
+  if (needs === k) {
+    needs = '';
+    renderTally();
+  }
   input.classList.remove('bl-input--invalid');
   if (!input.hasAttribute('aria-invalid')) return;
   input.removeAttribute('aria-invalid');
@@ -384,7 +404,8 @@ function renderLast() {
           const next = name === 'Next';
           const b = lastButton(k, name, values[name][k], k === 'lvl' ? values[name].lvlBar : null);
           b.id = `${name.toLowerCase()}-${k}`;
-          setTip(b, `${name} ${what} (${keyLabel(`ctrl+${next ? 'shift+' : ''}${key}`)})${b.disabled ? '. Nothing to fill now.' : ''}`);
+          const full = values[name][k] ? `: ${b.querySelector('.sode__last-text').textContent}` : '';
+          setTip(b, `${name} ${what}${full} (${keyLabel(`ctrl+${next ? 'shift+' : ''}${key}`)})${b.disabled ? '. Nothing to fill now.' : ''}`);
           b.addEventListener('click', () => useLast(k, next));
           b.tabIndex = -1;
           b.addEventListener('mousedown', (e) => e.preventDefault());
@@ -494,6 +515,9 @@ function renderTally() {
     dstUnder.replaceChildren(...ds.flatMap((d) => currentlyNodes(d, pickSrc, routeView() ? openConfirm : null)));
     roundLevels(dstUnder);
   } else dstUnder.replaceChildren();
+  if (!presetAdd.active()) return;
+  srcUnder.prepend(whyLine('src'));
+  dstUnder.prepend(whyLine('dst'));
 }
 
 const historyView = desktopHistory({
@@ -584,12 +608,13 @@ function boxRoute() {
 // One Take: with staged routes, Take sends them and the boxes' route in one Confirm (gridpopup.js). Boxes with only
 // part of a route stay out of the take, because one box can find an item on the grid (Ctrl+e). An Enter that picks a
 // match only picks it, as with nothing staged. It goes on to the empty box and opens no Confirm. While a preset adds
-// patches (presetadd.js) it adds the boxes' patch, sends nothing and gives { ok, text }. focus false keeps focus where
+// routes (presetadd.js) it adds the boxes' patch, sends nothing and gives { ok, text }. focus false keeps focus where
 // it is (the Grid popup's Take). enter: the press was Enter in a box.
 function patchNow(focus = true, enter = false) {
   const picked = pickTyped();
   if (picked === 'hint') return null;
   if (presetAdd.active()) {
+    if (focus && stopsAt(enter && picked)) return null;
     const r = presetAdd.addPatch(boxPatch(sel.src, allDsts(), lvl));
     if (r.ok) clearAll(focus);
     return r;
@@ -621,7 +646,7 @@ function clearEverything(focus = true) {
   dropStaged();
   clearAll(focus);
 }
-// Take counts what it sends when that is more than one route. While a preset adds patches it is Add in the add colour. disabled is for the Grid popup's Take: the page's own stays live, so a press with
+// Take counts what it sends when that is more than one route. While a preset adds routes it is Add in the add colour. disabled is for the Grid popup's Take: the page's own stays live, so a press with
 // empty boxes marks the box to fill. why: the reason that Take is off when Sode knows that the take sends nothing.
 function takeState() {
   const adding = presetAdd.active();
@@ -660,25 +685,27 @@ function saveAsPreset(back) {
   if (plan) savePreset(plan, back);
 }
 
-// enterPicked: this Enter picked a match, so the box that is empty now gets the focus and no error edge.
-function tryConfirm(enterPicked = false) {
-  if (!S.cfg) return;
+// The first box that stops a take or an Add gets the focus. True when there is one. enterPicked: this Enter picked a
+// match, so the box that is empty now gets no error edge.
+function stopsAt(enterPicked) {
   for (const k of ['src', 'dst']) {
     // Chips alone are fine, but text that matched nothing still stops the patch.
     const b = boxes[k];
     if (!sel[k] && (k === 'src' || !dsts.length || b.input.value.trim())) {
       b.input.focus();
       if (!enterPicked || b.input.value.trim()) mark(k);
-      return;
+      return true;
     }
   }
-  const levels = lvl.levels();
-  if (!levels) {
-    lvlInput.classList.add('bl-input--invalid');
-    toLevels();
-    return;
-  }
-  openConfirm(patchPlan(sel.src, allDsts(), levels));
+  if (lvl.levels()) return false;
+  lvlInput.classList.add('bl-input--invalid');
+  toLevels();
+  return true;
+}
+
+function tryConfirm(enterPicked = false) {
+  if (!S.cfg || stopsAt(enterPicked)) return;
+  openConfirm(patchPlan(sel.src, allDsts(), lvl.levels()));
 }
 
 function openConfirm(plan) {
@@ -802,7 +829,10 @@ $('patch').addEventListener('click', () => patchNow());
 $('clear-all').addEventListener('mousedown', (e) => e.preventDefault());
 $('clear-all').addEventListener('click', () => clearEverything());
 on('staged', paintTakes);
-on('presetAdd', paintTakes);
+on('presetAdd', () => {
+  if (!presetAdd.active()) needs = '';
+  renderTally();
+});
 
 on('hello', () => {
   pager.reset();

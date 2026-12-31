@@ -60,9 +60,9 @@ export const MODES = {
   },
   // The preset editor's Add from Patch Boxes (presetadd.js): the bar shows while the session is active.
   boxes: {
-    msg: () => `Add patches to ${presetAdd.label()}`,
+    msg: () => `Add routes to ${presetAdd.label()}`,
     sub: 'Fill Source, Destination and Levels in the boxes, then Add (Enter).',
-    aria: 'Add patches from the patch boxes',
+    aria: 'Add routes from the patch boxes',
     follows: false,
     cancelText: 'Done',
     // The patch boxes' Take reads Add in this mode (desktop.js, mobile.js), so the bar has no Add of its own.

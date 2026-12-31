@@ -8,3 +8,4 @@
 - On the phone, the heading "Currently on" also has the source that the destination has now. It is over the match list, so the list does not cover it.
 - On the phone, the button that starts a take is Take, with the number of routes, and no longer Go. The button that empties the boxes is Clear, and no longer Cancel.
 - In the History of the phone, the person who made a take has a line of their own.
+- The Presets dialog's Add routes uses one word, route, and gives the total. On the desktop, an empty box that stops Add has the reason under it, and Enter in Source goes to Destination.

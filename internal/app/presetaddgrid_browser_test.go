@@ -82,11 +82,29 @@ func TestChromePresetAddFromGrid(t *testing.T) {
 	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{}})
 	settle(b)
 
+	// Enter in Source goes to the Destination, as on Home. An empty box that stops Add has the reason under it, and the
+	// line has its room from the start.
+	high := `document.querySelector('.sode__below').getBoundingClientRect().height`
+	b.eval(`document.getElementById('src').focus(); true`)
+	room := evalNum(b, high)
+	b.call("Input.insertText", map[string]any{"text": "CAM 1"})
+	b.waitFor("the matches", `!document.getElementById('src-menu').hidden`)
+	realKey(b, "Enter", "Enter", 13)
+	b.waitFor("Enter picks the source and goes to Destination", `!!document.getElementById('src-id').textContent && document.activeElement.id === 'dst' && !document.getElementById('dst').hasAttribute('aria-invalid')`)
+	realKey(b, "Enter", "Enter", 13)
+	b.waitFor("the reason under Destination", `document.querySelector('#dst-under > .bl-note--error:not([data-slot-off])')?.textContent === 'Choose a destination.' && !document.querySelector('#src-under > .bl-note--error:not([data-slot-off])')`)
+	b.shot("needs-destination")
+	b.eval(`document.getElementById('clear-all').click(); true`)
+	b.eval(`document.getElementById('patch').click(); true`)
+	b.waitFor("the reason under Source", `document.querySelector('#src-under > .bl-note--error:not([data-slot-off])')?.textContent === 'Choose a source.'`)
+	if got := evalNum(b, high); got != room {
+		t.Errorf("the reason changed the height under the boxes from %v to %v", room, got)
+	}
 	// Add adds the boxes' patch to the preset and clears the boxes.
 	popTyped(b, "src", "CAM 1")
 	popTyped(b, "dst", "DSM1")
 	b.eval(`document.getElementById('patch').click(); true`)
-	b.waitFor("Add adds a row", `document.querySelector('.sode__pickbar [role=status]').textContent === 'Added 1 row' && document.getElementById('src').value === ''`)
+	b.waitFor("Add adds a row", `document.querySelector('.sode__pickbar [role=status]').textContent === 'Added 1 route. The preset has 1.' && document.getElementById('src').value === ''`)
 
 	if got := b.eval(doneAt); got != doneWas {
 		t.Errorf("Done moved from %v to %v when the note came", doneWas, got)
@@ -102,42 +120,42 @@ func TestChromePresetAddFromGrid(t *testing.T) {
 	b.waitFor("the popup", `!document.getElementById('grid-pop').hidden && !!document.querySelector('#grid-pop .sode-gridpanel__xp:not([hidden])')`)
 	b.waitFor("the popup says it adds, Take reads Add, Clear goes and Done shows", `(() => {
 		const q = (s) => document.querySelector('#grid-pop ' + s);
-		return q('.sode-gridpop__adding')?.offsetParent && /^Add patches to /.test(q('.sode-gridpop__adding-msg').textContent) &&
+		return q('.sode-gridpop__adding')?.offsetParent && /^Add routes to /.test(q('.sode-gridpop__adding-msg').textContent) &&
 			q('.sode-gridpop__take').textContent === 'Add' && q('.sode-gridpop__take').classList.contains('bl-btn--ok') &&
 			!q('.sode-gridpop__clear').offsetParent && !!q('.sode-gridpop__done').offsetParent && !q('.sode-gridpop__shield:not([hidden])')?.offsetParent;
 	})()`)
 	count := `(document.querySelector('#grid-pop .sode-gridpop__rows')?.textContent ?? '')`
-	b.waitFor("the band counts the preset's rows", count+` === '1 row in the preset' && !!document.querySelector('#grid-pop .sode-gridpop__rows').offsetParent`)
+	b.waitFor("the band counts the preset's rows", count+` === '1 route in the preset' && !!document.querySelector('#grid-pop .sode-gridpop__rows').offsetParent`)
 
 	note := `(document.querySelector('#grid-pop .sode-panel__status')?.textContent ?? '')`
 	// A crosspoint adds its route and stages nothing.
 	gridShow(b, 4, 7)
 	b.eval(gridXp(4, 7) + `.click(); true`)
-	b.waitFor("the crosspoint adds its route", note+`.startsWith('Added ') && document.querySelector('.sode__pickbar [role=status]').textContent === 'Added 2 rows'`)
+	b.waitFor("the crosspoint adds its route", note+`.startsWith('Added ') && document.querySelector('.sode__pickbar [role=status]').textContent === 'Added 2 routes. The preset has 2.'`)
 	if b.eval(gridXp(4, 7) + `.dataset.s === 'staged'`).(bool) {
 		t.Fatal("the click staged the route")
 	}
-	b.waitFor("the added route shows as in the preset, and the count goes up", gridXp(4, 7)+`.dataset.mark === '' && `+count+` === '2 rows in the preset' && /in the preset$/.test(`+gridXp(4, 7)+`.getAttribute('aria-label'))`)
+	b.waitFor("the added route shows as in the preset, and the count goes up", gridXp(4, 7)+`.dataset.mark === '' && `+count+` === '2 routes in the preset' && /in the preset$/.test(`+gridXp(4, 7)+`.getAttribute('aria-label'))`)
 	b.waitFor("its names show that they have a row", `document.querySelector('#grid-pop .sode-gridpanel__src[data-src="4"]')?.dataset.mark === '' && document.querySelector('#grid-pop .sode-gridpanel__dst[data-dst="7"]')?.dataset.mark === ''`)
 	if b.eval(gridXp(5, 7) + `?.dataset.mark === ''`).(bool) {
 		t.Fatal("a route not in the preset shows as in it")
 	}
 	// A click on a route already in the preset adds nothing and says so; the bar keeps its count.
 	b.eval(gridXp(4, 7) + `.click(); true`)
-	b.waitFor("a click on a marked route says it is there", note+` === 'Already in the preset.' && `+count+` === '2 rows in the preset' && document.querySelector('.sode__pickbar [role=status]').textContent === 'Added 2 rows'`)
+	b.waitFor("a click on a marked route says it is there", note+` === 'Already in the preset.' && `+count+` === '2 routes in the preset' && document.querySelector('.sode__pickbar [role=status]').textContent === 'Added 2 routes. The preset has 2.'`)
 	// Enter on the cursor's crosspoint adds as a click does, and confirms nothing. A second Enter finds it there.
 	b.eval(`document.querySelector('#grid-pop .sode-gridpanel__scroll').focus(); true`)
 	realKey(b, "ArrowRight", "ArrowRight", 39)
 	realKey(b, "ArrowDown", "ArrowDown", 40)
 	b.waitFor("the cursor on a crosspoint", `(() => { const c = document.querySelector('#grid-pop .sode-gridpanel__cursor'); return !!c && c.dataset.i === '0' && c.dataset.j === '0'; })()`)
 	realKey(b, "Enter", "Enter", 13)
-	b.waitFor("Enter adds the cursor's route", `document.querySelector('.sode__pickbar [role=status]').textContent === 'Added 3 rows'`)
+	b.waitFor("Enter adds the cursor's route", `document.querySelector('.sode__pickbar [role=status]').textContent === 'Added 3 routes. The preset has 3.'`)
 	realKey(b, "Enter", "Enter", 13)
 	b.waitFor("a second Enter adds nothing", note+` === 'Already in the preset.'`)
 	// The name of destination 5 adds the source it has now.
 	b.eval(`document.querySelector('#grid-pop .sode-gridpanel__dst[data-dst="5"]').click(); true`)
-	b.waitFor("the destination's name adds its current route", note+`.includes(' from ') && document.querySelector('.sode__pickbar [role=status]').textContent === 'Added 4 rows'`)
-	b.waitFor("its name says in preset, and the count is 4", `document.querySelector('#grid-pop .sode-gridpanel__dst[data-dst="5"] .sode-gridpanel__held')?.textContent === 'in preset' && `+count+` === '4 rows in the preset'`)
+	b.waitFor("the destination's name adds its current route", note+`.includes(' from ') && document.querySelector('.sode__pickbar [role=status]').textContent === 'Added 4 routes. The preset has 4.'`)
+	b.waitFor("its name says in preset, and the count is 4", `document.querySelector('#grid-pop .sode-gridpanel__dst[data-dst="5"] .sode-gridpanel__held')?.textContent === 'in preset' && `+count+` === '4 routes in the preset'`)
 	gridShow(b, 3, 5)
 	b.waitFor("its current route shows as in the preset", gridXp(3, 5)+`.dataset.mark === ''`)
 	b.shot("popup-light")

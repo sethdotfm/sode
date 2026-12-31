@@ -6,15 +6,18 @@ import { emit, routerOfItem, itemsKnown } from './core.js';
 // { label, rows(), add(items), onDone(), note, covered }. add is presets.js addToPreset: { ok, rows, text }.
 let s = null;
 const told = () => emit('presetAdd');
-const NO_PATCH = 'Pick a Source and a Destination first.';
+const NO_PATCH = 'Choose a source and a destination.';
 const GONE = 'The patch is on a router that is not in Sode now.';
+
+// A route is one source to one destination, as in each other count.
+export const routesIn = (items) => items.reduce((n, it) => n + it.dsts.length, 0);
 
 export const presetAdd = {
   active: () => !!s,
   label: () => (s?.label ? `“${s.label}”` : 'the preset'),
   // The preset's rows as preset items, [] with no session.
   rows: () => s?.rows() || [],
-  // The pick bar's line: the last row count, or why the boxes' patch added nothing.
+  // The pick bar's line: the count of the routes, or why the boxes' patch added nothing.
   note: () => s?.note || '',
   // True while the Grid popup covers the pick bar, so Esc closes the popup and not the session.
   covered: () => !!s?.covered,

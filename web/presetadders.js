@@ -4,7 +4,7 @@
 import { S, on, routerKnown } from './core.js';
 import { canRedo } from './plans.js';
 import { startPick, endPick } from './historypick.js';
-import { presetAdd } from './presetadd.js';
+import { presetAdd, routesIn } from './presetadd.js';
 import { boxHost } from './presets.js';
 import { itemsToAdd, itemsFromEntries } from './presetstore.js';
 import { across } from './presetref.js';
@@ -15,10 +15,10 @@ export function presetAdders(h) {
   let added = 0;
   // A lock ends the pick first ('locking' below).
   let picking = false;
-  const addedText = () => `Added ${added} row${added === 1 ? '' : 's'}`;
+  const addedText = () => `Added ${added} ${added === 1 ? 'route' : 'routes'}. The preset has ${routesIn(h.items())}.`;
 
   // The one add of the session, for the boxes' Take and the Grid popup. Rows already there go, and a problem the new rows
-  // would make at Save is refused now (itemsToAdd). text is the row count so far, or why nothing was added.
+  // would make at Save is refused now (itemsToAdd). text is the count of the routes so far, or why nothing was added.
   // A route across routers with no tie lines opens the picker first (docs/tielines-design.md, Presets, rule 1), one
   // route after the other. Each is added after its pick.
   function addToPreset(items) {
@@ -35,7 +35,7 @@ export function presetAdders(h) {
     const text = r.err || (r.items.length ? '' : 'Already in the preset.');
     if (text) return { ok: false, rows: 0, text };
     h.add(r.items);
-    added += r.items.length;
+    added += routesIn(r.items);
     return { ok: true, rows: r.items.length, text: addedText() };
   }
   function pickEach(list) {
@@ -64,7 +64,7 @@ export function presetAdders(h) {
       onDone: () => {
         picking = false;
         if (!h.show()) return;
-        if (added) h.note(`${addedText()} from the patch boxes.`);
+        if (added) h.note(addedText());
       },
     });
     host.focus();
