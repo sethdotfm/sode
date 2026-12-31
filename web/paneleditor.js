@@ -25,11 +25,11 @@ import { copyText, itemLink } from './panellinkrow.js';
 import { createEditorGrid } from './editorview.js';
 import { editorSignIn } from './editorsignin.js';
 import { drawPicker, paintToolbar } from './editortoolbar.js';
-import { menuItems } from './editormenuitems.js';
+import { menuActs, menuItems } from './editormenuitems.js';
 import { createArt } from './panelart.js';
 import { createSmartMenu } from './editormenu.js';
-import { createClipRow } from './editorcliprow.js';
-import { createFacts } from './editorfacts.js';
+import { createFactsLine } from './editorfacts.js';
+import { factsLine } from './cellfacts.js';
 import { gridCommand } from './gridchords.js';
 import { createLive } from './editorlive.js';
 import { copyBlock, blockText, readBlock, pastePlan, applyPaste, pasteNote } from './gridclip.js';
@@ -314,17 +314,13 @@ export async function runEditor() {
     editor: () => seams,
   });
   fieldWatchers.push(() => live.changed());
-  const facts = createFacts({ names: () => names, pages: () => livePages() }, { fixed: true });
+  const facts = createFactsLine();
   // The menu and its flyouts keep off the sidebar while there is a place beside the grid (menuArea).
-  const clipRow = createClipRow((name) => {
-    $('ed-grid').focus({ preventScroll: true }); // so the keys work after a press, and a button that turns off loses no focus
-    gridCommands[name === 'paste' ? 'pasteAsk' : name]();
-  });
   const menu = createSmartMenu($('ed-grid'), {
-    head: facts.node,
-    foot: clipRow.node,
+    facts: facts.node,
+    toGrid: () => $('ed-grid').focus({ preventScroll: true }),
+    drop: () => setGrid(deselect(g)),
     box: () => grid.selectionBox(),
-    onEscape: () => $('ed-grid').focus(),
     area: () =>
       menuArea(
         { w: document.documentElement.clientWidth, h: document.documentElement.clientHeight },
@@ -343,7 +339,7 @@ export async function runEditor() {
     // A dialog goes back to the grid or acts on the selection, and a toast or the Lost link banner is about something
     // else. So a press or focus in one does not leave the grid. A press on another open Page moves the selection there
     // itself.
-    if ([$('ed-open-pages'), $('conn-down'), menu.pop].some((n) => path.includes(n)) || path.some((n) => n.matches?.('.bl-modal-backdrop, .sode-toasts')))
+    if ([$('ed-open-pages'), $('conn-down'), menu.root].some((n) => path.includes(n)) || path.some((n) => n.matches?.('.bl-modal-backdrop, .sode-toasts')))
       return;
     if (path.includes($('ed-side'))) {
       if (menuAway) return;
@@ -412,7 +408,7 @@ export async function runEditor() {
   }
   const paste = createPasteReader($('ed-grid'), pasteText);
 
-  // The command names of gridchords.js GRID_CHORDS, and what the button row and the Delete key run. One that returns false leaves its key to the browser.
+  // The command names of gridchords.js GRID_CHORDS, and what the menu's buttons and the Delete key run. One that returns false leaves its key to the browser.
   const gridCommands = {
     selectAll: () => setGrid(selectAll(g)),
     copy: () => void copyCells(),
@@ -426,6 +422,7 @@ export async function runEditor() {
 
   function onKey(e) {
     if (readOnly()) return;
+    if (e.key === 'Enter' && e.repeat) return; // still held from a pick in the menu
     if (menuAway) {
       menuAway = false;
       refresh();
@@ -452,8 +449,6 @@ export async function runEditor() {
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
       gridCommands.delete();
-    } else if (e.key === 'Escape') {
-      setGrid(deselect(g));
     } else if (e.key === 'Enter' && q) {
       e.preventDefault();
       menu.focus();
@@ -491,10 +486,10 @@ export async function runEditor() {
     openView.paint(live, open, focus, { rows: g.rows, cols: g.cols, names, fixed: fixedOn(), readOnly: ro, art, defaults, panel });
     bar.paint({ panel, pages: live, open, focus, readOnly: ro });
     const box = ro ? null : grid.selectionBox();
-    clipRow.paint(selCells(g).length > 0);
-    if (g.sel) facts.update(selCells(g));
+    facts.update(factsLine(selCells(g), { names, pages: live }));
     menu.show(
       menuAway ? null : box,
+      menuActs(() => g, gridCommands, setGrid),
       menuItems(() => g, { fixed: fixedOn(), multiview: multiviewOn(fields()) }, menuSections, setGrid),
     );
     for (const fn of paintWatchers) fn(g, box);

@@ -18,7 +18,6 @@ export function orderItems(g, { order, dragged, pick }) {
   return [
     {
       label: 'Multi-select',
-      icon: 'square-stack',
       note: 'The order in which Sode fills the selected squares.',
       sub: FILL_ORDERS.map((o) => ({ label: o.name, icon: ORDER_ICON[o.id], current: o.id === order, run: () => pick(o.id) })),
     },

@@ -2,7 +2,7 @@
 import { KINDS } from './panelrules.js';
 import { saved, createGrid, DEFAULT_ROWS, DEFAULT_COLS } from './gridmodel.js';
 import { pagesOf, pageView, storedPages } from './panelpages.js';
-import { chord, modChord, keyLabel } from './keys.js';
+import { chord, modChord } from './keys.js';
 import { nameMismatch } from './panellook.js';
 import { NEW_SHAPE } from './cellshape.js';
 import { isGridPanel } from './gridpaneledges.js';
@@ -173,12 +173,9 @@ export function menuArea(vp, side, grid) {
   return area;
 }
 
-// The item a Ctrl chord runs (item.chord is the letter): never a disabled one. Ctrl on a Mac too, since macOS takes
+// The action or item a Ctrl chord runs (chord is the letter): never one that is off. Ctrl on a Mac too, since macOS takes
 // Cmd+M to minimise the window before the page sees it.
-export const menuChord = (items, e) => items.find((it) => it.chord && chord(e) === `ctrl+${it.chord}` && !it.disabled) ?? null;
-
-// U+2303 is the Mac's Control sign.
-export const chordText = (letter, mac) => keyLabel(`ctrl+${letter}`, mac);
+export const menuChord = (items, e) => items.find((it) => it.chord && chord(e) === `ctrl+${it.chord}` && !it.why) ?? null;
 
 // Ctrl+S, or Cmd+S on a Mac, saves the panel instead of the browser saving the page. By e.code, so any keyboard layout.
 export const saveChord = (e, isMac) => modChord(e, isMac) === 'mod+s';
@@ -230,11 +227,6 @@ const WORDS = {
   '': 'Empty',
 };
 export const kindLabel = (kind) => WORDS[kind] ?? kind.charAt(0).toUpperCase() + kind.slice(1);
-// The Type item's label: the one kind the selected squares share, else Mixed.
-export function typeLabel(cells) {
-  const kinds = new Set(cells.map((c) => c.kind));
-  return `Type: ${kinds.size > 1 ? 'Mixed' : kindLabel(cells[0]?.kind ?? '')}`;
-}
 // With fixed (the panel's Fixed destination is on) a Destination cell would not be drawn, so it cannot be chosen.
 // Back to Multiview does nothing on other panels, so only one with multiview (multiviewOn) offers it.
 export const kindChoices = ({ fixed = false, multiview = false } = {}) =>

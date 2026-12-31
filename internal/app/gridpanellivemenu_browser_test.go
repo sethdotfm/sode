@@ -18,10 +18,14 @@ func TestChromeGridPanelLiveMenu(t *testing.T) {
 	b.eval(`
 		window.names = (k) => [...document.querySelectorAll('#ed-live-view .sode-gridpanel__' + k + '[data-' + k + ']')].map((x) => [x.dataset[k], x.getBoundingClientRect()]).filter(([, r]) => r.width > 0).sort((x, y) => (k === 'src' ? x[1].left - y[1].left : x[1].top - y[1].top)).map(([n]) => n).slice(0, 6).join();
 		window.nameOf = (k, n) => document.querySelector('#ed-live-view .sode-gridpanel__' + k + '[data-' + k + '="' + n + '"]:not([hidden])');
-		window.press = (k, n, mods = {}) => nameOf(k, n).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...mods }));
+		window.press = (k, n, mods = {}) => ['pointerdown', 'pointerup', 'click'].forEach((type) => nameOf(k, n).dispatchEvent(new (type === 'click' ? MouseEvent : PointerEvent)(type, { bubbles: true, cancelable: true, ...mods })));
 		window.menu = () => document.getElementById('ed-live-menu');
 		window.shown = () => !!menu() && !menu().hidden && menu().style.visibility !== 'hidden';
-		window.labels = () => [...menu().querySelectorAll(':scope > li')].map((x) => x.classList.contains('bl-menu__divider') ? '|' : x.querySelector('.bl-menu__item > span').textContent).join();
+		window.labels = () => [...menu().querySelectorAll(':scope > li > .bl-menu__item')].map((x) => x.textContent).join();
+		window.act = (id) => menu().querySelector('[data-menu-act="' + id + '"]');
+		window.acts = () => [...menu().querySelectorAll('[data-menu-act]')].map((x) => x.getAttribute('aria-label') + (x.disabled ? ' off' : '')).join();
+		window.line = () => menu().querySelector('.sode-ed__facts').textContent;
+		window.at = () => { const m = menu().getBoundingClientRect(); return [...menu().querySelectorAll('.sode-ed__facts, [data-menu-act]')].map((x) => { const r = x.getBoundingClientRect(); return [r.x - m.x, r.y - m.y, r.width, r.height]; }).join(); };
 		window.item = (label) => [...menu().querySelectorAll('.bl-menu__item')].find((x) => x.querySelector('span')?.textContent === label);
 		window.toGrid = () => document.querySelector('#ed-live-view .sode-gridpanel__scroll').focus();
 		window.picked = (k) => [...new Set([...document.querySelectorAll('#ed-live-view .sode-gridpanel__' + k + '[data-picked]:not([hidden])')].map((x) => x.dataset[k]))].sort((x, y) => x - y).join();
@@ -30,16 +34,19 @@ func TestChromeGridPanelLiveMenu(t *testing.T) {
 	b.waitFor("no menu while nothing is picked", `!shown()`)
 
 	b.eval(`press('src', 2); true`)
-	b.waitFor("a picked source opens the menu above its name, with the items in order", `shown() && labels() === 'Artwork,Pin,Move,Insert,|,Remove from the panel'
+	b.waitFor("a picked source opens the menu above its name, with the items in order", `shown() && labels() === 'Artwork,Move,Insert' && acts() === 'Pin,Remove from the panel' && line() === '3 CG1 Fill, Source'
 		&& menu().getBoundingClientRect().bottom <= nameOf('src', 2).getBoundingClientRect().top + 1`)
-	b.waitFor("Pin and Insert show their chords, Remove its key", `/p$/.test(item('Pin').textContent) && /i$/.test(item('Insert').textContent) && item('Remove from the panel').textContent.endsWith('Delete')`)
+	if got := b.eval(`[act('pin'), item('Insert'), act('remove'), item('Up')].map((x) => x.getAttribute('aria-keyshortcuts')).join() + ' ' + (menu().getBoundingClientRect().width <= 240 && menu().getBoundingClientRect().height <= 188) + ' ' + !!menu().querySelector('.bl-menu__divider')`); got != "Control+P,Control+I,Delete,Alt+ArrowUp true false" {
+		t.Errorf("the keys, the size and a rule: %v", got)
+	}
+	b.eval(`window.was = at(); true`)
 	b.shot("menu-source")
 	b.eval(`press('src', 4, { shiftKey: true }); true`)
-	b.waitFor("Shift-click picks a range, and the list selection follows", `picked('src') === '2,3,4' && document.getElementById('ed-sources-sel').textContent === '3 selected'`)
-	b.eval(`item('Pin').click(); true`)
-	b.waitFor("Pin pins every picked name, and the item turns to Unpin", `names('src').startsWith('2,3,4') && labels().startsWith('Artwork,Unpin')`)
-	b.eval(`item('Unpin').click(); true`)
-	b.waitFor("Unpin leaves them at the top of the rest", `names('src') === '2,3,4,0,1,5' && labels().startsWith('Artwork,Pin')`)
+	b.waitFor("Shift-click picks a range, and the list selection follows", `picked('src') === '2,3,4' && document.getElementById('ed-sources-sel').textContent === '3 selected' && line() === '3 sources' && at() === was`)
+	b.pressHoldsStill("Pin", "#ed-live-menu", `#ed-live-menu [data-menu-act="pin"]`, `acts().startsWith('Unpin')`)
+	b.waitFor("Pin pins every picked name, and the item turns to Unpin", `names('src').startsWith('2,3,4') && acts().startsWith('Unpin')`)
+	b.pressHoldsStill("Unpin", "#ed-live-menu", `#ed-live-menu [data-menu-act="pin"]`, `acts().startsWith('Pin')`)
+	b.waitFor("Unpin leaves them at the top of the rest", `names('src') === '2,3,4,0,1,5' && acts().startsWith('Pin')`)
 	b.eval(`[...item('Move').parentElement.querySelectorAll('.bl-menu__sub .bl-menu__item')].find((x) => x.textContent.startsWith('Down')).click(); true`)
 	b.waitFor("Move Down moves the picked block, and the picks follow", `names('src') === '0,2,3,4,1,5' && picked('src') === '2,3,4'`)
 	b.eval(`item('Artwork').click(); true`)
@@ -49,7 +56,7 @@ func TestChromeGridPanelLiveMenu(t *testing.T) {
 
 	b.eval(`press('dst', 3); true`)
 	b.waitFor("a picked destination takes the menu to the right of its name", `shown() && Math.abs(menu().getBoundingClientRect().left - nameOf('dst', 3).getBoundingClientRect().right) < 20`)
-	b.eval(`item('Remove from the panel').click(); true`)
+	b.eval(`act('remove').click(); true`)
 	b.waitFor("Remove takes it out, and the pick goes to the name before", `names('dst') === '0,1,2,4,5,6' && picked('dst') === '2' && shown()`)
 
 	// The keys: the cursor on the Source bar, then Space picks, Delete removes, Ctrl+I inserts, Enter and Esc.
@@ -71,15 +78,24 @@ func TestChromeGridPanelLiveMenu(t *testing.T) {
 	realKeyMods(b, "Enter", "Enter", 13, 0)
 	b.waitFor("Enter on the bar moves focus into the menu", `menu().contains(document.activeElement)`)
 	realKey(b, "Escape", "Escape", 27)
-	b.waitFor("Esc in the menu goes back to the grid, picks kept", `document.activeElement === document.querySelector('#ed-live-view .sode-gridpanel__scroll') && picked('src') === '2'`)
+	b.waitFor("one Esc in the menu drops the picks and the menu, and the grid has the focus", `document.activeElement === document.querySelector('#ed-live-view .sode-gridpanel__scroll') && picked('src') === '' && !shown()`)
+	b.eval(`press('src', 2); true`)
+	b.waitFor("the menu again", `shown()`)
+	b.eval(`document.activeElement.blur(); true`)
 	realKey(b, "Escape", "Escape", 27)
-	b.waitFor("Esc on the grid drops the picks and the menu", `picked('src') === '' && !shown()`)
+	b.waitFor("one Esc with the focus on nothing closes it too", `picked('src') === '' && !shown()`)
+	b.eval(`press('src', 2); true`)
+	b.waitFor("the menu for Insert", `shown()`)
+	b.eval(`item('Insert').click(); true`)
+	b.waitFor("the Find box of Insert", `document.activeElement.id === 'ed-sources-ins-find'`)
+	realKey(b, "Escape", "Escape", 27)
+	b.waitFor("one Esc in the Insert box closes it too", `document.activeElement === document.querySelector('#ed-live-view .sode-gridpanel__scroll') && picked('src') === '' && !shown()`)
 
 	// Follow the router: only Artwork and Pin.
 	b.eval(`document.getElementById('ed-destinations-all').click(); true`)
 	b.waitFor("the destinations follow the router", `document.getElementById('ed-destinations-all').checked && names('dst') === '0,1,2,3,4,5'`)
 	b.eval(`press('dst', 4); true`)
-	b.waitFor("with Follow the router on, the menu holds only Artwork and Pin", `shown() && labels() === 'Artwork,Pin'`)
+	b.waitFor("with Follow the router on, the menu holds only Artwork, and Remove is off", `shown() && labels() === 'Artwork' && acts() === 'Pin,Remove from the panel off' && at() === was`)
 	realKey(b, "Escape", "Escape", 27)
 
 	// The phone layout has no Smart menu.

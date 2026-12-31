@@ -19,13 +19,13 @@ func TestChromeEditorChrome(t *testing.T) {
 	b.eval(`window.grid = document.getElementById('ed-grid');
 		window.press = (init) => grid.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
 		press({ key: 'ArrowDown' }); press({ key: 'ArrowRight', shiftKey: true }); true`)
-	b.waitFor("only Merge shows a shortcut, Ctrl+m (the Control sign on a Mac)", `/^(Ctrl\+|⌃)m$/.test([...document.querySelectorAll('.sode-ed__menu .sode-ed__keys')].map(n => n.textContent).join()) && document.querySelector('.sode-ed__menu').textContent.includes('Type: Source')`)
+	b.waitFor("the tip of Merge has its key, Ctrl+m (the Control sign on a Mac)", `/^Merge \((Ctrl\+|⌃)m\)$/.test(document.querySelector('[data-menu-act="merge"]').dataset.sodeTip)`)
 	// Cmd+M is left to macOS, which minimises the window with it.
 	b.eval(`window.menuKey = (key, mods = {}) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...mods }));
 		document.querySelector('.sode-ed__menu .bl-menu__item').focus(); menuKey('m')`)
 	b.waitFor("bare M did nothing", `document.querySelectorAll('.sode-ed__sq').length === 32`)
 	b.eval(`menuKey('m', { ctrlKey: true })`)
-	b.waitFor("merged by Ctrl+M", `document.querySelectorAll('.sode-ed__sq').length < 32 && document.querySelector('.sode-ed__menu .bl-menu__item').textContent.includes('Unmerge')`)
+	b.waitFor("merged by Ctrl+M", `document.querySelectorAll('.sode-ed__sq').length < 32 && document.querySelector('[data-menu-act="merge"]').getAttribute('aria-label') === 'Unmerge'`)
 	b.eval(`press({ key: 'm', metaKey: true })`)
 	if n := b.eval(`document.querySelectorAll('.sode-ed__sq').length`); n == float64(32) {
 		t.Errorf("Cmd+M on the grid unmerged; it belongs to macOS")

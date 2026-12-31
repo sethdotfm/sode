@@ -1,0 +1,2 @@
+- In the panel editor, the menu beside the selected cells is much smaller. One line gives the number, the name and the type. Merge, Cut, Copy, Paste and Delete are one row of icon buttons, and the tip of each one has its key. The keys work as before. The menu of the Live Editor of a Grid panel has the same shape, with Pin and Remove from the panel as buttons.
+- In the panel editor, one press of Escape closes the menu from any place and puts the focus on the grid. Before, it could take two presses or do nothing.
