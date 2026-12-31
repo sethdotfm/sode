@@ -748,7 +748,7 @@ func TestChromeButtonsStayInPlacePhone(t *testing.T) {
 			stillPhone("src")(p)
 			p.eval(`document.getElementById('m-src').select(); true`)
 			p.call("Input.insertText", map[string]any{"text": "zzzz"})
-			p.waitFor("no matches", `document.getElementById('m-matches').hidden`)
+			p.waitFor("no matches", `document.getElementById('m-matches').textContent === 'No source matches "zzzz".'`)
 			// The refused field shakes in place.
 			p.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
 		}, "#mobile-view", "#m-go", `document.getElementById('m-nomatch').textContent === 'No match'`},

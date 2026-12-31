@@ -275,6 +275,7 @@ func TestChromeSetupDoneNextSteps(t *testing.T) {
 				&& !!f.offsetParent && r.top >= -1 && r.top < innerHeight / 2;
 		})()`)
 		b.check()
+		b.open("about:blank") // a read of the page that is still out must not find the server gone
 		srv.CloseClientConnections()
 		srv.Close()
 		cancel()
