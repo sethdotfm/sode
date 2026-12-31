@@ -60,9 +60,26 @@ All tickets: the spec's Testing section applies, and a `changelog.d` fragment wh
 
 **T15. History loads for as long as the person scrolls.** Blocked by: T14. As sethdotfm/sode#1071 says, on Home, the phone's Recent list and the Communication Log. A History Group across two routers shows a levels bar for each one.
 
+## Stream 4: trust (from the customer review, `CUSTOMER.md`)
+
+Check first that each fault is still on the base. A fault that is gone is noted, with the check that proves it.
+
+**T18. Who did it, and what changed under me.** Blocked by: none.
+- [ ] A take by a signed-out browser says Guest in History, in stacked rows too, with no address. The word comes from GLOSSARY.md. Rights do not change.
+- [ ] When the current route changes while a Confirm is open, the Confirm says so in words: what it was and what it is now. The new letter and lockout stay. No button moves. It works on Home, the phone, Grid panels and tie lines.
+
+**T19. A refusal or a failure is seen.** Blocked by: T18.
+- [ ] The refusal for a protected destination is in view at 1211 x 908, 1024 x 640 and on a phone, with no scroll.
+- [ ] A take that failed in part says in its banner which levels changed and which did not. A simulator that stalls in the middle of a take proves it.
+- [ ] Counts are right for one ("1 change"). After sign-out, the composer is empty for the next person.
+
+**T20. A safe first hour.** Blocked by: T11.
+- [ ] The Quickstart in the README and the docs names a version that has what they describe, and has the setup code on.
+- [ ] The wizard warns about a PIN of one repeated digit or a simple run, and still accepts it. The step for the Access preset says in one sentence who can make takes with no sign-in.
+
 ## Last, one after the other
 
-**T16. Docs replaces Manual in each place.** Blocked by: T1 to T15, merged or skipped. A mechanical rename, so it comes last.
+**T16. Docs replaces Manual in each place.** Blocked by: T1 to T15 and T18 to T20, merged or skipped. A mechanical rename, so it comes last.
 - [ ] UI text, docs, file names, folder, code names, tests, embed list, Pages workflow (its path filter too) and picture script.
 - [ ] `/docs/` works signed out, from GitHub Pages and from `file://`. `/manual/<page>#<anchor>` and the old Pages address go to the same place under `/docs/`.
 - [ ] A scan fails on `/manual`, "the manual", "user manual" and code names that start with `manual`. The adjective stays legal. CHANGELOG, `docs/research` and `docs/superpowers` stay.

@@ -35,6 +35,7 @@ The reviewers look for what is wrong and never for praise. They did not build wh
 | Kit enforcer | the DOM, the inventory, CSS | each part that is not the kit's, or is the kit's used in a wrong way |
 | Show operator | a running Sode, jobs | a live show at 2 am: speed, wrong presses, what a mistake costs, keyboard only |
 | Grandma Sally | a running Sode, jobs | each word, icon and state that a person who never saw a router does not understand. She also owns labels, errors and empty states |
+| Customer | a running Sode, the README and docs, `CUSTOMER.md` | reasons not to buy: setup from nothing, trust, recovery. Must cover Presets, Panels, phone takes, backup and restore, Secured access, two named users at once |
 | Accessibility | a running Sode, the trees | screen reader, focus, contrast, target size, zoom, reduced motion |
 | Breaker | a running Sode, bad data | long names, no names, 2690 sources, no router, slow link, offline, no Rights, narrow window |
 

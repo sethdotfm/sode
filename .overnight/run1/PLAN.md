@@ -6,12 +6,13 @@ Process: `.claude/skills/overnight/RUN.md`. This plan wins where they differ. Sp
 - Setup, state, restart, the gate and the shared rules: `.overnight/SETUP.md`.
 - Base `origin/main`. One integration branch, `integration/run1`, with one draft PR into `main`. Merges into it do not wait for CI.
 
-## Streams (at most 3 builders)
+## Streams (at most 4 builders)
 | Stream | Tickets in order |
 |---|---|
 | panels | T1 to T9, one at a time |
 | access and setup | T10, T11 |
 | home | T12 to T15 |
+| trust | T18, T19, T20 |
 | last | T16, T17, `code-review`, CI, gate |
 
 RUN.md's phases 1 and 2 are one here: there are no stream branches and no `integration/overnight`. Each builder merges `integration/run1` into its branch before it reports.

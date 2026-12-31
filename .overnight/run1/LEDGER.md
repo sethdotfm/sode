@@ -19,6 +19,9 @@ The ticket names become issue numbers when the issues are published.
 | T13 | home | todo | |  |
 | T14 | home | todo | |  |
 | T15 | home | todo | |  |
+| T18 | trust | todo | | |
+| T19 | trust | todo | | |
+| T20 | trust | todo | | |
 | T16 | last | todo | |  |
 | T17 | last | todo | |  |
 | #606 | none | deferred | | the release is the owner's step |

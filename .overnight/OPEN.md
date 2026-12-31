@@ -8,3 +8,5 @@
 6. The Offline cover blocks keys and mouse alike. The design said that keys work on purpose.
 7. The cloud run does the gate and merges run 1 by itself.
 8. A scheduled cloud task restarts the runs every two hours until both are done.
+9. Standard access still lets a signed-out browser make takes. History then says Guest. To demand a sign-in, choose Secured access.
+10. The Communication Log stays open to a signed-out browser under Standard access, unless the owner says to close it.
