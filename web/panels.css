@@ -777,8 +777,19 @@ body {
 }
 /* No room for both: the ID stays, and the fill of the square still tells a Source from a Destination. */
 @container (max-width: 2.75rem) {
-  .sode-ed__id > .sode-ed__idicon {
+  .sode-ed__id > .sode-ed__idicon:not(.sode-ed__nopage) {
     display: none;
+  }
+}
+/* The mark of a cell that opens no Page stays in a small square. It is no higher than the ID and gives way to a long one. */
+@container (max-width: 2.75rem) {
+  .sode-ed__id:has(> .sode-ed__nopage) {
+    flex-wrap: nowrap;
+  }
+  .sode-ed__id > .sode-ed__nopage {
+    flex: 0 1 1em;
+    height: 1em;
+    min-width: 0;
   }
 }
 /* The cell's font size, or more in a big cell; the panel's Text size and the cell's Font size multiply both (1em has
@@ -815,8 +826,16 @@ body {
   }
 }
 @container (max-height: 1.9rem) {
-  .sode-ed__grid[data-cell-shape] > .sode-ed__sq > .sode-ed__id > .sode-ed__idicon {
+  .sode-ed__grid[data-cell-shape] > .sode-ed__sq > .sode-ed__id > .sode-ed__idicon:not(.sode-ed__nopage) {
     display: none;
+  }
+  .sode-ed__grid[data-cell-shape] > .sode-ed__sq > .sode-ed__id:has(> .sode-ed__nopage) {
+    flex-wrap: nowrap;
+  }
+  .sode-ed__grid[data-cell-shape] > .sode-ed__sq > .sode-ed__id > .sode-ed__nopage {
+    flex: 0 1 1em;
+    height: 1em;
+    min-width: 0;
   }
 }
 /* A staged Destination needs the height of the cell for its lines, so a size over 100% does not lift their caps. */

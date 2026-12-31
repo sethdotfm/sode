@@ -13,6 +13,8 @@ import { createSizeFields } from './editorsize.js';
 import { createFixedField } from './editorfixed.js';
 import { createTieField } from './editorties.js';
 import { createLayoutButton } from './editorlayout.js';
+import { multiviewOn } from './multiviewrules.js';
+import { nextStep } from './multiviewwarnings.js';
 import { manualLink } from './manuallink.js';
 import { fixedDestsOf } from './panelrules.js';
 import { CELL_SHAPES, cellShapeOf } from './cellshape.js';
@@ -116,6 +118,21 @@ export function createPanelTab(ed) {
   const multiviewNote = multiview.lastChild;
   multiviewNote.id = 'ed-multiview-note';
   multiviewNote.classList.add('sode-side__room');
+  multiviewNote.setAttribute('role', 'status');
+  toggles.at(-1).input.setAttribute('aria-describedby', multiviewNote.id);
+  const multiviewWords = () => {
+    const f = ed.fields();
+    if (!ed.readOnly() && multiviewOn(f)) return nextStep({ ...f, pages: ed.pages() });
+    if (!fixedDestsOf(f).length) return 'A Destination cell can open a Page of sources.';
+    return f.settings.multiview === true ? 'No effect while Fixed destination is on.' : 'Remove the fixed destinations to use Multiview.';
+  };
+  // Unchanged words are not written again: a screen reader would read them again.
+  const paintNote = () => {
+    const words = multiviewWords();
+    if (multiviewNote.textContent !== words) multiviewNote.textContent = words;
+  };
+  // A Page that is turned on or off runs no update().
+  ed.onPaint(paintNote);
   const layouts = createLayoutButton(ed);
   multiview.append(layouts.node);
   // Beside the label and not in it: a click there turns the switch.
@@ -215,11 +232,7 @@ export function createPanelTab(ed) {
       multiNote.textContent = fixedOn ? 'No effect while Fixed destination is on: every press stages all of them together.' : '';
       // Only one of the two can be turned on. A Push can still store both, and then each can be turned off.
       toggles.find((x) => x.key === 'multiview').input.disabled = ro || (fixedOn && s.multiview !== true);
-      multiviewNote.textContent = !fixedOn
-        ? 'A Destination cell can open a Page of sources.'
-        : s.multiview === true
-          ? 'No effect while Fixed destination is on.'
-          : 'Remove the fixed destinations to use Multiview.';
+      paintNote();
       layouts.update();
       fixed.update();
       if ((p?.id || '') !== tiesFor) {
