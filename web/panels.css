@@ -280,17 +280,14 @@ body {
   --panel-pulse-floor: 90%;
   --panel-pulse-deep: 15%;
 }
-/* The phone's Clear and Take bar (pinEnds in panelview.js) pulses with the grid it serves. A big scroll bar can come
-   between them. */
-.sode-panel__grid:has([data-s="staged"], [data-s="pending"]) ~ .sode-panel__ends,
+/* Only an armed Take pulses, in the grid or in the phone's Clear and Take bar (pinEnds in panelview.js). */
 .sode-panel__ends:has(.sode-panel__take--armed),
-.sode-panel__grid:has([data-s="staged"], [data-s="pending"], .sode-panel__take--armed) {
+.sode-panel__grid:has(.sode-panel__take--armed) {
   animation: sode-panel-pulse 2s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .sode-panel__grid:has([data-s="staged"], [data-s="pending"]) ~ .sode-panel__ends,
   .sode-panel__ends:has(.sode-panel__take--armed),
-  .sode-panel__grid:has([data-s="staged"], [data-s="pending"], .sode-panel__take--armed) {
+  .sode-panel__grid:has(.sode-panel__take--armed) {
     animation: none;
     --pulse: 0.6;
   }
@@ -543,11 +540,11 @@ body {
 }
 /* The check of a change that landed (panelview.js showLanded): it draws itself in the corner, stays RESULT_MS and fades. A
    destination's Result is the same mark (paintResult). The
-   path is about 23 units long, and the negative offset draws it from its left end. At the bottom when Icon B's badge has
-   the top corner. */
+   path is about 23 units long, and the negative offset draws it from its left end. It stands in the room of the strip, so it
+   covers no word. */
 .sode-panel__mark {
-  height: clamp(1rem, 15cqi, 2.25rem);
-  inset-block-start: var(--bl-space-2);
+  height: var(--sode-strip);
+  inset-block-end: 0;
   inset-inline-end: var(--bl-space-2);
   opacity: 0;
   pointer-events: none;
@@ -560,7 +557,7 @@ body {
     opacity var(--bl-motion-exit) var(--bl-ease),
     transform var(--bl-motion-exit) var(--bl-ease),
     stroke-dashoffset 0s var(--bl-motion-exit);
-  width: clamp(1rem, 15cqi, 2.25rem);
+  width: var(--sode-strip);
 }
 .sode-panel__cell[data-landed] > .sode-panel__mark {
   opacity: 1;
@@ -571,10 +568,7 @@ body {
     transform var(--bl-motion-enter) var(--bl-ease),
     stroke-dashoffset var(--bl-motion-enter) var(--bl-ease);
 }
-.sode-panel__cell:has(.sode-panel__art-b--badge) > .sode-panel__mark {
-  inset-block: auto var(--bl-space-2);
-}
-/* A Broken or Name moved cell (panelview.js statusIcon), and a cell on a down router (paintDown). */
+/* A Broken or Name moved cell (panelview.js statusIcon). */
 .sode-panel__status-mark {
   inset-block-start: var(--bl-space-1);
   inset-inline-start: var(--bl-space-1);
@@ -584,35 +578,12 @@ body {
   cursor: not-allowed;
 }
 
-/* Cell states (docs/color-roles.md, Panels). The buttons of a Multiview Page and a Source Page have their own (sode-tile,
-   sodeparts.css). Solid --bl-view is a dark rust in light that reads as failure red, so no
-   cell fill passes half of it. Viewed destination: the orange tint with an orange ring. Current source: solid routed
-   green, with a check for a short time after a change. A staged route, its destination and its source (pending, also a preset or an Undo that
-   is staged) alike: the ring plus a fill that swells from the tint to half orange, so staged never looks routed. An idle cell keeps the kit's crosspoint fill for its role (bl-xpt--source or
-   bl-xpt--dest, panelview.js). */
-.sode-panel__cell:where(:not(.sode-tile))[data-s="view"] {
-  background-color: var(--bl-view-idle);
-  box-shadow: inset 0 0 0 var(--bl-space-1) var(--bl-view);
-  color: var(--bl-text-strong);
-}
+/* Cell states (docs/color-roles.md, Panels). A cell keeps its role fill in each state, and the strip at its bottom says the
+   state (paneltile.js; its look is in sodeparts.css with the dashed ring of the viewed destination). Only the current source
+   has a fill of its own, the routed green. The buttons of a Multiview Page and a Source Page are sode-tile. */
 .sode-panel__cell:where(:not(.sode-tile))[data-s="current"] {
   background-color: var(--bl-confirm);
   color: var(--bl-text-on-accent);
-}
-.sode-panel__cell:where(:not(.sode-tile))[data-s="staged"],
-.sode-panel__cell:where(:not(.sode-tile))[data-s="pending"] {
-  background-color: color-mix(in oklab, var(--bl-view) calc(var(--pulse) * 50%), var(--bl-view-idle));
-  box-shadow: inset 0 0 0 var(--bl-space-1) var(--bl-view);
-  color: var(--bl-text-strong);
-}
-/* Small text keeps its full color on a pulsing fill: at 85% it would drop under 4.5:1. */
-.sode-panel__cell:where(:not(.sode-tile))[data-s="staged"] small,
-.sode-panel__cell:where(:not(.sode-tile))[data-s="pending"] small {
-  opacity: 1;
-}
-.sode-panel__cell:where(:not(.sode-tile))[data-v="1"] {
-  outline: var(--bl-state-border-w) solid var(--bl-text-strong);
-  outline-offset: calc(var(--bl-space-1) * -1);
 }
 .sode-panel__cell:where(:not(.sode-tile))[data-result="connected"] {
   box-shadow: inset 0 0 0 var(--bl-space-2) var(--bl-confirm);
@@ -620,11 +591,8 @@ body {
 .sode-panel__cell:where(:not(.sode-tile))[data-result="already"] {
   box-shadow: inset 0 0 0 var(--bl-space-2) var(--bl-text-muted);
 }
-/* A base-colored line inside the red ring keeps the red apart from an orange cell. */
 .sode-panel__cell:where(:not(.sode-tile))[data-result="failed"] {
-  box-shadow:
-    inset 0 0 0 var(--bl-space-2) var(--bl-status-error),
-    inset 0 0 0 calc(var(--bl-space-2) + var(--bl-border-w)) var(--bl-surface-base);
+  box-shadow: inset 0 0 0 var(--bl-space-2) var(--bl-status-error);
 }
 /* Label cells are kit panels, not buttons (panelview.js): they show text and a press does nothing. */
 .sode-panel__cell.bl-panel {
@@ -824,63 +792,6 @@ body {
     min-width: 0;
   }
 }
-/* A staged Destination needs the height of the cell for its lines, so a size over 100% does not lift their caps. */
-:root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination:has(> .sode-panel__staged) {
-  --sode-small-max: 19cqh;
-}
-/* A staged Destination in such a cell has one line each for its name and its present source, so the staged source always
-   has room, on two lines if it needs them. --sode-chars is panelview.js's. */
-:root:not([data-layout="phone"])
-  .sode-panel__grid[data-cell-shape]
-  > .sode-panel__cell--destination:has(> .sode-panel__staged)
-  :is(span.sode-panel__text, small:not(.sode-panel__staged)) {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-:root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination:has(> .sode-panel__staged) > .sode-panel__withid {
-  flex-wrap: nowrap;
-}
-:root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination:has(> .sode-panel__staged) span.sode-panel__text {
-  --sode-text-max: min(24cqh, 160cqi / var(--sode-chars, 1));
-}
-/* A staged destination: the staged source under the present one, both the same size and centered. The arrow hangs at its
-   left, out of the centering, and the width keeps the arrow's room on both sides. */
-.sode-panel__cell > .sode-panel__staged {
-  max-inline-size: calc(100% - 2.6em);
-  position: relative;
-}
-/* A low cell has one line for the staged source too. The arrow's room is on its own side only, so the name has more of
-   the line. It is after the rule above, which it changes. */
-@container (max-height: 7rem) {
-  :root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination > .sode-panel__staged {
-    margin-inline-start: 1.3em;
-    max-inline-size: calc(100% - 1.3em);
-  }
-  :root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell--destination .sode-panel__stagedname {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-.sode-panel__arrow {
-  align-items: center;
-  display: flex;
-  inset-block: 0;
-  inset-inline-end: 100%;
-  padding-inline-end: 0.3em;
-  position: absolute;
-}
-/* A phone's cell is too narrow for that room, so the arrow is in the line. */
-[data-layout="phone"] .sode-panel__cell > .sode-panel__staged {
-  max-inline-size: 100%;
-}
-[data-layout="phone"] .sode-panel__arrow {
-  display: inline;
-  position: static;
-}
 /* On the phone a panel of 8 columns has cells about 40 px wide, where the 14cqi and 20cqi caps give text of 4 to 6 px.
    The phone keeps the text at text-2xs or more; it breaks onto more lines in the cell's height instead. */
 [data-layout="phone"] .sode-panel__cell span.sode-panel__text {
@@ -921,8 +832,47 @@ body {
   gap: 0;
   padding: 0;
 }
-.sode-tile > * {
+.sode-panel__cell > * {
   --sode-strip: max(1.05rem, min(27cqh, 16cqi));
+}
+/* A cell of a panel with no set shape has no height to measure (cqh), so the strip follows the height of a row. */
+:root:not([data-layout="phone"]) .sode-panel__grid:not([data-cell-shape]) > .sode-panel__cell:not(.sode-tile) > * {
+  --sode-state-max: calc(10vh / var(--sode-rows, 1));
+  --sode-strip: max(1.05rem, min(15vh / var(--sode-rows, 1), 16cqi));
+}
+/* The words of a cell with the kit's crosspoint look stand in the middle of the room over its strip, which has the full
+   width of the cell. The words give way before the strip does. */
+.sode-panel__cell:not(.sode-tile):has(> .sode-tile__state) {
+  padding-block-end: 0;
+  padding-inline: 0;
+}
+.sode-panel__cell:not(.sode-tile) > .sode-tile__state {
+  align-self: stretch;
+  margin-block-start: auto;
+}
+.sode-panel__cell:not(.sode-tile):has(> .sode-tile__state) > :is(span, small):not(.sode-tile__state, .sode-panel__art) {
+  min-block-size: 0;
+  overflow: hidden;
+  padding-inline: var(--bl-space-2);
+}
+:root[data-layout="phone"] .sode-panel__cell:not(.sode-tile):has(> .sode-tile__state) > :is(span, small):not(.sode-tile__state, .sode-panel__art) {
+  padding-inline: calc(var(--bl-space-1) / 2);
+}
+/* Beside artwork the name is smaller, so that the artwork has a row also with a long name. */
+:root:not([data-layout="phone"]) .sode-panel__grid:not([data-cell-shape]) > .sode-panel__cell[data-label-pos]:has(> .sode-tile__state) {
+  --sode-text-max: calc(12vh / var(--sode-rows, 1));
+}
+/* A name has two lines in a cell of a set shape, and a long one is smaller there (--sode-chars is panelview.js's). Other cells
+   are as high as their words. */
+:root:not([data-layout="phone"]) .sode-panel__grid[data-cell-shape] > .sode-panel__cell:has(> .sode-tile__state) span.sode-panel__text {
+  --sode-text-max: calc(250cqi / var(--sode-chars, 1));
+}
+:is([data-layout="phone"] .sode-panel__grid, .sode-panel__grid:not([data-cell-shape])) > .sode-panel__cell .sode-panel__text.bl-clamp-2 {
+  display: block;
+  overflow: visible;
+}
+.sode-panel__cell:not(.sode-tile):has(> .sode-tile__state) > :nth-child(1 of span:not(.sode-panel__art)) {
+  margin-block-start: auto;
 }
 .sode-tile__words {
   align-items: center;
@@ -979,7 +929,7 @@ body {
   white-space: nowrap;
 }
 /* A phone's strip has room for two lines, since its cells are narrow. */
-:root[data-layout="phone"] .sode-panel__grid > .sode-tile > * {
+:root[data-layout="phone"] .sode-panel__grid > .sode-panel__cell > * {
   --sode-strip: 1.75rem;
 }
 /* Take has the size of the words beside it. */
@@ -1018,11 +968,13 @@ body {
 }
 /* Artwork has the row that the words leave (paintLabel in panelview.js). A Source cell with Label at Middle keeps it dimmed
    behind the words. */
-.sode-tile:has(> .sode-tile__state) > .sode-panel__art {
+.sode-panel__cell:has(> .sode-tile__state) > .sode-panel__art {
   inset-block-end: var(--sode-strip);
 }
-.sode-tile[data-label-pos] > .sode-panel__art {
+.sode-panel__cell[data-label-pos]:has(> .sode-tile__state) > .sode-panel__art {
   inset: auto;
+}
+.sode-tile[data-label-pos] > .sode-panel__art {
   padding: var(--bl-space-1) var(--bl-space-2);
 }
 .sode-tile[data-label-pos] > .sode-tile__words {

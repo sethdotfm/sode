@@ -4,6 +4,7 @@
 import { $, el, S, routerData, labelText, setTip } from './core.js';
 import { colorPicker } from './formbits.js';
 import { isTypedHex, toHex } from './hexcolor.js';
+import { statusWarning } from './statuscolor.js';
 import { levelColor, levelSlot } from './levelview.js';
 import { levelDefaultOf } from './levels.js';
 import { resolve, toGlobal } from './prefs.js';
@@ -42,7 +43,10 @@ export function fillForm() {
     else f.value = v ?? '';
   }
   renderColors(S.cfg.levelColors || []);
-  for (const f of roleColorFields()) f.classList.remove('bl-input--invalid');
+  for (const f of roleColorFields()) {
+    f.classList.remove('bl-input--invalid');
+    warnRoleColor(f);
+  }
   renderRoleColorsError();
   for (const page of ['main', 'log', 'panel']) $(`cfg-lock-${page}`).checked = !!S.cfg.locks?.[page];
   $('cfg-new-persistent').checked = !!S.cfg.newUserDefaults?.persistent;
@@ -180,10 +184,17 @@ function renderRoleColorsError() {
   const bad = roleColorFields().find((f) => f.classList.contains('bl-input--invalid'));
   $('cfg-role-colors-err').textContent = bad ? `${colorName(bad)} must be hex, like #3a7bd5.` : '';
 }
+// It warns and never refuses: the color is the choice of the Administrator. The line has its room before it says a word.
+const roleWarnings = new Map();
+const warnRoleColor = (f) => (roleWarnings.get(f).textContent = statusWarning(toHex(f.value), f.dataset.key.replace(/Color$/, '')));
 for (const f of roleColorFields()) {
   colorPick(f);
+  const line = el('span', { class: 'bl-hint bl-text-strong sode__hint sode__colornote', role: 'status' });
+  roleWarnings.set(f, line);
+  f.closest('.bl-field').append(line);
   f.addEventListener('input', () => {
     f.classList.toggle('bl-input--invalid', f.value.trim() !== '' && !isTypedHex(f.value));
+    warnRoleColor(f);
     renderRoleColorsError();
   });
 }

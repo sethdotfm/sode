@@ -91,6 +91,9 @@ func TestChromePanelCellColor(t *testing.T) {
 	b.waitFor("a Source cell has no Color", `document.getElementById('ed-cell-kind').textContent.startsWith('Source') && `+field+`.hidden`)
 	pressSquare(b, 1, 5, false)
 	b.waitFor("a Panel Name cell has Color, with no color and the tone off", `!`+field+`.hidden && document.getElementById('ed-cell-color').value === '' && document.getElementById('ed-cell-tone').disabled`)
+	// A color that looks like a status gives a warning that names it (hard rule 6), and nothing moves.
+	stillPage{tab: b, url: srv.URL}.stillAct("the warning of a Cell color", "#ed-cell-color-field", `(() => { const f = document.getElementById('ed-cell-color'); f.value = '#ffcc00'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`, `document.querySelector('#ed-cell-color-field .sode__colornote').textContent === 'This color looks like Take, and what waits for it.' && document.querySelector('`+sq(5)+`').dataset.tone === 'muted'`)
+	b.shot("editor-warning")
 	b.eval(`const f = document.getElementById('ed-cell-color'); f.value = '#3A7BD5'; f.dispatchEvent(new Event('input', { bubbles: true })); true`)
 	b.waitFor("the square is muted in the color", `document.querySelector('`+sq(5)+`').dataset.tone === 'muted' && !document.getElementById('ed-cell-tone').disabled`)
 	b.eval(`document.getElementById('ed-cell-tone').click(); true`)

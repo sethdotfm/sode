@@ -104,6 +104,7 @@ The five looks that it needs are a choice of the overnight run, and the owner ha
 
 - Green is not used on a Multiview Page and a Source Page (run 1 spec, 2026-12-30). The owner approved the picture of these Pages on 2026-12-30. The current source there has a frame in the strongest text color and the words "Showing here". This is for the source that the router confirms.
 - Other panels keep green for the current source and for a good Result.
+- The orange of a viewed or staged destination is on no button of a panel (hard rules 5 to 8, 2026-12-31). See the last addendum of ADR 0015.
 - The orange of a viewed or staged destination and the Role colors of Source, Destination and Preset are not on these buttons either. The Take color is: "Next" has the fill of Take. The Role colors are a choice of the overnight run, not confirmed by the owner.
 - ADR 0015 has the part (`sode-tile`).
 

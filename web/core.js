@@ -765,11 +765,12 @@ export const firstLinked = () => !!S.ws && S.wsState === 'up' && routerData('').
 
 // needsLink buttons look disabled through a class and aria-disabled, not the disabled attribute, so a
 // focused button keeps focus; a press still goes through planBlocked.
-export function setLinkDisabled(b, off) {
+// why: the reason in place of the link's.
+export function setLinkDisabled(b, off, why = '') {
   b.classList.toggle('disabled', off);
   b.setAttribute('aria-disabled', String(off));
   if (b.hasAttribute('data-commit')) commitLook(b);
-  whyTip(b, off ? linkWhy() : '');
+  whyTip(b, off ? why || linkWhy() : '');
 }
 // Why a control is off, said in its tip. data-sode-tip-live keeps the control's own tip until why is '' again.
 export function whyTip(b, why) {

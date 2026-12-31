@@ -1,0 +1,4 @@
+- **Each Buttons panel says its states in words.** The bottom of a cell says "Next", "Sending", "Protected", "Failed" or "Router down". "Next" is on the yellow of Take. The orange fill is gone, and a dashed line is around the destination that a source press changes. Green for the current source stays.
+- **Take is off when it cannot change a destination.** This is when each destination is protected or its router is down. Take says why, on Buttons panels, the main page and the Grid popup.
+- A destination, a Preset and the Current Destination cell say when their router is down.
+- The Role colors and the Cell color warn when a color looks like a status, for example a failure. You can still use the color.

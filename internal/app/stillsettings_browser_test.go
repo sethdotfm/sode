@@ -71,6 +71,9 @@ func TestChromeSettingsErrorsMoveNothing(t *testing.T) {
 		p.stillAct("the error of "+c[0], "#settings-view", leave(c[0], "#zzz"), `document.getElementById('`+c[1]+`').textContent !== ''`)
 		b.shot("err-" + c[0])
 	}
+	// A color that looks like a status gives a warning that names it (hard rule 6), and the box is not refused.
+	p.stillAct("the warning of a Role color", "#settings-view", leave("cfg-role-source", "#ff0000"), `document.getElementById('cfg-role-source').closest('.bl-field').querySelector('.sode__colornote').textContent === 'This color looks like a failure.' && !document.getElementById('cfg-role-source').classList.contains('bl-input--invalid')`)
+	b.shot("warning")
 	b.check()
 }
 

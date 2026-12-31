@@ -1480,6 +1480,10 @@
   margin: 0;
   min-height: 1lh;
 }
+/* The line under a color box that says that the color looks like a status (statuscolor.js). */
+.sode__colornote {
+  min-block-size: 2lh;
+}
 #cfg-hidden-note {
   min-height: 1lh;
 }

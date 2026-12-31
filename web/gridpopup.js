@@ -14,6 +14,7 @@ import {
   off,
   linked,
   needsLink,
+  setLinkDisabled,
   commitLook,
   srcItem,
   dstItem,
@@ -584,6 +585,7 @@ export function paintTake() {
   if (take.hasAttribute('data-sode-tip-live')) take.setAttribute('data-sode-tip-live', tip);
   else setTip(take, tip);
   const host = boxHost();
+  setLinkDisabled(take, !linked() || !!state.why, state.why);
   toggle.hidden = pop.acts.save.hidden = presetAdd.active() || !host?.save;
   if (toggle.hidden) setCapture(false);
   if (capturing) return paintCapture();

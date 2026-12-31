@@ -4,11 +4,11 @@ import { artOf, artBOf, artBBadge, cellScale, labelOf } from './panellook.js';
 import { paintCellColor } from './cellcolor.js';
 import { currentLabel, nameCellText, presetKey, presetName, SHOW_KINDS, cellDown } from './panelrules.js';
 import { PAGE_KINDS, pageCellText, isHeading } from './pagecells.js';
-import { cellStatus, STATUS_TEXT } from './brokenrules.js';
+import { cellStatus } from './brokenrules.js';
+import { PANEL_STATES } from './statewords.js';
 import {
   sourceState,
   destinationState,
-  pendingRoutes,
   presetState,
   currentOfDestination,
   currentSource,
@@ -16,6 +16,8 @@ import {
   landedSource,
   RESULT_MS,
   armed,
+  takeWhy,
+  BUSY,
   resultShown,
   guardWaiting,
   undoReady,
@@ -26,11 +28,9 @@ import {
 import { NAV_KINDS, navTarget, navText, offPage } from './panelnav.js';
 import { pagesOf } from './panelpages.js';
 import { shapeFactor } from './cellshape.js';
-import { multiviewOn, isPip, pipOf, pipTarget, backTarget } from './multiviewrules.js';
+import { multiviewOn, isPip, pipTarget, backTarget } from './multiviewrules.js';
 import { pipFace, pipArt } from './pipface.js';
-import { isTile, tileOf } from './paneltile.js';
-
-const RESULT_ICON = { connected: 'check', already: 'equal', failed: 'x' };
+import { isTile, tileOf, plainMark, strip } from './paneltile.js';
 
 // A cell's artwork is built one time with the grid and never touched by the paint functions (fill keeps it). A <use>
 // that is detached and re-attached re-resolves its sprite and blinks (TestChromePanelArtHolds). The row holds
@@ -93,40 +93,30 @@ export function artImage(cls, art, id, lib) {
 // Replaces a cell's children apart from its artwork, and only when they differ from the last paint. So the one-second
 // redraw does not touch an idle cell.
 function fill(b, ...kids) {
-  const now = [...b.childNodes].filter((n) => n !== b._art && n !== b._status && n !== b._down && n !== b._mark);
+  const now = [...b.childNodes].filter((n) => n !== b._art && n !== b._status && n !== b._mark);
   if (now.length === kids.length && now.every((n, i) => n.isEqualNode(kids[i]))) return;
   for (const n of now) n.remove();
   b.append(...kids);
 }
 
-// A Broken or Name moved cell's status: an icon only, as panel pages show status (docs/panels-design.md). No banner.
+// A Broken or Name moved cell's status: an icon only, as panel pages show status (docs/panels-design.md). No banner. It has
+// no color, since yellow is Take on a panel (statewords.js).
 function statusIcon(status) {
   if (!status) return null;
-  const i = icon(status === 'broken' ? 'unlink' : 'arrow-right-left');
-  i.classList.add('bl-icon--warn', 'sode-panel__status-mark');
+  const i = icon(PANEL_STATES[status].icon);
+  i.classList.add('sode-panel__status-mark');
   i.setAttribute('role', 'img');
-  i.setAttribute('aria-label', STATUS_TEXT[status]);
+  i.setAttribute('aria-label', PANEL_STATES[status].word);
   i.dataset.status = status;
   return i;
 }
 
-// A Source or Destination cell on a down router: the mark of a Broken cell's place, and aria-disabled, since a press
-// does nothing (panelbuttons.js). The status line names the router.
+// A Source or Destination cell on a down router: its strip says so, and aria-disabled, since a press does nothing
+// (panelbuttons.js). The status line names the router.
 function paintDown(b, cell, down) {
   const on = cellDown(cell, down);
   if (on === !!b._down) return;
-  if (b._tile) b._down = on;
-  else if (on) {
-    b._down = icon('server-off');
-    b._down.classList.add('bl-icon--error', 'sode-panel__status-mark', 'sode-panel__status-mark--down');
-    b._down.removeAttribute('aria-hidden');
-    b._down.setAttribute('role', 'img');
-    b._down.setAttribute('aria-label', 'Router down');
-    b.append(b._down);
-  } else {
-    b._down.remove();
-    b._down = null;
-  }
+  b._down = on;
   if (on) b.setAttribute('aria-disabled', 'true');
   else b.removeAttribute('aria-disabled');
   whyTip(b, on ? 'The router of this cell is down.' : '');
@@ -220,7 +210,7 @@ export function pinEnds(bar, host, nodes, cells) {
 }
 
 const markIcon = () => {
-  const i = icon('check');
+  const i = icon(PANEL_STATES.connected.icon);
   i.classList.add('sode-panel__mark');
   return i;
 };
@@ -228,28 +218,30 @@ const markIcon = () => {
 // Show ID: the number that people see, before the name on its line. It is outside the name's own span, so it stays when
 // the text is hidden. In a narrow cell it goes on a line over the name.
 const showsId = (cell) => cell.showId === true && (cell.kind === 'source' || cell.kind === 'destination');
-const idParts = (cell, names) => {
+function withId(cell, names) {
   const id = showsId(cell) ? names.id(cell) : '';
-  return id ? [el('small', 'bl-num sode-panel__id', id), ' '] : [];
-};
+  if (!id) return nameText(names.of(cell));
+  return el('span', 'sode-panel__withid', el('small', 'bl-num sode-panel__id', id), ' ', nameText(names.of(cell), id.length + 1));
+}
 
 function paintSource(b, cell, ctx) {
   const { st, env, names } = ctx;
-  const s = sourceState(st, cell.n, env);
+  // The last answer of a router that is down is no confirmation.
+  const off = st.view && cellDown({ kind: 'destination', n: st.view.dst }, ctx.down);
+  const is = sourceState(st, cell.n, env);
+  const s = off && is === 'current' ? 'idle' : is;
   b.dataset.s = s;
   if (s === 'current') b.setAttribute('aria-current', 'true');
   else b.removeAttribute('aria-current');
   if (b._tile) return fillTile(b, cell, ctx);
-  const id = idParts(cell, names);
-  const name = el('span', 'sode-panel__text', names.of(cell));
-  fill(b, id.length ? el('span', 'sode-panel__withid', ...id, name) : name);
+  fillPlain(b, cell, ctx, withId(cell, names));
 }
 
 // The mark keeps its icon while it fades. aria-label is set only while it shows.
 function paintResult(b, good) {
   const m = b._mark;
   if (good && m.dataset.result !== good.result) {
-    m.replaceChildren(...icon(RESULT_ICON[good.result]).childNodes);
+    m.replaceChildren(...icon(PANEL_STATES[good.result].icon).childNodes);
     m.dataset.result = good.result;
   }
   b.toggleAttribute('data-landed', !!good);
@@ -260,24 +252,12 @@ function paintResult(b, good) {
   }
 }
 
-// --sode-chars is how many characters a line has, so that a low cell can make a line small enough to show all of it
-// (panels.css). more is the room of its icons, in characters. Past 20, small text would help less than an ellipsis.
-const fitted = (n, more = 0) => {
-  n.style.setProperty('--sode-chars', Math.min(20, Math.max(1, n.textContent.trim().length + more)));
+// --sode-chars is the length of a name, so that a long one gets smaller letters in a cell of a set shape (panels.css). more is
+// the room of its ID, in characters. Past 40, small letters help less than a cut.
+function nameText(text, more = 0) {
+  const n = el('span', 'sode-panel__text bl-clamp-2', text);
+  n.style.setProperty('--sode-chars', Math.min(40, Math.max(1, String(text).trim().length + more)));
   return n;
-};
-
-// A destination's present source (or Protected), and its staged source with an arrow when it has one.
-function routeLines({ st, env, names }, cell) {
-  const cur = currentOfDestination(st, env, cell);
-  const under = env.protectedDsts.has(cell.n) ? 'Protected' : cur >= 0 ? names.source(cur) : '';
-  const staged = pendingRoutes(st).find((x) => x.dst === cell.n);
-  const lines = [el('small', 'sode-panel__text', under)];
-  if (staged)
-    lines.push(
-      el('small', 'sode-panel__staged sode-panel__text', el('span', 'sode-panel__arrow', '→ '), el('span', 'sode-panel__stagedname', names.source(staged.src))),
-    );
-  return lines;
 }
 
 // A pip's artwork follows its source, so it is built again on a change of source, and on no other paint (it would blink).
@@ -316,28 +296,26 @@ function paintDestination(b, cell, ctx) {
     if (pip) paintPipArt(b, cell, pipFace(cell, ctx).src, ctx);
     return fillTile(b, cell, ctx);
   }
-  b.classList.toggle('bl-xpt--protected', env.protectedDsts.has(cell.n));
-  const id = idParts(cell, names);
-  const name = el(
-    'span',
-    id.length ? 'sode-panel__withid' : '',
-    ...id,
-    fitted(el('span', 'sode-panel__text', names.of(cell)), id.length ? names.id(cell).length + 1 : 0),
-  );
   const shown = resultShown(st, cell.n, now);
-  // A failure is a line of its own with its words. Other Results are the mark in the corner, so the name does not move.
-  const good = shown && shown.result !== 'failed' ? shown : null;
-  const failed = shown && !good && el('small', 'sode-panel__result sode-panel__result--failed sode-panel__text', icon(RESULT_ICON.failed), ' ', shown.text);
-  paintResult(b, good);
-  if (good?.text) name.append(' ', el('small', 'sode-panel__result sode-panel__text', good.text));
+  paintResult(b, shown && shown.result !== 'failed' ? shown : null);
   b.dataset.result = shown?.result || '';
-  const kids = [name, ...routeLines(ctx, cell)];
-  if (failed) kids.push(failed);
-  fill(b, ...kids);
+  const src = currentOfDestination(st, env, cell);
+  fillPlain(b, cell, ctx, withId(cell, names), el('small', 'sode-panel__text', src >= 0 ? names.source(src) : ''));
+}
+
+// The words of a cell with the kit's crosspoint look, over the strip of its state.
+function fillPlain(b, cell, ctx, ...words) {
+  const m = plainMark(cell, ctx);
+  b.dataset.state = m?.s || '';
+  fill(b, ...words, strip(m));
 }
 
 // A cell with one text.
-const fillName = (b, cell, ctx) => (b._tile ? fillTile(b, cell, ctx) : fill(b, el('span', 'sode-panel__text', ctx.names.of(cell))));
+function fillName(b, cell, ctx) {
+  if (b._tile) return fillTile(b, cell, ctx);
+  if (cell.kind === 'clear') fill(b, el('span', 'sode-panel__text', ctx.names.of(cell)));
+  else fillPlain(b, cell, ctx, nameText(ctx.names.of(cell)));
+}
 
 function paintPreset(b, cell, ctx) {
   const { st, env } = ctx;
@@ -347,10 +325,11 @@ function paintPreset(b, cell, ctx) {
   offWhy(b, 'This preset is not available to this panel.');
 }
 
-function paintCurrent(b, cell, { st, env, names }) {
-  const src = currentSource(env, st);
+function paintCurrent(b, cell, { st, env, names, down }) {
+  const off = st.view && cellDown({ kind: 'destination', n: st.view.dst }, down);
+  const src = off ? -1 : currentSource(env, st);
   const label = currentLabel(cell, st.view ? names.destination(st.view.dst) : '');
-  fill(b, el('small', 'sode-panel__text', label), el('span', 'sode-panel__text', src >= 0 ? names.source(src) : ''));
+  fill(b, el('small', 'sode-panel__text', label), el('span', 'sode-panel__text', off ? PANEL_STATES.down.word : src >= 0 ? names.source(src) : ''));
 }
 
 function paintName(b, cell, ctx) {
@@ -417,18 +396,7 @@ function takeKids(b, cell, ctx) {
 }
 
 // The reason that a cell is off, as its tip. The row over the cells says it on a press (panelbuttons.js sayWhy).
-const BUSY = 'Sode waits for the answer to the last take.';
 const offWhy = (b, why) => whyTip(b, b.disabled ? why : '');
-
-function takeWhy({ st, env, panel }, on) {
-  if (on) return '';
-  if (st.busy) return BUSY;
-  if (st.mode !== 'take') return 'Not used in Instant mode: a press sends the route at once.';
-  if (!st.staged.length) return 'Nothing to take: no route is staged.';
-  const held = st.staged.find((x) => env.protectedDsts?.has(x.dst));
-  if (held) return pipOf(panel, held.dst) ? 'A window with a staged source is protected.' : 'A staged destination is protected.';
-  return 'A staged route has no levels.';
-}
 
 // The check shows on the source that a change put on the viewed destination, from here or from anywhere else. It goes
 // after RESULT_MS, or at once when the source is no longer current.
@@ -467,7 +435,7 @@ export function paintGrid(grid, ctx) {
       b.style.setProperty('--wait-ms', `${ctx.st.holdAt ? GUARD_HOLD_MS : GUARD_DOUBLE_MS}ms`);
       b.disabled = !on;
       commitLook(b, true);
-      whyTip(b, takeWhy(ctx, on));
+      whyTip(b, takeWhy(ctx.st, ctx.env, ctx.panel));
       b.classList.toggle('sode-panel__take--armed', on);
     }
   });

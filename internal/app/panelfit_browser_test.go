@@ -153,7 +153,7 @@ const contrastJS = `((sel) => {
 })`
 
 // The armed Take, a staged destination and a pending source read through the pulse, in light and dark (C2-34).
-// A failed take keeps its mark and words on their own line until the next press on that destination (C2-35).
+// A failed take keeps its mark and words on the strip until the next press on that destination (C2-35).
 func TestChromePanelArmedContrastAndFailedTake(t *testing.T) {
 	const dead = 7 // the simulator ACKs a connect here and does nothing
 	t.Setenv("SIM_IGNORE_DSTS", fmt.Sprint(dead))
@@ -207,17 +207,17 @@ func TestChromePanelArmedContrastAndFailedTake(t *testing.T) {
 	b.eval(`document.querySelector('.sode-panel__take').click(); true`)
 	failed := `document.querySelector('` + deadCell + `').dataset.result === 'failed'`
 	b.waitFor("the take fails", failed)
-	b.waitFor("the failure has words on a line of its own", `(() => {
-		const r = document.querySelector('`+deadCell+` .sode-panel__result--failed');
-		return !!r && r.parentElement.matches('.sode-panel__cell') && r.textContent.trim().startsWith('Failed') && !document.querySelector('`+deadCell+` span > .bl-icon');
+	b.waitFor("the failure has words in the strip", `(() => {
+		const r = document.querySelector('`+deadCell+` > .sode-tile__state');
+		return !!r && r.textContent.trim().startsWith('Failed') && !document.querySelector('`+deadCell+` span:not(.sode-tile__state) > .bl-icon');
 	})()`)
 	b.eval(`window.failedAt = performance.now(); true`)
 	b.waitFor("3 s later", `performance.now() - window.failedAt > 3000`)
 	b.shot("failed")
-	b.waitFor("the failure stays", failed+` && !!document.querySelector('`+deadCell+` .sode-panel__result--failed')`)
+	b.waitFor("the failure stays", failed+` && document.querySelector('`+deadCell+`').dataset.state === 'failed'`)
 	b.eval(`document.querySelector('` + dst + `').click(); true`)
 	b.waitFor("a press on another destination keeps it", `document.querySelector('`+dst+`').dataset.s === 'view' && `+failed)
 	b.eval(`document.querySelector('` + deadCell + `').click(); true`)
-	b.waitFor("a press on it clears it", `document.querySelector('`+deadCell+`').dataset.result === '' && !document.querySelector('.sode-panel__result--failed')`)
+	b.waitFor("a press on it clears it", `document.querySelector('`+deadCell+`').dataset.result === '' && !document.querySelector('[data-state="failed"]')`)
 	b.check()
 }
