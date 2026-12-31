@@ -26,11 +26,14 @@
 - **T13:** `Alt+r` changes the router of the box. The phone has no key. A hidden status line names the router for screen readers. Any other key closes the router list. AMD and NVIDIA overlays can use Alt+R on Windows (from memory, not tested).
 - **T20:** the wording of the PIN warning and of the sentence on the Access step.
 - **T1:** the popup for one cell went from 540 x 303 px (4 items, with the row of buttons) to 240 x 188 px. With 4 items it is 224 px high and with 5 items 260 px. The items have no icons. In the Live Editor the row has only Pin and Remove, and Escape drops the picks. The editor has no shortcut list, so the keys are in the tooltips and in `aria-keyshortcuts`.
+- **T19:** the result of a take sticks in view. In a short window (1024 x 640 with a lost link) it lies over Take and Clear until it is dismissed. The title is "Take partly failed" for one route too. Sign-out empties the composer. The Lock, Step in and a Guest who signs in keep the picks. `SIM_STALL_DSTS` is a new simulator option.
 
 ## Faults that the run made and fixed
+- **T12** left the boxes of Home 1.3 px off center with Hide History on. T19's builder found it, and it is fixed on T19's branch.
 - **T11** made the setup dialog scroll when a choice out of view was selected. T20's builder found it, and it is fixed on T20's branch.
 
 ## Left
+- **T19:** a Grid panel still says only "Take failed" for a take that failed in part, with no levels.
 - **T1, for run 2:** the fill grip in the editor stays at its old place after a window resize. It was so before run 1.
 - **For run 2:** at Density 3 the Access table of the setup wizard is cut off at the right edge. It was so before run 1.
 - The manual's setup picture is the old one.
