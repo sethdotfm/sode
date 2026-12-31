@@ -54,6 +54,71 @@ Scope: style only. The fix may change markup classes, CSS and layout. It must no
 - **G6 Missing information.** A state, a reason (why disabled, why empty, why off) or a label the user needs is missing.
 - **G7 Hierarchy.** One primary action per form or dialog; headings, labels and values have distinct, consistent weights.
 
+## Run 2 additions (frozen 2026-12-31, before the first review)
+
+A rule marked **must** makes a finding a must. A later round cannot add or soften a rule.
+
+### Owner decisions since 2026-12-19
+
+- **O10 Staged.** "Staged" is the one word for a route that waits for Take, on each page and on each button (owner, 2026-12-31). "Next" stays only as the name of the chip that steps a box and in "Next Page". **must**
+- **O11 Public.** A new panel is Public by default, with no question (owner, 2026-12-31). It is not a finding. A place that hides which panels are Public is one.
+- **O12 Groups.** Each screen is judged for its group: Producer, Operator, Builder or Engineer (`.overnight/AUDIENCE.md`). A producer screen with engineer detail on its first view is a **must**. An engineer screen that hides an exact value is a **must**.
+
+### Hard rules (AGENTS.md). Each is a **must**
+
+- **H1** A press changes only what the screen names.
+- **H2** Take says how many routes it sends when it sends more than one, or one that this page does not name.
+- **H3** A failure stays until a person acts on it, and nothing covers it.
+- **H4** A guard always says its next step.
+- **H5** Finished looks finished. A state that is not a failure has no color that reads as failure.
+- **H6** No bare color on a button or a tile looks like a status.
+- **H7** One state has one word, one icon and one color on each page. One word, icon or color has one meaning.
+- **H8** Sode shows what it already knows.
+- **H9** A control that is off says why, in words.
+- **H10** A panel that sends on one press says so in words.
+
+### Place and size
+
+- **P1** A press never moves or resizes a button or a field (AGENTS.md, Buttons stay in place, with its exceptions). **must**
+- **P2** Nothing is cut off, covered or under something else at the sizes of the pictures. An action that cannot be reached is a **must**.
+- **P3** Text does not run into other text or out of its box. A name that is cut short shows the full name in a tip, and the cut keeps the part that tells two names apart.
+- **P4** Two pages that do the same job put the same parts in the same places (header, back, save, search, empty state).
+
+### Words
+
+- **W1** One word for one thing over all pages, as GLOSSARY.md has it. Two words for one thing is a finding on each page after the first.
+- **W2** A label says what the control does or what the value is, with no tip needed. A button starts with a verb, except Take, Undo and names of places.
+- **W3** An error says what happened, what did not happen, and what to do next. An error that leaves in doubt if a route was sent is a **must**.
+- **W4** Sentence case. No ending period on a label or a button. A full sentence has one.
+- **W5** The same action has the same word on its button, in its Confirm and in its result.
+
+### Flow
+
+- **F1** The next step is in sight when a job starts and after each press.
+- **F2** A job takes at most its planned steps plus one (JOBS.md). More is a finding, and a job that cannot be done is a **must**.
+- **F3** A press with a result that cannot be undone asks first, or can be undone from the place where it was done. **must**
+- **F4** Work that is typed or staged is not lost without a warning. **must**
+- **F5** After a press the page shows that something happened within one second.
+
+### States
+
+- **E1** Each list, picker and pane has an empty state that says why it is empty and what to do.
+- **E2** Loading, offline, no router and no Rights each have a state of their own, and none of them looks like an empty list. **must** when a person can take the state for a good one.
+
+### Access
+
+- **A1** Each control works with the keyboard, and the focus is always in sight. The focus goes to a dialog when it opens and back to its control when it closes. **must**
+- **A2** Each control and each image that says something has a name. The name holds the words on the control.
+- **A3** Text has a contrast of 4.5:1 (3:1 for large text), and the edge or the mark of a control 3:1.
+- **A4** A change that a person must know is said by a live region, one time.
+- **A5** At Scale 150 on 320 px a row wraps and hides no action.
+
+### Severity in run 2
+
+**must**: breaks a rule marked must, or fails a job. **should**: a professional would not ship it. **nit**: small, and still fixed when the area is open. The words `high`, `medium` and `low` below are from the first audit.
+
+A finding in run 2 has: a picture name and a box (or a page and the steps), one sentence that says what is wrong, the group that it hurts, a rule id or a job, a measured value where there is one, a severity and a fix.
+
 ## Finding format
 
 One line each, as a Markdown table row:
