@@ -6,6 +6,7 @@ import { isOpen } from './settingsform.js';
 import { getBackups, fetchBackup, saveFile, wholeFile } from './exportcalls.js';
 import { savedText } from './exportrules.js';
 import { backupWord, scheduleText, stateText } from './backuprules.js';
+import { tone } from './tones.js';
 import { openImport } from './exportdialog.js';
 
 const pick = $('backup-pick');
@@ -16,7 +17,7 @@ let got = null; // { at, files } of the server
 let busy = false;
 
 function setNote(text, error = false) {
-  note.replaceChildren(el('div', error ? 'bl-note bl-note--error' : 'bl-hint sode__hint', text));
+  note.replaceChildren(el('div', error ? tone('refused', 'note') : 'bl-hint sode__hint', text));
 }
 
 function paint() {

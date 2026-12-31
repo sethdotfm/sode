@@ -263,7 +263,7 @@ func backupWhy(err error) string {
 	case errors.Is(err, syscall.ENOSPC), errors.Is(err, syscall.EDQUOT):
 		return "the disk is full"
 	case errors.Is(err, syscall.EROFS), errors.Is(err, fs.ErrPermission):
-		return "Sode cannot write to its data folder"
+		return "Sode cannot write to its data directory"
 	case errors.As(err, &path):
 		return path.Err.Error()
 	case errors.As(err, &link):

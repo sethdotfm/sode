@@ -22,7 +22,7 @@ export const backupWord = (f, fmt) => `${fmt(f.at)}, ${sizeText(f.size)}`;
 
 // at: the time and the time zone of the server, "03:00 UTC".
 export const scheduleText = (at) =>
-  `Sode makes a backup${at ? ` at ${at}` : ''} and keeps it in its data folder. The file has the settings, routers, panels, presets, API clients and users with their PIN hashes. It has no History and no logs.`;
+  `Sode makes a backup${at ? ` at ${at}` : ''} and keeps it in its data directory. The file has the settings, routers, panels, presets, API clients and users with their PIN hashes. It has no History and no logs.`;
 
 // The line under the list. files: the good backups, newest first.
 export function stateText({ files, failed, on }, fmt) {

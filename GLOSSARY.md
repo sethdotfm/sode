@@ -270,7 +270,7 @@ A user that an import made from a file with no PIN hashes. The user keeps their 
 An import that adds and updates the ticked items and deletes nothing. For each item that clashes with one already here, a person picks Use new, Use current, Skip or Rename.
 
 **Scheduled backup**:
-The file of Back up everything that Sode writes into its data folder each night. It has no This browser settings, no History and no logs.
+The file of Back up everything that Sode writes into its data directory each night. It has no This browser settings, no History and no logs.
 
 **Replace import**:
 An import that empties each ticked category and then imports it. Only an Administrator can do it, and it is a Critical action.
