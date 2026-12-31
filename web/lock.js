@@ -467,12 +467,12 @@ function holdHelp() {
 }
 
 function hideLock() {
-  if (!root || root.hidden) return;
+  // A lockState while the Lock fades must not take the focus again: the person types by now.
+  if (!root || root.hidden || !root.classList.contains('is-on')) return;
   watch?.disconnect();
   clearTimeout(timer);
   for (const c of inerted) c.inert = false;
   inerted = [];
-  const wasOn = root.classList.contains('is-on');
   root.classList.remove('is-on');
   delete document.documentElement.dataset.sodeLockOn;
   chip?.setLocked(false);
@@ -481,7 +481,7 @@ function hideLock() {
   if (root.contains(document.activeElement)) document.activeElement.blur();
   // The way out is slower (OUT_FACTOR). It is only a look: the page takes each press and key from here on. The root is
   // hidden after the site name's flight is over.
-  if (wasOn) moveBrand(brand, 'out');
+  moveBrand(brand, 'out');
   clearTimeout(hideTimer);
   hideTimer = setTimeout(
     () => {
@@ -504,6 +504,7 @@ function hideLock() {
 
 let fbTimer = 0;
 let welcoming = false;
+let settle = null; // the rest of a lockState that came before the answer to the PIN
 
 // Fade in; a wrong PIN also shakes (restarts each time). Reduced motion: only the text.
 function feedback(text, kind, ms = 0, shake = false) {
@@ -642,6 +643,7 @@ const answered = (m) => {
 };
 on('wsclose', () => {
   trying = null;
+  settle?.();
 });
 
 onMsg('userSignInResult', (m) => {
@@ -653,19 +655,12 @@ onMsg('userSignInResult', (m) => {
     unlocked = true;
     say('');
     keepSignInToken(m);
-    if (L.user) endSignInPad();
+    settle?.();
     return;
   }
+  settle?.();
   refused(m.err);
 });
-
-// A sign-in that worked ends the Lock with nobody signed in for good; other states say nothing about this pad. The
-// lockState of a sign-in can come before its result or after it.
-function endSignInPad() {
-  V = signInWon(V, { enforced: L.enforced, unlocked, user: L.user });
-  unlocked = false;
-  render();
-}
 
 // The step-in's lockState comes before its result and closes the pad (stepInKept), so only a refusal is left here.
 on('stepInResult', (m) => {
@@ -687,8 +682,10 @@ onMsg('lockState', (m) => {
   const wasStepped = steppedIn();
   noteStepState(m);
   if (owed.arrived(m)) return;
+  const waited = !!settle; // this state takes the place of the one that waits
+  settle = null;
   const stepWon = stepInWon(V, wasStepped, steppedIn());
-  const was = lockCovers(L) || V.mode === MODE.SIGN_IN || stepWon;
+  const was = waited || lockCovers(L) || V.mode === MODE.SIGN_IN || stepWon;
   const ended = heldEnded(L, m);
   heldUser = heldWho(heldUser, L, m);
   keepHeldUser(heldUser);
@@ -713,9 +710,18 @@ onMsg('lockState', (m) => {
     feedback(`Welcome, ${L.user}`, 'ok');
     welcoming = true;
   }
-  endSignInPad();
-  emit('access', { ...L });
-  if (was && !stepWon && !lockCovers(L)) emit('unlocked');
+  const done = () => {
+    settle = null;
+    // A sign-in that worked ends the Lock with nobody signed in for good; other states say nothing about this pad.
+    V = signInWon(V, { enforced: L.enforced, unlocked, user: L.user });
+    unlocked = false;
+    render();
+    emit('access', { ...L });
+    if (was && !stepWon && !lockCovers(L)) emit('unlocked');
+  };
+  // The page hears of the user only when the pad is closed, so this waits for the answer, which comes right after.
+  if (welcoming && trying && !stepWon) settle = done;
+  else done();
 });
 
 // enforced and locked from m, as a Public panel's page sees them. A lock that covers ends the Lock with nobody signed in.

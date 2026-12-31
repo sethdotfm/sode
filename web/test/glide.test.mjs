@@ -58,3 +58,13 @@ test('a press stops the scroll where it is', () => {
   tick(GLIDE_MS * 2);
   assert.deepEqual([b.scrollTop, done, gliding(b)], [at, 1, false]);
 });
+
+test('a scroll of another part wins', () => {
+  const b = box();
+  let done = 0;
+  glide(b, () => b.scrollTo({ top: 300 }), { done: () => done++ });
+  tick(GLIDE_MS / 4);
+  b.scrollTop = 5000;
+  tick(GLIDE_MS * 2);
+  assert.deepEqual([b.scrollTop, done, gliding(b), frames.length], [5000, 1, false, 0]);
+});

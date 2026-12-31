@@ -23,7 +23,11 @@ export function glide(scroller, place, { now = false, done = () => {} } = {}) {
   const far = Math.hypot(dx, dy);
   if (now || busy || CALM.matches || document.hidden || far < 1) return done();
   const part = Math.min(1, NEAR / far);
-  const step = (left) => put(to.left - dx * part * left, to.top - dy * part * left);
+  let last = to;
+  const step = (left) => {
+    put(to.left - dx * part * left, to.top - dy * part * left);
+    last = at();
+  };
   step(1);
   let frame = 0;
   const HANDS = ['wheel', 'touchstart', 'pointerdown'];
@@ -41,6 +45,9 @@ export function glide(scroller, place, { now = false, done = () => {} } = {}) {
   running.set(scroller, stop);
   const t0 = performance.now();
   const tick = (t) => {
+    // Another part scrolled (a cursor key, a search that was cleared): that one wins.
+    const is = at();
+    if (Math.hypot(is.left - last.left, is.top - last.top) > 1) return byHand();
     const k = Math.min(1, Math.max(0, t - t0) / GLIDE_MS);
     step((1 - k) ** 3);
     if (k < 1) return void (frame = requestAnimationFrame(tick));

@@ -34,9 +34,9 @@ func (b *tab) motion(what, from, until string, act func()) (frames, ms float64) 
 	return got[0].(float64), got[1].(float64)
 }
 
-// The page takes a press and a key at once, and no motion holds them back (docs/agents/web-layout.md, Motion): after a
-// PIN and a Cancel on the Lock, after a change of the theme, and after a jump to a far place in Settings or in a Grid
-// panel. A look is counted in frames, so a slow machine does not fail it. A scroll has a time of its own.
+// The page takes a press and a key at once, and no motion holds them back (docs/agents/web-layout.md, Motion). The Lock
+// comes first: a Cancel and a PIN. Then a change of the theme, and a jump to a far place in Settings and in a Grid panel.
+// A look is counted in frames, so a slow machine does not fail it. A scroll has a time of its own.
 func TestChromeInputWaitsForNoMotion(t *testing.T) {
 	b := startBrowser(t)
 	a := simApp(t, startSim(t, "SIM_SOURCES=2500", "SIM_DESTS=20"), func(c *config.Config) { c.Users[0].Role = config.RoleAdministrator })
