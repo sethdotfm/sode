@@ -10,6 +10,9 @@
 - **T6:** the kit's docs, `templates/` and `panels/` are in the repo and are not embedded. The manual sets Scale 100, since the kit's default is now Auto.
 - **T10:** the PIN field opens no phone keyboard (`inputmode="none"`). A PIN that is too long is refused and not cut. A browser that saved a PIN can fill it on the Lock, and that signs in.
 
+- **T11:** the hidden Router salvo row in setup leaves blank room, so nothing moves.
+- **T11, #919:** both flaky checks had no failure and no rerun in the last 20 CI runs (about 4 hours of 2026-12-30), nor in all 54 runs found since 2026-12-25. Nothing was changed for them.
+
 ## Left
 - **T6:** the pictures in the manual show the old yellow.
 - **T10:** at 568 x 320 the keys of the Lock overlap the dots. It was so before.
