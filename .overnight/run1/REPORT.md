@@ -3,6 +3,8 @@
 ## The owner must confirm
 - **T10:** the PIN field needs five more looks in the Lock's `ALLOW` entry (40 to 45): no border, transparent background and text, text size, and opacity 0 on a filled field. The owner asked for a transparent field over the dots, but did not see these entries. ADR 0014, addendum 2026-12-31.
 
+- **T12:** the owner asked for narrower level picks. With 17 levels they are already at 24 px, the least for a touch, so the Levels group got wider. Home goes to two rows, and to one column, at windows 3.5 to 4 rem wider than before. At Density 3 a 1280 px window now has two rows. Two layout checks follow this.
+
 ## The owner must test
 - **T10:** VoiceOver, a real phone and a real password manager.
 
