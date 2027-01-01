@@ -3,7 +3,7 @@
 run: 2
 phase: waits for the owner's meter
 session: session_01EGyR6Mq3UnVmipbzDiQohn
-last step: 2027-01-01T01:10:08Z Run 2 merged into main on the owner's order; the edge image is being built. Run 3 waits for the owner's meter
+last step: 2027-01-01T01:26:07Z Run 2 is in main (79358669) and edge is published. One flaky check on main: TestChromeButtonsStayInPlacePanelAlerts. Run 3 waits for the owner's meter
 heartbeat: 2026-12-31T15:55:12Z
 
 Approved: run 1 with its merge into main after the gate, then run 2 with no merge. Run 3 after the owner merged run 2.
