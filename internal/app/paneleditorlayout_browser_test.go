@@ -142,6 +142,9 @@ func TestChromePanelEditorButtonsLayout(t *testing.T) {
 	if got := text(`document.getElementById('ed-live-title').textContent`); got != "Live Editor" {
 		t.Errorf("Live Editor title %q", got)
 	}
+	b.waitFor("the bar says what a take does, in bold and in the color of text", `(() => {
+		const n = document.querySelector('#ed-live-title + strong'), s = getComputedStyle(n);
+		return n.textContent === 'A take here changes the router.' && s.fontWeight === '700' && s.color === getComputedStyle(n.previousElementSibling).color; })()`)
 	if got := text(`[...document.querySelectorAll('#ed-live-bar .bl-badge')].map((x) => x.textContent).join('|')`); got != "" {
 		t.Errorf("Live Editor badge %q, want none", got)
 	}

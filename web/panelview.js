@@ -31,6 +31,7 @@ import { shapeFactor } from './cellshape.js';
 import { multiviewOn, isPip, pipTarget, backTarget } from './multiviewrules.js';
 import { pipFace, pipArt } from './pipface.js';
 import { isTile, tileOf, plainMark, strip } from './paneltile.js';
+import { fitNames } from './namefit.js';
 
 // A cell's artwork is built one time with the grid and never touched by the paint functions (fill keeps it). A <use>
 // that is detached and re-attached re-resolves its sprite and blinks (TestChromePanelArtHolds). The row holds
@@ -91,11 +92,12 @@ export function artImage(cls, art, id, lib) {
 }
 
 // Replaces a cell's children apart from its artwork, and only when they differ from the last paint. So the one-second
-// redraw does not touch an idle cell.
+// redraw does not touch an idle cell. The copies are what was painted, since namefit.js changes the nodes.
 function fill(b, ...kids) {
-  const now = [...b.childNodes].filter((n) => n !== b._art && n !== b._status && n !== b._mark);
-  if (now.length === kids.length && now.every((n, i) => n.isEqualNode(kids[i]))) return;
-  for (const n of now) n.remove();
+  if (b._kids?.length === kids.length && kids.every((n, i) => n.isEqualNode(b._kids[i]))) return;
+  for (const n of [...b.childNodes]) if (n !== b._art && n !== b._status && n !== b._mark) n.remove();
+  b._kids = kids.map((n) => n.cloneNode(true));
+  b._fresh = true;
   b.append(...kids);
 }
 
@@ -187,26 +189,54 @@ export function buildGrid(host, panel, page, cells, onPress, hold, art) {
     host.append(b);
     return b;
   });
-  return { cells, nodes };
+  return { host, cells, nodes };
 }
 
-// The phone's grid scrolls sideways when its cells do not fit. So its Clear and Take cells go to the bar under it and
+// The phone's grid scrolls sideways when its cells do not fit. So its Back, Clear and Take cells go to the bar under it and
 // never leave the screen (AGENTS.md: never hide an action). The nodes keep their listeners; buildGrid empties
 // the grid only, so the bar is emptied here on each build. The rows and columns that only they held go too, so the
 // grid does not scroll to an empty place.
-export function pinEnds(bar, host, nodes, cells) {
-  if (!bar) return;
+// Gives the function that wraps the cells of a Source Page to the width (wrapCells), or null.
+export function pinEnds(bar, host, nodes, cells, source = false) {
+  if (!bar) return null;
   const row = bar.firstElementChild;
   const phone = document.documentElement.dataset.layout === 'phone';
-  const end = (i) => cells[i].kind === 'clear' || cells[i].kind === 'take';
-  row.replaceChildren(...(phone ? nodes.filter((_, i) => end(i)) : []));
+  const ENDS = ['backToMultiview', 'clear', 'take'];
+  // One Back is enough in the bar. A second one keeps its place on the Page.
+  const end = (i) => ENDS.includes(cells[i].kind) && (cells[i].kind !== 'backToMultiview' || cells.findIndex((c) => c.kind === 'backToMultiview') === i);
+  const pinned = nodes.map((node, i) => ({ node, at: ENDS.indexOf(cells[i].kind) })).filter((_, i) => end(i));
+  row.replaceChildren(...(phone ? pinned.sort((a, b) => a.at - b.at).map((x) => x.node) : []));
   bar.hidden = !row.children.length;
   const kept = cells.filter((_, i) => !end(i));
-  if (bar.hidden || !kept.length) return;
+  if (!phone || !kept.length) return null;
   const rows = Math.max(...kept.map((c) => c.r + c.rs - 1));
   const cols = Math.max(...kept.map((c) => c.c + c.cs - 1));
-  host.style.gridTemplate = `repeat(${rows}, 1fr) / repeat(${cols}, minmax(var(--sode-cell-min, 0px), 1fr))`;
-  host.style.setProperty('--sode-rows', rows);
+  const lay = (r, c) => {
+    host.style.gridTemplate = `repeat(${r}, minmax(var(--sode-row-min, auto), 1fr)) / repeat(${c}, minmax(var(--sode-cell-min, 0px), 1fr))`;
+    host.style.setProperty('--sode-rows', r);
+  };
+  lay(rows, cols);
+  return source ? wrapCells(host, lay, { rows, cols, items: nodes.map((node, i) => ({ node, cell: cells[i] })).filter((_, i) => !end(i)) }) : null;
+}
+
+// A Source Page on a phone: each source is in sight with no sideways scroll. The places on the Page stay while they fit.
+function wrapCells(host, lay, { rows, cols, items }) {
+  const order = items.toSorted((a, b) => a.cell.r - b.cell.r || a.cell.c - b.cell.c);
+  let was = 0;
+  return () => {
+    const css = getComputedStyle(host);
+    const gap = parseFloat(css.columnGap) || 0;
+    const min = parseFloat(css.getPropertyValue('--sode-cell-min')) * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    if (!host.clientWidth || !(min > 0)) return;
+    const n = Math.min(cols, Math.max(1, Math.floor((host.clientWidth + gap) / (min + gap))));
+    if (n === was) return;
+    was = n;
+    const wraps = n < cols;
+    lay(wraps ? Math.ceil(items.length / n) : rows, n);
+    order.forEach(({ node, cell }, i) => {
+      node.style.gridArea = wraps ? `${Math.floor(i / n) + 1} / ${(i % n) + 1}` : `${cell.r} / ${cell.c} / span ${cell.rs} / span ${cell.cs}`;
+    });
+  };
 }
 
 const markIcon = () => {
@@ -439,4 +469,9 @@ export function paintGrid(grid, ctx) {
       b.classList.toggle('sode-panel__take--armed', on);
     }
   });
+  // Info cells list more than one text, each on its own line. A cell that grows with its words has no height to share.
+  const phone = document.documentElement.dataset.layout === 'phone';
+  const kept = phone || grid.host.hasAttribute('data-even-rows');
+  const named = grid.nodes.filter((_, i) => !PAGE_KINDS.includes(grid.cells[i].kind));
+  fitNames(grid.host, named, (b) => b._tile || kept, grid.wrap);
 }

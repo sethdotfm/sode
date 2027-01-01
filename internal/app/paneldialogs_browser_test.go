@@ -147,8 +147,8 @@ func TestChromePanelDialogsLayout(t *testing.T) {
 		b.waitFor(id+" tab", `document.getElementById('tab-`+id+`').getAttribute('aria-selected') === 'true' && !document.querySelector('#panel-`+id+`').textContent.includes('Loading')`)
 	}
 	tabTo("sets")
-	b.gapY("Checkpoint sets parts", tabGap, "#panel-sets > p:first-child", "#panel-sets > p:first-child + .sode-ov__acts")
-	b.gapY("New set parts", tabGap, "#panel-sets > .sode-ov__sub", "#panel-sets > .sode-ov__sub ~ *")
+	b.gapY("Checkpoint sets parts", tabGap, "#panel-sets > p:first-child", "#panel-sets > p:first-child + .sode-ov__fields")
+	b.gapY("New set parts", tabGap, "#panel-sets > .bl-section__title", "#panel-sets > .bl-section__title ~ *")
 	tabTo("restore")
 	b.gapY("Restore parts", tabGap, "#panel-restore > :not(.sode-bigscroll)")
 	closeModal()

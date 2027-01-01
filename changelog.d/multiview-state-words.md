@@ -1,4 +1,4 @@
-- **Multiview buttons say their state in words.** On a Multiview Page and a Source Page, the bottom of a button has one state. "Next: CAM 5" is on yellow, and "Showing here" has a white frame. The others are "Protected", "Sending" and "Failed". No word moves when a state comes or goes. Green and orange are not on these buttons. Other panels keep their look.
+- **Multiview buttons say their state in words.** On a Multiview Page and a Source Page, the bottom of a button has one state. "Staged: CAM 5" is on yellow, and "Showing here" has a white frame. The others are "Protected", "Sending" and "Failed". No word moves when a state comes or goes. Green and orange are not on these buttons. Other panels keep their look.
 - **Back to Multiview ends the change.** After it, a source press changes no window until you press one. The cell now says "Back" with an arrow.
 - A Page from New Source Page or a ready layout shows no Default artwork. The Cell tab has a switch to turn it on. Saved panels keep their look.
 - API: `defaultArt` `false` on a Page of a panel turns off its Default artwork.

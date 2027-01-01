@@ -43,6 +43,7 @@ type monInst struct {
 	heldStreams                        // seen is the last keepalive, stream open or stream close
 	lost        bool                   // a lost notice went out
 	streamed    bool                   // it held a stream and no keepalive has come since the last one closed
+	silent      bool                   // it went lost with no closed stream, so the link is lost and nobody closed the page
 	trans       []logstore.UptimeTrans // up and down changes for the uptime strip, see mark
 
 	// Set by the last stream to open and kept after it closes, for the Assign to list. page is not
@@ -64,13 +65,16 @@ type streamWho struct {
 // limit is how long after seen the instance still counts: short when its stream is gone, since a
 // closed page sends no more keepalives.
 func (in *monInst) limit() time.Duration {
-	if in.streamed && len(in.conns) == 0 {
+	if in.closed() {
 		return monGrace
 	}
 	return monMiss
 }
 
 func (in *monInst) live(now time.Time) bool { return now.Sub(in.seen) <= in.limit() }
+
+// closed: its last stream ended, as when a person closes the page.
+func (in *monInst) closed() bool { return in.streamed && len(in.conns) == 0 }
 
 // monConn is one held stream: cancel ends it, and out carries its last line, an Assign or a rename.
 type monConn struct {
@@ -374,7 +378,7 @@ func (m *panelMon) touchLocked(id, device, pubKey, addr string) (*monInst, *monE
 		in.pubKey = "" // a signed-in page has the name now, so it needs no Public slot
 	}
 	was, lost, offline := in.seen, in.lost, !m.onlineLocked(id, now)
-	in.device, in.seen, in.lost = device, now, false
+	in.device, in.seen, in.lost, in.silent = device, now, false, false
 	in.mark(logstore.StateUp, now)
 	if !known || lost {
 		m.unhideLocked(id, device)
@@ -449,7 +453,7 @@ func (m *panelMon) sweep(now time.Time) []monEvent {
 			case in.lost && age > monForget:
 				delete(set, k)
 			case !in.lost && age > in.limit():
-				in.lost = true
+				in.lost, in.silent = true, !in.closed()
 				in.mark(logstore.StateDown, in.seen.Add(in.limit()))
 				out = append(out, monEvent{panel: id, device: in.device, state: "lost", secs: int(age.Seconds()), offline: !m.onlineLocked(id, now)})
 			}
@@ -485,7 +489,7 @@ func (a *App) monFields(m map[string]any, cl *apiCtx, p Panel, edit bool) {
 		m["leftOutInstances"] = names(a.mon.leftOutInstances(user, p.ID))
 		m["hiddenInstances"] = names(a.mon.hiddenInstances(user, p.ID))
 	}
-	m["instancesOnline"], m["instancesKnown"] = a.mon.counts(user, p.ID)
+	m["instancesOnline"], m["instancesKnown"], m["instancesLost"] = a.mon.counts(user, p.ID)
 	if edit {
 		rows := a.mon.instances(p.ID)
 		for i := range rows {

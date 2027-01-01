@@ -44,7 +44,7 @@ func TestChromeConfirmPartHeld(t *testing.T) {
 	if got, want := b.eval(rows).(string), "out 3 DSM1 17 "+partWhy+"|out 4 DSM2 17 "+partWhy; got != want {
 		t.Errorf("the rows are %q, want %q", got, want)
 	}
-	if p := b.eval(`document.querySelector('#confirm-body .sode__prompt').textContent`).(string); b.eval(on).(bool) || p != "Nothing to take: each destination is protected. Esc to cancel." {
+	if p := b.eval(`document.getElementById('confirm-prompt').textContent`).(string); b.eval(on).(bool) || p != "Nothing to take: each destination is protected. Press Esc to cancel." {
 		t.Errorf("no route is left, but the prompt is %q", p)
 	}
 	if got := b.eval(spots).(string); got != before {

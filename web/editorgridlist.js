@@ -4,7 +4,7 @@
 // Follow the router is on (the Panel tab's switch), only Pin and artwork change it. Rules are editorgridrules.js; each
 // edit is one ed.editEdges of the edge, one editor undo step. Cmd or Ctrl+Z, X, C and V work in the list; clip() is
 // the rows clipboard (editorrowclip.js).
-import { el, icon, setTip } from './core.js';
+import { el, icon, setTip, setOff } from './core.js';
 import { axisSpan, OVER } from './gridpanelwindow.js';
 import { btn } from './formbits.js';
 import { createOrderedList } from './orderedlist.js';
@@ -59,9 +59,28 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   pinsBtn.id = `ed-${key}-pins`;
   // The tip of what Follow the router turns off. The note under the heading says it in short.
   const FOLLOWING = `Follow the router is on for ${what}s, so the router sets the order. Pin and artwork still apply. Switch it off in the Panel tab.`;
-  const clear = btn('bl-btn--sm', 'Clear', () => set(clearEdge(edge(), myRights(), rights), 'clear'));
+  const clear = btn('bl-btn--sm', 'Clear', () => {
+    const n = edgeRows(edge(), router(), myRights(), rights).rows.length;
+    set(clearEdge(edge(), myRights(), rights), 'clear');
+    cleared = { step: ed.lastStep(), n };
+    paint(true);
+    focusList();
+  });
   clear.id = `ed-${key}-clear`;
   setTip(clear, `Removes every ${what} from the panel`);
+  // The undo step of a Clear and the count of the rows it removed, until the next step in either list.
+  let cleared = null;
+  const removed = el('span', 'bl-text-strong');
+  removed.id = `ed-${key}-removed`;
+  removed.setAttribute('role', 'status');
+  const undoClear = btn('bl-btn--sm', 'Undo', () => {
+    ed.step(true);
+    focusList();
+  });
+  undoClear.id = `ed-${key}-undo`;
+  const undoRow = el('div', 'sode-edge__undo', removed, undoClear);
+  // The empty state takes the focus while there are no rows.
+  const focusList = () => (list.hidden ? empty : list).focus({ preventScroll: true });
   // Under the heading, so the heading keeps its place when the note shows.
   const following = el('p', 'bl-hint sode__hint sode-edge__note', 'The router sets this list, in router order. Pins and artwork still apply.');
   following.id = `ed-${key}-following`;
@@ -86,6 +105,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
     el('p', 'bl-empty__msg', `Add names from the list below, or turn on "${Whats} follow the router" in the Panel tab.`),
   );
   empty.id = `ed-${key}-empty`;
+  empty.tabIndex = -1;
   const routerList = createRouterList({
     key,
     what,
@@ -154,7 +174,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   const head = el('div', 'sode-edge__head', el('h2', 'sode-edge__h', Whats, count), pinsBtn, el('span', 'sode-panels__spacer'), clear);
   const on = el('section', 'sode-edge__part sode-edge__on', acts, outside, list, empty);
   on.setAttribute('aria-label', `${Whats} on the panel`);
-  const node = el('section', 'sode-edge', head, el('div', 'bl-hint sode-edge__noteslot', following), on, routerList.node);
+  const node = el('section', 'sode-edge', head, el('div', 'bl-hint sode-edge__noteslot', following, undoRow), on, routerList.node);
   node.id = `ed-${key}-col`;
 
   let shown = [];
@@ -245,6 +265,11 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
     // Before the router list paints, since it reads fixed.
     fixed = !Array.isArray(edge()?.members);
     following.hidden = !fixed;
+    // An Undo here takes back the editor's last step, so it shows only while that step is this Clear.
+    if (cleared && cleared.step !== ed.lastStep()) cleared = null;
+    undoRow.hidden = !cleared;
+    removed.textContent = cleared ? `Removed ${plural(cleared.n, what)}.` : '';
+    undoClear.disabled = ro;
     routerList.paint();
     const now = [edge(), router(), myRights(), ro, ed.routerNames(), ed.panel()?.id, ed.art(), pinOnly];
     if (!force && now.every((x, i) => x === drawn[i])) return;
@@ -274,10 +299,12 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
     setTip(pinsBtn, pinOnly ? 'Show all' : 'Show pinned only');
     outside.textContent = v.outside ? `${plural(v.outside, what)} outside your Rights, kept.` : '';
     outside.hidden = !v.outside;
+    // The last row can go, or come back, while its list has the focus.
+    const had = on.contains(document.activeElement) && document.activeElement;
     acts.hidden = list.hidden = !n;
     empty.hidden = !!n;
-    clear.disabled = ro || fixed || !n;
-    setTip(clear, fixed ? FOLLOWING : `Removes every ${what} from the panel`);
+    if (had === empty ? n : had && !n) focusList();
+    setOff(clear, ro ? 'You cannot edit this panel.' : fixed ? FOLLOWING : !n ? `The panel has no ${what}s to remove.` : '');
     shownNum = num;
     shownRo = ro;
     made = new Map();

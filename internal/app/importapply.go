@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -297,10 +298,12 @@ func (a *App) recordImport(by Actor, mode string, plan *importPlan, failed map[s
 	out := &logstore.ImportSave{Mode: mode}
 	for _, name := range slices.Sorted(maps.Keys(plan.Categories)) {
 		c := plan.Categories[name]
-		n := logstore.ImportCount{Category: name, Refused: c.Refused != ""}
+		n := logstore.ImportCount{Category: name, Refused: c.Refused != "", Why: c.Refused}
 		for _, it := range c.Items {
 			switch {
 			case c.Refused != "", failed[it.Key] != "":
+			case it.Refused != "", it.Kept != "":
+				n.Leave(it.Kept != "", cmp.Or(it.Kept, it.Refused))
 			case it.Remove:
 				n.Removed++
 			case !it.writes():

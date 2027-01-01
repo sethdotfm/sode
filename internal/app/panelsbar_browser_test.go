@@ -46,7 +46,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.eval(links)
 	b.waitFor("/panels has Home and Settings, and the status at the right", `(() => {
 		const head = document.querySelector('.sode-panels__head'), conn = head.querySelector(':scope > .sode__conn');
-		return links(head) === './:#bl-i-house ./#settings:#bl-i-settings docs/buttons-panels.html#make:#bl-i-book-open' && noBack() && !!conn && conn.getBoundingClientRect().right > inEnd(head) - 2
+		return links(head) === './:#bl-i-house panels:logo ./#settings:#bl-i-settings docs/buttons-panels.html#make:#bl-i-book-open' && noBack() && !!conn && conn.getBoundingClientRect().right > inEnd(head) - 2
 			&& /^Sode \((Alt\+Shift\+|⌥⇧)h\)$/.test(document.querySelector('.sode-bar__home').dataset.sodeTip) && document.querySelector('.sode-bar__home').getAttribute('aria-keyshortcuts') === 'Alt+Shift+H';
 	})()`)
 	b.waitFor("the site name, the Lock bar and the status are on one line of a header across the window", `lined(document.querySelector('.sode-panels__head'))`)
@@ -72,7 +72,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.eval(`window.stays = 1; document.querySelector('.sode-ed .sode-bar__home').click(); true`)
 	b.waitFor("Home with an unsaved edit asks and stays", `window.stays === 1 && location.pathname.endsWith('/editor') && !!document.getElementById('ed-leave')`)
 	b.eval(`document.getElementById('ed-leave-drop').click(); true`)
-	b.waitFor("Leave without saving opens Sode", `location.pathname === '/'`)
+	b.waitFor("Discard and exit opens Sode", `location.pathname === '/'`)
 
 	b.open(srv.URL + "/panels/editor?panel=" + id)
 	b.waitFor("the lists show", `!!document.getElementById('ed-sources-col')?.offsetParent`)
@@ -91,15 +91,15 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.waitFor("Panels with an unsaved edit asks in the Live Editor and stays", `window.stays === 1 && !document.getElementById('ed-live-view').hidden && !!document.getElementById('ed-leave')`)
 	b.shot("live-leave")
 	b.eval(`document.getElementById('ed-leave-stay').click(); true`)
-	b.waitFor("Stay keeps the run and the edit", `!document.getElementById('ed-leave') && !document.getElementById('ed-live-view').hidden && !document.getElementById('ed-live-save').hidden`)
+	b.waitFor("Keep editing keeps the run and the edit", `!document.getElementById('ed-leave') && !document.getElementById('ed-live-view').hidden && !document.getElementById('ed-live-save').hidden`)
 	b.eval(`document.querySelector('.sode-ed > .sode-bar .sode-bar__panels').click(); document.getElementById('ed-leave-drop').click(); true`)
-	b.waitFor("Leave without saving opens /panels", `location.pathname === '/panels'`)
+	b.waitFor("Discard and exit opens /panels", `location.pathname === '/panels'`)
 
 	b.open(srv.URL + "/log")
 	b.eval(links)
 	b.waitFor("/log has the same header: Home and Settings, Inbox and the status at the right, on one line", `(() => {
 		const head = document.querySelector('.sode-log__head');
-		return head.classList.contains('sode-bar') && links(head) === './:#bl-i-house ./#settings:#bl-i-settings docs/logs.html#log:#bl-i-book-open' && noBack() && !!head.querySelector('[data-inbox-button]') && lined(head);
+		return head.classList.contains('sode-bar') && links(head) === './:#bl-i-house panels:logo ./#settings:#bl-i-settings docs/logs.html#log:#bl-i-book-open' && noBack() && !!head.querySelector('[data-inbox-button]') && lined(head);
 	})()`)
 	b.waitFor("on /log the Lock bar scrolls with the header", `sticks()`)
 	b.shot("log")
@@ -118,6 +118,57 @@ func TestChromePanelsTopBar(t *testing.T) {
 			&& document.documentElement.scrollWidth <= innerWidth && head.getBoundingClientRect().right <= innerWidth;
 	})()`)
 	b.shot("phone")
+	b.check()
+}
+
+// The icons of the page header have one place and the kit's height on every page, and the open page's icon is marked.
+// On Home the icon of Home leaves Settings.
+func TestChromeBarIconsHaveOnePlace(t *testing.T) {
+	b := startBrowser(t)
+	a := simApp(t, startSim(t))
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	waitNamesAndTally(t, a, ana)
+	id := makePanel(t, a, ana, `{"name":"Studio","rows":2,"cols":4,"cells":[{"r":1,"c":1,"kind":"source","n":1}]}`)
+	sizeTo(b, 1440, 900)
+	b.open(srv.URL + "/panels")
+	signInOnPad(b)
+	b.waitFor("the lock goes", `!document.documentElement.dataset.sodeLock`)
+	const tools = `[...document.querySelectorAll('.sode-bar__tools > *')]`
+	const places = `JSON.stringify(` + tools + `.map((n) => { const r = n.getBoundingClientRect(); return [n.getAttribute('aria-label'), r.left, r.width, r.height]; }))`
+	want := ""
+	for _, p := range []struct{ at, path, ready, current, title string }{
+		{"Panels", "/panels", "true", "Panels", "Sode Panels"},
+		{"Home", "/", "document.documentElement.dataset.conn === 'up'", "Sode", "Sode"},
+		{"Settings", "/#settings", "document.documentElement.dataset.view === 'settings'", "Settings", "Sode Settings"},
+		{"the editor", "/panels/editor?panel=" + id, "!!document.querySelector('.sode-ed__sq')", "", "Sode Panel Editor"},
+		{"the Log", "/log", "true", "", "Sode Communication Log"},
+	} {
+		b.open(srv.URL + p.path)
+		b.waitFor(p.at, `!!document.querySelector('.sode-bar .sode-lock__who')?.offsetWidth && `+tools+`.length === 5 && document.fonts.status === 'loaded' && `+p.ready)
+		b.waitFor(p.at+": the icon of the open page is marked", tools+`.filter((n) => n.getAttribute('aria-current') === 'page').map((n) => n.getAttribute('aria-label')).join() === '`+p.current+`'`)
+		b.waitFor(p.at+": the title", `document.querySelector('.sode-bar .sode-bar__name').textContent === '`+p.title+`'`)
+		if p.at != "Home" { // its large name is over the boxes
+			b.noClip(p.at+": the title", ".sode-bar .sode-bar__name")
+		}
+		got := b.eval(places).(string)
+		if want == "" {
+			want = got
+			b.waitFor("each button is 36 px high", tools+`.every((n) => n.getBoundingClientRect().height === 36)`)
+		} else if got != want {
+			t.Errorf("%s: icons at %s, want %s", p.at, got, want)
+		}
+	}
+	b.open(srv.URL + "/#settings")
+	b.waitFor("Settings", `document.documentElement.dataset.view === 'settings'`)
+	b.eval(`window.here = 1; document.querySelector('.sode-bar__home').click(); true`)
+	b.waitFor("Home leaves Settings in the same page", `window.here === 1 && !document.documentElement.dataset.view && document.activeElement?.id === 'src'`)
+	b.open(srv.URL + "/panels/" + id)
+	b.waitFor("the panel", `!!document.querySelector('.sode-panel__cell')`)
+	b.waitFor("a Buttons panel's header buttons are 36 px high too", `(() => {
+		const n = [...document.querySelectorAll('.sode-panels__head :is(a, button)')].filter((x) => x.getClientRects().length && !x.closest('#panel-instance'));
+		return n.length >= 4 && n.every((x) => x.getBoundingClientRect().height === 36);
+	})()`)
 	b.check()
 }
 

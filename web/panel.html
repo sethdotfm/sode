@@ -39,14 +39,14 @@
 <main class="sode-panels" data-opening>
   <header class="bl-toolbar sode-panels__head">
     <!-- A heading in the kit toolbar's own text size, so the header row keeps the Lock chip's height. -->
-    <span class="bl-text-muted sode-panels__tag">Panel</span>
     <div class="bl-toolbar__title sode-panels__title" id="panel-title" role="heading" aria-level="1"><span class="sode-bar__site">Sode</span> Panel</div>
-    <span class="bl-text-muted sode-panels__tag">Instance</span>
-    <span id="panel-instance" hidden></span>
+    <span class="bl-text-muted" id="panel-instance" hidden></span>
     <span class="bl-toolbar__spacer sode-panels__spacer"></span>
-    <button class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm" id="panel-kiosk" type="button" aria-label="Kiosk mode"></button>
-    <button class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm" id="panel-screen" type="button" aria-pressed="false" aria-label="Full screen"></button>
-    <button class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm" id="panel-full" type="button" aria-pressed="false" aria-label="Full width"></button>
+    <!-- Kiosk mode and Full width are for a signed-in person who can edit the panel (panelfull.js). They are before Full
+         screen, so it stays in its place at a sign-in. -->
+    <button class="bl-btn bl-btn--ghost bl-btn--icon" id="panel-kiosk" type="button" aria-label="Kiosk mode" hidden></button>
+    <button class="bl-btn bl-btn--ghost bl-btn--icon" id="panel-full" type="button" aria-pressed="false" aria-label="Full width" hidden></button>
+    <button class="bl-btn bl-btn--ghost bl-btn--icon" id="panel-screen" type="button" aria-pressed="false" aria-label="Full screen"></button>
   </header>
   <!-- One row with one height for all that comes and goes over the cells, so none of it moves a cell (panels.css). On the
        desktop layout a Grid panel takes these parts into its deck (gridpanelheadview.js). -->
@@ -102,9 +102,10 @@
 
 <!-- A Grid panel's take confirm (gridpanelconfirm.js); the ids are keyconfirm.js's, as in index.html. -->
 <div class="bl-modal-backdrop sode__scrim" id="confirm" hidden>
-  <div class="bl-modal bl-modal--md" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body" tabindex="-1" id="confirm-dialog">
+  <div class="bl-modal bl-modal--md" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body confirm-prompt" tabindex="-1" id="confirm-dialog">
     <div class="bl-modal__header"><span class="bl-modal__title" id="confirm-title">Confirm take</span></div>
     <div class="bl-modal__body sode__confirm" id="confirm-body"></div>
+    <div class="sode__prompt sode__confirm-prompt" id="confirm-prompt"></div>
     <div class="bl-modal__footer sode-foot">
       <button type="button" class="bl-btn bl-btn--outline" id="confirm-cancel">Cancel</button>
       <button type="button" class="bl-btn bl-btn--commit sode__confirm-ok" data-commit id="confirm-ok">Take</button>
@@ -162,8 +163,8 @@
         <dt><kbd data-key="ctrl+shift+l">Ctrl+Shift+l</kbd></dt><dd>Sign out, after a Confirm. While you are stepped in: Step out. Not on a Kiosk panel</dd>
       </dl>
     </div>
-    <div class="bl-modal__footer sode-foot">
-      <button type="button" class="bl-btn" id="keys-close">Close</button>
+    <div class="bl-modal__footer bl-modal__footer--end sode-foot">
+      <button type="button" class="bl-btn bl-btn--outline" id="keys-close">Close</button>
     </div>
   </div>
 </div>

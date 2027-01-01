@@ -1,0 +1,1 @@
+- **"Staged" is the one word for a route that waits for Take.** The buttons of a panel said "Next". They now say "Staged", as the main page and a Grid panel do.

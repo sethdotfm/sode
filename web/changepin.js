@@ -31,7 +31,7 @@ export function buildChangePin() {
     cls: 'bl-modal--sm sode-lock__pin-dlg',
     rootCls: 'sode-lock__pin',
     body: form,
-    foot: [remove, cancel, save],
+    foot: [cancel, remove, save],
     onEsc: () => closePin(),
   });
   const back = dlg.root;
@@ -82,6 +82,12 @@ export function buildChangePin() {
     save.disabled = remove.disabled = false;
     say(LINK_DOWN, true);
   });
+  // A refusal stays until the next digit.
+  const askOld = () => {
+    if (!note.textContent) say('Enter your current PIN.', true);
+    oldF.input.focus();
+  };
+  oldF.input.addEventListener('input', () => say(''));
   const sendSet = (msg) => {
     const id = ++seq;
     if (!wsSend({ t: 'userSetPin', id, ...msg })) return say(LINK_DOWN, true);
@@ -90,14 +96,14 @@ export function buildChangePin() {
   };
   remove.addEventListener('click', () => {
     const o = oldF.input.value;
-    if (!/^[0-9]+$/.test(o)) return say('Enter your current PIN.', true);
+    if (!/^[0-9]+$/.test(o)) return askOld();
     sendSet({ old: o, new: '', remove: true });
   });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const max = S.cfg?.maxPinLen || 8;
     const [o, n, a] = [oldF.input.value, newF.input.value, againF.input.value];
-    if (mode.current && !/^[0-9]+$/.test(o)) return say('Enter your current PIN.', true);
+    if (mode.current && !/^[0-9]+$/.test(o)) return askOld();
     if (!/^[0-9]+$/.test(n) || n.length < 4 || n.length > max) return say(`A PIN is 4 to ${max} digits.`, true);
     if (n !== a) return say('The PINs differ.', true);
     sendSet({ old: mode.current ? o : '', new: n });
@@ -105,7 +111,15 @@ export function buildChangePin() {
   onMsg('userSetPinResult', (m) => {
     if (m.id !== seq || back.hidden) return;
     save.disabled = remove.disabled = false;
-    if (!m.ok) return say(sentence(m.err || 'Could not change the PIN.'), true);
+    if (!m.ok) {
+      say(sentence(m.err || 'Could not change the PIN.'), true);
+      // Empty, so Enter cannot send a wrong PIN again.
+      if (mode.current) {
+        oldF.input.value = '';
+        oldF.input.focus();
+      }
+      return;
+    }
     closePin();
   });
 }

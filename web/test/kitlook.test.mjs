@@ -295,10 +295,10 @@ export const ALLOW = [
   {
     name: 'Buttons panel text size',
     file: /^panels\.css$/,
-    sel: /sode-panel__(grid|cell|take|text|staged|art-b)\b|sode-ed__(text|sq)\b/,
+    sel: /sode-panel__(grid|cell|take|text|staged|art-b|status)\b|sode-ed__(text|sq)\b/,
     prop: /^font-size$/,
-    max: 16,
-    why: "A Buttons panel's text follows the panel's and the cell's Font size settings and grows with the cell (cqi), so a wall panel reads from afar. The kit's type scale is fixed",
+    max: 17,
+    why: "A Buttons panel's text follows the panel's and the cell's Font size settings and grows with the cell (cqi), so a wall panel reads from afar. The kit's type scale is fixed. The line over the cells has about the size of a cell name (a choice of the overnight run, not confirmed by the owner)",
     ref: 'KIT-FEEDBACK.md: Text that grows with its cell',
   },
   {
@@ -331,9 +331,9 @@ export const ALLOW = [
   {
     name: 'Panel picture',
     file: /^panels\.css$/,
-    sel: /sode-ov__(thumb|tile|k-)/,
-    prop: /^(background|border|color|font-(family|size|style)|line-height|rotate|translate)$/,
-    max: 20,
+    sel: /sode-ov__(thumb|field|blank|k-)/,
+    prop: /^(background|border)$/,
+    max: 10,
     why: "A panel's picture in the /panels list and its page: a small drawing of its cells or its Grid. The kit has no small drawing of a layout",
     ref: 'KIT-FEEDBACK.md: No small picture of a panel',
   },
@@ -379,7 +379,7 @@ export const ALLOW = [
     sel: /^\.sode-tile|^\.sode-panel__cell( > \*$|\[data-(state|v)=)/,
     prop: /^(--sode-fs|background-color|border-color|box-shadow|color|font-size|font-weight|line-height|outline|outline-offset)$/,
     max: 25,
-    why: 'sode-tile, the buttons of a Multiview Page and a Source Page. The strip of Next and of a failure and the dashed ring are on the cells of each Buttons panel (a choice of the overnight run, not confirmed by the owner): a small name, one large text and a strip for one state. The yellow Next, the white frame and Showing here, the gray Protected, the text sizes and the rim are in the picture that the owner approved on 2026-12-30. The red failure strip, the gray Sending, the frame in the strongest text color of each theme and the dashed ring of a viewed Destination cell are choices of the overnight run, not confirmed by the owner',
+    why: 'sode-tile, the buttons of a Multiview Page and a Source Page. The strip of Staged and of a failure and the dashed ring are on the cells of each Buttons panel (a choice of the overnight run, not confirmed by the owner): a small name, one large text and a strip for one state. The yellow Next, the white frame and Showing here, the gray Protected, the text sizes and the rim are in the picture that the owner approved on 2026-12-30. The red failure strip, the gray Sending, the frame in the strongest text color of each theme and the dashed ring of a viewed Destination cell are choices of the overnight run, not confirmed by the owner',
     ref: 'ADR 0015 addendum 2026-12-30, The Multiview picker buttons; KIT-FEEDBACK.md: No button with a state strip for a panel',
   },
   {
@@ -459,8 +459,8 @@ export const ALLOW = [
     file: /^lock\.css$/,
     sel: /sode-lock|:root$/,
     prop: /^(--sode-lock-(motion|out)|-webkit-backdrop-filter|backdrop-filter|background|border(-color|-width)?|color|font-(size|weight)|letter-spacing|opacity|transition(-delay|-duration)?|animation)$/,
-    max: 45,
-    why: 'owner 2026-12-21: the pre-refresh Lock. A frosted overlay whose frame (the list cursor\'s override blue) and blur grow in, red offline, its pad fading in after; the chip slides with the frame. A large spaced "Sode", a tall Name box and large digits on the kit\'s keys. A real PIN field, transparent over the dots (5 of the 45), waits for the owner to confirm it',
+    max: 42,
+    why: 'owner 2026-12-21: the pre-refresh Lock. A frosted overlay whose frame (the list cursor\'s override blue) and blur grow in, red offline, its pad fading in with it; the chip slides in with the frame. A large spaced "Sode", a tall Name box and large digits on the kit\'s keys. A real PIN field, transparent over the dots (5 of the 42), waits for the owner to confirm it',
     ref: 'ADR 0014 addenda 2026-12-21 and 2026-12-31; KIT-FEEDBACK.md: The Lock is not a dialog',
   },
   {

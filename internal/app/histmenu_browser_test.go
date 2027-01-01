@@ -144,7 +144,7 @@ func TestChromeHistoryMenu(t *testing.T) {
 	gridConfirm(b)
 	b.waitFor("Last levels has the bar with two levels on", `document.querySelectorAll('#last-lvl .sode-level--on').length === 2 && document.querySelectorAll('#last-lvl .sode-level').length === 17`)
 	b.eval(`scrollTo({ top: 0, behavior: 'instant' }); true`)
-	b.noClip("the Last levels chip", "#last-lvl > .sode__last-text")
+	b.noClip("the Last levels chip", "#last-lvl .sode__last-name")
 	if got := b.eval(`(() => { const c = document.getElementById('last-lvl'), r = c.getBoundingClientRect(); return [...c.querySelectorAll('.sode-level')].every((n) => { const q = n.getBoundingClientRect(); return q.width >= 3 && q.left >= r.left && q.right <= r.right && q.top > c.querySelector('.sode__last-text').getBoundingClientRect().top; }) && Math.abs(r.width - document.getElementById('last-src').getBoundingClientRect().width) < 1; })()`); got != true {
 		t.Error("the bar is cut, or the chip is not as wide as the other Last chips")
 	}

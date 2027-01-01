@@ -1,7 +1,7 @@
 /* The one page header (panelsbar.js) of Home and Settings (homebar.js), /panels, the panel editor and its Live Editor
    and /log: the kit's app toolbar across the top of the window, under the lost-link banner. Its parts are the kit's
    toolbar parts (title, group, sep, spacer), so their looks are the kit's, and it wraps to more rows as the kit's
-   toolbar does; this file only places them. The title comes first, then the Lock bar (lock.js), the links, a gap,
+   toolbar does; this file only places them. The title comes first, then the links, the Lock bar (lock.js), a gap,
    Inbox and the Server and Router status. panelsbar.js publishes the bar's height as --sode-bar-h, so each page starts
    under it. The end pad keeps the page's big scroll bar off the status. Load after base.css and before the page's own
    CSS. */
@@ -25,10 +25,11 @@ body:has(.sode-bar) {
   padding: var(--bl-space-8);
   padding-top: calc(var(--sode-bar-h, var(--bl-toolbar-h)) + var(--bl-space-6) + var(--sode-down-h, 0px));
 }
-/* A long site name is cut with an ellipsis (its tip gives it in full), so it never pushes the rest of the row. */
+/* One width, the longest title's ("Sode Communication Log"), so the icons have one place on every page. A longer name is
+   cut with an ellipsis (its tip gives it in full). In em, since the text grows with the Density. */
 .sode-bar > .sode-panels__title {
   display: flex;
-  flex: 0 1 auto;
+  flex: 0 1 14.5em;
   margin: 0;
   min-width: 0;
 }
@@ -57,11 +58,11 @@ body:has(.sode-bar) {
   min-height: 0;
   padding: 0;
 }
-/* As high as the bar's other buttons. The floating chip (lock.css) keeps the small height. */
-.sode-bar .sode-lock__who-slot > .sode-lock__more {
+/* As high as the header's other buttons, on a panel too. The floating chip (lock.css) keeps the small height. */
+:is(.sode-bar, .sode-panels__head--chip) .sode-lock__who-slot > .sode-lock__more {
   height: var(--bl-control-h);
 }
-.sode-bar .sode-lock__who-slot > .sode-lock__who-ico {
+:is(.sode-bar, .sode-panels__head--chip) .sode-lock__who-slot > .sode-lock__who-ico {
   align-self: center;
 }
 .sode-bar__tools {
@@ -282,6 +283,10 @@ body:has(.sode-bar) {
    words, the row after that. So the height does not change when an address or the Inbox button comes. */
 [data-layout="phone"] .sode-bar > .sode-panels__title {
   flex-basis: 100%;
+}
+/* The router list has it. */
+[data-layout="phone"] .sode__conn-addr {
+  display: none;
 }
 [data-layout="phone"] .sode-bar > .sode__conn {
   display: flex;

@@ -70,7 +70,7 @@ func TestChromeMainStackedRow(t *testing.T) {
 	}
 
 	b.eval(row + `.querySelector('.sode__hist-route .sode__end--dst').click(); true`)
-	b.waitFor("Receiving from chips", `!!document.querySelector('#dst-under .sode__end--pick')`)
+	b.waitFor("chips of what is on it", `!!document.querySelector('#dst-under .sode__end--pick')`)
 	if got := b.eval(`(() => {
 		const st = (n) => { const c = getComputedStyle(n); return [c.fontSize, c.paddingTop, c.paddingLeft, c.borderTopWidth, n.getBoundingClientRect().height].join(' '); };
 		const r = ` + row + `;

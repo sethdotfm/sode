@@ -35,7 +35,7 @@ func TestChromeEnterAfterLastDigitSendsOnce(t *testing.T) {
 	b.waitFor("the pad", `!!document.querySelector('.sode-lock.is-on')`)
 	b.padName("Ana")
 	tryPin("9999")
-	b.waitFor("the refusal", `document.querySelector('.sode-lock__dots').classList.contains('is-bad')`)
+	b.waitFor("the refusal", `document.getElementById('lock-pin').getAttribute('aria-invalid') === 'true' && !!document.querySelector('.sode-lock__msg').textContent`)
 	if n := b.eval(`window.__tries`).(float64); n != 1 {
 		t.Errorf("one wrong PIN went %v times", n)
 	}

@@ -253,3 +253,11 @@ export function filterRows(rows, q, score) {
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .map((m) => m.r);
 }
+
+// The destinations of a row in words: the item when there is one, else the first two and a count: "MON 1, MON 2 +3".
+// The entries come in any order, so the names go by number.
+export function dstShown(dsts) {
+  if (dsts.length < 2) return dsts[0];
+  const names = [...dsts].sort((a, b) => (a.router === b.router ? a.n - b.n : 0)).map((d) => d.label);
+  return names.slice(0, 2).join(', ') + (names.length > 2 ? ` +${names.length - 2}` : '');
+}

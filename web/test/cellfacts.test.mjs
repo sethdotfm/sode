@@ -35,7 +35,7 @@ test('names.id is the number that people see, with the router prefix', () => {
 
 test('a Source or Destination shows its ID, the name of the router, its Type and the caption when there is one', () => {
   assert.equal(facts([{ kind: 'source', n: 12, router: 'ra' }], two), 'ID: A.12 | Name: Cam 12 | Type: Source');
-  assert.equal(facts([{ kind: 'destination', n: 4, caption: 'Lobby' }]), 'ID: 5 | Name: Monitor 5 | Type: Destination | Text: Lobby');
+  assert.equal(facts([{ kind: 'destination', n: 4, caption: 'Lobby' }]), 'ID: 5 | Name: Monitor 5 | Type: Destination');
   assert.equal(facts([{ kind: 'source', n: 7 }]), 'ID: 8 | Name: No name | Type: Source');
   assert.equal(facts([{ kind: 'source' }]), 'Name: Not chosen | Type: Source');
 });
@@ -51,7 +51,7 @@ test('a Preset shows its name and scope, a Go to Page cell its Page, and the oth
   assert.equal(facts([{ kind: 'goToPage', page: 'b' }], one, pages), 'Page: Graphics | Type: Go to Page');
   assert.equal(facts([{ kind: 'goToPage', page: 'zz' }], one, pages), 'Page: Page deleted | Type: Go to Page');
   assert.equal(facts([{ kind: 'goToPage' }], one, pages), 'Page: Not chosen | Type: Go to Page');
-  assert.equal(facts([{ kind: 'take', caption: 'GO' }]), 'Type: Take | Text: GO');
+  assert.equal(facts([{ kind: 'take', caption: 'GO' }]), 'Type: Take');
 });
 
 test('several cells show the count, the shared Type or Mixed, and the range of IDs on each router', () => {

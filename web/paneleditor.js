@@ -1,5 +1,7 @@
 // Runs /panels/editor as the signed-in user. runEditor returns the seams the other editor modules use (see the end).
 import { $, on, S, routerData } from './core.js';
+import { selfReload } from './leaveguard.js';
+import { focusHome } from './dialogkeys.js';
 import { newPanelActs, actsSavedNote } from './panelsrules.js';
 import { sessionFetch, jsonCall, startSession } from './sessionkey.js';
 import { namesFrom, NO_NAMES, cellNamesFrom, fixedDestsOf, artLeftOut } from './panelrules.js';
@@ -53,6 +55,7 @@ import { say, noteRoom } from './editorstatus.js';
 import { unroutedCells, unroutedText, saveRefusal, notSaved, needsTake } from './editorsaverules.js';
 import { askNoTake } from './editornotake.js';
 import { createLeave } from './editorleave.js';
+import { copyPanel, holdEditor } from './editorhold.js';
 import { modalOpen } from './modal.js';
 
 const GRID_EDGE = Object.freeze({ members: 'all' });
@@ -67,6 +70,7 @@ const edCall = (what, down) => jsonCall(sessionFetch, { failed: (s) => `${what} 
 
 export async function runEditor() {
   noteRoom($('ed-status'), 'bl-note sode__hint');
+  focusHome(() => ($('ed-live-view').hidden ? $('ed-grid') : document.querySelector('#ed-live-view .sode-gridpanel__scroll')));
   let g = createGrid();
   let loaded = null; // the stored panel being edited; null for a new one
   // The panel's Pages. g is the focused Page (focus, its id), so that entry's cells here are stale: livePages() has
@@ -90,6 +94,7 @@ export async function runEditor() {
   // The save's state for the toolbar: busy while a save runs, failed holds why the last save failed until one works.
   const saveState = { busy: false, failed: '' };
   const paintWatchers = []; // (grid, selection box) after every repaint, for things that sit over the squares
+  let waits = !!editorTarget(location.search).id; // editorhold.js
   const readOnly = () => !!loaded && !loaded.canEdit;
   const fields = () => ({
     settings: edits.settings ?? (loaded || blank).settings ?? {},
@@ -143,7 +148,7 @@ export async function runEditor() {
   };
 
   const nameBox = $('ed-name');
-  const dirty = () => isDirty(loaded || blank, nameBox.value, firstGrid(), edits, livePages());
+  const dirty = () => !waits && isDirty(loaded || blank, nameBox.value, firstGrid(), edits, livePages());
 
   // Every cell edit, on any Page, passes here, so this is where undo records (gridundo.js): one stack for the
   // panel. what names the step on the status line. join makes a run of edits one step. list marks a step that
@@ -179,8 +184,9 @@ export async function runEditor() {
   function editEdges(patch, what) {
     const keys = Object.keys(patch);
     const before = edgeSnap(fields(), keys);
+    // First the step, since the lists that setFields paints read lastStep.
+    if (!sameEdges(before, edgeSnap({ ...fields(), ...patch }, keys))) steps = record(steps, { what, before });
     setFields(patch);
-    if (!sameEdges(before, edgeSnap(fields(), keys))) steps = record(steps, { what, before });
   }
   // The Live Editor's bar shows the status line too, since the editor's own is hidden while it runs.
   const tell = (text, failed = false) => {
@@ -574,7 +580,11 @@ export async function runEditor() {
     if (mine !== opening) return;
     if ($('ed-status').textContent === ROUTERS_UNKNOWN) say('ed-status', '');
     if (!id) {
-      if (boot && (loaded || dirty())) return;
+      if (boot && (loaded || dirty())) {
+        // The edits came before the router names, so the lists still show none.
+        refresh();
+        return fieldsChanged();
+      }
       if (push) leaver.push('panels/editor?new');
       return show(null);
     }
@@ -612,14 +622,14 @@ export async function runEditor() {
     }
     openPanel(id, true);
   });
-  panelsBar(document.querySelector('.sode-ed > .sode-panels__head'), { panels: true, leave: leaver.link });
+  panelsBar(document.querySelector('.sode-ed > .sode-panels__head'), { leave: leaver.link });
 
   // One save at a time. A second Save, Ctrl+S or Live Editor press during a save gets the same answer. So a new panel is
   // never made twice.
   let saving = null;
   // asked: the user already answered the question about the Take button for this save.
   function save(asked = false) {
-    if (leaving) return Promise.resolve(LEFT);
+    if (leaving || waits) return Promise.resolve(LEFT);
     saving ??= checkedSave(asked).finally(() => {
       saving = null;
     });
@@ -814,12 +824,7 @@ export async function runEditor() {
     const mine = ++opening;
     let copy;
     try {
-      copy = await edCall('The copy was not saved', 'Sode did not answer. No copy made.')(`api/v1/panels/${loaded.id}/copy`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{}',
-        noWait: true,
-      });
+      copy = await copyPanel(edCall, loaded.id);
     } catch (e) {
       return say('ed-status', e.message);
     }
@@ -863,7 +868,7 @@ export async function runEditor() {
     leaving = true;
     live.stop();
     document.querySelector('.sode-ed').hidden = true;
-    location.reload();
+    selfReload();
   }
   // Names come from the REST read, which applies the user's Rights. The socket says when the router's names change,
   // so the cells and the Grid lists show a rename at once, as an open panel does.
@@ -898,6 +903,7 @@ export async function runEditor() {
   on('helloCfg', () => !loaded && fieldsChanged());
   startSession();
   show(null);
+  const hold = holdEditor(nameBox, waits);
   // Not awaited: the seams below must exist while the page still waits for a sign-in. Then the sidebar and Find
   // get built, and nothing is left half drawn.
   (async () => {
@@ -909,6 +915,8 @@ export async function runEditor() {
     } catch (err) {
       bootFailed(err);
     }
+    waits = false;
+    hold.end((loaded || blank).name);
   })();
 
   // Seams: Find adds menu items; the sidebars and live update read and replace the grid.
@@ -966,6 +974,8 @@ export async function runEditor() {
     editEdges,
     // Editor undo (true) or redo (false), for the Grid lists and the Live Editor.
     step,
+    // What the next undo takes back: one object for each step.
+    lastStep: () => steps.past.at(-1),
     fixedOn,
     // A panel stored elsewhere (the Share modal). My unsaved parts stay. When someone else changed one of them too, only
     // the new sharing comes in and the old rev stays, so the next save asks. A save that is out ends first. An answer for

@@ -43,7 +43,7 @@ func TestChromeMultiviewKeepsThePip(t *testing.T) {
 	waitRouted(t, a, ana, 5, 3)
 	press(1, 3)
 	press(1, 1)
-	pip := `/(Choose a source for|Changing) DSM1\./.test(document.getElementById('panel-status').textContent)`
+	pip := `/(Choose a source for|is staged for|to|Changing) DSM1\./.test(document.getElementById('panel-status').textContent)`
 	onThePip := func(after string) {
 		t.Helper()
 		b.waitFor(after+" keeps the pip", pip)
@@ -137,7 +137,8 @@ func TestChromeButtonsStayInPlaceTakeCount(t *testing.T) {
 					if c.count == "" {
 						return take + `.textContent === 'Take ` + n + `'`
 					}
-					return take + `.textContent === '` + c.count + `(` + n + `)' && ` + take + `.lastElementChild.getClientRects().length > 0`
+					// A caption with no room is cut in the middle, and its whole text is the name of the button (namefit.js).
+					return `((w) => w.getAttribute('aria-label') || w.textContent)(` + take + `.querySelector('.sode-panel__text')) + ` + take + `.lastElementChild.textContent === '` + c.count + `(` + n + `)' && ` + take + `.lastElementChild.getClientRects().length > 0`
 				}
 				p.waitFor("one route to a pip that this Page does not name", `!`+take+`.disabled && `+says("1"))
 				p.pressHoldsStill("the second route", "main", source, says("2"))

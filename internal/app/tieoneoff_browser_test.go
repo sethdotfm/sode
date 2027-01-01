@@ -53,7 +53,7 @@ func TestChromeTiePickerOneOff(t *testing.T) {
 	b.tieConfirm()
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 3, 11)
-	b.waitFor("the result says Success with the Other route", `(() => { const t = document.getElementById('result').textContent; return t.includes('Success') && t.includes('Via Other route A.6'); })()`)
+	b.waitFor("the result says that it was taken with the Other route", `(() => { const t = document.getElementById('result').textContent; return /routes? taken/.test(t) && t.includes('Via Other route A.6'); })()`)
 	if n := len(a.r().cfg.TieLines); n != 0 {
 		t.Fatalf("%d saved tie lines after the take, want 0", n)
 	}

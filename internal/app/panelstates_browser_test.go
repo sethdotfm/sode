@@ -64,7 +64,7 @@ func TestChromePanelStateWords(t *testing.T) {
 		// A route to a router that is up when it is staged and down before Take.
 		if first {
 			b.eval(`press('destination', 4); press('source', 3); true`)
-			b.waitFor("the route of router B", `!cells('take')[0].disabled && strip(cells('destination')[4]) === 'Next VAN CAM'`)
+			b.waitFor("the route of router B", `!cells('take')[0].disabled && strip(cells('destination')[4]) === 'Staged: VAN CAM'`)
 			stopB()
 			b.waitFor("Take is off, and says why", `cells('take')[0].disabled && cells('take')[0].dataset.sodeTip === 'The router of the staged destination is down.'`)
 			b.eval(`press('clear'); true`)
@@ -87,10 +87,10 @@ func TestChromePanelStateWords(t *testing.T) {
 		b.waitFor(what+": Protected and the source that it has", `strip(cells('destination')[3]) === 'Protected' && cells('destination')[3].querySelector('small').textContent !== ''`)
 
 		b.eval(`press('destination', 1); true`)
-		b.waitFor(what+": viewed is a dashed ring", `cells('destination')[1].dataset.v === '1' && getComputedStyle(cells('destination')[1]).outlineStyle === 'dashed'`)
+		b.waitFor(what+": viewed is a dashed ring", `cells('destination')[1].dataset.v === '1' && getComputedStyle(cells('destination')[1], '::after').outlineStyle === 'dashed'`)
 		still("viewed")
 		b.eval(`press('source', 2); true`)
-		b.waitFor(what+": staged is a word", `strip(cells('destination')[1]) === 'Next STUDIO A HANDH 3' && strip(cells('source')[2]) === 'Next' && fill(cells('source')[2]) === idleSrc[2]`)
+		b.waitFor(what+": staged is a word", `strip(cells('destination')[1]) === 'Staged: STUDIO A HANDH 3' && strip(cells('source')[2]) === 'Staged' && fill(cells('source')[2]) === idleSrc[2]`)
 		still("staged")
 		b.eval(`press('take'); true`)
 		b.waitFor(what+": the take is good", `cells('destination')[1].dataset.result === 'connected' && cells('source')[2].dataset.s === 'current'`)

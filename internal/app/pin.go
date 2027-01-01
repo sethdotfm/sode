@@ -140,7 +140,7 @@ func (a *App) livePinMu(hit *config.User) (config.User, bool) {
 }
 
 // waitWords gives a wait in words, rounded up to whole seconds so it never reads 0. Past 60 seconds it counts minutes
-// ("5 minutes", "1 minute 30 seconds"). The lock shows the error as it is (wrongFeedback in web/lockrules.js), so a Go
+// ("5 minutes", "1 minute 30 seconds"). Each PIN box shows the error as it is, so a Go
 // duration such as "1m30s" would reach the user.
 func waitWords(d time.Duration) string {
 	n := int(math.Ceil(d.Seconds()))

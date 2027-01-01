@@ -233,6 +233,7 @@ Types:
 - **What happened:** `bl-badge::before` always draws a colored square. The owner wants the word, the text color, the edge and the fill to give the status.
 - **What was expected:** A badge modifier with no square.
 - **Workaround:** none since 2026-12-16. The owner chose "Kit wins everywhere" (ADR 0014 addendum), so Sode shows the kit's look as it is.
+- **Update 2026-12-31:** The design review of run 2 asks for this again. The square is also on words that are not a status, such as Administrator, Trusted, Default, Best and Kiosk mode. Sode keeps the kit's square, as the owner chose.
 - **Found by:** agent
 - **Reported:** no
 
@@ -303,7 +304,8 @@ Types:
 - **Where:** web/prepaint.js (`sodeKit.apply` and the first paint)
 - **What happened:** `set` always writes the value to `belay-ui-prefs` and always changes the theme inside a view transition, which runs after the first frame. When the stored copy or a `?theme=` is not the application's theme, the first frame shows the wrong theme and then crossfades. A theme that one page holds (a panel with its own theme) goes into the viewer's stored copy, so the next page paints it first.
 - **What was expected:** An option to apply a value at once (no transition, for the first paint) and an option to apply it for this page only (not stored).
-- **Workaround:** prepaint.js puts `data-theme` on `<html>` before it calls `set`. Its `sodeKit.apply`, the one bridge that device.js calls, writes the viewer's theme back into `belay-ui-prefs` after it gives the kit a held theme.
+- **Also (2026-12-31):** the page under the view transition takes no press for 400 ms. A press then goes to the outermost element.
+- **Workaround:** prepaint.js gives `set` a stand-in for `document.startViewTransition` that makes the change at once. It puts `data-theme` on `<html>` before it calls `set`. Its `sodeKit.apply`, the one bridge that device.js calls, writes the viewer's theme back into `belay-ui-prefs` after it gives the kit a held theme.
 - **Found by:** agent
 - **Reported:** no
 
@@ -767,4 +769,14 @@ Types:
 - **What was expected:** A button for a touch panel with a name area and a badge along the bottom, with text that follows the size of the button.
 - **Workaround:** The Sode-owned part `sode-tile` reads the kit's tokens (ADR 0015 addendum, 2026-12-30). It differs from `panels/SPEC.md` in these points. The confirmed source says "Showing here" and not ACTIVE. The way back says "Back" and not EXIT. A strip with no state is not drawn, and the button's fill goes on through its room. The words are not in capital letters. Its kitlook `ALLOW` entry is "Multiview picker buttons". The cells of the other Buttons panels use the strip and the dashed ring of a viewed destination too.
 - **Found by:** person
+- **Reported:** no
+
+### 2026-12-31 · gap · No look for the open page in an app toolbar
+
+- **Kit version:** 0.2.5
+- **Where:** web/panelsbar.js (`.sode-bar__tools`)
+- **What happened:** The page header has an icon link for each page. The kit gives `aria-current="page"` a look only in `bl-pagination`, not in `bl-toolbar__group`.
+- **What was expected:** A look for `aria-current="page"` on a ghost button in a toolbar.
+- **Workaround:** The group of icons also has the class `bl-pagination`. This is a choice of the overnight run, not confirmed by the owner.
+- **Found by:** agent
 - **Reported:** no

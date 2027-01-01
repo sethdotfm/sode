@@ -44,7 +44,7 @@ Level colors are identity, and level 1's default green is a stated exception to 
 | Staged destination (orange) | `--bl-view`, `--bl-view-idle`, `sode-badge--staged` | A staged destination on the main page and on a Grid: its chip in the Staged list (the `--bl-view-idle` tint), the staged label under a Grid panel destination and the "Staged" badge of a plan item in the Confirm (decision G8). The buttons of a panel do not use it (see Panels). The Take control stays amber | "Staged" |
 | Override (blue, the kit's royal) | `--bl-status-override` (`.sode__stepframe`, `.sode__stepbar`) | Stepped in: the border and bar while a user is stepped in as another user. The kit's override is an override that is in force, and Step in puts aside the user who signed in. The keyboard cursor mark (`sode-cursor`) and the pick rings use it too (owner 2026-12-19) | "Bo stepped in" with Step out in the bar |
 | Busy (the kit's info blue, dashed) | `bl-state-busy` | A Settings Save between the press and the server's answer. Nothing else | "Saving…" in the save bar |
-| No data (purple) | `--bl-status-idle`, `bl-badge--idle`, `bl-dot--idle` | A state that Sode does not know yet: a Router link before its first state comes, router names before Sode reads them, and a bar with no data in the uptime strip. Nothing else is purple | The words ("unknown"), the `circle-minus` state glyph |
+| No data (purple) | `--bl-status-idle`, `bl-badge--idle`, `bl-dot--idle` | A state that Sode does not know yet: a Router link before its first state comes, router names before Sode reads them, and a bar with no data in the uptime strip. Nothing else is purple | The words ("not known"), the `circle-minus` state glyph |
 
 Healthy states are neutral:
 
@@ -106,24 +106,25 @@ Every button is a Belay Lab UI button as it is (ADR 0014, "Kit wins everywhere",
 | Take | `bl-btn--commit` | Every Take with a route to take, and Save while edits are unsaved (not the Presets dialog's Save, see below). Never on a disabled button. The main page's Take with empty boxes is a plain `bl-btn` (owner, 2026-12-21) |
 | Positive finish of a task | `bl-btn--ok` | Only for a finish, such as Approve, Send or Finish |
 | Irreversible action | `bl-btn--danger` | Only for an action that cannot be undone |
-| Cancel | `bl-btn--outline` | Cancel only |
+| Cancel, Close | `bl-btn--outline` | The dismiss button of a dialog (Cancel or Close) only |
 | Icon only | `bl-btn--ghost` with `bl-btn--icon` | One size for all |
 
 `web/test/buttonroles.test.mjs` enforces this table: it lists each use of these classes with its reason. A disabled button never shows amber: `commitLook` in `web/core.js` takes `bl-btn--commit` off while the button is disabled. A button that waits for the server is the kit's `bl-btn--async`, with `bl-btn--loading` while it waits (`loadingLook`), and keeps its label.
 
 
 - `bl-btn` (raised grey): the default. A button that only opens something, steps through a flow or saves nothing.
-- `bl-btn--outline`: Cancel.
+- `bl-btn--outline`: Cancel, and Close in a dialog footer.
 - `bl-btn--commit` (amber): applies unsaved changes, and every Take. It is never on a disabled button. A Save is `bl-btn--commit` while changes are unsaved and a plain `bl-btn` when nothing is unsaved (Settings, the Filters dialog). The Presets dialog's Save is always a plain `bl-btn`, because it is beside Take and sends nothing (owner, 2026-12-21). The panel editor's Save and Retry save are `bl-btn--commit` whenever they take a press. A failed save shows in red in the note, not on the button.
 - `bl-btn--ok` (green, `--bl-confirm`): completes a task. Examples are Approve, Add (a preset from History or the patch boxes), Make key, Send, Export, Copy, Copied and Assign. Open Sode at the end of setup is green too. Finish in the setup wizard and the Lock's Sign in key are green too. The owner must confirm this second job for green (ADR 0014 addendum).
 - `bl-btn--danger` (red): an action that cannot be undone. The owner must confirm this second job for red (ADR 0014 addendum). The files that use it:
   - `web/editorchanged.js`: Load new copy, which drops the unsaved edits of a panel that changed elsewhere.
-  - `web/editorleave.js`: Leave without saving, which drops the unsaved edits of a panel.
+  - `web/editorleave.js`: Discard and exit, which drops the unsaved edits of a panel.
   - `web/editorlib.js`: Delete an icon from the library.
   - `web/editorpagebar.js`: Delete a page and its cells.
   - `web/editortemplates.js`: Confirm delete of a template (the armed Delete).
   - `web/panelkeytab.js`: Rotate, Revoke or Replace a panel's key.
   - `web/panelslist.js`: the armed Delete of a panel (Press again to delete).
+  - `web/importtab.js`: Replace and restore, which replaces what the backup holds.
   - `web/keyview.js`: Confirm revoke of an API key.
   - `web/myclients.js`: Confirm remove of one of My API clients (it deletes the client and its keys at once).
   - `web/presetdialog.js`: Delete a preset in the Presets dialog (the armed Delete, Confirm delete).
@@ -141,9 +142,9 @@ Panel pages (`/panels/<id>`, the Grid panel and the panel editor) keep their col
 |---|---|---|
 | Source cell, idle | The kit's source crosspoint, `bl-xpt--source` (`--bl-source`) | The source name |
 | Destination cell, idle | The kit's destination crosspoint, `bl-xpt--dest` (`--bl-dest`) | The destination name |
-| Current source on a Buttons panel | `--bl-confirm`, solid | The source name; "current" for a screen reader |
-| Viewed destination | A dashed ring in `--bl-text-muted`, with no fill. A solid frame means Showing here | The dashed ring, and the row over the cells |
-| Waits for Take, each button of a panel | A strip in `--bl-commit-fill`, as Take is (owner, 2026-12-30, for the Multiview picker) | "Next", with the source on a destination |
+| Current source on a Buttons panel | `--bl-confirm`, solid | "Showing here" at the bottom of the cell |
+| Viewed destination | A dashed ring in `--bl-text-muted`, with no fill. It ends over a strip that has words. A solid frame means Showing here | The dashed ring, and the row over the cells |
+| Waits for Take, each button of a panel | A strip in `--bl-commit-fill`, as Take is (owner, 2026-12-30, for the Multiview picker) | "Staged", with the source on a destination |
 | Current source on a Multiview Page and a Source Page | A frame and a strip in `--bl-text-strong`, white in dark and black in light. No green on these Pages (ADR 0014 addendum) | "Showing here" |
 | Protected, Sending, each button of a panel | Muted text on the button, no fill | "Protected", "Sending" |
 | Failed, each button of a panel | A strip and a frame in `--bl-status-error` | An x and "Failed" |

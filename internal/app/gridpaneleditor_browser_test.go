@@ -36,7 +36,7 @@ func TestChromeGridPanelEditor(t *testing.T) {
 	b.waitFor("while following, the rows have no Move or Remove, Clear and Add from the router are off, and each list says why", `(() => {
 		const row = document.querySelector('#ed-sources-list li[data-id="0"]');
 		const off = ['up', 'down', 'delete'].every((a) => !row.querySelector('[data-act="' + a + '"]'));
-		return off && !row.querySelector('[data-act="pin"]').disabled && document.getElementById('ed-sources-clear').disabled && document.getElementById('ed-sources-find').disabled
+		return off && !row.querySelector('[data-act="pin"]').disabled && document.getElementById('ed-sources-clear').matches('[aria-disabled="true"]') && document.getElementById('ed-sources-find').disabled
 			&& !document.getElementById('ed-sources-following').hidden && !document.getElementById('ed-destinations-following').hidden;
 	})()`)
 	b.shot("sources")

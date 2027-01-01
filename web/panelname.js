@@ -17,7 +17,7 @@ export function initName(box, rename) {
     box.replaceChildren(b);
     if (named) {
       // The kit's button has a tighter line, which puts text a pixel lower than the label beside it.
-      const text = el('strong', 'bl-text-strong sode-panels__device-name', name);
+      const text = el('span', 'bl-text-muted sode-panels__device-name', name);
       text.addEventListener('click', () => edit(name));
       b.before(text);
     }

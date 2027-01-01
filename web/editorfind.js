@@ -48,6 +48,7 @@ export function initFind(editor) {
   let at = null;
   let rebuilding = false;
   let preview = [];
+  let scrolled = 0; // the list's scroll
   let quiet = false; // the last group fill landed, so no preview of filling it again until the user moves
 
   const input = el('input', 'bl-input');
@@ -176,6 +177,7 @@ export function initFind(editor) {
         return b;
       }),
     );
+    const top = Math.max(scrolled, list.scrollTop);
     list.replaceChildren(
       ...results.slice(0, SHOWN).map((e, i) => {
         const li = el(
@@ -203,6 +205,8 @@ export function initFind(editor) {
     } else if (!results.length) list.append(el('li', 'bl-text-muted sode-find__none', data.names ? 'Nothing matches.' : 'Find needs a signed-in user.'));
     else if (results.length > SHOWN) list.append(el('li', 'bl-text-muted sode-find__none', `${results.length - SHOWN} more`));
     fill.hidden = picked.length < 2;
+    list.scrollTop = top;
+    scrolled = 0;
     list.querySelector('.is-hi')?.scrollIntoView({ block: 'nearest' });
     showPreview();
     fit();
@@ -269,6 +273,8 @@ export function initFind(editor) {
     quiet = !one;
     editor.setGrid(next, { what: 'fill' });
     if (lost) editor.status(allLevelsNote(lost));
+    // The next name that a person types takes the place of this one. Enter again still places the next match.
+    if (document.activeElement === input) input.select();
   }
 
   list.addEventListener('click', (e) => {
@@ -399,6 +405,7 @@ export function initFind(editor) {
   editor.addMenuSection(() => {
     const had = panel.contains(document.activeElement);
     rebuilding = true;
+    scrolled = list.scrollTop;
     preview = []; // the grid has repainted, so the squares the preview changed are gone
     queueMicrotask(() => {
       rebuilding = false;

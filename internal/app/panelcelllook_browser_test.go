@@ -42,10 +42,13 @@ func TestChromePanelCellLook(t *testing.T) {
 			const c = document.querySelector('.sode-panel__cell--destination'), k = c.getBoundingClientRect();
 			const mid = (e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return b.left + b.width / 2; };
 			const now = c.querySelector(':scope > small'), strip = c.querySelector('.sode-tile__state'), say = strip.querySelector('.sode-tile__say'), s = strip.getBoundingClientRect();
-			return Math.abs(mid(c.querySelector('.sode-panel__text')) - mid(now)) < 1 && say.textContent.startsWith('Next ') && say.scrollWidth <= say.clientWidth + 1 &&
+			return Math.abs(mid(c.querySelector('.sode-panel__text')) - mid(now)) < 1 && say.textContent.startsWith('Staged: ') && say.scrollWidth <= say.clientWidth + 1 &&
 				now.getBoundingClientRect().bottom <= s.top + 0.5 && k.bottom - s.bottom < 4 && s.left - k.left < 4 && k.right - s.right < 4; })()`)
 	}
 	lines()
+	b.waitFor("the dashed ring of the viewed destination ends over its strip", `(() => {
+		const c = document.querySelector('.sode-panel__cell--destination'), r = getComputedStyle(c, '::after');
+		return getComputedStyle(c).outlineStyle === 'none' && r.outlineStyle === 'dashed' && Math.abs(parseFloat(r.bottom) - c.querySelector('.sode-tile__state').getBoundingClientRect().height) < 1; })()`)
 
 	// A 16:9 cell caps its text by its height, with the same rule.
 	b.open(srv.URL + "/panels/" + makePanel(t, a, ana, fmt.Sprintf(look, `"settings":{"cellShape":"16:9"},`, simDst, simSrc)))
@@ -94,5 +97,6 @@ func TestChromePanelLandedCheck(t *testing.T) {
 	}
 	b.waitFor("the source stays green and no name moved", `document.querySelectorAll('.sode-panel__cell--source[data-s="current"]').length === 2 && `+names+` === window.names`)
 	b.shot("cleared")
+	b.waitFor("the current source says so in words, and no other source does", `document.querySelectorAll('.sode-panel__cell--source').length === 3 && [...document.querySelectorAll('.sode-panel__cell--source')].every((c) => { const w = c.querySelector('.sode-tile__say'); return (c.dataset.s === 'current') === (w?.textContent === 'Showing here' && getComputedStyle(w).visibility === 'visible'); })`)
 	b.check()
 }

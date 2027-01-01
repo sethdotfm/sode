@@ -12,6 +12,7 @@ import { btn, opt } from './formbits.js';
 import { churnKey, lockoutMs } from './lockrules.js';
 import { isLetter } from './keys.js';
 import { dialogShown } from './dialogkeys.js';
+import { glideTo } from './glide.js';
 import {
   KINDS,
   ALL_ROUTERS,
@@ -125,7 +126,7 @@ function rowNode(r, rt) {
     const no = btn('bl-btn--outline', 'Cancel', () => endAsk(true));
     no.dataset.act = 'cancel';
     const text = el('span', null, `Free the Protect on ${r.label}, every level? ${holdLabel(r.hold)}.`);
-    node.append(el('td', { colSpan: COLS - 2 }, el('div', 'sode__prow-confirm', text, el('span', 'sode__prompt', 'Press', keyEl, 'to confirm', ok, no))));
+    node.append(el('td', { colSpan: COLS - 2 }, el('div', 'sode__prow-confirm', text, el('span', 'sode__prompt', 'Press', keyEl, 'to free.', ok, no))));
     return node;
   }
   if (d) {
@@ -494,6 +495,10 @@ async function openFreeSode(only = '') {
   sayStatus("Freeing Sode's Protects…");
   clearSodeProtects(
     (m) => {
+      if (m.cancelled) {
+        sayStatus('');
+        return later();
+      }
       const prefixOf = (id) => rts.find((r) => r.id === id)?.prefix || '';
       const res = freeResult(m, prefixOf);
       for (const [id, v] of Object.entries(res.per)) {
@@ -516,5 +521,5 @@ on('protectsFor', (uid) => {
   F.router = S.routers.length > 1 ? uid || '' : ALL_ROUTERS;
   F.q = find.value = '';
   draw();
-  requestAnimationFrame(() => host.closest('fieldset')?.scrollIntoView({ block: 'start' }));
+  requestAnimationFrame(() => glideTo(host.closest('fieldset'), 'start'));
 });

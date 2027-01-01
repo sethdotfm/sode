@@ -1,6 +1,7 @@
 // An open panel page is an instance of the panel (docs/panels-design.md, Monitoring). A held stream tells Sode at once when the
 // page closes; the keepalive is the fallback when a proxy or browser will not hold it.
 import { readStr, writeStr } from './store.js';
+import { selfReload } from './leaveguard.js';
 import { KEEPALIVE_MS, deviceFrom, keepaliveBody, streamPath, retryMs, renameTo } from './panelwatchrules.js';
 import { splitLines, assignOf, keylessPath, renameOf, renamedSearch } from './panelassignrules.js';
 import { instanceFrom } from './panellink.js';
@@ -26,7 +27,7 @@ async function hold(open, gate, onAssign, onRename = () => {}, onPublic = () => 
             if (msg) return onAssign(msg);
             const t = lineType(line);
             // Same address, same stored key and name; a Public page asks for a new key at open.
-            if (t === 'reload') return location.reload();
+            if (t === 'reload') return selfReload();
             if (t === 'public') {
               onPublic();
               continue;
@@ -48,7 +49,7 @@ function endOnLeave(stop) {
     'pagehide',
     () => {
       stop();
-      window.addEventListener('pageshow', (e) => e.persisted && location.reload(), { once: true });
+      window.addEventListener('pageshow', (e) => e.persisted && selfReload(), { once: true });
     },
     { once: true },
   );

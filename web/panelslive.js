@@ -2,7 +2,7 @@
 
 // The fields that move while a panel's saved layout stays: refreshOnline paints them without a redraw. The watch
 // fields keep the page's own value, since a read that left before a press on Notify me still has the old one.
-const MONITOR = ['online', 'instances', 'keyless', 'instancesOnline', 'instancesKnown', 'hiddenInstances'];
+const MONITOR = ['online', 'instances', 'keyless', 'instancesOnline', 'instancesKnown', 'instancesLost', 'hiddenInstances'];
 const WATCH = ['watching', 'watchingInstances', 'leftOutInstances'];
 const MOVING = new Set([...MONITOR, ...WATCH]);
 

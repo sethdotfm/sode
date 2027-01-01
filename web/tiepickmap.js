@@ -6,6 +6,7 @@
 
 import { el } from './core.js';
 import { layout as pageLayout } from './layout.js';
+import { glide, GLIDE_MS } from './glide.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 function svg(tag, cls) {
@@ -16,7 +17,6 @@ function svg(tag, cls) {
 // The phone stacks the steps in one scroll of the picker's body and shows no wires (tiepicker.css).
 const stacked = () => pageLayout() === 'phone';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const glide = (now) => (now || calm() ? 'instant' : 'smooth');
 function curve([x1, y1], [x2, y2]) {
   const m = (x1 + x2) / 2;
   return `M${x1},${y1} C${m},${y1} ${m},${y2} ${x2},${y2}`;
@@ -94,10 +94,9 @@ export function tieMap() {
       return !c || c.target == null || Math.abs(l.scrollTop - c.target) <= 1;
     });
 
-  // A wire whose end moves to another row slides its ends there (MOVE_MS), from where it was drawn last. It aims
+  // A wire whose end moves to another row slides its ends there (GLIDE_MS), from where it was drawn last. It aims
   // mostly at where the rows stop when their lists' glides end. It follows the moving rows by FOLLOW only, so it moves
   // a little and never chases a row. The ease is heavy (quintic out).
-  const MOVE_MS = 450;
   const FOLLOW = 0.3;
   const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
   let moving = 0;
@@ -122,12 +121,12 @@ export function tieMap() {
     if (!seg) return;
     let e = ends(k);
     if (e && seg.move) {
-      const t = Math.min(1, (performance.now() - seg.move.t0) / MOVE_MS);
+      const t = Math.min(1, (performance.now() - seg.move.t0) / GLIDE_MS);
       const ease = 1 - (1 - t) ** 5;
       const end = ends(k, true);
       const to = [mix(end[0], e[0], FOLLOW), mix(end[1], e[1], FOLLOW)];
       // A hand scroll during the slide moves the list off its target, so the slide gives up after a while.
-      if (t >= 1 && (still(k) || performance.now() - seg.move.t0 > 4 * MOVE_MS)) seg.move = null;
+      if (t >= 1 && (still(k) || performance.now() - seg.move.t0 > 4 * GLIDE_MS)) seg.move = null;
       else e = [mix(seg.move.from[0], to[0], ease), mix(seg.move.from[1], to[1], ease)];
     }
     seg.last = e;
@@ -202,13 +201,13 @@ export function tieMap() {
     if (!row) return;
     if (stacked()) {
       // An open starts at the top of the steps. The Path box says what is chosen.
-      if (!now) row.scrollIntoView({ block: 'nearest', behavior: glide(now) });
+      if (!now) row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
       return;
     }
     c.spot = spot(c, row);
     const top = row.offsetTop - (c.list.clientHeight - row.offsetHeight) / 2;
     c.target = Math.max(0, Math.min(top, c.list.scrollHeight - c.list.clientHeight));
-    if (Math.abs(c.list.scrollTop - top) > 1) c.list.scrollTo({ top, behavior: glide(now) });
+    if (Math.abs(c.list.scrollTop - top) > 1) glide(c.list, () => c.list.scrollTo({ top, behavior: 'instant' }), { now });
   }
 
   // showStep brings column s into the sideways view, with the same glide.
@@ -217,7 +216,7 @@ export function tieMap() {
     if (!col || stacked()) return;
     const l = col.offsetLeft;
     if (l >= scroll.scrollLeft && l + col.offsetWidth <= scroll.scrollLeft + scroll.clientWidth) return;
-    scroll.scrollTo({ left: l - (scroll.clientWidth - col.offsetWidth) / 2, behavior: glide(now) });
+    glide(scroll, () => scroll.scrollTo({ left: l - (scroll.clientWidth - col.offsetWidth) / 2, behavior: 'instant' }), { now });
   }
 
   // layout follows a change of size: a window, or a row that grew when the fonts came. A list centers again only when

@@ -1,7 +1,7 @@
 // The Undone mark of History rows (undone.js, and how histRows and entryNote use it).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { undoIndex, markFor, groupMark, takeMark, takeLevels } from '../undone.js';
+import { undoIndex, markFor, groupMark, undoneWhy, takeMark, takeLevels } from '../undone.js';
 
 const node = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : node()), apply: () => node(), set: () => true });
 globalThis.document = node();
@@ -33,6 +33,13 @@ test('an undo that confirmed every level marks the take Undone', () => {
   assert.equal(m.text, 'Undone');
   assert.deepEqual(m.by, [2]);
   assert.equal(mark(list, 2), null);
+});
+
+test('an undo that was itself undone does not mark its take', () => {
+  const list = [take(3, { undo: 2 }), take(2, { undo: 1 }), take(1)];
+  assert.equal(mark(list, 1), null);
+  assert.equal(mark(list, 2).text, 'Undone');
+  assert.equal(mark([take(4, { undo: 3 }), ...list], 1).text, 'Undone');
 });
 
 test('an undo that failed on some levels gives Partly undone with the levels that went back', () => {
@@ -76,10 +83,19 @@ test('a stacked row is marked when the undo names any entry of its chain', () =>
   assert.equal(markFor([3], [1, 2], undoIndex(list)), null);
 });
 
+test('Undo is off on an undone take, and on for a stacked row', () => {
+  const undone = markFor([1], [1, 2], undoIndex([take(8, { undo: 1 }), take(1)]));
+  assert.equal(undoneWhy({ undone }), 'Already undone by #8');
+  assert.equal(undoneWhy({ undone, chain: [take(2), take(1)] }), '');
+  assert.equal(undoneWhy({}), '');
+});
+
 test('a Group header counts whole routes', () => {
   const es = [1, 2, 3, 4, 5].map((id) => take(id, { dst: id, levels: [1] }));
-  const marked = (n, state = 'undone') => es.map((e, i) => (i < n ? { ...e, undone: { state } } : e));
+  const marked = (n, state = 'undone') => es.map((e, i) => (i < n ? { ...e, undone: { state, by: [i + 9] } } : e));
   assert.equal(groupMark(marked(5)).text, 'Undone');
+  assert.equal(undoneWhy({ undone: groupMark(marked(5)) }), 'Already undone by #9–#13');
+  assert.equal(undoneWhy({ undone: groupMark(marked(3)) }), '');
   assert.equal(groupMark(marked(3)).text, '3 of 5 undone');
   assert.equal(groupMark(marked(0)), null);
   assert.equal(groupMark(marked(1, 'partly')).text, 'Partly undone');

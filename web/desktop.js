@@ -20,11 +20,13 @@ import {
   whyTip,
   linked,
   setLinkDisabled,
+  showSlot,
 } from './core.js';
+import { tone } from './tones.js';
 import { keyLabel } from './keys.js';
 import { boxRouter, setBoxRouter, wireBoxRouter, ROUTER_CHORD } from './boxrouter.js';
 import { pickBox } from './boxpick.js';
-import { parseList, namedAs, listMatches, missingNote, LIST_MAX } from './boxlist.js';
+import { parseList, namedAs, listMatches, missingNote, noMatchNote, LIST_MAX } from './boxlist.js';
 import { paintConn } from './connview.js';
 import { setOffline } from './windowstate.js';
 import { renderDegraded } from './degradedview.js';
@@ -32,14 +34,16 @@ import { levelBar, allLevels, levelSource, levelsShown } from './levelview.js';
 import { roundLevels } from './levelcorners.js';
 import { levelBox } from './levelbox.js';
 import { levelRouterOf } from './levels.js';
-import { fedBy, bySource, currentlyNodes, pickEnd, fedThroughTies, endShow } from './routes.js';
+import { fedBy, currentlyNodes, underHead, onWords, pickEnd, fedThroughTies, endShow } from './routes.js';
 import { viaMark } from './viaview.js';
 import { scrollTopPref, flipped, setFlip } from './device.js';
+import { glide } from './glide.js';
 import {
   resultNode,
   showResult,
   patchPlan,
   planBlocked,
+  showBlocked,
   planNow,
   planStopped,
   stopWords,
@@ -54,6 +58,7 @@ import {
   VERBS,
   planVerb,
   planSummary,
+  planTakes,
   planRoutes,
   PREVIEW_DRAW,
 } from './plans.js';
@@ -72,14 +77,18 @@ import { desktopKeys } from './desktopkeys.js';
 import { hideHistoryCentre } from './hidehistory.js';
 import { gridShown, toggleGrid, gridRefuses, stagedCount, takeStaged, stagedPlan, dropStaged, takeRoutes, paintTake } from './gridpopup.js';
 import { takeWord } from './gridpanelphone.js';
-import { protectKey } from './protects.js';
+import { protectKey, listHold } from './protects.js';
 import { stopOf } from './mobilenow.js';
 import { tieTake } from './tieflow.js';
 import { guardTieUndo } from './tieundo.js';
 import { guardNext } from './pressguard.js';
 import { picksNow, endNow, sayGone } from './picknow.js';
+import { askWhileStaged } from './leaveguard.js';
+import { giveFocus } from './dialogkeys.js';
+import { keySentence } from './confirmtext.js';
 
 let dsts = [];
+askWhileStaged(() => layout() !== 'phone' && dsts.length > 0);
 const chosen = (d) => dsts.some((x) => sameEnd(x, d));
 const MAX_MATCHES = 100;
 // hold is what the box holds (boxpick.js). list(rt) is the box's list on router rt (routerData); with none, on the box's
@@ -114,6 +123,7 @@ for (const k of ['src', 'dst']) {
     foot: $(`${k}-count`),
     onRender: () => b.all?.sync(),
     outside: (it) => !it.hint && rightsOff(k === 'src' ? 'sources' : 'dsts', it),
+    held: k === 'dst' ? listHold : null,
   });
   b.router = wireBoxRouter(k, $(`${k}-router`), {
     shown: () => routerOfBox(k),
@@ -135,7 +145,7 @@ for (const k of ['src', 'dst']) {
 function typeRouter(k, p, text = '') {
   const b = boxes[k];
   b.hold.type(`${p}.${text}`);
-  b.input.classList.remove('bl-input--invalid');
+  unmark(k);
   if (document.activeElement === b.input) b.cb.refresh();
   else b.cb.close();
   b.router.paint();
@@ -156,7 +166,10 @@ function matchesOf(k) {
     // Routers that the text could start to name come first; Enter still picks the first source or destination.
     const named = hold.isName ? null : hold.router;
     const hints = hold.isName ? [] : routerHints(hold.text);
-    const found = hold.find(k, { def: boxRouter(k), n: MAX_MATCHES, keep: k === 'dst' && dsts.length ? (d) => !chosen(d) : undefined });
+    const def = boxRouter(k);
+    const found = hold.find(k, { def, n: MAX_MATCHES, keep: k === 'dst' && dsts.length ? (d) => !chosen(d) : undefined });
+    if (!found.length && !hints.length && all.length && queryRest(hold.text).trim())
+      return Object.assign([], { note: noMatchNote(k, hold.text, hold.find(k, { def, n: 1 }).length > 0) });
     // The open list covers the router button, so the list names the router that the text names.
     const rt = named != null ? routerData(named) : null;
     const on = rt && `router ${rt.prefix}${rt.title ? ` (${rt.title})` : ''}`;
@@ -211,11 +224,46 @@ function renderConn() {
 }
 needsLink($('patch'));
 
+// While a preset adds routes, the empty box that stopped Add has the reason under it. The line keeps its room for the
+// whole session.
+let needs = '';
+const NEEDS = { src: 'Choose a source.', dst: 'Choose a destination.' };
+function whyLine(k) {
+  const n = el('div', tone('failed', 'note'), NEEDS[k]);
+  showSlot(n, needs === k);
+  return n;
+}
+
+// The error edge of a box that stops a take. A text with no match is said one time.
+function mark(k) {
+  const { input, cb } = boxes[k];
+  input.classList.add('bl-input--invalid');
+  input.setAttribute('aria-invalid', 'true');
+  if (input.value.trim() && !cb.open) cb.refresh();
+  if (presetAdd.active() && !input.value.trim()) {
+    needs = k;
+    renderTally();
+  }
+  const say = cb.note;
+  if (say && $('box-say').textContent !== say) $('box-say').textContent = say;
+}
+function unmark(k) {
+  const { input } = boxes[k];
+  if (needs === k) {
+    needs = '';
+    renderTally();
+  }
+  input.classList.remove('bl-input--invalid');
+  if (!input.hasAttribute('aria-invalid')) return;
+  input.removeAttribute('aria-invalid');
+  $('box-say').textContent = '';
+}
+
 function select(k, it) {
   if (k === 'dst') lastAdd = null;
   const b = boxes[k];
   b.hold.put(it);
-  b.input.classList.remove('bl-input--invalid');
+  unmark(k);
   b.cb.close();
   b.router.paint();
   if (k === 'dst') renderChips();
@@ -267,7 +315,7 @@ function addDst(pick) {
   if (sel.dst) return addAll([sel.dst], true);
   if (!b.cb.open) b.cb.refresh();
   const picks = b.cb.picks();
-  if (!picks.length) b.input.classList.add('bl-input--invalid');
+  if (!picks.length) mark('dst');
   else if (picks[0].hint) typeRouter('dst', picks[0].prefix);
   else addAll(picks, true);
 }
@@ -278,7 +326,7 @@ function addAll(items, more = false) {
   const b = boxes.dst;
   for (const d of items) if (!chosen(d)) dsts.push(d);
   b.hold.put(null);
-  b.input.classList.remove('bl-input--invalid');
+  unmark('dst');
   lastAdd = items.reduce((a, d) => (!a || d.n > a.n ? d : a), null);
   if (!more) b.cb.close();
   else if (!b.cb.drop(chosen)) b.cb.browse(b.list(routerData(routerOfItem(lastAdd))), armed()?.n);
@@ -357,7 +405,8 @@ function renderLast() {
           const next = name === 'Next';
           const b = lastButton(k, name, values[name][k], k === 'lvl' ? values[name].lvlBar : null);
           b.id = `${name.toLowerCase()}-${k}`;
-          setTip(b, `${name} ${what} (${keyLabel(`ctrl+${next ? 'shift+' : ''}${key}`)})${b.disabled ? '. Nothing to fill now.' : ''}`);
+          const full = values[name][k] ? `: ${b.querySelector('.sode__last-text').textContent}` : '';
+          setTip(b, `${name} ${what}${full} (${keyLabel(`ctrl+${next ? 'shift+' : ''}${key}`)})${b.disabled ? '. Nothing to fill now.' : ''}`);
           b.addEventListener('click', () => useLast(k, next));
           b.tabIndex = -1;
           b.addEventListener('mousedown', (e) => e.preventDefault());
@@ -406,13 +455,6 @@ function useLast(k, next = false) {
     lvl.set(t.levels);
     focusBox(lvlInput);
   } else stay();
-}
-
-// Both lists show at the same time, on their own row (the flip swaps them).
-function underHead(text, up) {
-  const arrow = icon(up ? 'arrow-up' : 'arrow-down', false);
-  arrow.classList.add('sode__down-arrow');
-  return el('div', 'sode__under-head', arrow, el('span', 'bl-label sode__label', text));
 }
 
 // on: the levels of d that have the source. `via`: the Via row of a destination that a tie line feeds.
@@ -464,27 +506,19 @@ function renderTally() {
     const through = fedThroughTies(sel.src).map((f) => sendingRow(f.dst, f.levels, f.router, f.row));
     const n = fed.length + through.length;
     srcUnder.replaceChildren(
-      underHead(n ? `Sending to ${n}` : 'Sending'),
-      n ? el('div', 'sode__under-list', ...fed, ...through) : el('div', 'bl-hint sode__hint', 'Not sending to any destination on these levels'),
+      underHead(onWords(n), false, uid),
+      n ? el('div', 'sode__under-list', ...fed, ...through) : el('div', 'bl-hint sode__hint', 'No destination has it on these levels'),
     );
     roundLevels(srcUnder);
   } else srcUnder.replaceChildren();
   const ds = allDsts();
   if (ds.length) {
-    // One source number on two routers is two sources.
-    const srcs = new Set(
-      ds.flatMap((d) =>
-        bySource(d.n, allLevels(), d.router)
-          .filter((r) => (r.via ? r.via.origin : r.src != null && r.src >= 0))
-          .map((r) => (r.via ? `${routerOfItem(r.via.origin)}.${r.via.origin.n}` : `${routerOfItem(d)}.${r.src}`)),
-      ),
-    );
-    dstUnder.replaceChildren(
-      underHead(srcs.size ? `Receiving from ${srcs.size}` : 'Receiving', true),
-      el('div', 'sode__under-list', ...ds.flatMap((d) => currentlyNodes(d, pickSrc, routeView() ? openConfirm : null))),
-    );
+    dstUnder.replaceChildren(...ds.flatMap((d) => currentlyNodes(d, pickSrc, routeView() ? openConfirm : null)));
     roundLevels(dstUnder);
   } else dstUnder.replaceChildren();
+  if (!presetAdd.active()) return;
+  srcUnder.prepend(whyLine('src'));
+  dstUnder.prepend(whyLine('dst'));
 }
 
 const historyView = desktopHistory({
@@ -532,9 +566,11 @@ function focusSearch(k) {
 let confirmBack = null;
 let confirmKeys = false;
 let confirmFromHist = false; // decided at open: rows get redrawn
+let confirmRow = '';
 
 const confirm = keyConfirm({
   verb: planVerb,
+  count: planTakes,
   summary: planSummary,
   now: planNow,
   routes: planRoutes,
@@ -543,7 +579,7 @@ const confirm = keyConfirm({
   stopText: stopWords,
   enter: () => !!S.cfg?.confirmEnter,
   spaceHint: true,
-  prompt: (key) => ['Press ', key, S.cfg.confirmEnter ? ' or Enter' : '', ' to confirm, Esc to cancel.'],
+  prompt: (key, plan) => keySentence(key, plan.verb === 'unprotect' ? 'free' : planVerb(plan), S.cfg.confirmEnter),
   onTake: (p, viaKeys) => {
     // A One Take of the staged routes with the boxes' route (gridpopup.js) clears the boxes as a patch does.
     if (sendTakes(p) && (VERBS[p.verb].resets || p.resets)) clearAll();
@@ -551,7 +587,7 @@ const confirm = keyConfirm({
   },
   onClose: (p, viaKeys) => {
     if (p?.verb === 'patch') toLevels();
-    else focusBack(viaKeys);
+    else focusBack(viaKeys, false);
   },
 });
 
@@ -573,18 +609,19 @@ function boxRoute() {
 // One Take: with staged routes, Take sends them and the boxes' route in one Confirm (gridpopup.js). Boxes with only
 // part of a route stay out of the take, because one box can find an item on the grid (Ctrl+e). An Enter that picks a
 // match only picks it, as with nothing staged. It goes on to the empty box and opens no Confirm. While a preset adds
-// patches (presetadd.js) it adds the boxes' patch, sends nothing and gives { ok, text }. focus false keeps focus where
-// it is (the Grid popup's Take).
-function patchNow(focus = true) {
+// routes (presetadd.js) it adds the boxes' patch, sends nothing and gives { ok, text }. focus false keeps focus where
+// it is (the Grid popup's Take). enter: the press was Enter in a box.
+function patchNow(focus = true, enter = false) {
   const picked = pickTyped();
   if (picked === 'hint') return null;
   if (presetAdd.active()) {
+    if (focus && stopsAt(enter && picked)) return null;
     const r = presetAdd.addPatch(boxPatch(sel.src, allDsts(), lvl));
     if (r.ok) clearAll(focus);
     return r;
   }
   if (stagedCount() && (!picked || boxRoute()) && takeStaged()) return null;
-  tryConfirm();
+  tryConfirm(enter && picked);
   return null;
 }
 
@@ -610,15 +647,15 @@ function clearEverything(focus = true) {
   dropStaged();
   clearAll(focus);
 }
-// Take counts what it sends when that is more than one route (One Take). A plain patch says Take. While a preset adds
-// patches it is Add in the add colour. disabled is for the Grid popup's Take: the page's own stays live, so a press with
+// Take counts what it sends when that is more than one route. While a preset adds routes it is Add in the add colour. disabled is for the Grid popup's Take: the page's own stays live, so a press with
 // empty boxes marks the box to fill. why: the reason that Take is off when Sode knows that the take sends nothing.
 function takeState() {
   const adding = presetAdd.active();
   const box = boxRoute();
   const plan = !adding && linked() ? takePlan(box) : null;
   const stop = plan && stopOf(plan);
-  return { word: adding ? 'Add' : takeWord(takeRoutes(box)), ok: adding, disabled: !adding && !box && !stagedCount(), why: stop?.off ? `${stop.text}.` : '' };
+  const n = plan ? planTakes(plan, stop.prot) : takeRoutes(box);
+  return { word: adding ? 'Add' : takeWord(n), ok: adding, disabled: !adding && !box && !stagedCount(), why: stop?.off ? `${stop.text}.` : '' };
 }
 function paintTakes() {
   const none = nothingToClear();
@@ -649,38 +686,41 @@ function saveAsPreset(back) {
   if (plan) savePreset(plan, back);
 }
 
-function tryConfirm() {
-  if (!S.cfg) return;
+// The first box that stops a take or an Add gets the focus. True when there is one. enterPicked: this Enter picked a
+// match, so the box that is empty now gets no error edge.
+function stopsAt(enterPicked) {
   for (const k of ['src', 'dst']) {
     // Chips alone are fine, but text that matched nothing still stops the patch.
     const b = boxes[k];
     if (!sel[k] && (k === 'src' || !dsts.length || b.input.value.trim())) {
-      b.input.classList.add('bl-input--invalid');
       b.input.focus();
-      return;
+      if (!enterPicked || b.input.value.trim()) mark(k);
+      return true;
     }
   }
-  const levels = lvl.levels();
-  if (!levels) {
-    lvlInput.classList.add('bl-input--invalid');
-    toLevels();
-    return;
-  }
-  openConfirm(patchPlan(sel.src, allDsts(), levels));
+  if (lvl.levels()) return false;
+  lvlInput.classList.add('bl-input--invalid');
+  toLevels();
+  return true;
+}
+
+function tryConfirm(enterPicked = false) {
+  if (!S.cfg || stopsAt(enterPicked)) return;
+  openConfirm(patchPlan(sel.src, allDsts(), lvl.levels()));
 }
 
 function openConfirm(plan) {
   // The Undo of a tie take asks the server first (tieundo.js); it comes back here with the plan to confirm.
   if (guardTieUndo(plan, openConfirm)) return;
   const { block, prot, tie } = planBlocked(plan);
-  if (block) return showResult(block.kind, block.title, block.text, null, block.topic);
+  if (block) return showBlocked(block, plan);
   if (tie) {
     const back = document.activeElement;
     // The pickers come first. In a take of tie routes only, the last picker sends: a send clears the boxes as a patch
     // does. A take with a plain route then opens the confirm.
     return tieTake(plan, prot, {
-      onSent: (p) => (VERBS[p.verb].resets ? clearAll() : back?.isConnected && back.focus()),
-      onClose: () => (plan.verb === 'patch' ? toLevels() : back?.isConnected && back.focus()),
+      onSent: (p) => (VERBS[p.verb].resets ? clearAll() : giveFocus(back)),
+      onClose: () => (plan.verb === 'patch' ? toLevels() : giveFocus(back)),
       confirm: (p, pr) => showConfirm(p, pr, back),
     });
   }
@@ -691,15 +731,23 @@ function showConfirm(plan, prot, back) {
   confirmBack = back;
   confirmKeys = keyMode();
   confirmFromHist = confirmBack === histList || histArea(confirmBack);
+  confirmRow = confirmFromHist ? confirmBack.closest('[data-key]')?.dataset.key : '';
   confirm.open(plan, prot);
 }
 
 // Focus returns to where the confirm opened. Keyboard mode returns only if it was on and the answer came from the
-// keyboard. From History, focus goes to Source and the boxes stay (the row is redrawn).
-function focusBack(viaKeys) {
+// keyboard. After a take from History, focus goes to Source and the boxes stay.
+function focusBack(viaKeys, sent = true) {
   if (confirmKeys && viaKeys) enterKeys();
-  else if (!confirmFromHist && confirmBack?.isConnected) confirmBack.focus();
+  else if (!confirmFromHist) giveFocus(confirmBack);
+  else if (!sent && confirmBack !== histList) giveFocus(againIn(confirmBack));
   else focusBox(boxes.src.input);
+}
+// A draw of History makes new rows, so a button of a row is found again by its row and name.
+function againIn(b) {
+  if (b?.isConnected || !confirmRow) return b;
+  const row = histList.querySelector(`[data-key="${CSS.escape(confirmRow)}"]`);
+  return [...(row?.querySelectorAll('button') || [])].find((x) => x.getAttribute('aria-label') === b.getAttribute('aria-label'));
 }
 
 function clearAll(focus = true) {
@@ -714,7 +762,7 @@ for (const k of ['src', 'dst']) {
   const b = boxes[k];
   b.input.addEventListener('input', () => {
     if (k === 'dst') lastAdd = null;
-    b.input.classList.remove('bl-input--invalid');
+    unmark(k);
     b.cb.refresh();
     b.router.paint();
     renderTally();
@@ -723,6 +771,7 @@ for (const k of ['src', 'dst']) {
   // Focus lists nothing in an empty or confirmed box: its Show all button is there (↓/↑ opens
   // the list too).
   b.input.addEventListener('focus', () => {
+    unmark(k);
     if (!sel[k] && b.input.value.trim()) b.cb.refresh();
     b.all.sync();
   });
@@ -734,7 +783,6 @@ function showList(k, at, keepMoved = false) {
   else b.cb.refresh(keepMoved);
 }
 // A focus on a box scrolls to the top (Settings, This browser).
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 // From down the page, skip the browser's own jump so the scroll animates all the way.
 function focusBox(input) {
   input.focus({ preventScroll: scrollTopPref() });
@@ -742,15 +790,10 @@ function focusBox(input) {
 for (const input of [boxes.src.input, boxes.dst.input, lvlInput]) {
   input.addEventListener('focus', () => {
     input.select();
-    // Not while the Lock goes up or away: the page keeps its scroll. At the top too, as this stops a scroll down to
+    // Not while the Lock goes up or away: the page keeps its scroll. At the top too, as this ends a scroll down to
     // History that started a moment ago (desktophistory.js toHistory).
-    if (active() && scrollTopPref() && !document.documentElement.dataset.sodeLock) {
-      const up = () => window.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
-      const atTop = window.scrollY === 0;
-      up();
-      // A scroll down that started a moment ago can be some pixels on while scrollY is still 0. Then the page stops there.
-      if (atTop) requestAnimationFrame(() => requestAnimationFrame(() => document.activeElement === input && window.scrollY > 0 && up()));
-    }
+    if (active() && scrollTopPref() && !document.documentElement.dataset.sodeLock)
+      glide(document.scrollingElement, () => window.scrollTo({ top: 0, behavior: 'instant' }));
   });
 }
 
@@ -766,6 +809,7 @@ desktopKeys({
   useLast,
   focusBox,
   wantsMatch,
+  mark,
   patchNow,
   clearEverything,
   nothingToClear,
@@ -780,7 +824,10 @@ $('patch').addEventListener('click', () => patchNow());
 $('clear-all').addEventListener('mousedown', (e) => e.preventDefault());
 $('clear-all').addEventListener('click', () => clearEverything());
 on('staged', paintTakes);
-on('presetAdd', paintTakes);
+on('presetAdd', () => {
+  if (!presetAdd.active()) needs = '';
+  renderTally();
+});
 
 on('hello', () => {
   pager.reset();

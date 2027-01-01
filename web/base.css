@@ -491,10 +491,11 @@
 .sode-presetsave .sode-preview__head {
   margin-top: var(--bl-space-4);
 }
-/* Dialog footers (modal.js) follow the kit: Cancel left, confirm right. The kit's space-between puts a lone button on
-   the left, so a lone Close or confirm goes to the right here, in every dialog, with no empty span before it. */
-.sode-foot > :only-child {
-  margin-inline-start: auto;
+/* Dialog footers (modal.js) follow the kit: Cancel or Close at the left, every action at the right. The kit's
+   space-between would put the middle one of three buttons in the middle. The Tie line picker, its confirm and a
+   Confirm after it have their own places (above and tiepicker.css). */
+.bl-modal:not(.sode-tiepick, [data-after-picker]) > .sode-foot > button:first-of-type:not(:last-child) {
+  margin-inline-end: auto;
 }
 /* A row of buttons wider than a narrow window wraps, and no dialog is wider than its window. The confirm stays right. */
 @media (max-width: 599.98px) {
@@ -507,12 +508,6 @@
   .sode-foot > :last-child {
     margin-inline-start: auto;
   }
-}
-/* :only-child counts hidden siblings. A footer whose buttons show by state puts its note first and Close with the
-   other buttons in this group, so Close is on the right alone and left of the confirm. */
-.sode__foot-end {
-  display: flex;
-  gap: var(--bl-space-3);
 }
 /* A staged destination's badge is orange (G8, tones.js). The kit has no badge for --bl-view, so this mixes the fill,
    rim and ink as the kit's own badge tones do; the lamp is currentColor. */
@@ -536,7 +531,8 @@
   font-family: var(--bl-font-num);
   font-size: var(--bl-text-lg);
   height: var(--sode-h-confirm);
-  min-width: 8rem;
+  /* Room for "Take 999" and the key, so a route that a Protect stops changes no width. */
+  min-width: 13rem;
   padding: 0 var(--bl-space-8);
   white-space: nowrap;
 }
@@ -586,6 +582,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-2);
+}
+/* The kit's compact cell has no padding over and under what it holds, so the swatches would touch the row line. */
+.sode-preview__dst:has(> .sode-preview__levels) {
+  padding-block: var(--bl-space-3);
 }
 /* Small swatches, the History bar's size, so a long take stays easy to scan. preview.js gives the column count
    (--sode-swatch-cols), so the rows are even. A cell with less room (a phone at Scale 150) wraps them sooner. */
@@ -641,29 +641,15 @@
   content: "";
   flex-basis: 100%;
 }
-/* A plan item in the take confirm; a Grid panel's confirm uses them too. */
-.sode__plan-item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--bl-space-3);
-  padding: var(--bl-space-4) var(--bl-space-5);
-}
-.sode__plan-head {
-  align-items: baseline;
-  display: flex;
-  gap: var(--bl-space-4);
-}
-.sode__plan-before {
-  display: flex;
-  flex-direction: column;
-  gap: var(--bl-space-3);
-  padding-top: var(--bl-space-3);
-}
 .sode__prompt {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-3);
+}
+.sode__confirm-prompt {
+  flex: none;
+  padding: 0 var(--bl-space-5) var(--bl-space-4);
 }
 /* The churning confirm letter has one size and look everywhere: the Confirm, Grid panel pages, Settings, the panel
    editor and the Lock. No page sets its own. */
@@ -1373,6 +1359,7 @@
 /* At a large Scale its words are wider than a small phone's dialog. */
 .sode__desktop-only-go {
   height: auto;
+  min-height: var(--bl-control-h);
   white-space: normal;
 }
 .sode__settings > :is(.sode__group, .sode__topic)[hidden] {
@@ -1787,12 +1774,20 @@
 /* The kit's button line is as high as its text, so the cut for the ellipsis would cut the tops and tails of the letters.
    Padding in the cut, taken back by the margin, keeps them whole. */
 .sode__last-text {
+  display: flex;
+  min-width: 0;
+}
+.sode__last-name {
   margin-block: calc(var(--bl-space-1) * -1);
   min-width: 0;
   overflow: hidden;
   padding-block: var(--bl-space-1);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.sode__last-more {
+  flex: none;
+  white-space: pre;
 }
 /* The Last chip of Levels: the levels' color bar along the bottom edge, one mark for each level. A level that is off is
    blank. It takes no room from the text, and the chip keeps the one width of all Last and Next chips. */
@@ -1828,10 +1823,11 @@
 }
 
 .sode__my-defaults {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
   gap: var(--bl-space-2);
+}
+/* Under its own field. */
+[data-layout="phone"] .sode__prefgrid:has(.sode__my-defaults) {
+  grid-template-columns: minmax(0, 1fr);
 }
 .sode__my-default {
   align-self: flex-start;
@@ -2067,7 +2063,7 @@
   /* A subgrid takes its own gap, and .sode__field's 4px would replace the grid's. */
   column-gap: var(--bl-space-5);
   display: grid;
-  grid-column: 1 / -1;
+  grid-column: 1 / span 2;
   grid-template-columns: subgrid;
 }
 /* A narrow column (320 px at Scale 150) has no room for three columns: label, select and buttons stack. A container
@@ -2077,6 +2073,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   :root:not([data-layout="phone"]) .sode__prefgrid > .sode__field {
+    grid-column: 1;
     row-gap: var(--bl-space-2);
   }
   /* The section tabs wrap to more rows in place of a sideways scroll, so the search and tabs leave the top as the page

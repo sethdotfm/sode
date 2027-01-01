@@ -257,7 +257,7 @@ func TestChromePhoneLevelsShowTheRoute(t *testing.T) {
 	b.check()
 }
 
-// Go is off, and the line over the picks says why, before the press: a protected destination, a Router lock and a lost
+// Take is off, and the line over the picks says why, before the press: a protected destination, a Router lock and a lost
 // router. A route with one protected level is left out on all its levels. The server still decides.
 func TestChromePhoneGoSaysWhyFirst(t *testing.T) {
 	b := startBrowser(t)
@@ -272,14 +272,14 @@ func TestChromePhoneGoSaysWhyFirst(t *testing.T) {
 	b.phoneOpen(phoneViews[3], srv.URL)
 	phonePick(b)
 	state := `[document.getElementById('m-go').classList.contains('bl-btn--commit'), document.getElementById('m-go').getAttribute('aria-disabled'), document.getElementById('m-why').textContent].join('|')`
-	b.waitFor("Go is on", state+`.startsWith('true|false|Now ')`)
+	b.waitFor("Take is on", state+`.startsWith('true|false|Now ')`)
 	hold := func(name string, on func(bool), words string) {
 		t.Helper()
 		on(true)
-		b.waitFor(name+": Go is off and says "+words, state+` === `+fmt.Sprintf("%q", "false|true|"+words))
+		b.waitFor(name+": Take is off and says "+words, state+` === `+fmt.Sprintf("%q", "false|true|"+words))
 		b.shot(name)
 		on(false)
-		b.waitFor(name+" ends: Go is on", state+`.startsWith('true|false|Now ')`)
+		b.waitFor(name+" ends: Take is on", state+`.startsWith('true|false|Now ')`)
 	}
 	hold("protect", func(on bool) { holdDst(a, uids[0], 2, swp08.KindProtect, on) }, "Protected by device 77")
 	hold("lock", func(on bool) { holdDst(a, uids[0], 2, swp08.KindRouterLock, on) }, "Router lock by device 77")
@@ -290,7 +290,7 @@ func TestChromePhoneGoSaysWhyFirst(t *testing.T) {
 		return [...document.querySelectorAll('#m-picker button')].filter((n) => { const r = n.getBoundingClientRect(), y = r.top + r.height / 2;
 			return r.width && y > box.top && y < box.bottom && !n.contains(document.elementFromPoint(r.left + r.width / 2, y)); }).map((n) => n.textContent.trim()).join(' '); })()`
 	holdDst(a, uids[0], 2, swp08.KindProtect, true)
-	b.waitFor("Go is off", state+`.startsWith('false|true|')`)
+	b.waitFor("Take is off", state+`.startsWith('false|true|')`)
 	explain := func(name string) {
 		t.Helper()
 		for _, v := range phoneViews {
@@ -346,7 +346,7 @@ func TestChromePhoneGoSaysWhyFirst(t *testing.T) {
 	b.waitFor("matches", `!document.getElementById('m-matches').hidden`)
 	b.eval(`document.getElementById('m-go').click(); true`)
 	holdDst(a, uids[0], 2, swp08.KindProtect, true)
-	b.waitFor("Go is on and names DSM1", state+` === 'true|false|A.3 DSM1 left out: Protected by device 77'`)
+	b.waitFor("Take is on and names DSM1", state+` === 'true|false|A.3 DSM1 left out: Protected by device 77'`)
 	b.check()
 }
 
@@ -380,7 +380,7 @@ func TestChromePhoneCurrentlyCard(t *testing.T) {
 	b.check()
 }
 
-// A History row is one line of levels and one of the route. The head has Undo, and a tap opens the actions of a
+// A History row is one line of levels, one of the person and one of the route. The head has Undo, and a tap opens the actions of a
 // row. The filters are behind one button that says when a filter is on.
 func TestChromePhoneHistoryRowOpens(t *testing.T) {
 	b, _, url := phoneApp(t)
@@ -388,8 +388,8 @@ func TestChromePhoneHistoryRowOpens(t *testing.T) {
 	b.phoneTake()
 	b.stillBoxes("#m-recent-list")
 	h := b.eval(`document.querySelector('.sode-m__recent-row').getBoundingClientRect().height`).(float64)
-	if h > 100 {
-		t.Errorf("a closed row is %.0f px high, want 100 or less", h)
+	if h > 112 {
+		t.Errorf("a closed row is %.0f px high, want 112 or less", h)
 	}
 	if bad := b.eval(phoneInView("#m-undo", "#m-filters")).(string); bad != "" {
 		t.Error(bad)

@@ -3,11 +3,11 @@
 import { byText } from './lockrules.js';
 import { byAssistant } from './assistantrules.js';
 import { aiBadge } from './aibadge.js';
-import { el, S, needsLink, numText, srcItem, dstItem, tallyText, chevron, icon, routerData, setTip } from './core.js';
+import { el, S, needsLink, numText, srcItem, dstItem, tallyText, chevron, icon, routerData, setTip, setOff } from './core.js';
 import { viaMark } from './viaview.js';
 import { listStep, addClick, pickOrAdd, keyLabel } from './keys.js';
 import { levelBar, levelText } from './levelview.js';
-import { srcRow, srcEnd, endShow, endButton } from './routes.js';
+import { srcRow, srcEnd, endShow, endButton, onWords, lastKnown } from './routes.js';
 import { fmtClock } from './device.js';
 import { windowAround, growEdge } from './listwindow.js';
 import { beforeGroups, failureGroups, stackBefore } from './history.js';
@@ -23,7 +23,8 @@ let boxSeq = 0;
 // hidden element for the count line. add: + button on every row; canAdd() says whether the list
 // has them now. The array from source can have a note: one line over the rows, also with no rows. With all set,
 // every row is selected, and Enter, Tab and accept give them all to onPickAll. With browse set, it opens as browse()
-// does: no row is picked before a move. addTip: the row +'s tip.
+// does: no row is picked before a move. addTip: the row +'s tip. held(it): the badge of
+// a protected destination, or null.
 export function combobox(
   input,
   menu,
@@ -39,6 +40,7 @@ export function combobox(
     foot = null,
     onRender = null,
     outside = null,
+    held = null,
     onPickAll = null,
     addTip = 'Add and keep searching',
   },
@@ -129,6 +131,8 @@ export function combobox(
         li.classList.add('sode__menu-off');
         li.append(el('span', 'sode__menu-tag', 'Outside rights'));
       }
+      const hold = !it.hint && held?.(it);
+      if (hold) li.append(el('span', 'sode__menu-tag', hold));
       if (it.hint) li.append(el('span', 'sode__menu-tag', 'Router'));
       else if (add && canAdd()) li.append(addButton(it));
       out.push(li);
@@ -296,6 +300,9 @@ export function combobox(
     get open() {
       return matches.length > 0 || !!note;
     },
+    get note() {
+      return note;
+    },
     get moved() {
       return browsed && !browsing;
     },
@@ -353,18 +360,17 @@ export function clickToToggle(row, toggle, skip) {
 
 const UNDO_TIP = 'Restore the Before source';
 export const UNDO_TIP_ALL = 'Restore the Before sources';
-export function undoButton(plan, label, onClick, { text = 'Undo', cls = 'bl-btn bl-btn--sm', tip = UNDO_TIP } = {}) {
+export function undoButton(plan, label, onClick, { text = 'Undo', cls = 'bl-btn bl-btn--sm', tip = UNDO_TIP, why = '' } = {}) {
   const b = el('button', cls, icon('undo-2'), text);
   b.type = 'button';
-  if (planEmpty(plan)) {
+  setTip(b, tip, 'end');
+  if (why) setOff(b, why);
+  else if (planEmpty(plan)) {
     b.disabled = true;
     setTip(b, 'Nothing to undo', 'end');
-  } else {
-    setTip(b, tip, 'end');
-    needsLink(b);
-  }
+  } else needsLink(b);
   b.setAttribute('aria-label', label);
-  b.addEventListener('click', () => onClick(plan));
+  b.addEventListener('click', () => !why && onClick(plan));
   return b;
 }
 
@@ -612,8 +618,8 @@ export function pullToLoad(scroller, box, pager, when) {
 
 // First two as chips, all when open, toggle for the rest. onPick(d) uses one as the destination.
 // fed: destination items. One that a tie line feeds has `via` (its Via row) and shows the Via mark.
-export function feeding(fed, { open, onToggle, onPick, hold = 'mousedown', empty = 'Not feeding any destination' }) {
-  if (!fed.length) return el('div', 'bl-hint sode__hint', empty);
+// uid: the router of the source.
+export function feeding(fed, { open, onToggle, onPick, hold = 'mousedown', uid = '' }) {
   const chip = (d) => {
     const c = el('button', 'bl-btn sode-chip sode-chip--dst', el('span', 'bl-truncate', d.label), ...(d.via ? [' ', viaMark(d.via)] : []));
     c.type = 'button';
@@ -623,7 +629,12 @@ export function feeding(fed, { open, onToggle, onPick, hold = 'mousedown', empty
     return c;
   };
   const shown = open ? fed : fed.slice(0, 2);
-  const out = el('div', 'sode__feed', el('span', 'bl-label sode__label', `Feeding ${fed.length}`), el('div', 'sode__chips', ...shown.map(chip)));
+  const out = el(
+    'div',
+    'sode__feed',
+    el('div', 'sode__under-head', el('span', 'bl-label sode__label', onWords(fed.length)), lastKnown(uid)),
+    fed.length ? el('div', 'sode__chips', ...shown.map(chip)) : null,
+  );
   if (fed.length > 2) {
     const more = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', open ? 'Show less' : `and ${fed.length - 2} others`);
     more.type = 'button';

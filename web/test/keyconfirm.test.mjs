@@ -42,11 +42,11 @@ function fake(tag) {
   return e;
 }
 
-const ids = ['confirm', 'confirm-dialog', 'confirm-title', 'confirm-body', 'confirm-ok', 'confirm-cancel'];
+const ids = ['confirm', 'confirm-dialog', 'confirm-title', 'confirm-body', 'confirm-prompt', 'confirm-ok', 'confirm-cancel'];
 let dom;
 function fakeDocument() {
   dom = new Map(ids.map((id) => [id, fake('div')]));
-  globalThis.document = { getElementById: (id) => dom.get(id) ?? null, createElement: fake, body: fake('body') };
+  globalThis.document = { getElementById: (id) => dom.get(id) ?? null, createElement: fake, body: fake('body'), documentElement: { dataset: {} } };
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 5));
@@ -84,7 +84,8 @@ test('keyConfirm: a supplied plan with a summary from the caller', async () => {
   assert.equal(seen, plan);
   assert.equal(dom.get('confirm').hidden, false);
   assert.equal(dom.get('confirm-title').textContent, 'Confirm take');
-  assert.match(dom.get('confirm-body').textContent, /^stub summaryPress \w$/);
+  assert.equal(dom.get('confirm-body').textContent, 'stub summary');
+  assert.match(dom.get('confirm-prompt').textContent, /^Press \w$/);
   assert.equal(dom.get('confirm-ok').disabled, true, 'locked until the lockout passes');
   await tick();
   assert.equal(dom.get('confirm-ok').disabled, false);

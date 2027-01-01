@@ -21,6 +21,7 @@ import {
   protectUndoable,
   newestProtects,
   foldedNote,
+  dstShown,
 } from './protectrules.js';
 import { groupIds, groupPartial } from './history.js';
 import { noteOwn } from './stepback.js';
@@ -89,6 +90,12 @@ export function holdBadge(h) {
   return b;
 }
 
+// The badge of a protected destination in a match list. null when dst is free.
+export function listHold(dst) {
+  const [h] = stateOf(dst).holds;
+  return h ? el('span', 'bl-badge', icon(holdLook(h).icon), holdWord(h)) : null;
+}
+
 // A Grid name's mark (gridpanelnodes.js paintDstMarks): the first hold's icon and short words, with every hold in
 // the tip. brief: the phone's words, which fit one line of a name. null when n is free.
 export function gridHold(n, brief = false) {
@@ -99,8 +106,13 @@ export function gridHold(n, brief = false) {
   return { icon: holdLook(h).icon, text: brief ? holdWord(h) : holdShort(h) + more, tip: protectedText(p), owner: h.owner };
 }
 
-// The badge Sode's own new Protect gets: it is the signed-in user's, or Sode's with nobody signed in.
-const newHold = () => holdBadge(me ? { mine: true, owner: 'you' } : { sode: true, owner: 'sode', by: '' });
+// The badge of the Protect that a Confirm asks for: the signed-in user's, or Sode's with nobody signed in. Nothing is
+// protected yet, so it says what will be.
+function newHold() {
+  const b = holdBadge(me ? { mine: true, owner: 'you' } : { sode: true, owner: 'sode', by: '' });
+  b.textContent = `Will be ${b.textContent[0].toLowerCase()}${b.textContent.slice(1)}`;
+  return b;
+}
 
 // One Protect action on one or many destinations: one message and one History Group. on: true sets, false frees.
 // protect.dsts is [{dst, undo}], as the wire's protect.dsts (docs/agents/server.md); undo is the History entry or null.
@@ -174,12 +186,12 @@ export const PROTECT_GROUP = {
     return {
       lead: chipOf(f.entries[0]),
       src: null,
-      dst: dsts.length === 1 ? dsts[0] : `${dsts.length} destinations`,
+      dst: dstShown(dsts),
       many: dsts.length > 1 ? dsts : null,
       notes: notes.filter(Boolean),
     };
   },
-  noun: 'destinations',
+  noun: 'row',
   actions(f) {
     const n = f.entries.length;
     const what = f.entries[0].protect === 'set' ? 'Protects' : 'Free Protects';
@@ -408,7 +420,7 @@ onMsg('protectClearResult', onResult);
 const clearing = new Map(); // id → { done, routers }
 // Free Sode's Protects (Settings > Routers > Protects): Critical, so a refusal asks the PIN again and sends once more.
 // routers: the router UIDs to act on (none: every router). done(m) gets the protectClearAllResult, or { ok: false, err }
-// when nothing went.
+// when nothing went, with cancelled after Cancel in the PIN recheck.
 export function clearSodeProtects(done, routers = null) {
   const id = ++seq;
   const msg = { t: 'protectClearAll', id };
@@ -423,7 +435,7 @@ onMsg('protectClearAllResult', (m) => {
   if (m.recheck) {
     import('./recheck.js')
       .then(({ askRecheck }) => askRecheck("Freeing Sode's Protects"))
-      .then((ok) => (ok ? clearSodeProtects(c.done, c.routers) : c.done({ ok: false, err: m.err })));
+      .then((ok) => (ok ? clearSodeProtects(c.done, c.routers) : c.done({ ok: false, cancelled: true })));
     return;
   }
   c.done(m);

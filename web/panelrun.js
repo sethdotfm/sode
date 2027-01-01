@@ -1,6 +1,7 @@
 // Runs one panel: the page /panels/<id>, or embedded in the Live Editor with its own ui and call (no keepalive, no
 // instance). The key is the user's session key, the link's key, or a Public panel's short-lived key (panelpublic.go).
 import { el, emit, on, S, showNote, routerData } from './core.js';
+import { askWhileStaged, selfReload } from './leaveguard.js';
 import { tone } from './tones.js';
 import { sessionFetch, jsonCall, startSession, signInAgain, onSessionKey, nameSessionKey } from './sessionkey.js';
 import { pageUi } from './panelmount.js';
@@ -92,7 +93,7 @@ function makeDoor(seg, ui, embedded, given, run) {
   const comeBack = () => {
     d.backTimer ||= setTimeout(() => {
       markBack(seg);
-      location.reload();
+      selfReload();
     }, backWaitMs());
   };
   const assigned = (msg) => {
@@ -251,6 +252,7 @@ function lookApplier(ui, embedded) {
     }
     ui.title.textContent = p.name;
     for (const n of [ui.grid, ui.ends]) n?.style.setProperty('--panel-fs', look.scale);
+    ui.status.parentElement.style.setProperty('--sode-line-scale', look.scale);
     setTheme(look.theme);
     return look;
   };
@@ -262,6 +264,11 @@ function lookApplier(ui, embedded) {
 // when its feed asks (F.wantsRead), and the small reads of each router every time. The body gets one answer of each
 // kind on item numbers.
 function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
+  // A take that Sode did not answer yet, or did not answer at all.
+  const takeOut = () => {
+    const p = body.pending();
+    return !!(p.busy || p.lost);
+  };
   const feeds = F.makeFeeds(S.wsState === 'up' && !!S.cfg, rights);
   let polling = false;
   let pollAt = 0;
@@ -389,7 +396,7 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
       [tally, ...read.map((x) => x[0])].forEach((t, i) => {
         if (t) feeds.set(all[i], F.readCame(feeds.of(all[i]), t, hellos.get(all[i]), Date.now()));
       });
-      const off = offlineOf({ failed: false, routerUp: anyUp(link) });
+      const off = offlineOf({ failed: false, routerUp: anyUp(link), out: takeOut() });
       showOffline(off);
       if (!drawn && namesRead) await Promise.race([namesRead, new Promise((ok) => setTimeout(ok, NAMES_WAIT_MS))]);
       if (door.ended) return;
@@ -401,7 +408,7 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
     } catch (e) {
       ready = false;
       if (!names.size) body.noNames();
-      if (!onFail(e) && (e.status === undefined || e.status >= 500)) showOffline(offlineOf({ failed: true, routerUp: true }));
+      if (!onFail(e) && (e.status === undefined || e.status >= 500)) showOffline(offlineOf({ failed: true, routerUp: true, out: takeOut() }));
     }
     polling = false;
     feeds.each(F.readEnds);
@@ -467,12 +474,14 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
   let feed = null;
   let wake = null;
   let keep = null;
+  const unguard = embedded ? () => {} : askWhileStaged(() => !!body?.pending().staged);
   door.feature = ''; // the wake lock note, which a good poll keeps on screen.
   // Nothing calls Sode after this: no poll, update check or keepalive.
   const halt = () => {
     door.ended = true;
     timers.forEach(clearInterval);
     stopWatch();
+    unguard();
     feed?.stop();
     body?.stop();
     keep?.stop();

@@ -1,9 +1,9 @@
 // The main page's page header: the kit's app toolbar, the same bar as /panels and /log (panelsbar.js). It shows over
-// the Home and the Settings view. Home needs no Home link. Settings switches the view in this page, so Settings' unsaved-edits
-// rule still applies. The ids grid-open and settings-open are what other code and the browser checks press.
+// the Home and the Settings view. Home and Settings switch the view in this page, so Settings' unsaved-edits rule still
+// applies. The ids grid-open and settings-open are what other code and the browser checks press.
 import { $, el, icon, emit, setTip } from './core.js';
 import { keyLabel } from './keys.js';
-import { panelsBar } from './panelsbar.js';
+import { barTitle, panelsBar } from './panelsbar.js';
 import { showGrid } from './gridpopup.js';
 
 function iconButton(cls, id, name, label) {
@@ -32,4 +32,24 @@ function settingsButton() {
 }
 
 const bar = $('home-bar');
-panelsBar(bar, { panels: true, first: false, settings: settingsButton(), conn: $('conn') });
+const tools = panelsBar(bar, { settings: settingsButton(), conn: $('conn') });
+const home = tools.querySelector('.sode-bar__home');
+home.addEventListener('click', (e) => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  emit('homeKey');
+});
+
+const root = document.documentElement;
+function paintView() {
+  const settings = root.dataset.view === 'settings';
+  barTitle(bar.querySelector('.sode-panels__title'), 'Sode', settings ? 'Settings' : '');
+  for (const [n, now] of [
+    [home, !settings],
+    [$('settings-open'), settings],
+  ])
+    if (now) n.setAttribute('aria-current', 'page');
+    else n.removeAttribute('aria-current');
+}
+new MutationObserver(paintView).observe(root, { attributes: true, attributeFilter: ['data-view'] });
+paintView();

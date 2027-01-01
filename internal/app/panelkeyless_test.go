@@ -89,7 +89,7 @@ func TestKeylessRowsAreNeverStoredFromASavedRead(t *testing.T) {
 	if rec := apiSend(a, "PUT", "/api/v1/panels/"+id, cy, string(back)); rec.Code != 200 {
 		t.Fatalf("save the read back: %d %s", rec.Code, rec.Body.String())
 	}
-	outputOnly := []string{"keyless", "instancesOnline", "instancesKnown", "hiddenInstances", "watchingInstances", "leftOutInstances", "rights"}
+	outputOnly := []string{"keyless", "instancesOnline", "instancesKnown", "instancesLost", "hiddenInstances", "watchingInstances", "leftOutInstances", "rights"}
 	got, _ := a.panels.Get(id)
 	for _, k := range outputOnly {
 		if _, ok := got.Extra[k]; ok {

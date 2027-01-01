@@ -114,7 +114,9 @@ export function createSmartMenu(host, { facts, toGrid, drop, area = viewport, pl
 
   let current = []; // the actions and the items
   let lis = [];
-  let spot = null; // the last placing: { sel, anchor, areas, side }
+  let spot = null; // the last placing: { sel, anchor, areas, side }.
+  // An open Find or Artwork flyout keeps its place, so the next press does not miss.
+  let kept = null; // { panel, side, left, top, menu: { left, top } }
 
   // Ctrl+letter: true when it ran an action or an item. The grid's keydown calls this too.
   const run = (e) => {
@@ -177,7 +179,7 @@ export function createSmartMenu(host, { facts, toGrid, drop, area = viewport, pl
     measured(li, (sub) => {
       sub.style.translate = '';
       const size = { w: sub.offsetWidth, h: sub.offsetHeight };
-      const at = placeSub({ ...spot, item: li.getBoundingClientRect(), menu: root.getBoundingClientRect(), sub: size, gap: GAP });
+      const at = kept?.panel === sub ? kept : placeSub({ ...spot, item: li.getBoundingClientRect(), menu: root.getBoundingClientRect(), sub: size, gap: GAP });
       if (li.dataset.subSide !== at.side) {
         li.dataset.subSide = at.side;
         sub.classList.toggle('bl-menu__sub--left', at.side === 'left');
@@ -259,6 +261,7 @@ export function createSmartMenu(host, { facts, toGrid, drop, area = viewport, pl
         replace();
       });
     };
+    window.addEventListener('resize', () => (kept = null), { signal });
     window.addEventListener('scroll', follow, { capture: true, passive: true, signal });
     window.addEventListener('resize', follow, { signal });
   }
@@ -278,11 +281,22 @@ export function createSmartMenu(host, { facts, toGrid, drop, area = viewport, pl
     const box = { w: root.offsetWidth, h: root.offsetHeight };
     const at = place({ sel, anchor: sel.anchor, box, sub, areas, gap: GAP });
     root.dataset.side = at.side;
-    const { left, top } = held() ?? at;
+    // At a new Scale the menu has a new size, and the kept place can put it past the window.
+    if (kept && (kept.menu.left + box.w > innerWidth || kept.menu.top + box.h > innerHeight)) kept = null;
+    const { left, top } = held() ?? kept?.menu ?? at;
     root.style.left = `${left}px`;
     root.style.top = `${top}px`;
     spot = { sel, anchor: sel.anchor, areas, side: at.side === 'left' ? 'left' : 'right' };
     for (const li of wide) fitSub(li);
+  }
+
+  function keepFlyout() {
+    const li = !root.hidden && lis.find((x) => x._own && x._sub.offsetWidth);
+    if (!li) return null;
+    if (kept?.panel === li._sub) return kept;
+    const at = li._sub.getBoundingClientRect();
+    const menu = root.getBoundingClientRect();
+    return { panel: li._sub, side: li.dataset.subSide, left: at.left, top: at.top, menu: { left: menu.left, top: menu.top } };
   }
 
   // A redraw keeps the focus on the same item, by its label. When that item is gone, the grid gets it. A page's own
@@ -309,6 +323,7 @@ export function createSmartMenu(host, { facts, toGrid, drop, area = viewport, pl
     show(box, acts, items) {
       if (!box) return void this.hide();
       const refocus = keepFocus();
+      kept = keepFlyout();
       current = [...acts, ...items];
       releaseAim();
       root.hidden = false;

@@ -1,6 +1,8 @@
 // The panels page (/panels): a list on the left, the chosen panel on the right. Calls go over /api/v1
 // with the user's session key. The server decides what a user can see and change (canEdit).
+import { focusHome } from './dialogkeys.js';
 import { $, el, icon, on, setTip } from './core.js';
+import { btn, emptyBox } from './formbits.js';
 import { sizeText } from './gridmodel.js';
 import { sessionFetch, jsonCall, startSession, signInAgain, onSessionKey } from './sessionkey.js';
 import { paintOnline, paintOpenNow, openNow, watchBox, sameControl, MON_POLL_MS } from './panelsmon.js';
@@ -17,7 +19,6 @@ import {
   listKey,
   stepPanel,
   afterWatch,
-  emptyText,
 } from './panelsrules.js';
 import { resultStep, mac, keyLabel, ariaKeys } from './keys.js';
 import { openShare } from './panelshare.js';
@@ -35,6 +36,7 @@ import { thumb } from './panelthumb.js';
 import { withChips, noMatchText } from './panelchips.js';
 import { chipRow, panelTags, holdHeight, letGo } from './panelchiprow.js';
 import { liveChange, monitorOf, watchesOf } from './panelslive.js';
+import { glideTo } from './glide.js';
 
 const DISARM_MS = 5000;
 const S = { panels: [], cur: '', stay: false, armed: '', filter: '', me: '', trusted: false, loaded: false, gone: '' };
@@ -97,26 +99,18 @@ function list() {
     nav.append(el('h2', 'bl-label sode-ov__group', g.title));
     for (const p of g.panels) nav.append(row(p));
   }
-  if (all.length) return;
-  const text = S.panels.length ? noMatchText(S.filter, chips.pressed()) : emptyText(S.loaded);
-  if (!text) return;
-  // The kit's empty state: its words, and Clear under them for a Find or chips with no hits.
-  const empty = el('div', 'bl-empty sode-ov__empty', el('p', 'bl-empty__msg', text));
-  if (S.loaded && S.panels.length) {
-    const clear = el('button', 'bl-btn', 'Clear');
-    clear.type = 'button';
-    clear.dataset.clearFind = '';
-    clear.addEventListener('click', () => {
-      const find = $('panels-find');
-      find.value = '';
-      S.filter = '';
-      chips.clear();
-      draw();
-      find.focus();
-    });
-    empty.append(el('div', 'bl-empty__actions', clear));
-  }
-  nav.append(empty);
+  if (all.length || !S.loaded) return;
+  if (!S.panels.length) return nav.append(emptyBox('sode-ov__empty', 'No panels yet', 'Press New panel to make one.'));
+  const clear = btn('', 'Clear', () => {
+    const find = $('panels-find');
+    find.value = '';
+    S.filter = '';
+    chips.clear();
+    draw();
+    find.focus();
+  });
+  clear.dataset.clearFind = '';
+  nav.append(emptyBox('sode-ov__empty', 'No matches', noMatchText(S.filter, chips.pressed()), clear));
 }
 
 function button(label, ico, cls, act, id) {
@@ -142,23 +136,26 @@ function detail(p) {
   box.replaceChildren();
   if (!p && S.gone) box.append(el('p', 'bl-hint', `${S.gone} was deleted, or it is no longer shared with you.`));
   if (!p) return;
-  // The phone keeps Launch and Open now (docs/panels-design.md, Phone and touch).
+  // The phone keeps Open panel and Open now (docs/panels-design.md, Phone and touch).
   const phone = layout() === 'phone';
   const acts = phone ? [] : actionsFor(p);
-  const main = el('div', 'sode-ov__acts-main');
-  main.append(link('Launch', 'play', '', launchHref(p.id), 'mod+enter'));
+  // Three rows of three equal columns: what a person does most, then the ways to give the panel to others, then Delete apart.
+  const rowOf = () => el('div', 'bl-toolbar__group sode-ov__acts-row');
+  const main = rowOf();
+  main.append(link('Open panel', 'play', '', launchHref(p.id), 'mod+enter'));
   if (acts.includes('edit')) main.append(link('Edit', 'pencil', '', editHref(p.id), 'mod+e'));
   if (acts.includes('copy')) main.append(button('Save a copy', 'copy', '', 'copy', p.id));
+  if (acts.includes('share')) main.append(button('Share', 'share-2', '', 'share', p.id));
+  const last = rowOf();
   if (acts.includes('delete')) {
     const armed = S.armed === p.id;
-    main.append(button(armed ? 'Press again to delete' : 'Delete', 'trash-2', `${armed ? 'bl-btn--danger' : 'bl-btn--ghost'} sode-ov__delete`, 'delete', p.id));
+    last.append(button(armed ? 'Press again to delete' : 'Delete', 'trash-2', `${armed ? 'bl-btn--danger' : 'bl-btn--ghost'} sode-ov__delete`, 'delete', p.id));
   }
-  const more = el('div', 'sode-ov__acts-more');
+  const more = rowOf();
   if (acts.includes('push')) more.append(button('Push to panels', 'send', '', 'push', p.id));
   if (!phone && S.me) more.append(button('Send a copy', 'forward', '', 'send', p.id));
   if (!phone && (S.trusted || p.canEdit)) more.append(button('Assign to', 'monitor-smartphone', '', 'assign', p.id));
-  if (acts.includes('share')) more.append(button('Share', 'share-2', '', 'share', p.id));
-  const bar = el('div', 'sode-ov__acts', main, more.childElementCount ? more : null);
+  const bar = el('div', 'sode-ov__acts', ...[main, more, last].filter((x) => x.childElementCount));
   const kv = el(
     'dl',
     'sode-ov__kv',
@@ -223,7 +220,7 @@ function keepPlace(redraw) {
   if (now !== undefined && now !== was) window.scrollBy({ top: now - was, behavior: 'instant' });
 }
 
-const dialogOpen = () => [...document.querySelectorAll('[role="dialog"]')].some((d) => d.getClientRects().length);
+const dialogOpen = () => [...document.querySelectorAll('[role="dialog"]')].some((d) => d.getClientRects().length && !d.closest('.sode-lock:not(.is-on)'));
 // A redraw now would lose a click, or the button that a dialog gives the focus back to.
 const busy = () => pressing() || dialogOpen();
 
@@ -438,10 +435,12 @@ function choose(id) {
 function move(step) {
   const ids = shownIds();
   choose(ids.includes(S.cur) ? stepPanel(ids, S.cur, step) : ids[0] || S.cur);
-  document.querySelector('.sode-ov__item[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+  const item = document.querySelector('.sode-ov__item[aria-current="true"]');
+  if (item) glideTo(item, 'nearest');
 }
 
 export function runPanelsList() {
+  focusHome(() => $('panels-find'));
   chips = chipRow($('panels-chips'), () => {
     S.stay = true;
     holdHeight($('panels-list'));
@@ -464,7 +463,7 @@ export function runPanelsList() {
       e.preventDefault();
       move(step);
     } else if (e.key === 'Enter' && ids.length) {
-      // The highlighted panel is already the chosen one; Enter hands the keyboard to Launch, so the next Enter opens it.
+      // The highlighted panel is already the chosen one; Enter hands the keyboard to Open panel, so the next Enter opens it.
       e.preventDefault();
       if (!ids.includes(S.cur)) choose(ids[0]);
       document.querySelector('#panels-detail a[href]')?.focus();

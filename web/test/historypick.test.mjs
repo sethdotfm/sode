@@ -88,7 +88,7 @@ test('the boxes mode reads the Add from Patch Boxes session and has no Add of it
   };
   let done = 0;
   presetAdd.start({ label: 'Show', rows: () => rows, add, onDone: () => done++ });
-  assert.equal(MODES.boxes.msg(), 'Add patches to “Show”');
+  assert.equal(MODES.boxes.msg(), 'Add routes to “Show”');
   assert.equal(MODES.boxes.addShown, false);
   const patch = { src: { n: 3 }, dsts: [{ n: 5 }], levels: [] };
   assert.equal(presetAdd.addPatch(patch).ok, true);
@@ -97,7 +97,7 @@ test('the boxes mode reads the Add from Patch Boxes session and has no Add of it
   assert.equal(presetAdd.add([{ src: 3, dsts: [5], levels: [] }]).text, 'Already in the preset.');
   assert.equal(MODES.boxes.count(), 'Added 1');
   presetAdd.addPatch(null);
-  assert.equal(MODES.boxes.count(), 'Pick a Source and a Destination first.');
+  assert.equal(MODES.boxes.count(), 'Choose a source and a destination.');
   presetAdd.addPatch(patch);
   assert.equal(MODES.boxes.count(), 'Already in the preset.');
   presetAdd.done();

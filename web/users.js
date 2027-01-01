@@ -96,7 +96,7 @@ const dlg = modal({
   title: 'Manage users',
   cls: 'sode__filters sode__users-dlg',
   body: [tabs.node, usersPanel, clientsTab.node, rightsPanel.node, err],
-  foot: [note, btn('', 'Close', () => closeUsers())],
+  foot: [note, btn('bl-btn--outline', 'Close', () => closeUsers())],
   onEsc: () => closeUsers(),
 });
 
@@ -111,12 +111,15 @@ let loaded = false;
 let lastList = null; // the usersList answer the dialog filled from
 const signing = new Map();
 
-const setNote = (text, error = false) => {
-  note.textContent = text;
-  note.classList.toggle('sode__error-text', error);
+// With nothing else to say, the footer says that the edits still need the page's Save, which the dialog covers.
+const setNote = (text) => {
+  const n = text ? 0 : staged();
+  note.textContent = n ? `${n} ${n === 1 ? 'change' : 'changes'} not saved. Close, then press Save.` : text;
+  note.className = n ? 'bl-text-strong' : 'bl-hint sode__hint';
 };
 function touched() {
   stage.changed();
+  setNote('');
   const r = readRows();
   for (const row of rows.children)
     paintPin(
@@ -270,7 +273,6 @@ onMsg('userSignOutAllResult', (m) => {
   if (m.recheck) {
     askRecheck('Signing a user out everywhere').then((ok) => {
       if (ok) w?.out.click();
-      else fail(m.err);
     });
     return;
   }
@@ -292,6 +294,7 @@ function fill() {
   err.hidden = true;
   if (lastList) stage.adopt(lastList);
   stage.changed();
+  setNote('');
 }
 
 function paintPeople() {
@@ -365,7 +368,7 @@ function closeUsers() {
   isOpen = false;
   clientsTab.shownNow(false);
   dlg.hide();
-  if (back?.isConnected) back.focus();
+  if (back?.isConnected) back.focus({ preventScroll: true });
 }
 manage.addEventListener('click', openUsers);
 
@@ -460,7 +463,7 @@ export function stageGuestTieLines(on) {
 // Edits wait in the dialog until Settings saves them or opens again.
 const staged = () => {
   const src = stage.source;
-  return !!lastList && diffRows(src.base(), src.now()).length > 0;
+  return lastList ? diffRows(src.base(), src.now()).length : 0;
 };
 
 maxInput.addEventListener('input', () => {

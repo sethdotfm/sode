@@ -4,7 +4,7 @@ import { el, on, onMsg, wsSend, sentence, LINK_DOWN, showSlot } from './core.js'
 import { modal } from './modal.js';
 import { expiryFrom, keyNameProblem } from './keyrules.js';
 import { keyRow, secretNode } from './keyview.js';
-import { btn, field, opt } from './formbits.js';
+import { btn, emptyBox, field, opt } from './formbits.js';
 import { pinShow, hidePin } from './pinshow.js';
 import { OWN_SCOPES, clientNameProblem, saveReq, keyReq } from './myclientrules.js';
 import { focusBox } from './dialogkeys.js';
@@ -69,7 +69,7 @@ const dlg = modal({
     keyFirst,
     keyBox,
   ],
-  foot: [note, btn('', 'Close', () => closeClients())],
+  foot: [note, btn('bl-btn--outline', 'Close', () => closeClients())],
   onEsc: () => closeClients(),
 });
 
@@ -152,7 +152,7 @@ onMsg('myClientsResult', (m) => {
             .filter((k) => k.owner.name.toLowerCase() === c.name.toLowerCase())
             .map((k) => keyRow(k, now, () => send({ t: 'myClientKeyRevoke', keyId: k.id, id: ++listSeq }))),
         ])
-      : [el('div', 'bl-empty sode__empty', el('p', 'bl-empty__msg', 'No API clients. Press Make API client to make one.'))]),
+      : [emptyBox('sode__empty', 'No API clients yet', 'Press Make API client to make one.')]),
   );
 });
 for (const t of ['myClientDeleteResult', 'myClientKeyRevokeResult'])

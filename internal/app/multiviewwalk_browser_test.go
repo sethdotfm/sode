@@ -85,7 +85,7 @@ func TestChromeMultiviewKeyboard(t *testing.T) {
 	on("Back to Multiview", "Back to Multiview")
 	enter()
 	on("the pip that was open has the focus", "DSM1, ")
-	b.waitFor("the pip says what is staged", `document.activeElement.getAttribute('aria-label').includes('Next: Replay A')`)
+	b.waitFor("the pip says what is staged", `document.activeElement.getAttribute('aria-label').includes('Staged: Replay A')`)
 	tabKey()
 	on("the next pip", "DSM2")
 	time.Sleep(450 * time.Millisecond)
@@ -149,7 +149,7 @@ const mvLowCells = `(() => {
 		if (!r || r.height < 6 || r.top < box.top || r.bottom > box.bottom + 0.5 || r.left < box.left || r.right > box.right + 0.5 || say.scrollHeight > say.clientHeight + 2) bad.push('staged source of ' + c.textContent);
 	}
 	for (const c of document.querySelectorAll('.sode-pip')) {
-		if (px(c.querySelector('.sode-tile__name')) > px(c.querySelector('.sode-tile__main')) + 0.1) bad.push('name of ' + c.textContent);
+		if (c.querySelector('.sode-tile__name').offsetHeight && px(c.querySelector('.sode-tile__name')) > px(c.querySelector('.sode-tile__main')) + 0.1) bad.push('name of ' + c.textContent);
 	}
 	return bad.join(' | ');
 })()`
@@ -188,7 +188,7 @@ func TestChromeMultiviewLowCells(t *testing.T) {
 		if i == 0 {
 			signInOnPad(b)
 		}
-		b.waitFor("the names", `!document.querySelector('.sode-lock.is-on') && !!document.querySelector('.sode-pip')?.textContent.includes('Stadium cam 10')`)
+		b.waitFor("the names", `!document.querySelector('.sode-lock.is-on') && !!document.querySelector('.sode-pip')?.getAttribute('aria-label')?.includes('Stadium cam 10')`)
 		b.eval(mvCellJS)
 		b.eval(`cell(1, 1).click(); cell(1, 8).click(); cell(4, 1).click(); cell(1, 2).click(); cell(1, 7).click(); true`)
 		what := fmt.Sprintf("%s-8x%d-%d", v.shape, v.rows, v.wide)

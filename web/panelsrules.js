@@ -48,10 +48,6 @@ export function groupPanels(panels, me, trusted, filter = '') {
   return out;
 }
 
-// The empty line of a list with no panel at all (noMatchText in panelchips.js has the filters' line). Blank until the
-// list loads.
-export const emptyText = (loaded) => (loaded ? 'No panels yet. Press New panel to make one.' : '');
-
 export const actionsFor = (p) => (p.canEdit ? ['launch', 'edit', 'share', 'push', 'delete'] : ['launch', 'copy']);
 
 // The server keeps names for Named users only.
@@ -97,6 +93,15 @@ export function deleteStep(armed, id) {
 // The public directory sends the cells as picture, with no contents (internal/app/paneldirectory.go).
 export const thumbCells = (p) => (p.picture ? placed(p.picture, p.rows, p.cols) : cellsIn(p)).map(({ r, c, rs, cs, kind }) => ({ r, c, rs, cs, kind }));
 
+// The squares of the picture that no cell covers, so a merged cell is one shape.
+export function thumbBlanks(p) {
+  const cells = thumbCells(p);
+  const out = [];
+  for (let r = 1; r <= p.rows; r++)
+    for (let c = 1; c <= p.cols; c++) if (!cells.some((x) => r >= x.r && r < x.r + x.rs && c >= x.c && c < x.c + x.cs)) out.push({ r, c });
+  return out;
+}
+
 // A Grid panel's picture: a Source bar at the top, a Destination bar at the side and a diagonal of routes, in three sizes.
 // The page reads no names, so an "all" edge counts as GRID_ALL_ITEMS, which is Large.
 export const GRID_ALL_ITEMS = 256;
@@ -106,25 +111,11 @@ export const GRID_SQUARES = { small: 3, medium: 5, large: 8 }; // keep in step w
 // null for an "all" edge. The public directory sends an edge's count and no members.
 const edgeLength = (edge) => (Array.isArray(edge?.members) ? edge.members.length : (edge?.count ?? null));
 export const gridEdgeCount = (edge) => edgeLength(edge) ?? GRID_ALL_ITEMS;
-export const gridEdgeLabel = (edge) => String(edgeLength(edge) ?? 'ALL');
 export function pictureSize(n) {
   if (n >= GRID_LARGE_FROM) return 'large';
   return n >= GRID_MEDIUM_FROM ? 'medium' : 'small';
 }
-// One character per square, centred. An odd number of spare squares sets half: the tile starts half a square in. The
-// Destination bar reads from the bottom up, so its first character is in the lowest square. A label always fits: more than
-// 2 characters means a Large picture (8 squares).
-function edgeTiles(kind, label, n) {
-  const src = kind === 'source';
-  const chars = [...label];
-  const first = 2 + Math.floor((n - chars.length) / 2);
-  const half = (n - chars.length) % 2 === 1;
-  return chars.map((ch, i) => {
-    const at = src ? first + i : first + chars.length - 1 - i;
-    return { kind, r: src ? 1 : at, c: src ? at : 1, rs: 1, cs: 1, label: ch, half };
-  });
-}
-// most caps the size: the list shows Medium at most, so its rows keep one height. Medium still holds three characters.
+// most caps the size: the list shows Medium at most, so its rows keep one height.
 export function gridThumb(p, most = 'large') {
   const fit = pictureSize(Math.max(gridEdgeCount(p.sources), gridEdgeCount(p.destinations)));
   const size = GRID_SQUARES[fit] > GRID_SQUARES[most] ? most : fit;
@@ -134,12 +125,18 @@ export function gridThumb(p, most = 'large') {
   const cells = [];
   for (let c = 2; c <= cols; c++) cells.push({ r: 1, c, rs: 1, cs: 1, kind: 'source' });
   for (let r = 2; r <= rows; r++) cells.push({ r, c: 1, rs: 1, cs: 1, kind: 'destination' }, { r, c: r, rs: 1, cs: 1, kind: 'on' });
-  const tiles = [...edgeTiles('source', gridEdgeLabel(p.sources), n), ...edgeTiles('destination', gridEdgeLabel(p.destinations), n)];
-  return { size, rows, cols, cells, tiles };
+  return { size, rows, cols, cells };
 }
 
-const edgeSize = (edge, one) => (Array.isArray(edge?.members) ? `${edge.members.length} ${one}${edge.members.length === 1 ? '' : 's'}` : `all ${one}s`);
-export const gridSize = (p) => `Grid, ${edgeSize(p.sources, 'source')} by ${edgeSize(p.destinations, 'destination')}`;
+const edgeSize = (edge, one) => {
+  const n = edgeLength(edge);
+  return n === null ? `all ${one}s` : `${n} ${one}${n === 1 ? '' : 's'}`;
+};
+// The words under a Grid panel's picture: "10 sources, 5 destinations".
+export function gridSize(p) {
+  const text = `${edgeSize(p.sources, 'source')}, ${edgeSize(p.destinations, 'destination')}`;
+  return text[0].toUpperCase() + text.slice(1);
+}
 
 // `acts` `api`, `both` and `public` own an API client and hold keys. `both` falls back to Session mode when the page has
 // no key, and `public` gets a short-lived key for any page. Keep in step with actsHasClient in internal/app/panelstore.go.
@@ -232,15 +229,21 @@ export function stepPanel(ids, cur, step) {
   return ids[Math.min(ids.length - 1, Math.max(0, (i < 0 ? 0 : i) + step))];
 }
 
-// instancesOnline of instancesKnown, hidden ones left out by the server. No instance at all reads Not open, since All
-// offline would say that instances exist.
+const screens = (n) => `${n} ${n === 1 ? 'screen' : 'screens'}`;
+
+// How many screens have the panel open, for the caller (hidden ones are left out by the server). A page that a person closed
+// is not open and no fault. Only a lost link is one.
 export function panelStatus(p) {
   const on = p.instancesOnline || 0;
-  const known = Math.max(p.instancesKnown || 0, on);
-  if (!known) return { text: 'Not open', tone: '' };
-  if (on === known) return { text: 'All online', tone: 'ok' };
-  if (on) return { text: 'Some online', tone: 'warn' };
-  return { text: 'All offline', tone: '' };
+  const lost = p.instancesLost || 0;
+  if (lost) return { text: `${lost} of ${screens(on + lost)} lost`, tone: 'warn' };
+  return on ? { text: `Open on ${screens(on)}`, tone: 'ok' } : { text: 'Not open', tone: '' };
+}
+
+// A bar of 24 hours with a few minutes of record looks like a fault, so it comes after the first hour.
+export function uptimeShows(u) {
+  const start = u.start ? u.from : u.trans?.[0]?.t;
+  return start !== undefined && u.to - start >= 3600e3;
 }
 
 // Every instance Sode knows, then the watched and left-out ones it has not heard from since it started. Hidden ones are left out. Names ignore case.

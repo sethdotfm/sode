@@ -84,7 +84,7 @@ const PAIRS = [
   ['Match lists', main['Match lists (Source, Destination)'], doc['Match lists']],
   ['Presets', main.Presets, doc.Presets],
   ['Presets dialog', main['Presets dialog'], doc['Presets dialog']],
-  ['Preset editor', main['Add from Patch Boxes (in the preset editor)'], doc['Preset editor']],
+  ['Preset editor', main['Add routes from the patch boxes (in the preset editor)'], doc['Preset editor']],
   ['Settings', main.Settings, doc.Settings],
   ['Anywhere', main.Anywhere, doc.Anywhere],
   ['Keyboard mode', main['Keyboard mode (History)'], docLists('Keyboard mode')['']],

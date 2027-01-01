@@ -4,13 +4,14 @@
 import { $, el, on, commitLook } from './core.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
+import { takeWord } from './gridpanelphone.js';
 import { isLetter } from './keys.js';
-import { focusBox, trapTab } from './dialogkeys.js';
+import { focusBox, settleFocus, trapTab } from './dialogkeys.js';
 import { NO_TAKE, onRouterChange, drawnAs, pinFoot, unpin, redrawBody, changeNote } from './confirmlive.js';
 
-// verb(plan) is the word for the title and button; summary(plan, { prot, spaceHint }) the body nodes; prompt(key, plan)
-// the foot's nodes. spaceHint: the
-// undo's follows box says Space ticks it. enter(): Enter also confirms. cfg(): settings with confirmLockoutMs, else
+// verb(plan) is the word for the title and button. count(plan, prot) is how many routes a take sends. summary(plan,
+// { prot, spaceHint }) gives the body nodes, prompt(key, plan) the foot's. spaceHint: the undo's follows box says Space
+// ticks it. enter(): Enter also confirms. cfg(): settings with confirmLockoutMs, else
 // S.cfg. viaKeys: answered from the keyboard. refocus: a close puts focus back where it was. onOpen(body) runs after the
 // body is drawn. now(plan), if given, reads the names of the plan again and gives its prot of now. With it the open
 // confirm shows each change of the router (confirmlive.js). polled: the page polls and has no router events, so it calls
@@ -41,6 +42,7 @@ function browserKey(e) {
 export function keyConfirm({
   prompt,
   verb: verbOf,
+  count = () => 0,
   summary,
   enter = () => false,
   cfg = () => undefined,
@@ -72,6 +74,7 @@ export function keyConfirm({
     if (now) unpin($('confirm-dialog'));
     // A hidden dialog drops focus to body; the caller's onTake or onClose can still move it.
     if (refocus && inside && back?.isConnected) back.focus({ preventScroll: true });
+    settleFocus(back);
     back = null;
     return c;
   }
@@ -89,13 +92,11 @@ export function keyConfirm({
     const off = stopped(plan, prot);
     $('confirm-title').textContent = `Confirm ${verb}`;
     $('confirm-dialog').toggleAttribute('data-after-picker', !!plan.afterPicker);
-    $('confirm-body').replaceChildren(
-      ...nodes,
-      ...[now && note.node(routes(plan, prot), words)].filter(Boolean),
-      el('div', 'sode__prompt', ...(off ? [[stopText(plan, prot), 'Esc to cancel.'].filter(Boolean).join(' ')] : prompt(keyEl, plan))),
-    );
+    $('confirm-body').replaceChildren(...nodes, ...[now && note.node(routes(plan, prot), words)].filter(Boolean));
+    // Not in the body, which scrolls: the sentence is always in view, beside the buttons.
+    $('confirm-prompt').replaceChildren(...(off ? [[stopText(plan, prot), 'Press Esc to cancel.'].filter(Boolean).join(' ')] : prompt(keyEl, plan)));
     onOpen?.($('confirm-body'));
-    $('confirm-ok').replaceChildren(`${verb[0].toUpperCase()}${verb.slice(1)} `, cap);
+    $('confirm-ok').replaceChildren(verb === 'take' ? takeWord(count(plan, prot)) : `${verb[0].toUpperCase()}${verb.slice(1)}`, ' ', cap);
     $('confirm-ok').setAttribute('aria-keyshortcuts', key.toUpperCase());
     $('confirm-ok').disabled = true;
     commitLook($('confirm-ok'));

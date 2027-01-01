@@ -110,10 +110,10 @@ func TestChromePanelTitleLine(t *testing.T) {
 	arranged := func(at string) {
 		b.sameMiddle(at+": the row is on one center line", "#panel-title", "#panel-home a", ".sode-lock__who-bar", "#panel-full")
 		b.waitFor(at+": one text size and one base line for the labels and names", `(() => {
-			const all = ['.sode-panels__tag', '#panel-title', '#panel-instance strong', '.sode-lock__who-name'].map((s) => document.querySelector(s));
+			const all = ['#panel-title', '#panel-instance .sode-panels__device-name', '.sode-lock__who-name'].map((s) => document.querySelector(s));
 			const base = all.map((e) => { const m = document.createElement('span'); m.style.cssText = 'display:inline-block;width:0;height:0'; e.append(m); const y = m.getBoundingClientRect().bottom; m.remove(); return y; });
 			return new Set(all.map((e) => getComputedStyle(e).fontSize)).size === 1 && Math.max(...base) - Math.min(...base) < 0.6; })()`)
-		b.waitFor(at+": the names are in the middle of the window", `(() => { const l = document.querySelector('.sode-panels__tag').getBoundingClientRect().left, r = document.querySelector('#panel-instance svg').getBoundingClientRect().right; return Math.abs((l + r) / 2 - innerWidth / 2) < 4; })()`)
+		b.waitFor(at+": the names are in the middle of the window", `(() => { const l = document.querySelector('#panel-title').getBoundingClientRect().left, r = document.querySelector('#panel-instance svg').getBoundingClientRect().right; return Math.abs((l + r) / 2 - innerWidth / 2) < 4; })()`)
 		x := b.boxes("#panel-home", ".sode-lock__who")
 		if edge, gap := b.tokenPx("#panel-title", "--bl-space-5"), b.tokenPx("#panel-title", "--bl-space-3"); x[0].Left < edge-layoutTol || x[0].Left > edge+layoutTol || x[1].Left-x[0].Right > gap+layoutTol {
 			t.Errorf("%s: the Panels link is at %.2f and the Lock bar at %.2f, want Home's %.2f and one gap of %.2f", at, x[0].Left, x[1].Left, edge, gap)

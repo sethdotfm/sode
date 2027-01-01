@@ -59,9 +59,9 @@ func TestChromeGridPanelEditorChunk(t *testing.T) {
 	b.eval(`const l = document.getElementById('ed-sources-list'); l.scrollTop = l.scrollHeight; true`)
 	b.waitFor("the last source shows at the end of the panel's list", `!!document.querySelector('#ed-sources-list li[data-id="2499"]')`)
 
-	b.waitFor("Clear is off while the list follows the router", `document.getElementById('ed-sources-clear').disabled`)
+	b.waitFor("Clear is off while the list follows the router", `document.getElementById('ed-sources-clear').matches('[aria-disabled="true"]')`)
 	b.eval(`document.getElementById('ed-sources-all').click(); true`)
-	b.waitFor("Follow the router off keeps every source as the panel's own list", `!document.getElementById('ed-sources-all').checked && document.getElementById('ed-sources-state').textContent === '2500' && !document.getElementById('ed-sources-clear').disabled && !document.getElementById('ed-sources-find').disabled`)
+	b.waitFor("Follow the router off keeps every source as the panel's own list", `!document.getElementById('ed-sources-all').checked && document.getElementById('ed-sources-state').textContent === '2500' && !document.getElementById('ed-sources-clear').matches('[aria-disabled="true"]') && !document.getElementById('ed-sources-find').disabled`)
 	b.eval(`document.getElementById('ed-sources-clear').click(); true`)
 	b.waitFor("Clear empties the panel's list and shows the empty state", `document.querySelectorAll('#ed-sources-list li').length === 0 && !document.getElementById('ed-sources-empty').hidden && document.getElementById('ed-sources-acts').hidden && !document.getElementById('ed-sources-all').checked`)
 
@@ -97,7 +97,7 @@ func TestChromeGridPanelEditorChunk(t *testing.T) {
 
 	find("101-140")
 	b.waitFor("the range shows forty rows, from shown number 101", `document.getElementById('ed-sources-shown').textContent.startsWith('40 ') && !!document.querySelector('#ed-sources-router [data-n="100"]:not([hidden])') && !document.querySelector('#ed-sources-router [data-n="99"]:not([hidden])')`)
-	b.waitFor("Add all names the matches", `document.getElementById('ed-sources-add').textContent === 'Add all 40' && !document.getElementById('ed-sources-add').hidden`)
+	b.waitFor("Add all names the matches", `document.getElementById('ed-sources-add').textContent === 'Add all 40' && !document.getElementById('ed-sources-add').disabled`)
 	b.eval(`document.getElementById('ed-sources-add').click(); true`)
 	b.waitFor("Add all appends the range in router order", `(async () => (await `+members+`) === '`+span(100, 139)+`')()`)
 

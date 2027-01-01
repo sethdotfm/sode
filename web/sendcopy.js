@@ -20,16 +20,7 @@ const ui = () =>
     title: 'Send a copy',
     cls: 'bl-modal--sm sode-send',
     body: [el('span', 'bl-label sode__label', 'Send to'), people],
-    // base.css .sode__foot-end: Send hides on the phone, and Close is then on the right alone.
-    foot: [
-      note,
-      el(
-        'span',
-        'sode__foot-end',
-        btn('', 'Close', () => close()),
-        sendBtn,
-      ),
-    ],
+    foot: [btn('bl-btn--outline', 'Close', () => close()), note, sendBtn],
     onEsc: () => close(),
   }));
 let items = null;

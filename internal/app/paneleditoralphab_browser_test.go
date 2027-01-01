@@ -49,7 +49,7 @@ func TestChromeEditorKeyTab(t *testing.T) {
 		t.Run(acts, func(t *testing.T) {
 			b, _, _, id := editorTab(t, `{"name":"Wall","acts":"`+acts+`"}`)
 			b.eval(`document.getElementById('tab-ed-access').click()`)
-			b.waitFor("Share button", `!document.getElementById('ed-share').disabled`)
+			b.waitFor("Share button", `!document.getElementById('ed-share').matches('[aria-disabled="true"]')`)
 			b.eval(`document.getElementById('ed-share').click()`)
 			b.waitFor("key tab", `!!document.querySelector('.sode-ov__share #tab-key')`)
 			first := map[string]string{"session": "people", "api": "key"}[acts]

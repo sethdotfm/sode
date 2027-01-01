@@ -5,6 +5,8 @@
 // initSidebar(editor) takes what runEditor returns.
 import { $, on, S, routerData } from './core.js';
 import { makeTabs } from './tabs.js';
+import { gridCommand } from './gridchords.js';
+import { modalOpen } from './modal.js';
 import { rectOf } from './gridmodel.js';
 import { isGridPanel } from './gridpaneledges.js';
 import { createCellTab } from './editorcell.js';
@@ -12,6 +14,7 @@ import { createPanelTab } from './editorpanel.js';
 import { createAccessTab } from './editoraccess.js';
 import { createEdgeList } from './editorgridlist.js';
 import { createRowClip } from './editorrowclip.js';
+import { glideTo } from './glide.js';
 
 export function initSidebar(ed) {
   const host = $('ed-side');
@@ -95,6 +98,13 @@ export function initSidebar(ed) {
     readLevels();
   });
   $('ed-name').addEventListener('input', () => panel.update());
+  // Undo and redo with the focus on no text field. The grid, the lists and the Live Editor take their own keys first.
+  document.addEventListener('keydown', (e) => {
+    const cmd = gridCommand(e);
+    if ((cmd !== 'undo' && cmd !== 'redo') || e.defaultPrevented || ed.readOnly() || modalOpen() || document.documentElement.dataset.sodeLock) return;
+    e.preventDefault();
+    ed.step(cmd === 'undo');
+  });
   on('hello', readLevels);
   paint();
   readLevels();
@@ -106,7 +116,7 @@ export function initSidebar(ed) {
       const name = $('ed-side-name');
       name.focus({ preventScroll: true });
       name.select();
-      name.scrollIntoView({ block: 'center' });
+      glideTo(name, 'center');
     },
   };
 }

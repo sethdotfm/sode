@@ -29,7 +29,7 @@
 }
 .sode__boxes .bl-btn.sode__patch {
   font-size: var(--bl-text-lg);
-  padding-inline: var(--bl-space-8);
+  padding-inline: var(--bl-space-6);
 }
 /* The arrow, the + and the grid have a large glyph, to suit the tall boxes. */
 .sode__boxes .bl-icon.sode__glyph {
@@ -476,11 +476,6 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
 .sode-home-bar > .sode__conn {
   inset: auto;
   position: relative;
-}
-/* The big title shows the name on Home, so the toolbar does not. Settings opens in the same page and leaves it out too,
-   so the icons keep their place (setup keeps it). The start rule goes with it. */
-:root[data-layout="desktop"]:not([data-sode-setup]) .sode-home-bar > :is(.sode-panels__title, .sode-bar__rule--start) {
-  display: none;
 }
 /* The page starts below the bar (panelsbar.js measures its height, which grows when it wraps). */
 :root[data-layout="desktop"] .sode {

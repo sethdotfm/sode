@@ -64,6 +64,10 @@ func TestChromePanelTextSize(t *testing.T) {
 				b.waitFor(at+": drawn", fmt.Sprintf(`(document.documentElement.dataset.layout === 'phone') === %v && !document.documentElement.dataset.sodeLock && %s`, v.phone, ready))
 				for what, node := range want {
 					px, _ := b.eval(`parseFloat(getComputedStyle(` + node + `).fontSize)`).(float64)
+					// A long name already fills its cell, so a larger step cannot make it larger (web/namefit.js).
+					if what == "a long name under artwork" && px > last[what]-0.5 {
+						continue
+					}
 					if px <= last[what] {
 						t.Errorf("%s: %s is %.2f px, want more than %.2f px of the step below", at, what, px, last[what])
 					}

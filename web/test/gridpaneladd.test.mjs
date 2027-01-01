@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dstNow, srcNow } from '../gridpanelnow.js';
-import { addedLine, noRouteLine, rowsWord } from '../gridpoprules.js';
+import { addedLine, noRouteLine, presetRoutesWord } from '../gridpoprules.js';
 import { presetMarks, pressItems, addPolicy } from '../gridpaneladd.js';
 import { gridKeyAction } from '../gridpanelkeys.js';
 
@@ -64,14 +64,14 @@ test('a source adds every destination on the grid it goes to, one row for each s
 const labels = { src: (n) => `S${n}`, dst: (n) => `D${n}` };
 
 test('the popup says what a click added', () => {
-  assert.equal(addedLine({ kind: 'xp', n: { src: 3, dst: 5 }, items: [{}] }, 1, labels), 'Added S3 to D5.');
-  assert.equal(addedLine({ kind: 'dsts', n: 5, items: [{ src: 3 }], outside: 0 }, 1, labels), 'Added D5 from S3.');
+  assert.equal(addedLine({ kind: 'xp', n: { src: 3, dst: 5 }, items: [{}] }, labels), 'Added S3 to D5.');
+  assert.equal(addedLine({ kind: 'dsts', n: 5, items: [{ src: 3 }], outside: 0 }, labels), 'Added D5 from S3.');
   assert.equal(
-    addedLine({ kind: 'dsts', n: 5, items: [{ src: 3 }, { src: 7 }], outside: 1 }, 2, labels),
+    addedLine({ kind: 'dsts', n: 5, items: [{ src: 3 }, { src: 7 }], outside: 1 }, labels),
     'Added D5 from 2 sources. 1 level left out: the source is not in your Rights.',
   );
-  assert.equal(addedLine({ kind: 'srcs', n: 3, items: [{ dsts: [6] }] }, 1, labels), 'Added S3 to D6.');
-  assert.equal(addedLine({ kind: 'srcs', n: 3, items: [{ dsts: [8, 5] }, { dsts: [6] }] }, 2, labels), 'Added S3 to 3 destinations (2 rows).');
+  assert.equal(addedLine({ kind: 'srcs', n: 3, items: [{ dsts: [6] }] }, labels), 'Added S3 to D6.');
+  assert.equal(addedLine({ kind: 'srcs', n: 3, items: [{ dsts: [8, 5] }, { dsts: [6] }] }, labels), 'Added S3 to 3 destinations.');
 });
 
 test('the popup says why a name added nothing', () => {
@@ -159,6 +159,6 @@ test('the preset rows as grid marks and a count', () => {
   assert.deepEqual([...m.xps], ['3,5', '3,8', '7,5']);
   assert.deepEqual([...m.srcs], [3, 7]);
   assert.deepEqual([...m.dsts], [5, 8]);
-  assert.equal(rowsWord(1), '1 row in the preset');
-  assert.equal(rowsWord(12), '12 rows in the preset');
+  assert.equal(presetRoutesWord(1), '1 route in the preset');
+  assert.equal(presetRoutesWord(12), '12 routes in the preset');
 });

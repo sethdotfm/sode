@@ -122,9 +122,21 @@ func TestChromeButtonsStayInPlacePanels(t *testing.T) {
 		}, ".bl-modal:has(#tpl-save)", "#tpl-save", `!!document.querySelector('.sode-tpl__row')`},
 		{"Editor, the Label selector", stillCell(4, 7, 7, ""), "main", `#ed-cell-label [data-choice="label:top"]`, `document.querySelector('#ed-cell-label [data-choice="label:top"]').getAttribute('aria-pressed') === 'true'`},
 		{"Editor, the Label selector of the Artwork flyout", stillCell(4, 7, 7, "Artwork"), "body", `.sode-arttool [data-choice="label:top"]`, `flyAt() === fly && document.querySelector('#ed-cell-label [data-choice="label:top"]').getAttribute('aria-pressed') === 'true'`},
+		{"Editor, the first letter of a cell's text", func(p stillPage) {
+			stillCell(1, 1, 1, "")(p)
+			p.wait("#ed-cell-caption")
+			p.eval(`document.querySelector('.sode__field:has(> #ed-cell-caption) > label').addEventListener('click', (e) => { e.preventDefault(); const i = document.getElementById('ed-cell-caption'); i.value = 'Q'; i.dispatchEvent(new Event('input', { bubbles: true })); }); true`)
+		}, "#ed-side", ".sode__field:has(> #ed-cell-caption) > label", `document.querySelector('#ed-grid .is-sel')?.textContent.includes('Q') && !document.getElementById('ed-save').disabled`},
 		{"Editor, Show ID", stillCell(1, 1, 1, ""), "main", "label:has(> #ed-cell-showid)", `document.getElementById('ed-cell-showid').checked`},
 		{"Editor, Multi-select", stillCell(1, 1, 2, "Multi-select"), "body", `.sode-ed__menu [data-still=item] .bl-menu__sub li:nth-child(4) .bl-menu__item`, `[...document.querySelectorAll('.sode-ed__sub [aria-current]')].some((x) => x.textContent.includes('Down, then across'))`},
 		{"Editor, Sources follow the router", func(p stillPage) { p.editor(p.grid) }, "main", "label:has(> #ed-sources-all)", `!document.getElementById('ed-sources-all').checked`},
+		{"Editor, Add all", func(p stillPage) {
+			p.editor(p.grid)
+			p.eval(`document.getElementById('ed-sources-all').click(); true`)
+			p.waitFor("its own list", `!document.getElementById('ed-sources-clear').matches('[aria-disabled="true"]')`)
+			p.eval(`document.getElementById('ed-sources-clear').click(); (() => { const f = document.getElementById('ed-sources-find'); f.value = 'cam'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+			p.wait("#ed-sources-add")
+		}, "#ed-sources-col .sode-edge__add", "#ed-sources-add", `/^All \d+ matches are on the panel\. Clear the search to see more\.$/.test(document.getElementById('ed-sources-router-empty').textContent)`},
 		{"Share, Copy link", func(p stillPage) {
 			p.list("share")
 			p.wait(".sode-ov__share .sode-linkrow button")
@@ -134,6 +146,32 @@ func TestChromeButtonsStayInPlacePanels(t *testing.T) {
 			p.wait(".sode-ov__push")
 		}, ".bl-modal:has(.sode-ov__push)", ".sode-ov__people label", `document.querySelector('.sode-ov__push').textContent.includes('1 panel')`},
 	})
+}
+
+// Four fills from Find: the selection moves on each, and the flyout, the menu and the scroll of the list stay.
+func TestChromeButtonsStayInPlaceFind(t *testing.T) {
+	stillRun(t, []stillCase{{"Editor, Find", func(p stillPage) {
+		stillCell(2, 1, 1, "Find")(p)
+		realClick(p.tab, `.sode-ed__menu [data-still=item] > .bl-menu__item`)
+		p.waitFor("the list", `document.querySelectorAll('.sode-ed__menu .sode-find__row').length > 40`)
+		p.eval(`document.querySelector('.sode-ed__menu .sode-find__list').scrollTop = 300; true`)
+		at := `JSON.stringify(['.sode-ed__menu', '.sode-ed__menu .sode-find input', '.sode-ed__menu .sode-find__list'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x, r.y, r.width].map(Math.round); })) + document.querySelector('.sode-ed__menu .sode-find__list').scrollTop`
+		sel := `document.querySelector('#ed-grid .is-sel')?.dataset.c`
+		was := p.eval(at)
+		p.eval(`(() => { const l = document.querySelector('.sode-ed__menu .sode-find__list').getBoundingClientRect(); window.spot = [l.x + 80, l.y + 100]; return true; })()`)
+		spot := p.eval(`spot`).([]any)
+		for i := range 4 {
+			from := p.eval(sel)
+			p.mouse("mouseMoved", spot[0].(float64), spot[1].(float64)+float64(i%2))
+			p.mouse("mousePressed", spot[0].(float64), spot[1].(float64)+float64(i%2))
+			p.mouse("mouseReleased", spot[0].(float64), spot[1].(float64)+float64(i%2))
+			p.waitFor("the next square", fmt.Sprintf(`%s && %s !== %q`, sel, sel, from))
+			p.eval(`new Promise((r) => setTimeout(() => r(true), 150))`)
+			if now := p.eval(at); now != was {
+				p.t.Errorf("fill %d moved Find\nwas %v\nnow %v", i+1, was, now)
+			}
+		}
+	}, "main", "#ed-copylink", `!document.getElementById('ed-status').hidden`}})
 }
 
 // TestChromePanelSignInKeepsCells: a sign-out, and a longer user name after it, move no cell and no header button.

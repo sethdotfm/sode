@@ -51,7 +51,7 @@ const mvStatesJS = sightJS + `(() => {
 })();`
 
 // Each state of a window and a source has its own words, and none moves a button or a word on it. Showing here is only
-// on the source that the router confirms. Next is yellow only while the route waits for Take.
+// on the source that the router confirms. Staged is yellow only while the route waits for Take.
 func TestChromeButtonsStayInPlaceMultiviewStates(t *testing.T) {
 	b := startBrowser(t)
 	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": mvStatesJS})
@@ -122,18 +122,18 @@ func TestChromeButtonsStayInPlaceMultiviewStates(t *testing.T) {
 			b.waitFor("the source that the router has", `stateOf('source', 0) === 'here Showing here'`)
 			cams := evalText(b, `still()`)
 			second := name(1)
-			p.pressHoldsStill("a source", "main", ".sode-panel__cell--source:nth-of-type(2)", `stateOf('source', 1) === 'next Next' && stateOf('source', 0) === 'here Showing here'`)
-			same("Next on a source", cams)
+			p.pressHoldsStill("a source", "main", ".sode-panel__cell--source:nth-of-type(2)", `stateOf('source', 1) === 'next Staged' && stateOf('source', 0) === 'here Showing here'`)
+			same("Staged on a source", cams)
 			b.eval(`press('source', 1); true`)
-			b.waitFor("a second press ends Next", `stateOf('source', 1) === '- '`)
-			same("no Next", cams)
+			b.waitFor("a second press ends Staged", `stateOf('source', 1) === '- '`)
+			same("no Staged", cams)
 			b.eval(`press('source', 1); true`)
-			p.pressHoldsStill("Back", "", ".sode-panel__cell--backToMultiview", `stateOf('destination', 0) === 'next Next: `+second+`'`)
-			same("Next on a window", wall)
+			p.pressHoldsStill("Back", "", ".sode-panel__cell--backToMultiview", `stateOf('destination', 0) === 'next Staged: `+second+`'`)
+			same("Staged on a window", wall)
 			b.eval(`after(450).then(() => { press('destination', 3); press('goToPage'); return true; })`)
 			b.waitFor("the Source Page for a plain Destination cell", `cells('source').length === 3`)
 			b.eval(`after(450).then(() => { press('source', 1); press('backToMultiview'); return true; })`)
-			b.waitFor("Next with no colon", `stateOf('destination', 3) === 'next Next `+second+`'`)
+			b.waitFor("Staged and the source", `stateOf('destination', 3) === 'next Staged: `+second+`'`)
 
 			b.eval(`window.hang = true; press('take'); true`)
 			b.waitFor("on its way", `stateOf('destination', 0) === 'sending Sending: `+second+`' && !document.querySelector('[data-state="next"]')`)

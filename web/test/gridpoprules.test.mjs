@@ -131,7 +131,7 @@ test('the main Take counts the staged routes and the boxes route as one take sen
     { src: 1, dst: 5, levels: [1, 2] },
     { src: 2, dst: 6, levels: [1] },
   ];
-  assert.equal(takeCount([], { src: 9, dsts: [6, 8], levels: [1] }), 0);
+  assert.equal(takeCount([], { src: 9, dsts: [6, 8], levels: [1] }), 2);
   assert.equal(takeCount(staged, null), 2);
   assert.equal(takeCount(staged, { src: 9, dsts: [7, 8], levels: [1] }), 4);
   // The boxes take all the levels of a staged destination: that staged route goes.

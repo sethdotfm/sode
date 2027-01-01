@@ -1,5 +1,6 @@
 // Entry for /panels, /panels/public, /panels/editor and /panels/<id>.
 import { once, connect, S } from './core.js';
+import { selfReload } from './leaveguard.js';
 import './lock.js';
 import './inboxdialog.js';
 import { runPanel } from './panelrun.js';
@@ -48,10 +49,10 @@ function runLinked() {
 // No phone editor (docs/panels-design.md, Phone and touch).
 function editorOnPhone() {
   const head = document.querySelector('.sode-ed > .sode-panels__head');
-  panelsBar(head, { panels: true });
+  panelsBar(head);
   for (const n of document.querySelectorAll('.sode-ed > *')) if (n !== head) n.hidden = true;
   head.after(desktopOnly('edit panels'));
-  onLayout(() => location.reload());
+  onLayout(() => selfReload());
 }
 
 if (!id) showApprovalCards();
@@ -75,7 +76,7 @@ else if (document.getElementById('ed-grid'))
     initNameEdit(initSidebar(editor).renameField);
   });
 else if (document.getElementById('public-list')) {
-  panelsBar(document.querySelector('.sode-panels__head'), { panels: true, own: false });
+  panelsBar(document.querySelector('.sode-panels__head'), { own: false, status: false });
   runDirectory();
 } else {
   panelsBar(document.querySelector('.sode-panels__head'));

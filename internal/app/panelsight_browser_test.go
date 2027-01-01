@@ -45,21 +45,22 @@ func TestChromePanelNeverActsOutOfSight(t *testing.T) {
 	open("take")
 	dead := b.eval(`cells('destination')[1].querySelector('.sode-panel__text').textContent`).(string)
 	b.eval(`press('destination'); true`)
-	b.waitFor("a destination on this Page needs no line", `cells('destination')[0].dataset.s === 'view' && row() === ''`)
+	b.waitFor("the next step", `cells('destination')[0].dataset.s === 'view' && row() === 'Choose a source for DSM1.'`)
 	b.eval(`press('goToPage'); true`)
-	b.waitFor("the Page of the sources names the destination", `cells('source').length === 2 && row() === 'Changing DSM1.'`)
+	b.waitFor("the Page of the sources names the destination", `cells('source').length === 2 && row() === 'Choose a source for DSM1.'`)
 	b.shot("changing")
 	b.eval(`press('source'); true`)
-	b.waitFor("Take has no count, since the line names the route", take+` === 'Take' && !cells('take')[0].disabled`)
+	src := b.eval(`cells('source')[0].querySelector('.sode-panel__text').textContent`).(string)
+	b.waitFor("Take has no count, since the line names the route", fmt.Sprintf(`%s === 'Take' && !cells('take')[0].disabled && row() === '%s is staged for DSM1. Press Take.'`, take, src))
 	b.eval(`press('goToPage', 1); true`)
-	b.waitFor("a Page that names nothing counts the one route", take+` === 'Take 1'`)
+	b.waitFor("a Page that names nothing counts the one route", fmt.Sprintf(`%s === 'Take 1' && row() === 'Staged: %s to DSM1. Press Take 1.'`, take, src))
 	b.shot("take-1")
 	b.eval(`press('goToPage'); press('goToPage'); press('destination', 1); true`)
 	b.waitFor("the Page of the destinations names both", `cells('destination').length === 2 && `+take+` === 'Take'`)
 	b.eval(`press('goToPage'); true`)
-	b.waitFor("one route is for a destination that this Page does not name", fmt.Sprintf(`row() === 'Changing %s.' && %s === 'Take 1'`, dead, take))
+	b.waitFor("one route is for a destination that this Page does not name", fmt.Sprintf(`row() === 'Choose a source for %s. Staged: %s to DSM1. Press Take 1.' && %s === 'Take 1'`, dead, src, take))
 	b.eval(`press('source', 1); true`)
-	b.waitFor("two routes", take+` === 'Take 2'`)
+	b.waitFor("two routes", fmt.Sprintf(`row() === 'Changing %s. 2 routes are staged. Press Take 2.' && %s === 'Take 2'`, dead, take))
 
 	b.eval(`press('take'); true`)
 	failed := fmt.Sprintf(`row().includes('Failed on %s: no confirmation from router')`, dead)
@@ -78,7 +79,7 @@ func TestChromePanelNeverActsOutOfSight(t *testing.T) {
 	b.eval(`press('goToPage'); true`)
 	b.waitFor("another Page keeps it", `cells('destination').length === 2 && `+lost)
 	b.eval(`press('destination'); true`)
-	b.waitFor("a press on a destination ends it", `row() === ''`)
+	b.waitFor("a press on a destination ends it", `row().startsWith('Choose a source for DSM1.') && !document.querySelector('#panel-status.bl-note--error')`)
 
 	open("instant")
 	b.eval(`press('destination'); press('goToPage'); true`)
@@ -173,9 +174,42 @@ func TestChromeButtonsStayInPlacePanelRow(t *testing.T) {
 				signed = true
 			}
 			b.waitFor("the panel", `cells('preset')[0]?.disabled === false && cells('source')[0].textContent.includes('Zoom') && !document.querySelector('.sode-lock.is-on') && document.fonts.status === 'loaded'`)
-			p.pressHoldsStill(fmt.Sprintf("%s, %d", look.name, s.w), "main", ".sode-panel__cell--preset", `/^Changing .+\.$/.test(row()) && /12/.test(cells('take')[0].textContent)`)
-			p.pressHoldsStill(fmt.Sprintf("%s, %d, Clear", look.name, s.w), "main", ".sode-panel__cell--clear", `row() === '' && !/12/.test(cells('take')[0].textContent)`)
+			p.pressHoldsStill(fmt.Sprintf("%s, %d", look.name, s.w), "main", ".sode-panel__cell--preset", `/^Changing .+ 12 routes are staged\. Press Take 12\.$/.test(row()) && /12/.test(cells('take')[0].textContent)`)
+			p.pressHoldsStill(fmt.Sprintf("%s, %d, Clear", look.name, s.w), "main", ".sode-panel__cell--clear", `row() === 'Choose a preset.' && !/12/.test(cells('take')[0].textContent)`)
 		}
 	}
+	b.check()
+}
+
+// A window whose route waits is in the line on the Page of another window, and after Take the line says what is on. The
+// line has about the size of a cell name.
+func TestChromePanelStepLine(t *testing.T) {
+	b := startBrowser(t)
+	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": sightJS})
+	a := simApp(t, startSim(t))
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	waitNamesAndTally(t, a, ana)
+	cams := fmt.Sprintf(`{"r":1,"c":1,"kind":"source","n":%d},{"r":1,"c":2,"kind":"source","n":%d},{"r":2,"c":1,"kind":"backToMultiview"},{"r":2,"c":4,"kind":"take"}`, simSrc, simSrc+1)
+	id := makePanel(t, a, ana, fmt.Sprintf(`{"name":"Wall","rows":2,"cols":4,"settings":{"mode":"take","multiview":true,"askInstanceName":false},"pages":[
+		{"id":"wall","cells":[{"r":1,"c":1,"kind":"destination","n":%d,"page":"cams"},{"r":1,"c":2,"kind":"destination","n":%d,"page":"cams"},{"r":2,"c":4,"kind":"take"}]},
+		{"id":"cams","cells":[%s]}]}`, simDst, sightDeadDst, cams))
+	b.open(srv.URL + "/panels/" + id)
+	signInOnPad(b)
+	b.waitFor("the names", `cells('destination')[0]?.textContent.includes('DSM1') && row() === 'Choose a window to change.' && !document.querySelector('.sode-lock.is-on')`)
+	b.waitFor("the line has the size of a name", `(() => { const px = (n) => parseFloat(getComputedStyle(n).fontSize), line = document.querySelector('#panel-status span'), name = document.querySelector('.sode-tile__main');
+		return getComputedStyle(line).fontWeight >= 700 && Math.abs(px(line) / px(name) - 1) < 0.25; })()`)
+	b.eval(`press('destination'); press('source'); true`)
+	b.waitFor("the route of this window", `/^.+ is staged for DSM1\. Press Take\.$/.test(row())`)
+	b.eval(`press('backToMultiview'); press('destination', 1); true`)
+	b.waitFor("the window of the staged route, on the Page of another", `/^Choose a source for .+\. Staged: .+ to DSM1\. Press Take 1\.$/.test(row()) && cells('take')[0].textContent === 'Take 1'`)
+	b.shot("other window")
+	b.eval(`press('take'); true`)
+	b.waitFor("what the take changed", `row().endsWith(' is now in DSM1.')`)
+	if b.eval(`after(6000).then(() => row().endsWith(' is now in DSM1.'))`) != true {
+		t.Errorf("a clock took the result off the line: %v", b.eval(`row()`))
+	}
+	b.eval(`press('source'); true`)
+	b.waitFor("the next press ends it", `!row().includes('is now in')`)
 	b.check()
 }

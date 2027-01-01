@@ -14,7 +14,10 @@ func asGrid(b *tab, all bool) {
 	b.eval(`document.getElementById('ed-set-type-grid').click(); true`)
 	b.waitFor("the lists show", `!!document.getElementById('ed-sources-col')?.offsetParent`)
 	if all {
-		b.eval(`for (const k of ['sources', 'destinations']) { const s = document.getElementById('ed-' + k + '-all'); s.click(); s.click(); } true`)
+		b.eval(`for (const k of ['sources', 'destinations']) { const s = document.getElementById('ed-' + k + '-all'); s.click(); } true`)
+		// Off before the names of the router are here would keep an empty list.
+		b.waitFor("both lists have the router's items", `['sources', 'destinations'].every((k) => !!document.querySelector('#ed-' + k + '-list li[data-id]'))`)
+		b.eval(`for (const k of ['sources', 'destinations']) document.getElementById('ed-' + k + '-all').click(); true`)
 		b.waitFor("both lists hold every router item, not following", `!document.getElementById('ed-sources-all').checked && !document.getElementById('ed-destinations-all').checked && document.getElementById('ed-sources-following').hidden && document.getElementById('ed-destinations-following').hidden`)
 	}
 }

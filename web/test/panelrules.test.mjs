@@ -105,7 +105,7 @@ test('only whole cells inside the grid are drawn, and the first of two that over
 
 test('error text names the Source and Destination the way the cells do', () => {
   const n = namesFrom({ numberOffset: 0, sources: [{ n: 4, name: 'CAM 5' }], destinations: [{ n: 0, name: 'MON A' }] });
-  assert.equal(errorText({ code: 'no-destination' }, n), 'Select a destination first');
+  assert.equal(errorText({ code: 'no-destination' }, n), 'Choose a destination first.');
   assert.equal(errorText({ code: 'protected', dst: 0 }, n), 'MON A is protected');
   assert.equal(errorText({ code: 'no-common-levels', src: 4, dst: 0 }, n), 'CAM 5 and MON A have no level in common');
   assert.equal(
@@ -157,6 +157,8 @@ test('the page is offline when Sode does not answer or the router link is down, 
     'Sode cannot reach the router. Presses send nothing, so the routes on the router stay as they are. Sode connects again by itself. If it does not, tell your engineer.',
   );
   assert.equal(router.title, 'Offline');
+  // A take that is out can have reached the router, so the text does not say that the routes stay.
+  assert.match(offlineOf({ failed: true, routerUp: true, out: true }).detail, /last take is not confirmed.*send nothing now/);
   // Both down: the page cannot see the router, so the text names Sode.
   assert.equal(offlineOf({ failed: true, routerUp: false }).detail, server);
 });

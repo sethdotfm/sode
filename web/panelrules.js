@@ -238,7 +238,7 @@ function whyText(err, names, windows) {
     case 'nothing-to-undo':
       return 'Nothing to undo';
     case 'no-destination':
-      return windows ? 'Choose a window first' : 'Select a destination first';
+      return windows ? 'Choose a window first.' : 'Choose a destination first.';
     case 'protected':
       return `${names.destination(err.dst)} is protected`;
     case 'across-routers':
@@ -277,14 +277,15 @@ export function undoneText(u, names) {
 }
 
 // For the person at the panel, who cannot see a Server link: what happened, that the routes are safe, and what to do.
-const offlineText = (what, who) =>
-  `${what} Presses send nothing, so the routes on the router stay as they are. ${who} connects again by itself. If it does not, tell your engineer.`;
+// out: a take left before the link went, so nobody knows if the router has it.
+const offlineText = (what, who, out) =>
+  `${what} ${out ? 'Your last take is not confirmed, so look at its destination when the panel is back. Presses send nothing now.' : 'Presses send nothing, so the routes on the router stay as they are.'} ${who} connects again by itself. If it does not, tell your engineer.`;
 
 // No answer from Sode wins: with no answer the router link is unknown.
 // server: the Server link is down, so Sode does not serve the Docs either.
-export function offlineOf({ failed, routerUp }) {
-  if (failed) return { title: 'Offline', server: true, detail: offlineText('Sode does not answer.', 'This page') };
-  if (!routerUp) return { title: 'Offline', detail: offlineText('Sode cannot reach the router.', 'Sode') };
+export function offlineOf({ failed, routerUp, out = false }) {
+  if (failed) return { title: 'Offline', server: true, detail: offlineText('Sode does not answer.', 'This page', out) };
+  if (!routerUp) return { title: 'Offline', detail: offlineText('Sode cannot reach the router.', 'Sode', out) };
   return null;
 }
 

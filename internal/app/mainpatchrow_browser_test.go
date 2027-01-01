@@ -70,7 +70,7 @@ func TestChromeMainPatchRow(t *testing.T) {
 		t.Errorf("the Last chip's text is %v px, want --bl-text-xs (%v px)", got, want)
 	}
 	b.sameHeight("every box head", ".sode__boxes .sode__box-head")
-	b.noClip("Last 0–10", `[data-last="lvl"] .sode__last-text`)
+	b.noClip("Last 0–10", `[data-last="lvl"] .sode__last-name`)
 
 	// The gaps of the row.
 	b.gapX("Levels to Take", "--bl-space-6", "#lvl", "#patch")
@@ -121,7 +121,7 @@ func TestChromeMainPatchRow(t *testing.T) {
 	// On a narrow window the Levels Last chip keeps room for "Last 0–10".
 	size(1100, 900)
 	b.waitFor("1100 px", `innerWidth === 1100`)
-	b.noClip("Last 0–10 at 1100 px", `[data-last="lvl"] .sode__last-text`)
+	b.noClip("Last 0–10 at 1100 px", `[data-last="lvl"] .sode__last-name`)
 
 	// At 3840x2160 the Levels text box stops at 19rem (desktop.css: 18rem, or 9 picks and All levels), and Take keeps its gap.
 	size(3840, 2160)

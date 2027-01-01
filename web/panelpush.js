@@ -1,6 +1,6 @@
 // The Push modal on the panels page. The server decides who can push to what and keeps a checkpoint of every target first.
 import { el, icon, whyTip } from './core.js';
-import { btn, check, opt } from './formbits.js';
+import { btn, check, emptyBox, labeled, opt } from './formbits.js';
 import { question } from './modal.js';
 import { makeTabs } from './tabs.js';
 import {
@@ -49,15 +49,14 @@ export function openPush(panel, ctx) {
 
   const targets = el('div', 'sode-ov__people');
   const pushBtn = btn('sode-ov__push', [icon('send'), ' Push']);
-  const pushHint = el('p', 'bl-hint sode__hint');
+  const pushHint = el('p', 'bl-hint sode__hint sode-ov__why');
   pushHint.setAttribute('role', 'status');
   const pushTab = el(
     'div',
     'sode-ov__tabbody',
     el('p', 'bl-hint sode__hint', "Push copies this panel's layout to the panels you tick. Each panel keeps a checkpoint of what it had."),
     targets,
-    el('div', 'sode-ov__acts', pushBtn),
-    pushHint,
+    el('div', 'sode-ov__do', pushBtn, pushHint),
   );
 
   function paintTargets() {
@@ -101,17 +100,16 @@ export function openPush(panel, ctx) {
   setSel.setAttribute('aria-label', 'Checkpoint set');
   const setPush = btn('', [icon('send'), ' Push set']);
   const setDel = btn('bl-btn--ghost sode-ov__delete-set', [icon('trash-2'), ' Delete set']);
-  const setHint = el('p', 'bl-hint sode__hint');
+  const setHint = el('p', 'bl-hint sode__hint sode-ov__why');
   const nameIn = el('input', 'bl-input');
   nameIn.setAttribute('aria-label', 'Set name');
   nameIn.placeholder = 'Set name';
   nameIn.autocomplete = 'off';
-  const scopeSel = el('select', 'bl-select');
-  scopeSel.setAttribute('aria-label', 'Who can use the set');
+  const scopeSel = el('select', { class: 'bl-select', id: 'panel-set-scope' });
   scopeSel.append(opt('me', 'Me'), ...(ctx.trusted ? [opt('everyone', 'Everyone')] : []));
   const incl = check(`Include ${panel.name}`, { checked: true });
   const saveSet = btn('', [icon('copy-plus'), ' Save as a set'], null, 'panel-set-save');
-  const saveHint = el('p', 'bl-hint sode__hint');
+  const saveHint = el('p', 'bl-hint sode__hint sode-ov__why');
   const setsTab = el(
     'div',
     'sode-ov__tabbody',
@@ -120,11 +118,11 @@ export function openPush(panel, ctx) {
       'bl-hint sode__hint',
       'A checkpoint set keeps one saved layout per panel, so one Push gives each panel its own. Tick panels on the Push tab to pick some, or leave them unticked to push all of a set.',
     ),
-    el('div', 'sode-ov__acts', el('span', 'bl-select-wrap', setSel), setPush, setDel),
-    setHint,
-    el('h2', 'sode-ov__sub', 'New set'),
-    el('div', 'sode-ov__acts', nameIn, el('span', 'bl-select-wrap', scopeSel), incl.label, saveSet),
-    saveHint,
+    el('div', 'sode-ov__fields', el('span', 'bl-select-wrap', setSel), setHint),
+    el('div', 'sode-ov__do', setPush, setDel),
+    el('h3', 'bl-section__title', 'New set'),
+    el('div', 'sode-ov__fields', nameIn, labeled('panel-set-scope', 'Save for', el('span', 'bl-select-wrap', scopeSel)), incl.label),
+    el('div', 'sode-ov__do', saveSet, saveHint),
   );
 
   function paintSets() {
@@ -159,7 +157,7 @@ export function openPush(panel, ctx) {
   function paintCps() {
     cpList.replaceChildren();
     if (cps === null) return cpList.append(el('p', 'bl-hint sode__hint', 'Loading…'));
-    if (!cps.length) return cpList.append(el('div', 'bl-empty sode__empty', el('p', 'bl-empty__msg', 'No checkpoints. Each Push and restore makes one.')));
+    if (!cps.length) return cpList.append(emptyBox('sode__empty', 'No checkpoints yet', 'Each Push and each restore makes one.'));
     for (const c of cps) {
       const b = btn('bl-btn--sm', [icon('rotate-ccw'), ' Restore']);
       b.dataset.cp = c.id;
@@ -230,7 +228,7 @@ export function openPush(panel, ctx) {
     title: `Push ${panel.name}`,
     cls: 'bl-modal--md sode-ov__share',
     body: [tabs.node, ...items.map((i) => i.panel)],
-    foot: [note, btn('sode-ov__close', 'Close', () => q.close(null))],
+    foot: [note, btn('bl-btn--outline sode-ov__close', 'Close', () => q.close(null))],
   });
   const { root } = q;
   // A push reloads the list behind the modal, which replaces the opener.

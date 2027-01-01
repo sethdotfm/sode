@@ -105,8 +105,17 @@ The five looks that it needs are a choice of the overnight run, and the owner ha
 - Green is not used on a Multiview Page and a Source Page (run 1 spec, 2026-12-30). The owner approved the picture of these Pages on 2026-12-30. The current source there has a frame in the strongest text color and the words "Showing here". This is for the source that the router confirms.
 - Other panels keep green for the current source and for a good Result.
 - The orange of a viewed or staged destination is on no button of a panel (hard rules 5 to 8, 2026-12-31). See the last addendum of ADR 0015.
-- The orange of a viewed or staged destination and the Role colors of Source, Destination and Preset are not on these buttons either. The Take color is: "Next" has the fill of Take. The Role colors are a choice of the overnight run, not confirmed by the owner.
+- The orange of a viewed or staged destination and the Role colors of Source, Destination and Preset are not on these buttons either. The Take color is: "Staged" has the fill of Take. The Role colors are a choice of the overnight run, not confirmed by the owner.
 - ADR 0015 has the part (`sode-tile`).
+
+## Addendum (2026-12-31): The Lock holds nothing back
+
+The owner asked for an audit of the motions: they "can also be pointless delay" (docs/research/motion-2026-12-31.md). The motion of the pre-refresh Lock stays, with these changes. They are choices of the overnight run, not confirmed by the owner.
+
+- The page takes each press and key in the first frame of the way out. "Welcome" shows while the Lock fades, not before it.
+- The frame, the blur and the site name keep 1.5 times the time, about 1 s. The owner's target for a motion is 1 s (2026-12-31): "Too fast and it breaks the point."
+- The pad fades in with the frame, not after it.
+- The chip slides in with the frame. On the way out it is in its place at once.
 
 ## What does not change
 

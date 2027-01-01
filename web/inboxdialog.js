@@ -51,14 +51,6 @@ const note = el('span', { class: 'bl-hint sode__hint', id: 'inbox-note', role: '
 const acceptBtn = btn('', 'Accept', () => accept(), 'inbox-accept');
 const backBtn = btn('', 'Back', () => endReview());
 acceptBtn.hidden = backBtn.hidden = true;
-// base.css .sode__foot-end: Close is on the right alone and left of Back and Accept in a review.
-const footActs = el(
-  'span',
-  'sode__foot-end',
-  btn('', 'Close', () => close()),
-  backBtn,
-  acceptBtn,
-);
 const tabs = makeTabs([
   { id: 'inbox-tab', text: 'Inbox', panel: inboxPanel },
   { id: 'sent-tab', text: 'Sent', panel: sentPanel },
@@ -256,7 +248,7 @@ if (slots.length) {
     title: 'Inbox',
     cls: 'bl-modal--md sode-inbox',
     body: el('div', 'bl-modal__body sode-inbox__body', tabs.node, phoneNote, inboxPanel, sentPanel, review),
-    foot: [note, footActs],
+    foot: [btn('bl-btn--outline', 'Close', () => close()), note, backBtn, acceptBtn],
     onEsc: close,
   });
   for (const s of slots) s.append(headButton(s));

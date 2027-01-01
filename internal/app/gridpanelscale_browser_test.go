@@ -198,7 +198,8 @@ func TestChromeGridPanelScale(t *testing.T) {
 		const input = document.querySelector('.sode-gridpanel__find[data-kind="srcs"] input');
 		input.focus();
 		const t0 = performance.now();
-		const ended = new Promise((r) => sc.addEventListener('scrollend', r, { once: true }));
+		// The name pulses when the scroll is there.
+		const ended = (async () => { while (!grid.querySelector('.sode-gridpanel__src[data-hit]')) await new Promise((r) => requestAnimationFrame(r)); })();
 		document.execCommand('insertText', false, 'src 2400');
 		let last = t0, worst = 0, going = true;
 		const tick = () => { const now = performance.now(); worst = Math.max(worst, now - last); last = now; if (going) requestAnimationFrame(tick); };

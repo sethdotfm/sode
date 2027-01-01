@@ -94,13 +94,13 @@ func TestChromeMainNextChipKeepsItsPlace(t *testing.T) {
 	laidOut(b)
 	// The name is the router's own, so a chip that is drawn again keeps it.
 	if got := b.eval(`(() => {
-		const n = document.querySelector('#next-src .sode__last-text'), r = n.getBoundingClientRect();
+		const n = document.querySelector('#next-src .sode__last-name'), r = n.getBoundingClientRect();
 		const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
 		return JSON.stringify({ cut: n.scrollWidth > n.clientWidth + 1, off: n.closest('button').disabled, free: n.contains(top), text: n.textContent });
 	})()`).(string); !strings.Contains(got, `"cut":true,"off":false,"free":true`) || !strings.Contains(got, longSrcName) {
 		t.Fatalf("the Next chip with a long name: %s", got)
 	}
-	mouseTo(b, "#next-src .sode__last-text")
+	mouseTo(b, "#next-src .sode__last-name")
 	b.waitFor("the whole name in a tip", `[...document.querySelectorAll('.bl-tip')].some((n) => !n.hidden && n.textContent.includes('`+longSrcName+`'))`)
 
 	b.reload()

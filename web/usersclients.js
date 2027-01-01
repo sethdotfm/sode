@@ -4,7 +4,7 @@ import { el, on, onMsg, wsSend, sentence, LINK_DOWN, setTip } from './core.js';
 import { SCOPES } from './apirules.js';
 import { expiryFrom, keyNameProblem, keysByOwner, ownerText } from './keyrules.js';
 import { keyRow, secretNode } from './keyview.js';
-import { btn, labeled, opt } from './formbits.js';
+import { btn, emptyBox, labeled, opt } from './formbits.js';
 import { askRecheck } from './recheck.js';
 import { tone } from './tones.js';
 
@@ -98,7 +98,7 @@ export function makeClientsTab({ users, touched, adopt }) {
               }),
             ),
           ])
-        : [el('p', 'bl-hint sode__hint', 'No keys yet.')]),
+        : [emptyBox('sode__empty', 'No API keys yet', 'A user makes one in Settings > My user > My API keys.')]),
     );
   }
   let revoking = null; // { id, owner } of the Revoke all in flight
@@ -113,7 +113,7 @@ export function makeClientsTab({ users, touched, adopt }) {
   onMsg('keyRevokeAllResult', async (m) => {
     const was = revoking?.id === m.id ? revoking : null;
     revoking = null;
-    if (!m.ok && m.recheck && was && (await askRecheck('Revoking all keys'))) return revokeAll(was.owner);
+    if (!m.ok && m.recheck && was) return (await askRecheck('Revoking all keys')) && revokeAll(was.owner);
     if (!m.ok) say(m.err);
     load();
   });
@@ -155,7 +155,7 @@ export function makeClientsTab({ users, touched, adopt }) {
   onMsg('keyCreateForResult', async (m) => {
     if (m.id !== seq || !open) return;
     make.disabled = false;
-    if (!m.ok && m.recheck && (await askRecheck('Making a key'))) return makeKey(making);
+    if (!m.ok && m.recheck) return (await askRecheck('Making a key')) && makeKey(making);
     if (!m.ok) return say(m.err);
     kname.value = kexp.value = '';
     shown.replaceChildren(secretNode(m.key));

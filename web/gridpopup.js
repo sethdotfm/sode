@@ -42,13 +42,14 @@ import { popPhone } from './gridpopphone.js';
 import { gridHold, holdsAt } from './protects.js';
 import { protectedText } from './protectrules.js';
 import { tallyReplyOf, protectedReplyOf, namesReplyOf, aimOf, stagedRows, routesWord, withBoxRoute, takeCount } from './gridpoprules.js';
-import { addedLine, noRouteLine, rowsWord, storedItems, presetItemsOf, itemsOnGrid } from './gridpoprules.js';
+import { addedLine, noRouteLine, presetRoutesWord, storedItems, presetItemsOf, itemsOnGrid } from './gridpoprules.js';
 import { gridPlan, patchPlan } from './plans.js';
 import { onBackdropPress } from './dialogkeys.js';
-import { presetAdd } from './presetadd.js';
+import { presetAdd, routesIn } from './presetadd.js';
 import { addPolicy, capturePolicy } from './gridpaneladd.js';
 import { captureOf, captureWords, captureWhy, captureReason } from './gridcapture.js';
 import { tone } from './tones.js';
+import { askWhileStaged } from './leaveguard.js';
 import { SAVE_WORD, paintSaveButton, savePreset } from './presetsave.js';
 
 // The panel the body runs: every item of every router, Take mode, the person's own Rights. It is never saved and has
@@ -79,6 +80,7 @@ let toldLevels = null; // the value both Levels boxes had last, as text
 let pulling = false;
 let capturing = false; // Capture status is on (gridcapture.js).
 let staged = []; // the body's staged entries, { dst, level, src }
+askWhileStaged(() => staged.length > 0);
 let back = null; // what had focus before the popup opened
 let scroll = null; // { left, top } of the grid when it closed
 let tick = 0;
@@ -113,7 +115,7 @@ function build() {
   // The badge goes into a slot that keeps its room, so the first staged route and a Clear move no button.
   const staged = el('div', 'sode-gridpop__staged', el('span', 'sode-panels__spacer'));
   const head = el('div', 'sode-gridpop__band', finds, staged, note, acts.rows, acts.clear, acts.capture, acts.save, acts.take, acts.done, close);
-  // While a preset adds patches (presetadd.js): a click adds to the preset, Take is Add.
+  // While a preset adds routes (presetadd.js): a click adds to the preset, Take is Add.
   const adding = el(
     'div',
     { class: 'bl-banner sode-gridpop__adding', hidden: true },
@@ -292,7 +294,7 @@ export function gridRefuses() {
   return true;
 }
 
-// The press policy while a preset adds patches (presetadd.js): a press adds to the preset and nothing is sent.
+// The press policy while a preset adds routes (presetadd.js): a press adds to the preset and nothing is sent.
 const adds = addPolicy({
   // The grid works on item numbers (routerids.js); the preset's rows hold router numbers with their routers.
   rows: () => presetAdd.rows().map((it) => itemsOnGrid(it, pagePlaces())),
@@ -303,7 +305,7 @@ const adds = addPolicy({
     // A route across routers asks for its tie lines first (presets.js addToPreset).
     const places = pagePlaces();
     const a = presetAdd.add(storedItems(r, boxHost()?.picks().levels || []).flatMap((it) => presetItemsOf(it, places)));
-    return a.ok ? { ok: true, text: addedLine(r, a.rows, labels) } : a;
+    return a.ok ? { ok: true, text: addedLine(r, labels) } : a;
   },
 });
 // The header follows the session: an accent band names the preset, Take is Add, Done ends it and the shield is off.
@@ -315,12 +317,12 @@ function paintMode() {
   const { rows, clear, done } = pop.acts;
   presetAdd.cover(shown);
   pop.adding.hidden = !on;
-  if (on) pop.adding.firstChild.textContent = `Add patches to ${presetAdd.label()}`;
+  if (on) pop.adding.firstChild.textContent = `Add routes to ${presetAdd.label()}`;
   pop.root.toggleAttribute('data-adding', on);
   clear.hidden = on;
   done.hidden = !on;
   rows.hidden = !on;
-  const word = on ? rowsWord(presetAdd.rows().length) : '';
+  const word = on ? presetRoutesWord(routesIn(presetAdd.rows())) : '';
   if (rows.textContent !== word) rows.textContent = word;
   if (on) pop.shield.hide();
   pop.ui.main.setAttribute(
@@ -642,7 +644,7 @@ function fillRow(row) {
 
 // The main page's Take with staged routes (desktop.js). False when no confirm opened: no staged route applies now.
 export const stagedCount = () => routesOf({ staged }).length;
-// The routes the main page's Take sends now: box is host.route(), or null. 0 with nothing staged.
+// The routes the main page's Take sends now: box is host.route(), or null.
 export const takeRoutes = (box) => takeCount(routesOf({ staged }), box && boxNumbers(box));
 export function takeStaged() {
   if (!body) return false;

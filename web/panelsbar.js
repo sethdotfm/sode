@@ -10,6 +10,7 @@ import { setOffline } from './windowstate.js';
 import { guardNext } from './pressguard.js';
 import { setTopic, downLink, PAGE } from './docslink.js';
 import { PAGE_TOPICS } from './docsrules.js';
+import { followPanels } from './panelshref.js';
 
 // core.js's on() has no unsubscribe, so one subscription paints every bar's status. A page whose bar makes its own
 // status also gets the Lost link banner, #conn-down, and the offline window state. Home draws its own banner
@@ -43,9 +44,10 @@ function panelsLink() {
   const logo = el('span', 'sode-logo sode-panels__logo');
   logo.setAttribute('aria-hidden', 'true');
   const n = el('a', 'bl-btn bl-btn--ghost bl-btn--icon sode-bar__panels', logo);
-  n.href = 'panels';
+  followPanels(n);
   n.setAttribute('aria-label', 'Panels');
   setTip(n, 'Panels');
+  if (PAGE === 'panels') n.setAttribute('aria-current', 'page');
   return n;
 }
 
@@ -91,18 +93,18 @@ function docsIcon() {
   return n;
 }
 
-// The bar's buttons in display order: first, Panels (with panels), Palette, settings, Docs. first is false on Home, else the
-// Home link. settings is Home's own button, else a link (settings.js opens the view at #settings). leave is the
-// page's unsaved-edits rule (paneleditor.js); it guards only the links made here. own false leaves out Palette and Settings,
-// for a page that needs no sign-in (/panels/public).
-export function barLinks({ panels = false, leave = null, first = null, settings = null, own = true } = {}) {
+// The bar's buttons, in one order on every page, so each has one place: Home, Panels, Palette, Settings, Docs. settings
+// is Home's own button, else a link (settings.js opens the view at #settings). leave is the page's unsaved-edits rule
+// (paneleditor.js); it guards only the links made here. own false leaves out Palette and Settings, for a page that needs
+// no sign-in (/panels/public).
+export function barLinks({ leave = null, settings = null, own = true } = {}) {
   const link = (a) => {
     if (leave) guard(a, leave);
     return a;
   };
   return [
-    first ?? link(homeLink()),
-    panels && link(panelsLink()),
+    link(homeLink()),
+    link(panelsLink()),
     own && paletteButton(),
     own && (settings ?? link(iconLink('sode-bar__settings', 'settings', 'Settings', './#settings'))),
     PAGE !== 'panel' && docsIcon(),
@@ -126,17 +128,19 @@ function rule(cls) {
 
 // Makes head (a header with its .sode-panels__title) the bar: the links go after the title and the status goes last.
 // opts.conn is a status the head already holds (Home's #conn), which its page paints; without it the bar makes one.
+// opts.status false: no status, for the public directory, whose readers have no use for it (paneldirectory.js).
 export function panelsBar(head, opts = {}) {
   const title = head.querySelector('.sode-panels__title');
   // The ellipsis goes on an inner span, since the title's own overflow would cut its tip.
   barTitle(title, 'Sode', title.dataset.page);
   title.classList.add('bl-toolbar__title');
   head.querySelector('.sode-panels__spacer, .sode-log__spacer')?.classList.add('bl-toolbar__spacer');
-  const tools = el('div', 'bl-toolbar__group sode-bar__tools', ...barLinks(opts));
+  // bl-pagination has the kit's one look for the link of the open page (KIT-FEEDBACK.md).
+  const tools = el('div', 'bl-toolbar__group bl-pagination sode-bar__tools', ...barLinks(opts));
   title.after(rule('sode-bar__rule--start'), tools);
   head.classList.add('bl-toolbar', 'sode-bar');
   let conn = opts.conn;
-  if (!conn) {
+  if (!conn && opts.status !== false) {
     const box = connBox();
     conns.add(box);
     paintConn(box);
@@ -146,14 +150,14 @@ export function panelsBar(head, opts = {}) {
     paintDown();
   }
   const end = rule('sode-bar__rule--end');
-  conn.before(end);
+  conn?.before(end);
   // The bar is out of the page's flow, across the window's top (bar.css). The page starts under it, also when it
   // wraps to more rows at a large Scale. When the status goes to a row of its own, the rule before it hides. It keeps
   // its room, so the wrap does not change.
   new ResizeObserver(() => {
     const h = head.getBoundingClientRect().height;
     if (h) document.documentElement.style.setProperty('--sode-bar-h', `${h}px`);
-    end.classList.toggle('sode-bar__rule--alone', !!end.offsetParent && end.getBoundingClientRect().bottom <= conn.getBoundingClientRect().top);
+    if (conn) end.classList.toggle('sode-bar__rule--alone', !!end.offsetParent && end.getBoundingClientRect().bottom <= conn.getBoundingClientRect().top);
   }).observe(head);
   // The Lock bar joins the bar (lock.js).
   emit('barMade');

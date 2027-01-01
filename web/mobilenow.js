@@ -1,8 +1,8 @@
 // What a destination has now, over the phone's composer: the source first, on one line when all levels agree. And the line
-// over Go, which says before the press why the take stops (docs/agents/web-layout.md, Phone main page).
+// over Take, which says before the press why the take stops (docs/agents/web-layout.md, Phone main page).
 import { el, S, routerOfItem, tallyText, endSrcLabel } from './core.js';
 import { allLevels, levelsPhrase } from './levelview.js';
-import { bySource, endShow, isDown, prefixOf, downNote } from './routes.js';
+import { bySource, endShow, isDown, prefixOf, downNote, lastKnown } from './routes.js';
 import { originText, viaText } from './viarules.js';
 import { viaMark } from './viaview.js';
 import { planBlocked } from './plans.js';
@@ -30,6 +30,7 @@ function sourceRow(g, uid) {
 export function nowCard(dst, { more = 0, confirm = null, open = false, onToggle } = {}) {
   const uid = routerOfItem(dst);
   const { rows, more: hidden } = nowRows(groupsOf(dst), open);
+  const [first, ...rest] = rows;
   const head = el(
     'div',
     'sode-m__now-head',
@@ -37,11 +38,14 @@ export function nowCard(dst, { more = 0, confirm = null, open = false, onToggle 
       'span',
       'bl-label sode__label sode-m__now-dst',
       el('span', null, 'Currently on '),
-      el('span', 'sode-m__now-name', `${dst.label}${more ? ` (+${more} more)` : ''}`),
+      el('span', 'sode-m__now-name', `${dst.label}${more ? ` (+${more} more)` : ''}${first ? ': ' : ''}`),
     ),
-    confirm && protectButton(dst, confirm, 'bl-btn'),
+    // The match list can cover the rows under the heading, so the heading holds the source.
+    first && sourceRow(first, uid),
+    lastKnown(uid),
+    confirm && protectButton(dst, confirm, 'bl-btn sode-m__now-protect'),
   );
-  const out = el('div', 'sode-m__now-card', head, ...rows.map((g) => sourceRow(g, uid)));
+  const out = el('div', 'sode-m__now-card', head, ...rest.map((g) => sourceRow(g, uid)));
   if (hidden || (open && rows.length > nowRows(rows, false).rows.length)) {
     const b = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', hidden ? `and ${hidden} more sources` : 'Show less');
     b.type = 'button';
@@ -61,7 +65,7 @@ export function nowWords(dst) {
   return nowLine(groupsOf(dst).map((g) => ({ text: g.via ? viaText(g.via, endSrcLabel) : tallyText(g.src, uid), levels: levelWords(g.levels, uid) })));
 }
 
-// One source and no protect: the line over Go says it all.
+// One source and no protect: the line over Take says it all.
 export const plainNow = (dst) => groupsOf(dst).length === 1 && !protectState(dst.n, routerOfItem(dst)).holds.length;
 
 // The rules of the Confirm (planBlocked): a route with one protected level is left out on all its levels. This only says it
@@ -78,5 +82,5 @@ export function stopOf(plan) {
     holds: out.map((i) => ({ label: i.dst.label, text: prot.get(i).holds.map(holdShort).join(', ') })),
     total: plan.items.length,
   });
-  return { ...stop, topic: stop.off ? block?.topic || '' : '' };
+  return { ...stop, prot, topic: stop.off ? block?.topic || '' : '' };
 }

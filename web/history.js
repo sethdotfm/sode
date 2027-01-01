@@ -10,7 +10,7 @@ import { entryChip, protectFoldOpts } from './protectrules.js';
 import { mergeRuns } from './historyruns.js';
 import { isSeen, toggleSeen } from './failedseen.js';
 import { resolvedIndex, isOpenFailure } from './resolved.js';
-import { undoIndex, markFor, groupMark, takeMark, takeLevels } from './undone.js';
+import { undoIndex, markFor, groupMark, takeMark, takeLevels, byWords } from './undone.js';
 import { statusText } from './statustext.js';
 import { setTone } from './tones.js';
 import { isHop, typedEnds, soloTies, hopEntriesOf, stackVia } from './tiehistoryrules.js';
@@ -315,8 +315,8 @@ function failedBadge(row, text) {
   return b;
 }
 
-export function statusNode(row) {
-  const st = row.f
+const plainStatus = (row) =>
+  row.f
     ? groupStatus(row.f)
     : row.e.ext && row.e.followGroup
       ? { tone: 'info', text: 'External follow', title: 'Changed with this take, probably because of it' }
@@ -327,6 +327,12 @@ export function statusNode(row) {
           : row.e.ok
             ? { tone: 'ok', text: 'OK' }
             : { tone: 'error', text: 'Failed', failed: true };
+
+// Undone takes the place of a status that asks for nothing. Failed and External stay, and the words in brackets say it.
+export const statusSaysUndone = (row) => !!(row.f || row.e).undone && plainStatus(row).tone === 'ok';
+
+export function statusNode(row) {
+  const st = statusSaysUndone(row) ? { tone: 'ok', text: (row.f || row.e).undone.text } : plainStatus(row);
   // Only a failure has a color: a red badge (owner, 2026-12-22). The other statuses are plain words.
   const node = statusText(st.tone, st.failed ? failedBadge(row, st.text) : el('span', 'sode__status-text', st.text));
   if (row.e && !row.e.ok) node.title = row.e.err || '';
@@ -525,13 +531,10 @@ export function putEntry(e, hist = S, update = false) {
   return 'replaced';
 }
 
-// The Undone mark's badge (words, not color alone); null for no mark. m is a row's mark or a Group's.
-export const undoneBadge = (m) => (m ? el('span', 'bl-badge sode__status-badge', m.text) : null);
-
 // uid: the router of the entry, whose levels the mark names.
 export const undoneNote = (m, uid) => {
   if (!m.by) return '';
-  const by = `undone by ${m.by.map((id) => `#${id}`).join(', ')}`;
+  const by = `undone by ${byWords(m)}`;
   return m.state === 'partly' ? `level${m.levels.length === 1 ? '' : 's'} ${levelText(m.levels, uid)} ${by}` : by;
 };
 

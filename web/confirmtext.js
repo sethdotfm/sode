@@ -4,6 +4,9 @@ import { el, labelNode } from './core.js';
 
 export const strong = (t) => el('strong', null, t);
 
+// The key sentence of each Confirm. verb is the word on its button. enter: Enter answers too.
+export const keySentence = (key, verb, enter) => ['Press ', key, enter ? ' or Enter' : '', ` to ${verb}. Press Esc to cancel.`];
+
 // The most destinations the question names one by one.
 export const NAMED = 8;
 
@@ -33,6 +36,3 @@ export function takeQuestion(ask, srcs, dsts) {
     '?',
   );
 }
-
-// The head of one destination's box in a plan of many: "1/8 61 MV 1 PIP 1", with an optional badge ("Staged").
-export const planItemHead = (count, dst, badge = null) => el('div', 'sode__plan-head', el('span', 'sode__plan-n', count), strong(labelNode(dst)), badge);

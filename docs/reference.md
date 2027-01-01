@@ -130,7 +130,7 @@ On a Mac, Option is Alt. Where a row says Ctrl*, a Mac uses Cmd. The other keys 
 | Grid popup | `s`, `d`, `f` | Source search, Destination search, Levels box |
 | Grid popup | `u`, Ctrl*+z, Ctrl*+Shift+z | Undo the last take from this browser; redo it |
 | Grid popup | Esc | Remove the line, then the search, then the picks, then close. The staged routes stay |
-| Preset editor | Enter in the Patch boxes | Add the plan as a row |
+| Preset editor | Enter in the Patch boxes | Add the routes to the preset |
 | Anywhere | Alt+Shift+h | Home (see [Home key](#home-key)) |
 | Anywhere | Ctrl+Shift+p | Palette. Firefox on Windows and Linux keeps this key, so there type the Palette character first in an empty box |
 | Anywhere | Ctrl+, | Settings |

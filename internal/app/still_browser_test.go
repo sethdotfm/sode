@@ -459,19 +459,20 @@ func stillRun(t *testing.T, cases []stillCase) {
 		return stillPage{tab: b, url: srv.URL, panel: panel, buttons: buttons, grid: grid}
 	}
 	var p stillPage
+	signed := false // set in the case, since -run can leave out the first ones
 	for _, c := range cases {
-		fresh := p.tab == nil
-		if fresh {
-			p = start()
+		if p.tab == nil {
+			p, signed = start(), false
 		}
 		ok := t.Run(c.name, func(sub *testing.T) {
 			b := p.tab
 			b.t = sub
 			defer func() { b.t = t }()
-			if fresh {
+			if !signed {
 				p.home(false)
 				p.click("#settings-open")
 				signInSettings(b)
+				signed = true
 			}
 			c.open(p)
 			b.pressHoldsStill(c.name, c.root, c.press, c.until)
@@ -747,7 +748,7 @@ func TestChromeButtonsStayInPlacePhone(t *testing.T) {
 			stillPhone("src")(p)
 			p.eval(`document.getElementById('m-src').select(); true`)
 			p.call("Input.insertText", map[string]any{"text": "zzzz"})
-			p.waitFor("no matches", `document.getElementById('m-matches').hidden`)
+			p.waitFor("no matches", `document.getElementById('m-matches').textContent === 'No source matches "zzzz".'`)
 			// The refused field shakes in place.
 			p.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
 		}, "#mobile-view", "#m-go", `document.getElementById('m-nomatch').textContent === 'No match'`},
@@ -758,7 +759,7 @@ func TestChromeButtonsStayInPlacePhone(t *testing.T) {
 		{"Phone Undo in the History head", func(p stillPage) {
 			p.home(true)
 			p.phoneTake()
-			p.waitFor("Undo", `!document.getElementById('m-undo').disabled`)
+			p.waitFor("Undo", `!document.getElementById('m-undo').matches('[aria-disabled="true"]')`)
 			p.eval(`new Promise((r) => setTimeout(() => r(true), 1100))`) // a tap this soon after the take does nothing
 		}, "#mobile-view", "#m-undo", `!document.getElementById('m-sheet').hidden`},
 		{"Phone Levels, No levels", stillPhone("lvl"), ".sode-m__composer", "#m-all", `document.getElementById('m-lvl').placeholder === 'none'`},

@@ -161,7 +161,7 @@ export function openAssign(panel, ctx) {
     title: `Assign to ${panel.name}`,
     cls: 'bl-modal--md sode-ov__share',
     body: [intro, ...(choice ? [choice.node] : []), find, list],
-    foot: [note, btn('', 'Close', () => q.close(null))],
+    foot: [note, btn('bl-btn--outline', 'Close', () => q.close(null))],
   });
   const { root } = q;
   const timer = setInterval(() => paint(false), MON_POLL_MS);

@@ -57,7 +57,7 @@ What the picture and the run 1 spec give:
 
 - The kit's button fill with a thin rim. A window has its name small and its source large. A source has its name only.
 - A strip at the bottom for one state. Its room is always there, and an empty strip draws nothing.
-- "Next: CAM 5" on a window and "Next" on a source, on the yellow fill of Take. "Showing here" with a white frame. "Protected" in gray. "Back" with an arrow.
+- "Staged: CAM 5" on a window and "Staged" on a source, on the yellow fill of Take (the owner chose the word on 2026-12-31. It was "Next"). "Showing here" with a white frame. "Protected" in gray. "Back" with an arrow.
 
 Choices of the overnight run, not confirmed by the owner:
 

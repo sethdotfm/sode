@@ -20,7 +20,8 @@ export const choicesFor = (cat, it) => (NO_RENAME.has(cat) || it?.kind === 'defa
 const catOf = (check, cat) => check.plan.categories[cat] || { items: [] };
 
 // Replace import always uses the file's item, so it has no clash.
-export const hasChoice = (c, it, pick) => pick?.mode !== 'replace' && !c.refused && !it.refused && !it.same && !it.remove && !!it.clash && !!it.choice;
+export const hasChoice = (c, it, pick) =>
+  pick?.mode !== 'replace' && !c.refused && !it.refused && !it.kept && !it.same && !it.remove && !!it.clash && !!it.choice;
 
 // Routers stays unticked: it changes the router only when ticked. empty: only Replace import sends it, to empty those categories.
 export function newPick(check) {
@@ -79,7 +80,7 @@ export function importReq(pick) {
 }
 
 // Keep in step with importItem.writes.
-const writes = (it) => !it.same && !it.refused && !it.remove && (!it.clash || it.choice === 'new' || it.choice === 'rename');
+const writes = (it) => !it.same && !it.refused && !it.kept && !it.remove && (!it.clash || it.choice === 'new' || it.choice === 'rename');
 
 const plural = (n, w) => `${n} ${w}`;
 
@@ -89,20 +90,24 @@ export function reviewCounts(plan) {
     const c = plan.categories[cat];
     if (!c) continue;
     if (c.refused) {
-      out.push({ cat, text: `Not imported: ${c.refused}` });
+      out.push({ cat, text: `Not imported, since ${c.refused}` });
       continue;
     }
-    const n = { added: 0, updated: 0, removed: 0, kept: 0, 'no change': 0, 'not imported': 0, Broken: 0 };
+    const n = { added: 0, updated: 0, removed: 0, kept: 0, 'no change': 0, Broken: 0 };
+    const left = new Map(); // words with the reason → count
     for (const it of c.items) {
       if (it.remove) n.removed++;
       else if (it.same) n['no change']++;
-      else if (it.refused) n['not imported']++;
-      else if (!writes(it)) n.kept++;
+      else if (it.refused || it.kept) {
+        const words = it.kept ? `kept, since ${it.kept}` : `not imported, since ${it.refused}`;
+        left.set(words, (left.get(words) || 0) + 1);
+      } else if (!writes(it)) n.kept++;
       else if (it.clash && it.choice === 'new') n.updated++;
       else n.added++;
       if (writes(it) && it.broken?.length) n.Broken++;
     }
-    const text = Object.entries(n)
+    // Keep in step with importSummary in logsaves.js, so the Communication Log has the same words.
+    const text = [...Object.entries(n), ...left]
       .filter(([, v]) => v)
       .map(([k, v]) => plural(v, k))
       .join(', ');

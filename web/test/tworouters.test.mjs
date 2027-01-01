@@ -133,7 +133,7 @@ const groupRoute = (es) => m.rowView({ f: { entries: es } }).route({ group: 'g',
 test('a Group row names the destinations of their own router', () => {
   const r = groupRoute([entry(2, 'bbb', 1, 5, 0), entry(1, 'bbb', 1, 4, 0)]);
   assert.equal(r.src.label, 'B.2 CAM B2');
-  assert.equal(r.dst, '2 destinations');
+  assert.equal(r.dst, 'B.5 MON B5, B.6 MON B6');
   assert.deepEqual(
     r.many.map((d) => [d.label, d.router]),
     [
@@ -147,7 +147,7 @@ test('a Group row names the destinations of their own router', () => {
 test('a Group row counts one number on two routers as two', () => {
   const r = groupRoute([entry(2, 'bbb', 1, 5, 0), entry(1, 'aaa', 1, 5, 0)]);
   assert.equal(r.src, '2 sources');
-  assert.equal(r.dst, '2 destinations');
+  assert.equal(r.dst, 'B.6 MON B6, A.6 MON A6');
   assert.deepEqual(
     r.many.map((d) => d.label),
     ['B.6 MON B6', 'A.6 MON A6'],
@@ -234,7 +234,7 @@ test('Last and Next compare and step on the router of each end', () => {
   store.delete('sode-last-take');
 });
 
-test('the result of a take counts one number on two routers as two destinations', () => {
+test('the result of a take counts one number on two routers as two routes', () => {
   const plan = { verb: 'preset', items: ['aaa', 'bbb'].map((uid) => m.patchPlan(m.srcItem(1, '', uid), [m.dstItem(5, '', uid)], [1]).items[0]) };
   const sent = [];
   sock.send = (d) => sent.push(JSON.parse(d));
@@ -243,7 +243,7 @@ test('the result of a take counts one number on two routers as two destinations'
   assert.match(String(m.S.result.text), /A\.2 CAM A2.*B\.2 CAM B2/s);
   const ids = sent.find((x) => x.t === 'take').items.map((i) => i.id);
   for (const id of ids) sock.onmessage({ data: JSON.stringify({ t: 'takeResult', id, ok: true }) });
-  assert.equal(m.S.result.title, 'Success: 2 destinations');
+  assert.equal(m.S.result.title, '2 routes taken');
   delete sock.send;
 });
 
@@ -254,6 +254,7 @@ function withNodes(fn) {
     const e = {
       kids: [],
       on: {},
+      textContent: '',
       dataset: {},
       style: { setProperty() {}, removeProperty() {} },
       setAttribute() {},

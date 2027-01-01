@@ -184,6 +184,7 @@
       </div>
       <ul class="sode__staged-list" id="grid-staged-list" aria-label="Staged routes"></ul>
     </section>
+    <span class="bl-sr-only" id="box-say" aria-live="polite"></span>
     <div class="sode__result" id="result" aria-live="polite"></div>
     <!-- The History is not saved banner (historyunsaved.js), then the Broken banner (brokenbanner.js). The phone view has
          its own copies. -->
@@ -635,7 +636,7 @@
     <fieldset class="sode__group bl-section" data-section="tie-lines" data-topic="routers">
       <legend>Tie lines</legend>
       <p class="bl-hint sode__hint" id="tielines-note">A tie line is a one-way cable from a destination on one router to a source on another router. It carries all levels.</p>
-      <div class="bl-empty sode__empty" id="tielines-one" hidden><p class="bl-empty__msg">Tie lines need two or more routers. To add a router, use Add router in Routers.</p></div>
+      <div class="bl-empty sode__empty" id="tielines-one" hidden><p class="bl-empty__title">Tie lines need two or more routers</p><p class="bl-empty__msg">To add a router, use Add router in Routers.</p></div>
       <div class="bl-field sode__field sode__field--half" id="tielines-weight">
         <label data-sode-tip="The cost of each hop that changes a tie line, added to the number of Affected destinations. Sode offers the path with the lowest cost first" class="bl-field__label sode__field-label" for="cfg-tie-hop-weight">Hop weight</label>
         <span class="bl-number-wrap sode-number"><input type="number" id="cfg-tie-hop-weight" class="bl-input" data-key="tieHopWeight" data-type="int" min="0" max="100"></span>
@@ -672,6 +673,7 @@
     <fieldset class="sode__group bl-section" data-section="protects" data-topic="routers">
       <legend>Protects</legend>
       <div class="bl-field sode__field" data-apart data-find="protects-list" data-label="Protects and Router locks">
+        <p class="bl-hint sode__hint">To protect a destination, put it in the Destination box on the main page, leave Source empty and press Protect.</p>
         <div class="sode__ptools" id="protects-tools"></div>
         <div class="sode__pbar">
           <span class="sode__pcount-line" id="protects-count"></span>
@@ -701,7 +703,7 @@
             <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-lock-log"><span class="bl-check__label">Communication Log</span></label>
             <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-lock-panel"><span class="bl-check__label">Panels</span></label>
           </div>
-          <span class="bl-hint sode__hint">Needs a user with a PIN.</span>
+          <span class="bl-hint sode__hint" id="cfg-locks-why" hidden>Needs a user with a PIN.</span>
         </div>
         <div class="bl-field sode__field">
           <label for="cfg-auto-lock">Auto-lock after (min)</label>
@@ -873,7 +875,7 @@
       <section class="sode-m__recent" data-m-touch="page" id="m-recent" aria-labelledby="m-recent-head">
         <div class="sode__recent-head">
           <span class="bl-label sode__label" id="m-recent-head">History</span>
-          <button type="button" class="bl-btn sode__chipbtn sode-m__undo-own" id="m-undo" disabled>Undo</button>
+          <button type="button" class="bl-btn sode__chipbtn sode-m__undo-own disabled" id="m-undo" aria-disabled="true">Undo</button>
           <button type="button" class="bl-btn sode__chipbtn sode-m__filters" id="m-filters" aria-expanded="false" aria-controls="m-history-find m-filterbox">Filters</button>
         </div>
         <div class="sode__findbar sode-m__findbar" id="m-history-find" data-search-find hidden></div>
@@ -914,7 +916,7 @@
       </div>
       <div class="sode-m__picker" id="m-picker" hidden>
         <div class="sode-m__picks" id="m-picks" role="group" aria-label="Pick levels"></div>
-        <!-- Over the box: the composer grows up, so the boxes and Next or Go keep one place on each step. -->
+        <!-- Over the box: the composer grows up, so the boxes and Next or Take keep one place on each step. -->
         <div class="sode-m__ops">
           <div class="sode-m__words" id="m-ops" role="group" aria-label="Level words">
             <button type="button" class="bl-btn bl-btn--sm sode-m__key" data-op="not" tabindex="-1">not</button>
@@ -932,12 +934,12 @@
             <label class="bl-label sode-m__step" id="m-step" for="m-src">Source</label>
             <span class="bl-hint sode-m__nomatch" id="m-nomatch" aria-live="polite"></span>
           </span>
-          <!-- Both keep their room on each step, so Cancel and the field do not move. -->
+          <!-- Both keep their room on each step, so Clear and the field do not move. -->
           <span class="sode-m__routers">
             <span class="sode-m__router--src"><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm sode__box-router" id="m-src-router" tabindex="-1" hidden></button></span>
             <span class="sode-m__router--dst"><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm sode__box-router" id="m-dst-router" tabindex="-1" hidden></button></span>
           </span>
-          <button type="button" class="bl-btn bl-btn--outline bl-btn--sm sode-m__cancel" id="m-cancel" disabled>Cancel</button>
+          <button type="button" class="bl-btn bl-btn--outline bl-btn--sm sode-m__cancel" id="m-cancel" disabled>Clear</button>
         </div>
         <span class="sode-m__field">
           <input id="m-src" class="bl-input sode-role sode-role--src sode-m__input" placeholder="Source" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
@@ -958,9 +960,10 @@
 </main>
 
 <div class="bl-modal-backdrop sode__scrim" id="confirm" hidden>
-  <div class="bl-modal bl-modal--md" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body" tabindex="-1" id="confirm-dialog">
+  <div class="bl-modal bl-modal--md" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body confirm-prompt" tabindex="-1" id="confirm-dialog">
     <div class="bl-modal__header"><span class="bl-modal__title" id="confirm-title">Confirm take</span></div>
     <div class="bl-modal__body sode__confirm" id="confirm-body"></div>
+    <div class="sode__prompt sode__confirm-prompt" id="confirm-prompt"></div>
     <div class="bl-modal__footer sode-foot">
       <button type="button" class="bl-btn bl-btn--outline" id="confirm-cancel">Cancel</button>
       <button type="button" class="bl-btn bl-btn--commit sode__confirm-ok" data-commit id="confirm-ok">Take</button>
@@ -985,7 +988,7 @@
         <span class="bl-hint sode__hint" id="flt-set-note" aria-live="polite"></span>
         <div class="sode__filters-set" id="flt-set-name-row" data-slot-off>
           <label class="sode__fld"><span class="bl-label sode__label">Name of the copy</span><input class="bl-input" id="flt-set-name" maxlength="32" placeholder="Name" aria-label="Filter set name" autocomplete="off"></label>
-          <label class="sode__fld sode__filters-scope" id="flt-set-scope-wrap"><span class="bl-label sode__label">Save the copy for</span><span class="bl-select-wrap"><select class="bl-select" id="flt-set-scope" aria-label="Save for"><option value="local">This browser</option><option value="global">Everyone</option></select></span></label>
+          <label class="sode__fld sode__filters-scope" id="flt-set-scope-wrap"><span class="bl-label sode__label">Save for</span><span class="bl-select-wrap"><select class="bl-select" id="flt-set-scope" aria-label="Save for"><option value="local">This browser</option><option value="global">Everyone</option></select></span></label>
           <button type="button" class="bl-btn bl-btn--commit" id="flt-set-name-ok">Save</button>
           <button type="button" class="bl-btn bl-btn--outline" id="flt-set-name-cancel">Cancel</button>
         </div>
@@ -1011,8 +1014,8 @@
       <div class="sode__filters-ed" id="flt-dst"></div>
     </div>
     <div class="bl-modal__footer sode-foot">
-      <button type="button" class="bl-btn" id="flt-clear">Clear all</button>
       <button type="button" class="bl-btn bl-btn--outline" id="flt-done">Cancel</button>
+      <button type="button" class="bl-btn" id="flt-clear">Clear all</button>
       <button type="button" class="bl-btn" id="flt-save">Save</button>
     </div>
   </div>
@@ -1092,9 +1095,9 @@
         <dt><kbd>?</kbd></dt><dd>This list</dd>
         <dt><kbd>Esc</kbd></dt><dd>Back to Source, at the top of the page</dd>
       </dl>
-      <div class="bl-label sode__label">Add from Patch Boxes (in the preset editor)</div>
+      <div class="bl-label sode__label">Add routes from the patch boxes (in the preset editor)</div>
       <dl>
-        <dt><kbd>Enter</kbd></dt><dd>Add the plan as a row</dd>
+        <dt><kbd>Enter</kbd></dt><dd>Add the routes to the preset</dd>
       </dl>
       <div class="bl-label sode__label">Settings</div>
       <dl>
@@ -1123,8 +1126,8 @@
         <dt><kbd>Backspace</kbd></dt><dd>In the empty box: back one step. It does not close the Palette</dd>
       </dl>
     </div>
-    <div class="bl-modal__footer sode-foot">
-      <button type="button" class="bl-btn" id="keys-close">Close</button>
+    <div class="bl-modal__footer bl-modal__footer--end sode-foot">
+      <button type="button" class="bl-btn bl-btn--outline" id="keys-close">Close</button>
     </div>
   </div>
 </div>

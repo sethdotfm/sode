@@ -63,7 +63,7 @@ export function gridHead(ui, count, { onCopy } = {}) {
   const settings = iconLink('sode-gridpanel__settings', 'settings', 'Settings');
   settings.href = './#settings';
   // The Panels link joins this group (panelfull.js). Kiosk mode and Full width stay for their code; gridpanel.css hides them.
-  // Order on the panel page: Settings, Panels, Edit or Copy, a rule, Full screen. Edit and Copy use the rules of /panels (actionsFor, see access).
+  // Order on the panel page: Panels, Settings, Edit or Copy, a rule, Full screen. Edit and Copy use the rules of /panels (actionsFor, see access).
   // In the Live Editor: a rule and Full screen, after the page header's links.
   const btns = [ui.kiosk, ui.screen, ui.full].filter(Boolean);
   const after = btns.length ? btns.at(-1).nextSibling : null;
@@ -77,7 +77,7 @@ export function gridHead(ui, count, { onCopy } = {}) {
     copy.addEventListener('click', () => onCopy?.());
   }
   for (const n of [edit, copy]) if (n) n.hidden = true;
-  const parts = page ? [settings, home, edit, copy, rule('sode-gridpanel__toolrule'), ...btns] : [rule('sode-gridpanel__toolrule'), ...btns];
+  const parts = page ? [home, settings, edit, copy, rule('sode-gridpanel__toolrule'), ...btns] : [rule('sode-gridpanel__toolrule'), ...btns];
   const tools = el('div', 'bl-toolbar__group sode-gridpanel__tools', ...parts);
   if (bar) bar.querySelector('.sode-bar__tools').after(tools);
   else ui.head.insertBefore(tools, after);

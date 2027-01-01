@@ -47,7 +47,7 @@ func TestUnknownPageGetsSodePage(t *testing.T) {
 			t.Errorf("%s: %d %s", path, code, ctype)
 			continue
 		}
-		if !strings.Contains(body, "This page does not exist.") || !strings.Contains(body, `<base href="`+home+`">`) || !strings.Contains(body, `href="./">Open Sode</a>`) {
+		if !strings.Contains(body, "This page does not exist<") || !strings.Contains(body, `<base href="`+home+`">`) || !strings.Contains(body, `href="./">Open Sode</a>`) {
 			t.Errorf("%s: want the Sode page with base %q, got %q", path, home, body)
 		}
 	}
@@ -65,7 +65,7 @@ func TestUnknownPageGetsSodePage(t *testing.T) {
 	if code, ctype, _ := get("/api/v1/nothing", html); code != http.StatusNotFound || !strings.Contains(ctype, "json") {
 		t.Errorf("/api/v1/nothing: %d %s, want the API's JSON reply", code, ctype)
 	}
-	if code, _, body := get("/log", html); code != http.StatusOK || strings.Contains(body, "This page does not exist.") {
+	if code, _, body := get("/log", html); code != http.StatusOK || strings.Contains(body, "This page does not exist<") {
 		t.Errorf("/log: %d", code)
 	}
 }

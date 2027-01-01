@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -48,6 +49,10 @@ func TestChromeProtectFromRouteView(t *testing.T) {
 	b.waitFor("the shield", `!!document.querySelector('#dst-under [data-protect="set"]')`)
 	b.eval(`document.querySelector('#dst-under [data-protect="set"]').click(); true`)
 	b.waitFor("Confirm protect", `!document.getElementById('confirm').hidden && document.getElementById('confirm-title').textContent === 'Confirm protect'`)
+	b.shot("confirm-protect")
+	if got := evalText(b, `document.getElementById('confirm-prompt').textContent + ' ' + document.querySelector('#confirm-body .sode__hold-chip').textContent`); !regexp.MustCompile(`^Press [A-Z]( or Enter)? to protect\. Press Esc to cancel\. Will be protected by you$`).MatchString(got) {
+		t.Errorf("the Confirm of a Protect says %q", got)
+	}
 	b.waitFor("Confirm unlocks", `!document.getElementById('confirm-ok').disabled`)
 	b.eval(`document.getElementById('confirm-ok').click(); true`)
 	b.waitFor("Protected by you", `[...document.querySelectorAll('#dst-under .bl-badge')].some((n) => n.textContent === 'Protected by you' && n.dataset.owner === 'you')`)

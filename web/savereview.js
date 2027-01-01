@@ -10,6 +10,7 @@ import { saveStopsLabel, endsSomething, NO_RETURN } from './interruptionrules.js
 import { savedText } from './exportrules.js';
 import { offersBackup, lastBackupText } from './backuprules.js';
 import { downloadBackup, lastBackup } from './exportcalls.js';
+import { lastNightly } from './scheduledbackup.js';
 import { tone } from './tones.js';
 
 let ui = null;
@@ -18,7 +19,7 @@ let step = null; // the open run's handlers: { esc }
 function build() {
   if (ui) return;
   const body = el('div', 'bl-modal__body');
-  const back = btn('', '', null, 'review-back');
+  const back = btn('bl-btn--outline', '', null, 'review-back');
   const go = btn('bl-btn--commit', '', null, 'review-save');
   const dlg = modal({ titleId: 'review-title', title: '', cls: 'bl-modal--md', dialogId: 'review', body, foot: [back, go], onEsc: () => step?.esc() });
   ui = { title: dlg.title, body, back, go, dlg };
@@ -76,7 +77,7 @@ function interruptionsBlock(list) {
 
 // The backup offer (backuprules.js). toExport: ends the review, then opens Export & Import.
 function backupBlock(toExport) {
-  const last = el('span', 'bl-hint sode__hint', lastBackupText(lastBackup(), Date.now()));
+  const last = el('span', 'bl-hint sode__hint', lastBackupText(lastBackup(), Date.now(), lastNightly()));
   const status = el('span', 'bl-hint sode__hint');
   status.id = 'review-backup-note';
   status.setAttribute('role', 'status');
@@ -92,7 +93,7 @@ function backupBlock(toExport) {
       const got = await downloadBackup({ hide: () => ui.dlg.hide(), show: () => ui.dlg.show() });
       status.textContent = savedText(got);
       status.classList.toggle('sode__error-text', !!got.leftOut);
-      last.textContent = lastBackupText(lastBackup(), Date.now());
+      last.textContent = lastBackupText(lastBackup(), Date.now(), lastNightly());
     } catch (e) {
       status.textContent = e.message;
       status.classList.add('sode__error-text');
@@ -142,7 +143,7 @@ export function reviewSave({
     const end = (send) => {
       step = null;
       ui.dlg.hide();
-      if (back?.isConnected) back.focus();
+      if (back?.isConnected) back.focus({ preventScroll: true });
       resolve(send);
     };
 

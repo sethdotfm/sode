@@ -8,40 +8,31 @@ import { findNow, stepFind } from './historyfinder.js';
 import { countText } from './historyfind.js';
 import { layout } from './layout.js';
 import { parseFilter } from './filter.js';
-import { pickSet, activeStack } from './filterstore.js';
+import { pickSet, activeStack, filterCount } from './filterstore.js';
+import { listHold } from './protects.js';
+import { emptyBox, btn } from './formbits.js';
 import { combobox } from './widgets.js';
 import { typedEnds } from './tiehistoryrules.js';
+
+const EMPTY = 'sode__filters-empty';
+const NO_MATCH = 'No take matches';
 
 // An empty list in a search: Sode still reads older History, or found nothing.
 export function emptyNote(rows, fetching) {
   if (rows.length) return null;
   // Before the first hello the page does not know if History is empty.
   if (!S.hist.length && !S.cfg) return null;
-  if (!S.hist.length)
-    return el(
-      'div',
-      'bl-empty sode__filters-empty',
-      el('span', 'bl-empty__title', 'History is empty'),
-      el('span', 'bl-empty__msg', 'Each take and each External shows here.'),
-    );
+  if (!S.hist.length) return emptyBox(EMPTY, 'History is empty', 'Each take and each External shows here.');
   // In Find the rows are all there, so an empty list is the filters' own.
   const searching = narrowed();
-  if (searching && fetching) return el('div', 'bl-empty sode__filters-empty', el('span', 'bl-empty__msg', 'Searching…'));
-  // A search says it all in one sentence: the clear button beside the boxes clears it, and the note stays empty.
-  if (searching)
-    return el(
-      'div',
-      'bl-empty sode__filters-empty',
-      el('span', 'bl-empty__msg', searchRespectsFilters() ? 'No matches.' : 'No matches (filter sets not applied).'),
-    );
-  const clear = el('button', 'bl-btn', 'Clear filters');
-  clear.type = 'button';
-  clear.addEventListener('click', () => pickSet('all', 'All'));
-  return el(
-    'div',
-    'bl-empty sode__filters-empty',
-    el('span', 'bl-empty__msg', activeStack().length ? 'No matches in the stacked sets.' : 'No matches.'),
-    el('span', 'bl-empty__actions', clear),
+  if (searching && fetching) return emptyBox(EMPTY, 'Searching…', 'Sode reads the older rows.');
+  // The clear button beside the boxes clears a search, so this has no button.
+  if (searching) return emptyBox(EMPTY, NO_MATCH, 'Clear the search to see all of History.');
+  return emptyBox(
+    EMPTY,
+    NO_MATCH,
+    activeStack().length ? 'Clear the stacked sets to see all of History.' : 'Clear the filters to see all of History.',
+    btn('', 'Clear filters', () => pickSet('all', 'All')),
   );
 }
 
@@ -140,6 +131,7 @@ for (const b of searchBoxes) {
     const cb = combobox(f, menuOf(f), {
       source: (t) => (!t.trim() || looksLikeExpr(t) ? [] : boxSearch(k, t, { n: MENU, more: (uid) => logged(k).get(uid) || [], every: true })),
       onPick: (it) => pick(k, f, cb, it),
+      held: k === 'dst' ? listHold : null,
     });
     lists.push(cb);
     f.addEventListener('input', () => typed(k, f, cb));
@@ -215,7 +207,8 @@ function renderFind() {
 
 function renderSearch() {
   const on = searchActive();
-  const note = on && !searchRespectsFilters() ? 'Filter sets not applied' : '';
+  const filtered = activeStack().length > 0 || filterCount() > 0;
+  const note = on && filtered && !searchRespectsFilters() ? 'Filter sets not applied' : '';
   renderFind();
   for (const b of searchBoxes) {
     for (const k of ['src', 'dst']) {
@@ -250,4 +243,5 @@ on('history', () => {
   if (searchActive()) renderSearch();
 });
 on('find', renderFind);
+on('filters', renderSearch);
 renderSearch();

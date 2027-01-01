@@ -2,7 +2,7 @@
 // the left, the selected preset on the right. The list is in the person's strip order (striplist.js); a drag or
 // Alt+Up/Down moves one. The preset shows Name and Save for, then its routes in the take Confirm's table
 // (presetroutes.js), edited in place. One Add routes menu adds from the patch boxes, from History or as text
-// (presetadders.js). The footer has Delete, Duplicate, Item link, Send a copy, Close, Take and Save. Save stays open.
+// (presetadders.js). The footer has Close, Delete, Duplicate, Item link, Send a copy, Save and Take. Save stays open.
 // No press moves or resizes a button: each keeps its slot and is disabled while it has nothing to do.
 // With unsaved changes, a move to another preset, New or a close warns once in the note; a second try discards them.
 // The phone stacks it: the list, then the selected preset with Back. More, Ctrl+G, the Broken banner's Edit, an Item link
@@ -10,10 +10,11 @@
 // profile (editortargets.js), with no list.
 
 import { el, on, emit, icon, nameProblem, setTip, whyTip, commitLook, loadingLook } from './core.js';
-import { btn, labeled } from './formbits.js';
+import { btn, emptyBox, labeled } from './formbits.js';
 import { chord, listStep, keyLabel } from './keys.js';
 import { parseLevels } from './levelview.js';
-import { presetPlan } from './plans.js';
+import { presetPlan, planBlocked, planTakes } from './plans.js';
+import { takeWord } from './gridpanelphone.js';
 import { fire, fillBoxes } from './presets.js';
 import { globalSaver, profileSaver, scopeWriter } from './globalsave.js';
 import { profileName, editTarget } from './profile.js';
@@ -30,7 +31,7 @@ import { stripList } from './striplist.js';
 import { statusBadge, presetStatus } from './brokenview.js';
 import { inboxUser } from './inbox.js';
 import { sendCopy } from './sendcopy.js';
-import { focusBox } from './dialogkeys.js';
+import { focusBox, giveFocus } from './dialogkeys.js';
 import { menuButton } from './menubutton.js';
 import { routesView } from './presetroutes.js';
 import { presetAdders } from './presetadders.js';
@@ -38,6 +39,7 @@ import { suggestName } from './presetsaverules.js';
 import { freeName, unsavedGate, listMove, presetRows, NEW_NAME } from './presetdialogrules.js';
 import {
   allPresets,
+  presetNamesRead,
   presetsIn,
   findPreset,
   normPreset,
@@ -129,12 +131,7 @@ const addMenu = menuButton(
 );
 addMenu.button.id = 'presets-add';
 const linkUI = itemLinkBox();
-const emptyMsg = el('p', 'bl-empty__msg');
-const paintEmpty = () =>
-  (emptyMsg.textContent = layout() === 'phone' ? 'Press New preset to make one.' : 'Press New preset to make one, or use Save as preset beside Take.');
-paintEmpty();
-onLayout(paintEmpty);
-const emptyMain = el('div', 'bl-panel bl-empty sode-presets__none', el('p', 'bl-empty__title', 'No presets'), emptyMsg);
+const emptyMain = emptyBox('bl-panel sode-presets__none', 'No presets yet', 'Press New preset.');
 const editBox = el(
   'div',
   'sode-presets__preset',
@@ -162,7 +159,7 @@ const sendBtn = btn(
 );
 const closeBtn = btn('bl-btn--outline', 'Close', () => close(), 'presets-close');
 // Amber is Take's alone here (owner): Save sends nothing. The Not saved badge and the note say what is unsaved.
-const takeBtn = btn('', 'Take', () => takeSel(false), 'presets-take');
+const takeBtn = btn('sode-presets__take', 'Take', () => takeSel(false), 'presets-take');
 commitLook(takeBtn, true);
 const saveBtn = btn('bl-btn--async', 'Save', () => save(), 'presets-save');
 
@@ -173,7 +170,7 @@ const dlg = modal({
   cls: 'bl-modal--lg sode-presets',
   rootId: 'presets',
   body: el('div', 'bl-modal__body sode-presets__body', side, main),
-  foot: [noteEl, delBtn, dupBtn, linkBtn, sendBtn, closeBtn, takeBtn, saveBtn],
+  foot: [noteEl, closeBtn, delBtn, dupBtn, linkBtn, sendBtn, saveBtn, takeBtn],
   onEsc() {
     if (search.value && target.own) {
       search.value = '';
@@ -184,14 +181,14 @@ const dlg = modal({
   describedBy: 'presets-note',
 });
 const { dialog, title: titleEl } = dlg;
-// A phone's footer has Close, Take and Save only, in reach of a thumb. The other actions are under the preset's routes.
+// A phone's footer has Close, Save and Take only, in reach of a thumb. The other actions are under the preset's routes.
 function placeActs() {
   const acts = [delBtn, dupBtn, linkBtn, sendBtn];
   if (layout() === 'phone') {
     more.append(...acts);
     editBox.append(more);
   } else {
-    closeBtn.before(...acts);
+    saveBtn.before(...acts);
     more.remove();
   }
   if (open) drawList();
@@ -325,6 +322,13 @@ function takeSel(fill) {
   closeNow();
   if (fill) fillBoxes(p.scope, p.name);
   else fire(p.scope, p.name);
+}
+
+// Take counts the routes that it would send now.
+function paintTakes() {
+  const p = savedCur();
+  const plan = p && presetNamesRead(p) && presetPlan(p, parseLevels('') || []);
+  takeBtn.textContent = takeWord(plan ? planTakes(plan, planBlocked(plan).prot) : 0);
 }
 
 // The search keeps focus; the list moves under it (combobox with listbox).
@@ -467,6 +471,7 @@ function paint() {
   off(linkBtn, none || (onServer ? '' : 'Only a preset for Everyone or Me has an Item link.'));
   off(sendBtn, none);
   off(takeBtn, none);
+  paintTakes();
   commitLook(takeBtn);
   const b = busy();
   saveBtn.disabled = !has || ro || b || !dirty;
@@ -629,7 +634,8 @@ function closeNow() {
   target.close();
   target = browser;
   dirty = false;
-  if (back?.isConnected) back.focus();
+  // A save draws the strip again, with a new More.
+  giveFocus(back?.isConnected ? back : [...document.querySelectorAll('.sode__presets-all')].find((n) => n.offsetParent));
 }
 
 on('presetsOpen', (at) => openDialog(at || null));
@@ -681,6 +687,7 @@ for (const ev of ['presets', 'profile', 'presetOrder']) on(ev, listsChanged);
 on('unsavedAsk', (a) => {
   if (open && dirty) a.unsaved = true;
 });
+on('tally', () => open && paintTakes());
 on('locking', () => {
   if (open) closeNow();
 });
