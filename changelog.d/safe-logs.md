@@ -1,0 +1,6 @@
+- A clock that jumps no longer removes sign-in, command and Settings saves rows from the Communication Log.
+- When the disk does not take Communication Log rows, Sode keeps the rows about people and settings and writes them later. The main page and `/log` show a banner at once, and a row says how many rows are lost, also after a restart.
+- Sode keeps a copy of a Settings saves record or uptime record with damaged lines. The start row names damaged lines, also those of History.
+- Sode does not start with a `config.yaml` that was cut. Each save now ends the file with `end: true`.
+- When an install loses its users, setup stays shut until the settings are back or Sode starts with a setup code.
+- The Communication Log has a row for each wrong setup code and for a refused change to another person's panel, template or checkpoint set.
