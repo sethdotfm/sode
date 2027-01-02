@@ -72,6 +72,8 @@ type helloMsg struct {
 	NotSaved bool `json:"notSaved,omitempty"`
 	// HistoryUnsaved: the History file does not take entries now (tellUnsaved).
 	HistoryUnsaved *historyUnsaved `json:"historyUnsaved,omitempty"`
+	// LogUnsaved: the Communication Log does not take rows now (logWriter).
+	LogUnsaved *logUnsaved `json:"logUnsaved,omitempty"`
 	// BackupFailed: the last scheduled backup was not made. The status shows it to an Administrator.
 	BackupFailed *backupFailed `json:"backupFailed,omitempty"`
 	// Setup opens the setup wizard (setup.go): only while setup is pending.
@@ -171,6 +173,18 @@ type routeResult struct {
 type historyUnsaved struct {
 	N   int    `json:"n"`
 	Err string `json:"err,omitempty"`
+}
+
+// logUnsaved: N rows wait in memory and Lost rows are gone since the start. Err is why, and it is "" while the disk works.
+type logUnsaved struct {
+	N    int    `json:"n"`
+	Lost int64  `json:"lost"`
+	Err  string `json:"err,omitempty"`
+}
+
+type logUnsavedMsg struct {
+	T string `json:"t"` // "logUnsaved"
+	logUnsaved
 }
 
 type backupFailed struct {

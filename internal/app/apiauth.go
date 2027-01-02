@@ -30,6 +30,7 @@ type authFail struct {
 	n     int
 	users []string // refusedTry only: the users of the tries with no row of their own
 	proxy bool     // refusedTry only: client.viaProxy
+	code  bool     // refusedTry only: tries of the setup code
 	page  bool     // one or more came from a browser (add)
 }
 

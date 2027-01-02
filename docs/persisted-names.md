@@ -17,6 +17,8 @@ Every stored source and destination is a router reference `{router, n, name}`: t
 ## Format markers
 
 - `format` (config key, first in `config.yaml`): the format version, now `2`. A file without it that has a v1 key is from v1. Sode refuses a higher number.
+- `end` (config key, last in `config.yaml`): always `true`. A file without it is refused when `config.yaml.prev` has it. An older release keeps the key as one that it does not know.
+- `<SODE_COMMLOG>.lost` (file): the count of Communication Log rows that did not reach the disk, in 20 digits.
 - `sode-format` (`localStorage` key, `2`): written by `web/prepaint.js` after it clears the `sode-*` keys of a v1 browser.
 
 ## Kept names

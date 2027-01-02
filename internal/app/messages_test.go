@@ -51,6 +51,7 @@ func TestMessageKeys(t *testing.T) {
 		{"entry", recentMsg{T: "entry", E: e}, []string{"e", "t"}},
 		{"entry update", recentMsg{T: "entry", E: e, Update: true}, []string{"e", "t", "update"}},
 		{"historyUnsaved", historyUnsavedMsg{T: "historyUnsaved", historyUnsaved: historyUnsaved{2, "x"}}, []string{"err", "n", "t"}},
+		{"logUnsaved", logUnsavedMsg{T: "logUnsaved", logUnsaved: logUnsaved{N: 2, Lost: 1, Err: "x"}}, []string{"err", "lost", "n", "t"}},
 		{"history", historyMsg{T: "history"}, []string{"before", "entries", "more", "t"}},
 		{"filterSetsResult ok", opResult{T: "filterSetsResult", OK: true, ID: &zero}, []string{"id", "ok", "t"}},
 		{"filterSetsResult fail", opResult{T: "filterSetsResult", Err: "x", ID: &zero}, []string{"err", "id", "ok", "t"}},

@@ -327,6 +327,7 @@ statusLabel: address
 | `newPanelActs` | `public` | The Authentication mode that a new panel starts with: `session`, `api`, `both` or `public` |
 | `scheduledBackup` | `true` | Make a [scheduled backup](#scheduled-backup) each night |
 | `backupKeep` | `14` | How many scheduled backups Sode keeps, 1 to 100 |
+| `end` | `true` | The last line that Sode writes, so that it can see a file that was cut. Keep it at the end (see [Start and stop](#start-and-stop)) |
 
 #### Each entry of routers
 
@@ -540,6 +541,7 @@ All of Sode's data is in the directory of the config file, `/data` in the image.
 | `history.jsonl`, `history.1.jsonl` | History | 128 MB together (`SODE_HISTORY_MB`), more than 400,000 entries. When full, the oldest half goes |
 | `history.jsonl.base` | The number of the next entry after a clear. Keep it with the other two | |
 | `sent.jsonl`, `sent.1.jsonl` | The router messages of the Communication Log | 64 MB together (`SODE_COMMLOG_MB`). When full, the oldest half goes |
+| `sent.jsonl.lost` | The count of log rows that are not on the disk, so that the next start can tell of them. | |
 | `sent.events.jsonl` | The event rows of the Communication Log, such as sign-ins, keys and exports | 365 days and 64 MB. See [Communication log](#communication-log) |
 | `settings-saves.jsonl` | The Settings saves record | 365 days and 5 MB |
 | `uptime.jsonl` | The router uptime of the first router | 365 days and 5 MB |
@@ -577,21 +579,29 @@ Sode makes no backup when the free space is less than two times the last one. Wh
 
 **History is not saved.** When Sode cannot write the History file, for example on a full disk, takes still work. The main page and `/log` show **History is not saved** with the reason and the count of entries that are only in memory. Sode tries again every 10 seconds. A restart before that loses the entries. At most 50,000 entries wait in memory. After that the oldest ones go, and a row in the Communication Log says so.
 
+**Communication Log is not saved.** The same banner tells when the Communication Log or the Settings saves record cannot be written. Event rows and Settings saves rows wait in memory, 5,000 at most, and go in when the disk works again. Sode tries each second. Router messages do not wait, so they are lost. A `logSaved` or `logLost` row then says how many rows waited and how many are lost. After a restart, a `logLost` row says how many rows the earlier run lost.
+
 **Damaged files.** Sode does not delete a file that it cannot use:
 
 | What | What Sode does |
 |---|---|
 | A log file with content that does not fit | Keeps it with `.bad-` and the time after its name, and starts a new one |
+| A History file with damaged lines | Keeps the lines in the file, and History does not show them |
+| A Settings saves record or an uptime file with damaged lines | Keeps a copy with `.damaged-` and the time, and takes the lines out |
 | A different data file that is damaged | Keeps it with `.damaged-` and the UTC time after its name, and starts with an empty one |
 | A data file with some records that do not fit | Keeps a copy with `.damaged-` and the time, and uses the records that fit |
 | A damaged `keys-ended.json` | Does not start, and names the file |
 | A data file that it cannot read, for example with wrong permissions | Does not start, and names the file |
+
+The `start` row of the Communication Log names each such file.
 
 ## Start and stop
 
 | At start | What Sode does |
 |---|---|
 | `SODE_CONFIG` names no file, or an empty one | Opens the setup wizard. Nothing is saved before Finish |
+| The same, or a file with no users, but `config.yaml.prev` has users or History has takes | Keeps setup shut, and the page says so. Put `config.yaml.prev` or another good copy in the place of `config.yaml`. To restore a backup or to set up Sode again, set `SODE_SETUP_CODE` |
+| `config.yaml` has no `end: true`, and `config.yaml.prev` has it | Stops, and changes no file: the end of `config.yaml` is gone. Put `config.yaml.prev` or another good copy in its place. If the file is whole, add the line `end: true` at its end |
 | `config.yaml` is from v1 | Moves the v1 files into `/data/v1/` (`v1-2` when that is there) and opens the setup wizard |
 | `config.yaml` has no `format` and is not from v1 | Stops, and tells you to add the line `format: 2` |
 | `config.yaml` has a newer `format` | Stops. Use the release that wrote it |
@@ -684,7 +694,7 @@ Sode checks each file as it checks an upload. It must be PNG or SVG, at most 2 M
 
 `/log` lists every message Sode wrote to the router, newest first and live, with what it was for and whether the router ACKed it. Open it with **Communication Log** at the foot of Settings. Settings search finds it in History. The page is read-only. Settings has a search box above its section list that finds sections and single settings by name or by common words ("password", "dark", "proxy"). `/log` shows the router messages and the event rows as one log. Without `SODE_COMMLOG`, the last 20,000 rows of the two together stay in memory. When rows come faster than the disk takes them, Sode drops some. The page then shows how many are not saved, and the server log has a line with the count, at most one a minute.
 
-Router messages do not push out the event rows, since those have their own file. Sode keeps event rows for 365 days, and at most 64 MB of them. That is about 700 rows a day. These 64 MB are on top of `SODE_COMMLOG_MB`, so give the disk room for both. A row can stay one day longer, since Sode looks for old rows one time a day. When the file is full, Sode makes 20% of it free. First it removes the rows that can come in large numbers, the oldest first. These are browsers, API streams and router links that connect or drop, and the rows of Log API reads. Next go the rows of what Sode refused, such as failed sign-ins. The oldest of the other rows go last. When the disk has no room to write the file again, new event rows go in `SODE_COMMLOG`.
+Router messages do not push out the event rows, since those have their own file. Sode keeps event rows for 365 days, and at most 64 MB of them. That is about 700 rows a day. These 64 MB are on top of `SODE_COMMLOG_MB`, so give the disk room for both. A row can stay one day longer, since Sode looks for old rows one time a day. It also stays longer after a time of 30 days or more with no event rows. Sode cannot tell such a time from a clock that jumped, and a wrong clock must not remove rows. When the file is full, Sode makes 20% of it free. First it removes the rows that can come in large numbers, the oldest first. These are browsers, API streams and router links that connect or drop, and the rows of Log API reads. Next go the rows of what Sode refused, such as failed sign-ins. The oldest of the other rows go last. When the disk has no room to write the file again, new event rows go in `SODE_COMMLOG`.
 
 After an update from a release without `sent.events.jsonl`, the old event rows stay in `SODE_COMMLOG` until the size limit removes them. If you go back to such a release, it moves `sent.jsonl` aside as damaged and starts a new log. The reason is that the file then has gaps in its numbers. When you copy the log, copy the three files together.
 
@@ -695,7 +705,7 @@ Besides messages to the router, the log has event rows. They show in the default
 - **Browsers.** A browser's WebSocket that connects or drops. An Administrator sees its address.
 - **Commands.** What people fire that changes something. These are takes, undos and retries, re-reading names, clearing history, and saving settings, filter sets or presets. A sign-in row says whether the PIN was right, never the PIN itself. For an Administrator it also has the address of the browser. When the request has the headers of a proxy that `trustedProxies` does not name, the address is that of the proxy. The row then says so. A proxy that adds no such headers looks the same as a browser.
 - **Router link.** The router link when it goes down (one row per outage), comes up or is changed in Settings, and Sode when it starts and stops.
-- **Settings saves.** One row for each save of shared settings, in Settings or through the API. Open the row to see each field with its old and new value. A list shows what was added and removed, and a PIN shows only "changed". Values of Access and Server fields show only to an Administrator. Changes in My user and This browser get no row. Sode keeps these rows for 365 days, and at most 5 MB, in `SODE_SETTINGS_SAVES`. They are in no export.
+- **Settings saves.** One row for each save of shared settings, in Settings or through the API. Open the row to see each field with its old and new value. A list shows what was added and removed, and a PIN shows only "changed". Values of Access and Server fields show only to an Administrator. Changes in My user and This browser get no row. Sode keeps these rows for 365 days, and at most 5 MB, in `SODE_SETTINGS_SAVES`. A time of 182 days or more with no save does not count, since it can be a clock that jumped. When old rows go after a time of 30 days or more with no save, a `savesAged` row gives the count. They are in no export.
 
 ACKed messages also show how long the router needed.
 

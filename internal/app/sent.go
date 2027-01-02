@@ -99,34 +99,9 @@ func (a *App) commandBy(by, why, result, note string, err error) {
 // logSent is the only writer, so seqs, live feed and file agree on order. On ctx end it
 // writes what is queued and a stop row.
 func (a *App) logSent(ctx context.Context) {
-	failing := false // logged once per run of failed writes
-	write := func(e logstore.Sent) {
-		if e.Cmd >= 0 || e.Kind == kindLink {
-			rc := a.r().routerOf(e.Router)
-			e.Router, e.RouterTitle = rc.UID, rc.Title
-		}
-		var err error
-		if e.Kind == logstore.KindSettings {
-			e.Seq = a.sent.Next()
-			err = a.saves.Append(&e)
-		} else {
-			err = a.sent.Append(&e)
-		}
-		if err != nil {
-			// Not saved, so not shown live; its seq goes to the next entry. Counted with
-			// queue drops.
-			a.txLost.Add(1)
-			if !failing {
-				log.Printf("sent log: not saved: %v", err)
-			}
-			failing = true
-			return
-		}
-		failing = false
-		a.mu.Lock()
-		a.pendSent = append(a.pendSent, e)
-		a.mu.Unlock()
-	}
+	w := logWriter{a: a, owed: a.sent.Lost(), noted: a.sent.Lost()}
+	w.before = w.owed > 0
+	w.settle()
 	// Counted before the append so a failing disk does not lose the graph's data.
 	tx := func(ev swp08.TxEvent) {
 		e := a.describe(ev)
@@ -134,8 +109,10 @@ func (a *App) logSent(ctx context.Context) {
 		if u, ok := a.unit(ev.Why.Router); ok {
 			u.up.Note(e)
 		}
-		write(e)
+		w.write(e)
 	}
+	retry := time.NewTicker(a.logRetry)
+	defer retry.Stop()
 	for {
 		select {
 		case <-ctx.Done():
@@ -145,20 +122,23 @@ func (a *App) logSent(ctx context.Context) {
 					tx(ev)
 					continue
 				case e := <-a.evq:
-					write(e)
+					w.write(e)
 					continue
 				default:
 				}
 				break
 			}
+			w.settle()
 			stop := event(kindServer, "", "", "stop")
 			stop.Time = time.Now()
-			write(stop)
+			w.write(stop)
 			return
 		case ev := <-a.txq:
 			tx(ev)
 		case e := <-a.evq:
-			write(e)
+			w.write(e)
+		case <-retry.C:
+			w.settle()
 		}
 	}
 }

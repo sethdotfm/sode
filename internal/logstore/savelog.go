@@ -4,10 +4,10 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"os"
-	"sort"
 	"sync"
 	"time"
 
@@ -103,6 +103,8 @@ type SaveLog struct {
 	size     int
 	next     int64
 	torn     bool // a failed append can have left part of a line, so the next write is the whole file
+	unsure   int  // rows that a prune by age took out, when the clock can be the cause (TakeUnsure)
+	damaged  []string
 }
 
 func OpenSaveLog(path string) (*SaveLog, error) { return openSaveLog(path, time.Now, keepBytes) }
@@ -112,7 +114,7 @@ func openSaveLog(path string, now func() time.Time, capBytes int) (*SaveLog, err
 	if path == "" {
 		return l, nil
 	}
-	mend, err := readLines("settings saves", path, func(line []byte) bool {
+	mend, damaged, err := readLines("settings saves", path, func(line []byte) bool {
 		var e Sent
 		if json.Unmarshal(line, &e) != nil || e.Kind != KindSettings {
 			return false
@@ -123,24 +125,43 @@ func openSaveLog(path string, now func() time.Time, capBytes int) (*SaveLog, err
 	if err != nil {
 		return nil, err
 	}
+	l.damaged = damaged
 	if l.prune() || mend {
-		if err := l.rewrite(); err != nil {
-			return nil, err
+		if err := l.rewrite(); err != nil { // such as a full disk: the next save tries again
+			log.Printf("settings saves: %v", err)
+			l.torn = true
 		}
 	}
 	return l, nil
 }
 
+// Damaged says what the open could not read, and where the file from before is.
+func (l *SaveLog) Damaged() []string { return l.damaged }
+
+// TakeUnsure is how many rows went for their age since the last call, when a jump of the clock can be the cause.
+func (l *SaveLog) TakeUnsure() int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := l.unsure
+	l.unsure = 0
+	return n
+}
+
 // readLines gives each line of path to add, with no size limit. add answers false for a damaged line. mend: the caller
 // must write the file again, without the damaged lines. A file that cannot be read to its end moves aside whole. Thus
-// that write cannot take out rows that were not read. A missing file has no lines.
-func readLines(what, path string, add func(line []byte) bool) (mend bool, err error) {
+// that write cannot take out rows that were not read. A file with damaged lines gets a copy first. damaged says so, for
+// the start row. A missing file has no lines.
+func readLines(what, path string, add func(line []byte) bool) (mend bool, damaged []string, err error) {
+	note := func(text string) {
+		log.Printf("%s: %s", what, text)
+		damaged = append(damaged, text)
+	}
 	f, err := os.Open(path)
 	if os.IsNotExist(err) {
-		return false, nil
+		return false, nil, nil
 	}
 	if err != nil {
-		return false, err
+		return false, nil, err
 	}
 	defer f.Close()
 	r := bufio.NewReader(f)
@@ -150,8 +171,8 @@ func readLines(what, path string, add func(line []byte) bool) (mend bool, err er
 		whole := err == nil
 		if err != nil && err != io.EOF {
 			aside := path + ".bad-" + time.Now().Format("20060102-150405")
-			log.Printf("%s: %s cannot be read to its end (%v); moved to %s", what, path, err, aside)
-			return true, os.Rename(path, aside)
+			note(fmt.Sprintf("%s cannot be read to its end (%v); moved to %s", path, err, aside))
+			return true, damaged, os.Rename(path, aside)
 		}
 		if line = bytes.TrimSuffix(line, []byte("\n")); len(line) > 0 || whole {
 			mend = mend || !whole // the next append would go on in the same line
@@ -164,9 +185,27 @@ func readLines(what, path string, add func(line []byte) bool) (mend bool, err er
 		}
 	}
 	if bad > 0 {
-		log.Printf("%s: skipped %d damaged lines in %s", what, bad, path)
+		if aside, err := copyAside(path); err != nil {
+			note(fmt.Sprintf("%s: %d damaged lines skipped, and keeping a copy failed: %v", path, bad, err))
+		} else {
+			note(fmt.Sprintf("%s: %d damaged lines skipped; the whole file is kept as %s", path, bad, aside))
+		}
 	}
-	return mend || bad > 0, nil
+	return mend || bad > 0, damaged, nil
+}
+
+// copyAside keeps path under the name that the other data files use (internal/app/damaged.go).
+func copyAside(path string) (string, error) {
+	aside := path + ".damaged-" + time.Now().UTC().Format("20060102T150405Z")
+	from, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer from.Close()
+	return aside, config.AtomicWriteTo(aside, func(w io.Writer) error {
+		_, err := io.Copy(w, from)
+		return err
+	})
 }
 
 func (l *SaveLog) push(e Sent, n int) {
@@ -182,8 +221,15 @@ func lowWater(capBytes int) int { return capBytes * 4 / 5 }
 
 // Caller holds mu or owns l.
 func (l *SaveLog) prune() bool {
-	cut := l.now().Add(-KeepAge)
-	i := sort.Search(len(l.rows), func(i int) bool { return l.rows[i].Time.After(cut) })
+	times := make([]time.Time, len(l.rows))
+	for i, e := range l.rows {
+		times[i] = e.Time
+	}
+	// Months between two saves are usual, so the gap is long and TakeUnsure tells of them.
+	i, unsure := agedOut(times, l.now(), KeepAge/2)
+	if unsure {
+		l.unsure += i
+	}
 	size := l.size
 	for _, n := range l.sizes[:i] {
 		size -= n

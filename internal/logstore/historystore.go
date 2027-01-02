@@ -42,6 +42,8 @@ type histSeg struct {
 	size  int64
 	first int
 	named bool // a line gave first; else the file has no entry
+	bad   int  // lines that hold no entry and are not the empty line of a lost one
+	cut   bool // the last line had no end, and went
 }
 
 func (s *histSeg) end() int { return s.first + len(s.offs) }
@@ -88,6 +90,8 @@ type History struct {
 	// The file keeps the blank.
 	oldRouter func() string
 	onDrop    func(n int, last time.Time, lost bool)
+
+	damaged []string // what the open could not read
 
 	clearStep func() // a test seam: after each step of Clear on the disk
 }
@@ -153,6 +157,17 @@ func OpenHistoryCap(path string, capBytes int64) (*History, error) {
 		old = nil
 	}
 	h.old, h.cur = old, cur
+	for _, s := range []struct {
+		path string
+		seg  *histSeg
+	}{{rotatedPath(path), old}, {path, cur}} {
+		if s.seg != nil {
+			h.noteDamage(s.path, s.seg)
+		}
+	}
+	for _, d := range h.damaged {
+		log.Printf("history: %s", d)
+	}
 	if n := base - cur.end(); n > maxLost {
 		log.Printf("history: %s gives %d as the next id, which is too far ahead; it goes on at %d", basePath(path), base, cur.end())
 	} else if n > 0 {
@@ -205,6 +220,7 @@ func openHistSeg(path string, current bool) (*histSeg, error) {
 					f.Close()
 					return nil, err
 				}
+				s.cut = true
 			}
 			return s, nil
 		}
@@ -220,8 +236,29 @@ func openHistSeg(path string, current bool) (*histSeg, error) {
 				s.first, s.named = max(*e.ID-len(s.offs), 0), true
 			}
 		}
+		if len(line) > 1 && !json.Valid(line) {
+			s.bad++
+		}
 		s.offs = append(s.offs, s.size)
 		s.size += int64(len(line))
+	}
+}
+
+// Damaged says what the open could not read, for the start row. A damaged line stays in its file, so each start says it
+// again.
+func (h *History) Damaged() []string {
+	if h == nil {
+		return nil
+	}
+	return h.damaged
+}
+
+func (h *History) noteDamage(path string, s *histSeg) {
+	if s.bad > 0 {
+		h.damaged = append(h.damaged, fmt.Sprintf("%s: %d damaged lines, and History does not show their entries", path, s.bad))
+	}
+	if s.cut {
+		h.damaged = append(h.damaged, path+": the last entry was not whole, as after a power cut, so it is gone")
 	}
 }
 
