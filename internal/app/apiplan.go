@@ -52,17 +52,25 @@ func (p *apiProblem) answer() apiAnswer {
 
 func (p *apiProblem) write(w http.ResponseWriter) { p.answer().write(w, false) }
 
+// untouchedLevels are the levels that a failed take did not change: the router answered for them, and not late. Keep in
+// step with untouchedLevels in web/plans.js (plan_cases.json).
+func untouchedLevels(e logstore.Entry) map[int]bool {
+	out := map[int]bool{}
+	if e.OK {
+		return out
+	}
+	for _, p := range e.Now {
+		if !slices.Contains(e.Late, p[0]) {
+			out[p[0]] = true
+		}
+	}
+	return out
+}
+
 // Levels the take did not change stay: a failed take the router answered for, unless the answer came late.
 // So do levels with nothing routed or no answer before. Rights skip the Before source (rights.go).
 func planUndo(r *runtime, v apiView, e logstore.Entry) *takePlan {
-	untouched := map[int]bool{}
-	if !e.OK {
-		for _, p := range e.Now {
-			if !slices.Contains(e.Late, p[0]) {
-				untouched[p[0]] = true
-			}
-		}
-	}
+	untouched := untouchedLevels(e)
 	lv := r.levelsOf(e.Router)
 	p := &takePlan{}
 	groups := map[int][]int{}

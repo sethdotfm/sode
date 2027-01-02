@@ -23,6 +23,16 @@ import (
 // (reconnectMu): new router and ext, waiters and checks fail (cutRoutes), status "connecting". All other state
 // stays; clients get a new hello, since the address is in it.
 // Fields from mu down to sessionsAt are guarded by mu, as are the fields of each router unit.
+//
+// Lock order, outermost first. A lock in one line is never taken while a lock in a later line is held.
+//   - the tie locks of a take (tielock.go)
+//   - cfgMu (one save at a time), protMu (one Protect at a time) or the fireMu of a router unit (one salvo at a time);
+//     no code holds two of them
+//   - mu
+//   - the locks inside a store or swp08.Client. They call nothing that takes mu while they hold one. A store with a
+//     fileMu takes it before its own mu.
+//
+// Nothing writes a file, waits for the router or calls a caller's result while it holds mu.
 type App struct {
 	followUps *followUps // guarded by cfgMu
 	damaged   []string   // the store files that New found damaged, for the start row

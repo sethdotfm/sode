@@ -425,9 +425,6 @@ function close(sent = false) {
   if (!sent) c.o.onClose?.();
 }
 
-// tiePickShown: the picker is open (the page leaves its keys to it).
-export const tiePickShown = () => cur != null;
-
 function paintTake() {
   ui.take.disabled = !cur.unlocked || !ready(cur.st);
   // The confirm lockout is a wait, so it gets no reason.

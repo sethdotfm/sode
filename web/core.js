@@ -760,9 +760,8 @@ export function nameProblem(name, names, { noun = 'item', old = '', max = 32, re
 }
 
 // linked: the Server link and one or more Router links are up. While Sode is Degraded a take can still go to a router
-// that is up; planBlocked refuses a route to a router with no link. firstLinked: the default router's link is up.
+// that is up; planBlocked refuses a route to a router with no link.
 export const linked = () => !!S.ws && S.wsState === 'up' && linkList().some((r) => r.link === 'up');
-export const firstLinked = () => !!S.ws && S.wsState === 'up' && routerData('').link === 'up';
 
 // needsLink buttons look disabled through a class and aria-disabled, not the disabled attribute, so a
 // focused button keeps focus; a press still goes through planBlocked.

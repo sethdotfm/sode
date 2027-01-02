@@ -489,10 +489,6 @@ export function chooseOtherRoute(st, ends) {
   return id ? choose({ ...st, step: 0 }, 0, id) : st;
 }
 
-// otherRoutesOf gives the Other routes of a take route, as the plan request names them again (a reopen after 409
-// tie_line_changed).
-export const otherRoutesOf = (take) => (take?.ties || []).filter((t) => t.from).map((t) => ({ from: t.from, to: t.to }));
-
 // ago gives a count-up time: "45 s", "3 min 05 s", "2 h 07 min".
 export function ago(ms) {
   const m = Math.max(0, Math.floor(ms / 60_000));

@@ -6,7 +6,7 @@
 // never reaches them. Some rows run on Home: a preset, a filter set or a setting. On Home, palettehome.js gives
 // setHomeRunner. Another page puts the row in sessionStorage and opens Home.
 //
-// The Presets strip opens a grey row through explainRow. The empty query lists Home, Pinned, Last picks and
+// The empty query lists Home, Pinned, Last picks and
 // Categories. Pinned has the person's Palette pins in their saved order (pinstore.js). They
 // are Me for a signed-in user, else This browser, at most 24. A grey row (outside the Rights or Role) shows only as a
 // pin, and a pin whose row is gone shows Missing. Alt+arrows or a drag in the Pinned section put the pins in order.
@@ -415,12 +415,6 @@ function runRow(row, { fill = false, offer = '' } = {}) {
   }
   if (homeRunner) return homeRunner(row, { fill, offer });
   toHome({ key: row.key, fill, offer });
-}
-
-// A grey row from outside the Palette (a preset chip with No access): the Palette opens with its why and offers.
-export function explainRow(row) {
-  openPalette();
-  showWhy(row);
 }
 
 // The row's Pin toggle (Alt+P, the ⋯ menu), in the person's own pins.

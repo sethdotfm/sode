@@ -54,7 +54,7 @@ func (a *App) whyOf(c *caller, reason swp08.Reason) swp08.Why {
 // apiCaller: an API caller, whose Actor goes on its entries.
 func (c *caller) apiCaller() bool { return c.apiCl != nil }
 
-// actingOf is who c acts as: for a page what callerOf gives now, for an API caller its own Actor and Rights.
+// actingOf is who c acts as: for a page what actingPage gives now, for an API caller its own Actor and Rights.
 func (a *App) actingOf(c *caller) acting {
 	if c.page != nil {
 		return a.actingPage(c.page)

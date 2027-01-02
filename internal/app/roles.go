@@ -51,7 +51,7 @@ func gateFor(c *client, n need) gate {
 }
 
 // actingMu is the one place that decides a browser's Role and Rights (docs/agents/users-locks.md). An API caller
-// brings its own (callerOf). With no users GuestActs makes every browser an Administrator; with a config file,
+// brings its own (actingPage). With no users GuestActs makes every browser an Administrator; with a config file,
 // needRoleMu refuses everything until the setup wizard's Finish. Caller holds mu.
 func (a *App) actingMu(c *client, n need) acting {
 	cfg := a.r().cfg
