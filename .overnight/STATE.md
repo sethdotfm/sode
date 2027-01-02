@@ -3,7 +3,7 @@
 run: 2
 phase: waits for the owner's meter
 session: session_01EGyR6Mq3UnVmipbzDiQohn
-last step: 2027-01-01T01:26:07Z Run 2 is in main (79358669) and edge is published. One flaky check on main: TestChromeButtonsStayInPlacePanelAlerts. Run 3 waits for the owner's meter
+last step: 2027-01-02T00:28:44Z Owner's meter: 18%. New cap: 25% in total. Three questions are open
 heartbeat: 2026-12-31T15:55:12Z
 
 Approved: run 1 with its merge into main after the gate, then run 2 with no merge. Run 3 after the owner merged run 2.
@@ -29,3 +29,4 @@ The owner said: "This project has used 10% of my limit so far. I don't want to u
 - Owner, 2026-12-31, during run 2: "I don't like the blank space. Make a decision." (the empty title room in Home's header: it now says "Sode"). "doublecheck animations throughout too. They can be a useful tool when scrolling to keep operator awareness, but they can also be pointless delay. Audit them."
 - Owner, 2026-12-31, on the motion audit: "I think we target 1s animations. Too fast and it breaks the point." So a motion that shows a place or a change takes about 1 s, and no input waits for it. Hover, press and menu feedback stays quick.
 - Owner, 2027-01-01 (UTC), after run 2's report: "Merge and build edge". So PR 1140 was merged on the owner's order. Run 3 does not start before the owner gives a new meter reading.
+- Owner, 2027-01-02 (UTC): "Usage at 18 now. Let's limit future work today to 25 total." So the meter was 18% after run 2, and work stops at 25% in total. The owner reads this by text message: keep messages very short.
