@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -291,5 +292,65 @@ func TestShutdownRefusesTakeWhileDraining(t *testing.T) {
 	es := takeEntries(r.a)
 	if len(es) != 1 || es[0].Dst != 6 || !es[0].OK {
 		t.Fatalf("History: %+v", es)
+	}
+}
+
+// What another system did immediately before the stop is in History, although its burst was not quiet yet. So is a late answer
+// that waited for its entry.
+func TestShutdownWritesWhatItKnows(t *testing.T) {
+	r := newShutdownRig(t, 0)
+	a, u := r.a, r.a.firstUnit()
+	failed := &logstore.Entry{Time: time.Now(), Src: 7, Dst: 8, Levels: []int{1, 2}, Failed: []int{1, 2}, Prev: [][2]int{}, Router: u.uid()}
+	a.record(failed)
+	rt := a.r()
+	a.mu.Lock()
+	for _, src := range []int{1, 9} { // the first is the baseline
+		a.applyUnitTally(u, rt, swp08.Crosspoint{Level: rt.levelsOf(u.uid()).byUI[1].Wire, Dst: 5, Src: src})
+	}
+	a.applyProtect(u, rt, swp08.Protect{Level: rt.levelsOf(u.uid()).byUI[1].Wire, Dst: 6, Device: 77, Protected: true, Kind: swp08.KindProtect}, true)
+	u.ext.lateHits = append(u.ext.lateHits, lateHit{failed.ID, 1}, lateHit{failed.ID, 2})
+	a.mu.Unlock()
+	r.stop(t, 5*time.Second)
+	es, _ := a.hist.Page(-1, 50)
+	has := func(ok func(e logstore.Entry) bool) bool { return slices.ContainsFunc(es, ok) }
+	if !has(func(e logstore.Entry) bool { return e.Ext && e.Dst == 5 && e.Src == 9 }) {
+		t.Errorf("no External of destination 5: %+v", es)
+	}
+	if !has(func(e logstore.Entry) bool { return e.Ext && e.Dst == 6 && e.Protect == "set" }) {
+		t.Errorf("no External Protect of destination 6: %+v", es)
+	}
+	if !has(func(e logstore.Entry) bool { return e.ID == failed.ID && e.OK && slices.Equal(e.Late, []int{1, 2}) }) {
+		t.Errorf("the late answer is not in its entry: %+v", es)
+	}
+}
+
+// Jobs that wait for lateWorker when it ends are done too.
+func TestLastWritesEmptiesTheLateQueue(t *testing.T) {
+	a := newTestApp(t)
+	a.lateQ = make(chan lateJob, 64)
+	var ids []int
+	for range 20 {
+		e := &logstore.Entry{Time: time.Now(), Src: 7, Dst: 5, Levels: []int{1}, Failed: []int{1}, Prev: [][2]int{}, Router: a.firstUnit().uid()}
+		a.record(e)
+		ids = append(ids, e.ID)
+		a.lateQ <- lateJob{a.firstUnit(), e.ID, []int{1}}
+	}
+	late := make(chan struct{})
+	close(late)
+	a.lastWrites(late, 5*time.Second)
+	for _, id := range ids {
+		if e, _ := a.hist.Get(id); !e.OK {
+			t.Errorf("entry %d still says that it failed", id)
+		}
+	}
+}
+
+// A disk that holds the last writes does not hold the stop.
+func TestLastWritesEndAtTheLimit(t *testing.T) {
+	a := newTestApp(t)
+	began := time.Now()
+	a.lastWrites(make(chan struct{}), 50*time.Millisecond) // the worker never ends
+	if d := time.Since(began); d > time.Second {
+		t.Errorf("took %v", d)
 	}
 }

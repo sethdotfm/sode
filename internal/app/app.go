@@ -337,18 +337,22 @@ func (a *App) Run(ctx context.Context) {
 	go func() { defer wg.Done(); a.logSent(link) }()
 	wg.Add(1)
 	go func() { defer wg.Done(); a.tellDrops(link, time.Second, time.Minute) }()
+	late := make(chan struct{})
 	var stopAt time.Time
 	defer func() {
 		cut()
 		wg.Wait()
 		a.unitRuns.Wait()
-		// What the drain left of drainLimit, and a second at least. main waits a little longer than both.
-		a.hist.Flush(max(a.drainLimit-time.Since(stopAt), time.Second))
+		// What the drain left of drainLimit, and a second at least: half for the last entries, the rest for the disk.
+		// main waits a little longer than both.
+		end := time.Now().Add(max(a.drainLimit-time.Since(stopAt), time.Second))
+		a.lastWrites(late, time.Until(end)/2)
+		a.hist.Flush(time.Until(end))
 		for _, u := range a.units() {
 			u.up.Stop()
 		}
 	}()
-	go a.lateWorker(link)
+	go func() { defer close(late); a.lateWorker(link) }()
 	t := time.NewTicker(100 * time.Millisecond)
 	defer t.Stop()
 	stopping := ctx.Done()
