@@ -1,7 +1,9 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -307,5 +309,59 @@ func TestPanelUndoGroupAcrossAPage(t *testing.T) {
 	}
 	if u := undoNext(t, a, id, secret, nil); u == nil || len(u["entries"].([]any)) != 4 {
 		t.Fatalf("undo %v", u)
+	}
+}
+
+// web/test/stepback.test.mjs reads the same cases for Ctrl+Z on Home and for the Undone mark.
+func TestUndoneMatchesThePage(t *testing.T) {
+	b, err := os.ReadFile("../../web/test/undone_cases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cs struct {
+		Cases []struct {
+			Name  string
+			Hist  []json.RawMessage
+			Step  []int
+			Marks map[int]string
+		}
+	}
+	if err := json.Unmarshal(b, &cs); err != nil || len(cs.Cases) == 0 {
+		t.Fatalf("%d cases: %v", len(cs.Cases), err)
+	}
+	a, _ := clientApp(t)
+	act := Actor{panel: "desk", instance: "Lobby"}
+	cl := &apiCtx{Actor: act, Rights: config.Rights{}}
+	for _, c := range cs.Cases {
+		a.hist, _ = logstore.OpenHistory("")
+		undone := &undoneIndex{get: a.hist.Get, back: map[int]map[int]bool{}}
+		var hist []logstore.Entry
+		for id, raw := range c.Hist {
+			e := logstore.Entry{Src: 3, Dst: 2, Levels: []int{1, 2}, Prev: [][2]int{{1, 1}, {2, 1}}, OK: true, PanelID: act.panel, Instance: act.instance, Router: a.firstUnit().uid()}
+			if err := json.Unmarshal(raw, &e); err != nil {
+				t.Fatalf("%s: %v", c.Name, err)
+			}
+			if err := a.hist.Append(&e); err != nil || e.ID != id {
+				t.Fatalf("%s: entry %d got id %d: %v", c.Name, id, e.ID, err)
+			}
+			hist = append(hist, e)
+		}
+		for _, e := range slices.Backward(hist) {
+			undone.see(e)
+		}
+		for _, e := range hist {
+			if want := c.Marks[e.ID] == "undone"; undone.whole(e) != want {
+				t.Errorf("%s: entry %d undone %t, want %t", c.Name, e.ID, !want, want)
+			}
+		}
+		var got []int
+		if u := a.panelUndoTarget(cl, act.panel); u != nil {
+			for _, e := range u.Entries {
+				got = append(got, e.ID)
+			}
+		}
+		if slices.Sort(got); !slices.Equal(got, c.Step) {
+			t.Errorf("%s: the next to undo is %v, want %v", c.Name, got, c.Step)
+		}
 	}
 }

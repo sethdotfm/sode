@@ -22,8 +22,8 @@ func holdLevel(a *App, uid string, dst, level int, on bool) {
 	a.applyProtect(u, a.r(), swp08.Protect{Matrix: a.r().routerOf(uid).Matrix, Level: l.Wire, Dst: dst, Device: 77, Protected: on, Kind: swp08.KindProtect}, true)
 }
 
-// protectOn sets a Protect of another device on level (UI) of dst of router at, at the first message that u sends and
-// that on picks. The Protect is in Sode's state before that message goes out.
+// protectOn sets a Protect of another device on one level (UI) of dst of router at. It does this at the first message of
+// u that on picks. The Protect is in Sode's state before that message goes out.
 func protectOn(a *App, u, at *routerUnit, dst, level int, on func(m []byte) bool) {
 	send, done := u.sendMsg, false
 	u.sendMsg = func(m []byte, why swp08.Why) error { // runs under mu

@@ -1,1 +1,3 @@
 - A Protect that arrives while a take waits now stops each route that Sode did not start to send. This is so for both fire modes, for takes on tie lines and for a Retry.
+- The Undo cell of a panel now uses the rule of Ctrl+Z on Home. When you undo an undo, the take is the next one to undo again. A Retry that completes an undo counts as that undo.
+- Ctrl+Z now goes on to the take before when a level of the take had no source before it.

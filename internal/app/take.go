@@ -397,8 +397,8 @@ func heldErr(r *runtime, u *routerUnit, held []int) error {
 	return fmt.Errorf("destination is protected on %s", levelWords(r.levelsOf(u.uid()), held))
 }
 
-// refuseRoute ends a registered route that sent nothing, as if guardPhase had refused it: no waiter, no own key, and
-// nothing that a late answer or an External follow can find.
+// refuseRoute ends a registered route that sent nothing, as if guardPhase had refused it. It leaves no waiter and no own
+// key, and nothing that a late answer or an External follow can find.
 func (a *App) refuseRoute(r *runtime, t *routeRun, held heldError) {
 	a.mu.Lock()
 	t.w.withdraw()
@@ -613,7 +613,7 @@ func (a *App) sendTracked(u *routerUnit, ext *extTracker, m []byte, why swp08.Wh
 }
 
 // sendFor sends a connect or a stage of route w. Before the first one it looks again for a Protect, in the same hold
-// of mu as the send: a route can wait long after its guard, for the fire lock or for the other routes of a big take.
+// of mu as the send. A route can wait long after its guard, for the fire lock or for the other routes of a big take.
 // After its first byte a route goes on, since a stop would leave its levels on two sources.
 func (a *App) sendFor(w *waiter, m []byte) (<-chan struct{}, error) {
 	a.mu.Lock()
