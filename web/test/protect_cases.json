@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "name": "Sode's device now, with no record", "kind": 1, "hold": 126, "device": 126, "record": 0, "sode": true },
+    { "name": "Sode's device now, the record has the device from before", "kind": 1, "hold": 126, "device": 126, "record": 120, "sode": true },
+    { "name": "the device of the record, from before the number changed", "kind": 1, "hold": 120, "device": 126, "record": 120, "sode": true },
+    { "name": "the device of the record, while Protects are off", "kind": 1, "hold": 120, "device": 0, "record": 120, "sode": true },
+    { "name": "another device", "kind": 1, "hold": 112, "device": 126, "record": 120, "sode": false },
+    { "name": "the old device with no record", "kind": 1, "hold": 120, "device": 126, "record": 0, "sode": false },
+    { "name": "device 0 while Protects are off", "kind": 1, "hold": 0, "device": 0, "record": 0, "sode": false },
+    { "name": "a Router lock on Sode's device", "kind": 2, "hold": 126, "device": 126, "record": 126, "sode": false }
+  ]
+}

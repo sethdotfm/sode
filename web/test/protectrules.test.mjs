@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   holdsOn,
   holdLabel,
@@ -297,4 +298,16 @@ test('foldedNote: "N actions" only when an action had more than one destination'
   assert.equal(foldedNote(f(2, [1, 2])), '');
   assert.equal(foldedNote(f(2, [1, 2, 3, 4])), '2 actions');
   assert.equal(foldedNote(f(undefined, [1, 2])), '');
+});
+
+// The server's rule is sodesHold: TestSodesHoldMatchesThePage reads the same file.
+test('holdsOn gives the shared answers to "is it Sode\'s"', () => {
+  const { cases } = JSON.parse(readFileSync(new URL('./protect_cases.json', import.meta.url), 'utf8'));
+  assert.ok(cases.length);
+  for (const c of cases) {
+    for (const by of c.record ? [{ device: c.record }] : [undefined, { device: 0 }]) {
+      const p = holdsOn(new Map([[5, new Map([[1, { dev: c.hold, kind: c.kind }]])]]), new Map(by ? [[5, by]] : []), 5, [1], c.device);
+      assert.equal(!!p.sode, c.sode, c.name);
+    }
+  }
 });

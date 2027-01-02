@@ -5,4 +5,4 @@
 - After the link to a router was down, the first take reads its routes again. So Before, and what an Undo restores, is right when another panel changed a route during that time.
 - History and the Undo Confirm say when Sode could not check the source before a take on the router.
 - `GET /tally` and the assistant tool `sode_tally` have `routerUp` and `routerSince`. So you can see when the routes are only the last known ones.
-- On a router with one level, a take that changes nothing now gives the result `already` on the API, also when the request has more levels.
+- On a router with one level, a take that changes nothing now gives the result `already` on the API. This is so for each list of levels in the request.

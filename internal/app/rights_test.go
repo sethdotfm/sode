@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -355,5 +356,41 @@ func TestRetryTagOnAnotherRouteIsDropped(t *testing.T) {
 	a.takeResolved(&client{ip: "10.0.0.1"}, []routeReq{{ID: 3, Src: 7, Dst: 5, Levels: []int{1}, Retry: &id}})
 	if es, _ = a.hist.Page(-1, 1); es[0].Retry == nil || *es[0].Retry != id {
 		t.Errorf("the Retry of #%d has no tag: %+v", id, es[0])
+	}
+}
+
+// web/test/rightsrouters.test.mjs reads the same cases for planOutside.
+func TestRightsMatchThePage(t *testing.T) {
+	b, err := os.ReadFile("../../web/test/rights_cases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cs struct {
+		Routers []string
+		Cases   []struct {
+			Name   string
+			Rights config.Rights
+			Route  struct {
+				Router, Preset string
+				Src, Dst       int
+				Levels         []int
+			}
+			Refused string
+		}
+	}
+	if err := json.Unmarshal(b, &cs); err != nil || len(cs.Cases) == 0 {
+		t.Fatalf("%d cases: %v", len(cs.Cases), err)
+	}
+	a := newTestApp(t, func(c *config.Config) {
+		r := c.Routers[0]
+		c.Routers[0].UID, c.Routers[0].Prefix = cs.Routers[0], "A"
+		r.UID, r.Prefix, r.Title, r.Address = cs.Routers[1], "B", "Second", "10.0.0.9:8910"
+		c.Routers = append(c.Routers, r)
+	})
+	for _, c := range cs.Cases {
+		it := routeReq{Src: c.Route.Src, Dst: c.Route.Dst, Levels: c.Route.Levels, Router: c.Route.Router, Preset: c.Route.Preset, PresetID: c.Route.Preset}
+		if got, _, _ := strings.Cut(a.outsideRights(a.r(), c.Rights, []routeReq{it}), " "); got != c.Refused {
+			t.Errorf("%s: refused for %q, want %q", c.Name, got, c.Refused)
+		}
 	}
 }
