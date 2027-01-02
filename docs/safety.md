@@ -33,9 +33,11 @@ The checks use a simulated router. What was measured on a real Ross Ultrix is in
 
 | Promise | Checks |
 | --- | --- |
-| A kill of the process loses no change that Sode confirmed. | SAFELOG_KILL |
+| A kill of the process loses no change that Sode confirmed. | `TestKillLosesNothingConfirmed` |
 | A disk that fails does not stop a take. History keeps its entries, tries again, and says so on the screen. | `TestTakesGoOnWithAFailingHistoryFile`, `TestHistoryFailedWritesKeepTheirEntries`, `TestChromeHistoryNotSavedBanner` |
-| SAFELOG_ROWS
+| Log rows about people and settings wait while the disk fails, and Sode writes them later. A lost row is counted in the log. | `TestStartTellsOfLostLogRows` |
+| A clock that jumps removes no sign-in, command or Settings saves row. | `TestSentLogEventRowsOutliveAClockJump`, `TestSaveLogOutlivesAClockJump` |
+| Damaged log lines are named when Sode starts. | `TestStartRowNamesDamagedLogLines` |
 | A damaged file is kept beside the good one and named in the log. | `TestDamagedStoreFileIsSetAside`, `TestSentLogDamagedFile` |
 | A refused take and a failed sign-in say who tried and what. | `TestRefusedTakeRowNamesTheDestinations`, `TestFailedSignInRowNamesTheUserTried` |
 | To clear History leaves a row with the count. | `TestClearHistoryRowCountsTheEntries` |
@@ -51,6 +53,7 @@ The checks use a simulated router. What was measured on a real Ross Ultrix is in
 | The Guest Rights limit a person who is not signed in. | `TestRightsGuestApplyToSignedOutBrowser` |
 | A public panel reaches only what is on that panel. | `TestAPublicKeyReachesOnlyItsPanel` |
 | Wrong PINs make the next try wait, also when many come at one time. | `TestParallelWrongPins`, `TestUserPinBackoffCapped` |
+| A cut settings file stops the start. Settings that lost their users do not open setup to the first browser. | `TestCutConfigIsRefused`, `TestLostUsersShutSetup` |
 | An ended key or a Lock holds also when the disk is full. | `TestEndsStayWhenTheDiskIsFull`, `TestLockStaysWhenTheDiskIsFull` |
 
 ## Under load
