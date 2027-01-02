@@ -3,7 +3,7 @@
 run: 2
 phase: building
 session: session_01EGyR6Mq3UnVmipbzDiQohn
-last step: 2027-01-02T01:07:36Z Safety review: take and structure fixes merged into integration/run2-cleanup, CI runs. Log fixes are being built
+last step: 2027-01-02T01:11:55Z All safety fixes merged into integration/run2-cleanup, with docs/safety.md. CI runs; then one pull request for the owner
 heartbeat: 2027-01-02T01:04:42Z
 
 Approved: run 1 with its merge into main after the gate, then run 2 with no merge. Run 3 after the owner merged run 2.
