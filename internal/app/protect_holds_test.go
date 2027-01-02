@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"os"
 	"regexp"
 	"strconv"
@@ -112,5 +113,28 @@ func TestAPIProtectedUsesSodesHoldRule(t *testing.T) {
 	a.protMu.Unlock()
 	if rec != nil || len(own) != 3 || len(others) != 0 {
 		t.Fatalf("dst 3: rec %v, own %v, others %v", rec, own, others)
+	}
+}
+
+// web/test/protectrules.test.mjs reads the same cases for holdsOn.
+func TestSodesHoldMatchesThePage(t *testing.T) {
+	b, err := os.ReadFile("../../web/test/protect_cases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cs struct {
+		Cases []struct {
+			Name                       string
+			Kind, Hold, Device, Record int
+			Sode                       bool
+		}
+	}
+	if err := json.Unmarshal(b, &cs); err != nil || len(cs.Cases) == 0 {
+		t.Fatalf("%d cases: %v", len(cs.Cases), err)
+	}
+	for _, c := range cs.Cases {
+		if got := sodesHold(protHold{dev: c.Hold, kind: c.Kind}, c.Device, c.Record); got != c.Sode {
+			t.Errorf("%s: Sode's %t, want %t", c.Name, got, c.Sode)
+		}
 	}
 }

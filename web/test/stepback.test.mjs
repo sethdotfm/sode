@@ -1,6 +1,8 @@
 // Ctrl+Z and Ctrl+Shift+Z on Home: the step rules (stepback.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { undoIndex, takeMark } from '../undone.js';
 
 const tab = new Map();
 globalThis.sessionStorage = { getItem: (k) => tab.get(k) ?? null, setItem: (k, v) => tab.set(k, String(v)), removeItem: (k) => tab.delete(k) };
@@ -160,4 +162,30 @@ test('the lists live in sessionStorage, so a reload keeps them', () => {
   assert.deepEqual(redoSteps(), []);
   tab.clear();
   assert.deepEqual(ownTakes(), [], 'a new tab starts empty');
+});
+
+// The panel Undo cell has the same rule in Go: TestUndoneMatchesThePage reads the same file. An id is the place in hist.
+test('the step and the marks of the shared cases', () => {
+  const { cases } = JSON.parse(readFileSync(new URL('./undone_cases.json', import.meta.url), 'utf8'));
+  assert.ok(cases.length);
+  for (const c of cases) {
+    const hist = c.hist
+      .map((o, id) =>
+        take(id, {
+          src: 3,
+          dst: 2,
+          prev: [
+            [1, 1],
+            [2, 1],
+          ],
+          ...o,
+        }),
+      )
+      .reverse();
+    const step = backStep(hist, hist.map(entryKey));
+    assert.deepEqual(step && ids(step).sort((a, b) => a - b), c.step, c.name);
+    const index = undoIndex(hist);
+    const marks = Object.fromEntries(hist.map((x) => [x.id, takeMark(x, index)?.state]).filter(([, state]) => state));
+    assert.deepEqual(marks, c.marks, c.name);
+  }
 });

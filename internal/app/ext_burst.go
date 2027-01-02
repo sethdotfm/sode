@@ -56,6 +56,14 @@ func (b *burst) flush(now time.Time, awaits func(pending map[int]map[int]*extLev
 		(now.Sub(b.first) < extHold && awaits(b.pending)) {
 		return nil, time.Time{}, false
 	}
+	return b.end()
+}
+
+// end ends the burst now, quiet or not.
+func (b *burst) end() (changes map[int]map[int]*extLevel, first time.Time, ok bool) {
+	if len(b.pending) == 0 {
+		return nil, time.Time{}, false
+	}
 	changes, first = b.pending, b.first
 	b.pending = map[int]map[int]*extLevel{}
 	return changes, first, true

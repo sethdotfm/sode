@@ -535,7 +535,7 @@ func (a *App) apiTakeExec(w http.ResponseWriter, cl *apiCtx, body []byte, build 
 	a.takeEvent(cl, why, "sent", note, nil)
 	if t := plan.Ties; t != nil {
 		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(t.deadline(a)))
-		out := t.out(a.runTieTake(c, t, store.get))
+		out := t.out(rt, a.runTieTake(c, t, store.get))
 		for i := range out.Results {
 			out.Results[i].Hops = a.view(cl).hops(out.Results[i].Hops)
 		}
@@ -552,7 +552,7 @@ func (a *App) apiTakeExec(w http.ResponseWriter, cl *apiCtx, body []byte, build 
 	for i, it := range plan.Items {
 		rr, ok := store.by[it.ID]
 		o := apiRouteOut{ID: it.ID, Src: it.Src, Dst: it.Dst, Levels: it.Levels, OK: rr.OK, Already: rr.Already, Error: rr.Err, Entry: rr.Entry,
-			Result: resultWord(rr, ok, it.Levels)}
+			Result: resultWord(rt, it, rr, ok)}
 		if !ok {
 			o.Error = "no result"
 		}

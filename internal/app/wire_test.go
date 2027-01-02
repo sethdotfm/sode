@@ -109,7 +109,7 @@ func TestRecentWire(t *testing.T) {
 	if !reflect.DeepEqual(em["prev"], []any{[]any{1.0, 5.0}}) {
 		t.Fatalf("prev: %v", em["prev"])
 	}
-	for _, k := range []string{"now", "failed", "err", "undo", "retry", "already", "group", "ext", "follow", "found", "late", "unsent", "sendErr", "cut"} {
+	for _, k := range []string{"now", "failed", "err", "undo", "retry", "already", "group", "ext", "follow", "found", "late", "unsent", "unread", "sendErr", "cut"} {
 		if _, ok := em[k]; ok {
 			t.Errorf("key %q should be absent", k)
 		}

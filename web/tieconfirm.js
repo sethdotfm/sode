@@ -391,8 +391,5 @@ function sendTake() {
   end().o.onTake();
 }
 
-// tieConfirmShown: the page is open.
-export const tieConfirmShown = () => cur != null;
-
 // A Lock closes the page, as it closes the take Confirm.
 on('locking', () => close());

@@ -1,0 +1,26 @@
+{
+  "cases": [
+    { "name": "two takes", "hist": [{}, {}], "step": [1], "marks": {} },
+    { "name": "an undo", "hist": [{}, {}, { "undo": 1 }], "step": [0], "marks": { "1": "undone" } },
+    { "name": "an undo of an undo: the take is on the router again", "hist": [{}, {}, { "undo": 1 }, { "undo": 2 }], "step": [1], "marks": { "2": "undone" } },
+    { "name": "an undo of an undo of an undo", "hist": [{}, {}, { "undo": 1 }, { "undo": 2 }, { "undo": 3 }], "step": [0], "marks": { "1": "undone", "3": "undone" } },
+    { "name": "a failed undo leaves the take", "hist": [{}, {}, { "undo": 1, "ok": false, "failed": [1, 2] }], "step": [1], "marks": {} },
+    { "name": "a refused undo has no list of failed levels", "hist": [{}, {}, { "undo": 1, "ok": false }], "step": [1], "marks": {} },
+    { "name": "a Retry completes a failed undo", "hist": [{}, {}, { "undo": 1, "ok": false, "failed": [1, 2] }, { "retry": 2 }], "step": [0], "marks": { "1": "undone" } },
+    { "name": "a chain of Retries", "hist": [{}, {}, { "undo": 1, "ok": false, "failed": [1, 2] }, { "retry": 2, "ok": false, "failed": [2] }, { "retry": 3, "levels": [2] }], "step": [0], "marks": { "1": "undone" } },
+    { "name": "a chain of Retries that still fails", "hist": [{}, {}, { "undo": 1, "ok": false, "failed": [1, 2] }, { "retry": 2, "ok": false, "failed": [1, 2] }], "step": [1], "marks": {} },
+    { "name": "a Retry of a failed take is a take", "hist": [{}, { "ok": false, "failed": [1, 2] }, { "retry": 1 }], "step": [2], "marks": {} },
+    { "name": "an undo of some levels is still a step", "hist": [{}, {}, { "undo": 1, "ok": false, "failed": [2] }], "step": [1], "marks": { "1": "partly" } },
+    { "name": "an undo with two sources before is two entries", "hist": [{}, { "prev": [[1, 1], [2, 2]] }, { "undo": 1, "levels": [1] }, { "undo": 1, "levels": [2], "src": 2 }], "step": [0], "marks": { "1": "undone" } },
+    { "name": "a level with nothing routed before does not keep the take", "hist": [{}, { "prev": [[1, 1], [2, -1]] }, { "undo": 1, "levels": [1] }], "step": [0], "marks": { "1": "partly" } },
+    { "name": "a level with no answer before does not keep the take", "hist": [{}, { "prev": [[1, 1]] }, { "undo": 1, "levels": [1] }], "step": [0], "marks": { "1": "partly" } },
+    { "name": "a take that failed on one level: only the confirmed level counts", "hist": [{}, { "ok": false, "failed": [2], "now": [[2, 1]] }, { "undo": 1, "levels": [1] }], "step": [0], "marks": { "1": "undone" } },
+    { "name": "a Group is one step", "hist": [{}, { "group": "g", "groupN": 2 }, { "group": "g", "groupN": 2, "dst": 4 }], "step": [1, 2], "marks": {} },
+    { "name": "a Group with one route undone", "hist": [{}, { "group": "g", "groupN": 2 }, { "group": "g", "groupN": 2, "dst": 4 }, { "undo": 2, "dst": 4 }], "step": [1], "marks": { "2": "undone" } },
+    { "name": "a Group undone in whole", "hist": [{}, { "group": "g", "groupN": 2 }, { "group": "g", "groupN": 2, "dst": 4 }, { "undo": 1, "group": "h", "groupN": 2 }, { "undo": 2, "dst": 4, "group": "h", "groupN": 2 }], "step": [0], "marks": { "1": "undone", "2": "undone" } },
+    { "name": "a Group whose undo was undone for one route", "hist": [{}, { "group": "g", "groupN": 2 }, { "group": "g", "groupN": 2, "dst": 4 }, { "undo": 1, "group": "h", "groupN": 2 }, { "undo": 2, "dst": 4, "group": "h", "groupN": 2 }, { "undo": 4, "dst": 4 }], "step": [2], "marks": { "1": "undone", "4": "undone" } },
+    { "name": "an undo written between the routes of a Group", "hist": [{}, { "group": "g", "groupN": 2 }, { "undo": 1 }, { "group": "g", "groupN": 2, "dst": 4 }], "step": [3], "marks": { "1": "undone" } },
+    { "name": "an External is no step", "hist": [{}, { "ext": true }], "step": [0], "marks": {} },
+    { "name": "nothing left", "hist": [{}, { "undo": 0 }], "step": null, "marks": { "0": "undone" } }
+  ]
+}

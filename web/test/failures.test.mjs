@@ -115,6 +115,8 @@ test('late confirms: note, putEntry, undo and changedSince', async () => {
   const note = entryNote({ ...base, ok: true, late: [3, 4] });
   const note1 = entryNote({ ...base, ok: true, late: [3] });
   assert.ok(note && note1);
+  assert.ok(entryNote({ ...base, ok: true, unread: [1] }), 'Before was not read from the router');
+  assert.equal(entryNote({ ...base, ok: true }), null);
 
   S.hist = [{ id: 3 }, { id: 2 }, { id: 1 }];
   const before = S.hist;

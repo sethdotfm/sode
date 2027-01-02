@@ -1,0 +1,8 @@
+- A Protect that arrives while a take waits now stops each route that Sode did not start to send. This is so for both fire modes, for takes on tie lines and for a Retry.
+- The Undo cell of a panel now uses the rule of Ctrl+Z on Home. When you undo an undo, the take is the next one to undo again. A Retry that completes an undo counts as that undo.
+- Ctrl+Z now goes on to the take before when a level of the take had no source before it.
+- When Sode stops, History gets the changes that other systems made in the last seconds, and the late answers that still waited.
+- After the link to a router was down, the first take reads its routes again. So Before, and what an Undo restores, is right when another panel changed a route during that time.
+- History and the Undo Confirm say when Sode could not check the source before a take on the router.
+- `GET /tally` and the assistant tool `sode_tally` have `routerUp` and `routerSince`. So you can see when the routes are only the last known ones.
+- On a router with one level, a take that changes nothing now gives the result `already` on the API. This is so for each list of levels in the request.

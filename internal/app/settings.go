@@ -8,6 +8,7 @@ import (
 	"log"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/internal/swp08"
@@ -272,6 +273,7 @@ func (a *App) reconnectMu(u *routerUnit, addr string) {
 	a.viaTouchRouter(u, a.r())
 	u.status.Err = ""
 	u.status.Never = true
+	u.linkAt = time.Now()
 	u.up.State(false)
 	u.linkSeen, u.linkErr = "", ""
 	ch := event(kindLink, "", "", "changed")

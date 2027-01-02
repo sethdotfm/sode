@@ -556,6 +556,9 @@ export function entryNote(e) {
   if (e.resolved) parts.push(`resolved by ${e.resolved.map((id) => `#${id}`).join(', ')}`);
   if (e.already?.length) parts.push(`${oneLevel(e.router) ? 'all levels' : levelText(e.already, e.router)} already`);
   if (e.late?.length) parts.push(`${levelsPhrase(e.late, e.router)} confirmed late`);
+  // What an Undo puts back was not read from the router. A level that was not sent did not change.
+  const unread = (e.unread || []).filter((u) => !e.unsent?.includes(u));
+  if (unread.length) parts.push(`Before on ${levelsPhrase(unread, e.router)} was not checked: last known source`);
   const why = failureGroups(e);
   if (why.length) parts.push(why.map((g) => `${levelsPhrase(g.levels, e.router)} ${g.text}`).join('; '));
   else if ((!e.ok || e.protect) && !e.ext && e.err) parts.push(e.err); // a Protect that worked can say that its record is not saved

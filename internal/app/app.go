@@ -23,6 +23,16 @@ import (
 // (reconnectMu): new router and ext, waiters and checks fail (cutRoutes), status "connecting". All other state
 // stays; clients get a new hello, since the address is in it.
 // Fields from mu down to sessionsAt are guarded by mu, as are the fields of each router unit.
+//
+// Lock order, outermost first. A lock in one line is never taken while a lock in a later line is held.
+//   - the tie locks of a take (tielock.go)
+//   - cfgMu (one save at a time), protMu (one Protect at a time) or the fireMu of a router unit (one salvo at a time);
+//     no code holds two of them
+//   - mu
+//   - the locks inside a store or swp08.Client. They call nothing that takes mu while they hold one. A store with a
+//     fileMu takes it before its own mu.
+//
+// Nothing writes a file, waits for the router or calls a caller's result while it holds mu.
 type App struct {
 	followUps *followUps // guarded by cfgMu
 	damaged   []string   // the store files that New found damaged, for the start row
@@ -337,18 +347,22 @@ func (a *App) Run(ctx context.Context) {
 	go func() { defer wg.Done(); a.logSent(link) }()
 	wg.Add(1)
 	go func() { defer wg.Done(); a.tellDrops(link, time.Second, time.Minute) }()
+	late := make(chan struct{})
 	var stopAt time.Time
 	defer func() {
 		cut()
 		wg.Wait()
 		a.unitRuns.Wait()
-		// What the drain left of drainLimit, and a second at least. main waits a little longer than both.
-		a.hist.Flush(max(a.drainLimit-time.Since(stopAt), time.Second))
+		// What the drain left of drainLimit, and a second at least: half for the last entries, the rest for the disk.
+		// main waits a little longer than both.
+		end := time.Now().Add(max(a.drainLimit-time.Since(stopAt), time.Second))
+		a.lastWrites(late, time.Until(end)/2)
+		a.hist.Flush(time.Until(end))
 		for _, u := range a.units() {
 			u.up.Stop()
 		}
 	}()
-	go a.lateWorker(link)
+	go func() { defer close(late); a.lateWorker(link) }()
 	t := time.NewTicker(100 * time.Millisecond)
 	defer t.Stop()
 	stopping := ctx.Done()

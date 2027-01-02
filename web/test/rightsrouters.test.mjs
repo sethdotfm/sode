@@ -1,6 +1,7 @@
 // Each router has its own Sources, Destinations and Levels limit. Keep in step with internal/config/rightsrouters_test.go.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { allowed, draftOf, laterText, rightsOf, planOutside } from '../rightsrules.js';
 import { rightsAllow } from '../panelrules.js';
 import { makePlaces, rightsIn, itemId } from '../routerids.js';
@@ -142,4 +143,20 @@ test('the Rights table and the Save review say what each router has', () => {
   );
   assert.equal(rightsText(r), '2 sources and all sources of 1 router, no destinations, 1 level');
   assert.equal(rightsText({ dsts: [], allDstsOn: ['a', 'b'] }), 'all destinations of 2 routers');
+});
+
+// The server refuses by outsideRights: TestRightsMatchThePage reads the same file. A case that differs shows a take as
+// allowed that the server refuses, or hides one that it allows.
+test('planOutside gives the shared refusals', () => {
+  const { cases } = JSON.parse(readFileSync(new URL('./rights_cases.json', import.meta.url), 'utf8'));
+  assert.ok(cases.length);
+  for (const { name, rights, route, refused } of cases) {
+    const plan = {
+      preset: route.preset,
+      presetId: route.preset,
+      items: [{ dst: { n: route.dst }, groups: [{ src: { n: route.src }, levels: route.levels }] }],
+    };
+    const got = planOutside(rights, plan, 0, String, () => route.router);
+    assert.equal(got.split(' ')[0], refused, name);
+  }
 });

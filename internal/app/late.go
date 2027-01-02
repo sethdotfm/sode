@@ -53,7 +53,17 @@ type lateJob struct {
 // flushLate hands late entries to the worker so the 100ms tick does not wait on a history
 // rewrite; without a worker (tests) it runs inline.
 func (a *App) flushLate() {
-	var jobs []lateJob
+	for _, j := range a.lateJobs() {
+		if a.lateQ == nil {
+			a.lateConfirm(j.u, j.id, j.uis)
+			continue
+		}
+		a.lateQ <- j // buffered; if the worker is far behind this waits rather than lose the amendment
+	}
+}
+
+// lateJobs takes the late answers that wait, one job for each entry.
+func (a *App) lateJobs() (jobs []lateJob) {
 	a.mu.Lock()
 	for _, u := range a.units() {
 		for _, h := range u.ext.lateHits {
@@ -67,13 +77,7 @@ func (a *App) flushLate() {
 		u.ext.lateHits = nil
 	}
 	a.mu.Unlock()
-	for _, j := range jobs {
-		if a.lateQ == nil {
-			a.lateConfirm(j.u, j.id, j.uis)
-			continue
-		}
-		a.lateQ <- j // buffered; if the worker is far behind this waits rather than lose the amendment
-	}
+	return jobs
 }
 
 func (a *App) lateWorker(ctx context.Context) {

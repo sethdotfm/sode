@@ -94,11 +94,19 @@ func (o *ownership) dropAll(k ownKey) {
 // burst, own keys and causes, so an External follow never crosses routers.
 func (a *App) flushExt() {
 	a.flushLate()
+	a.recordExt(false)
+}
+
+// recordExt writes the bursts that are over, or with last every burst.
+func (a *App) recordExt(last bool) {
 	var es []*logstore.Entry
 	a.mu.Lock()
 	now := time.Now()
 	for _, u := range a.units() {
 		burst, first, ok := u.ext.flush(now)
+		if last && !ok {
+			burst, first, ok = u.ext.end()
+		}
 		if !ok {
 			continue
 		}

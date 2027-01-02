@@ -31,11 +31,6 @@ export function nextRouter(uid) {
   return next && next !== S.routers[0] ? next.uid : '';
 }
 
-// nextBoxRouter makes the router after the current default of box k its default, the first router after the last.
-export function nextBoxRouter(k) {
-  setBoxRouter(k, nextRouter(boxRouter(k)));
-}
-
 // paintBoxRouter shows router uid on button b of box k: "Router B", with the router title in the tip. typed is true
 // when the box's text names the router. key is the button's key, '' for none. The button has room for the longest
 // prefix, so it keeps its size.

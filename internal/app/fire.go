@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"slices"
 	"time"
 
 	"github.com/sethdotfm/sode/internal/swp08"
@@ -114,12 +115,15 @@ func (a *App) takeNative(r *runtime, u *routerUnit, c *caller, items []routeReq,
 		}
 	}
 	if len(staged) >= 2 {
-		got, sent, err := a.fireSalvo(r, u, c, staged)
+		got, sent, held, err := a.fireSalvo(r, u, c, staged)
+		ended := func(t *routeRun) bool { return slices.Contains(held, t) }
+		staged, live = slices.DeleteFunc(staged, ended), slices.DeleteFunc(live, ended)
 		n := 0
 		for _, t := range staged {
 			n += len(t.w.filter(func(l *routeLevel) bool { return l.native }))
 		}
 		switch {
+		case len(staged) == 0: // each was Protected by then, and has its entry
 		case !sent:
 			log.Printf("salvo: %s: not fired (%v); sending %d takes one after another", a.routerName(u), err, len(live))
 			a.commandBy(c.who(), "salvo", "fallback", fmt.Sprintf("%d crosspoints; sent one after another", n), err)
@@ -139,7 +143,7 @@ func (a *App) takeNative(r *runtime, u *routerUnit, c *caller, items []routeReq,
 			a.unNative(t.w)
 		}
 	}
-	runLimited(routeLimit, len(live), func(i int) { a.complete(r, live[i], a.sendRoute(r, live[i].w)) })
+	runLimited(routeLimit, len(live), func(i int) { a.sendAndWait(r, live[i]) })
 	a.logSalvoTiming(u, c, staged)
 }
 
@@ -196,9 +200,12 @@ func (w *waiter) hasNative() bool {
 	return false
 }
 
+// unNative makes the staged levels of a route ordinary connects. A stage with no Go changed nothing, so the connects
+// look for a Protect again.
 func (a *App) unNative(w *waiter) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	w.begun = false
 	for _, l := range w.levels {
 		l.native = false
 	}
@@ -216,7 +223,8 @@ var (
 // fireSalvo fires on router u. sent reports whether the Go was sent. If not, the takes can go as connects. err
 // with sent means that the Go's acknowledge was missing or odd. got is when the fire got fireMu.
 // A salvo command row by c marks when the fire gets fireMu and when it lets go, so a wait for another fire shows.
-func (a *App) fireSalvo(r *runtime, u *routerUnit, c *caller, staged []*routeRun) (got time.Time, sent bool, err error) {
+// held gives the routes that a Protect refused before their first stage: they are over.
+func (a *App) fireSalvo(r *runtime, u *routerUnit, c *caller, staged []*routeRun) (got time.Time, sent bool, held []*routeRun, err error) {
 	waited, holder := a.lockFire(u, "a fire by "+c.who())
 	got = time.Now()
 	note := "fire lock: no wait"
@@ -229,8 +237,8 @@ func (a *App) fireSalvo(r *runtime, u *routerUnit, c *caller, staged []*routeRun
 		a.commandBy(c.who(), "salvo", "release", fmt.Sprintf("fire lock: held %d ms", time.Since(got).Milliseconds()), nil)
 		a.unlockFire(u)
 	}()
-	sent, err = a.fireLocked(r, u, staged)
-	return got, sent, err
+	sent, held, err = a.fireLocked(r, u, staged)
+	return got, sent, held, err
 }
 
 // lockFire takes the fireMu of router u for what. When it had to wait, holder names what held the lock then.
@@ -267,7 +275,7 @@ func (a *App) setFire(u *routerUnit, fs *fireState) {
 }
 
 // fireLocked is the fire itself, on router u. Caller holds u.fireMu.
-func (a *App) fireLocked(r *runtime, u *routerUnit, staged []*routeRun) (sent bool, err error) {
+func (a *App) fireLocked(r *runtime, u *routerUnit, staged []*routeRun) (sent bool, held []*routeRun, err error) {
 	n := 0
 	for _, t := range staged {
 		n += len(t.w.levels)
@@ -282,7 +290,7 @@ func (a *App) fireLocked(r *runtime, u *routerUnit, staged []*routeRun) (sent bo
 
 	// Clear anything staged that is not ours; this also proves group salvos work.
 	if err := a.clearSalvo(u, ext, fs, g, why); err != nil {
-		return false, err
+		return false, nil, err
 	}
 	// Cleared after every fire; on failure, it is possible that the router still holds some of ours.
 	defer func() {
@@ -295,6 +303,7 @@ func (a *App) fireLocked(r *runtime, u *routerUnit, staged []*routeRun) (sent bo
 	missing := 0
 	var last <-chan struct{}
 	queued := 0
+routes:
 	for _, t := range staged {
 		for _, l := range t.w.levels {
 			if !l.native {
@@ -304,9 +313,14 @@ func (a *App) fireLocked(r *runtime, u *routerUnit, staged []*routeRun) (sent bo
 			if !swp08.SalvoFits(mx, l.wire, t.w.dst, t.w.src) {
 				m = swp08.ExtConnectOnGo(mx, l.wire, t.w.dst, t.w.src, g)
 			}
-			done, err := a.sendTracked(u, ext, m, t.w.why)
+			done, err := a.sendFor(t.w, m)
+			if on := (heldError)(nil); errors.As(err, &on) {
+				a.refuseRoute(r, t, on)
+				held = append(held, t)
+				continue routes
+			}
 			if err != nil {
-				return false, fmt.Errorf("staging: %w", err)
+				return false, held, fmt.Errorf("staging: %w", err)
 			}
 			x, _ := swp08.StagedOf(m)
 			want[x]++
@@ -316,6 +330,9 @@ func (a *App) fireLocked(r *runtime, u *routerUnit, staged []*routeRun) (sent bo
 				u.leftQueue(last)
 			}
 		}
+	}
+	if queued == 0 {
+		return false, held, nil
 	}
 	u.leftQueue(last)
 	// Every crosspoint must be staged before the Go.
@@ -328,13 +345,13 @@ func (a *App) fireLocked(r *runtime, u *routerUnit, staged []*routeRun) (sent bo
 			missing--
 			return missing == 0
 		}); !ok {
-			return false, fmt.Errorf("%w: %d of %d", errNoStage, missing, queued)
+			return false, held, fmt.Errorf("%w: %d of %d", errNoStage, missing, queued)
 		}
 	}
 
 	done, err := a.sendTracked(u, ext, swp08.GoSalvo(false, g), why)
 	if err != nil {
-		return false, fmt.Errorf("go: %w", err)
+		return false, held, fmt.Errorf("go: %w", err)
 	}
 	// From here, it is possible that the routes changed: never again as connects.
 	u.leftQueue(done)
@@ -343,6 +360,9 @@ func (a *App) fireLocked(r *runtime, u *routerUnit, staged []*routeRun) (sent bo
 	at := time.Now()
 	a.mu.Lock()
 	for _, t := range staged {
+		if slices.Contains(held, t) {
+			continue
+		}
 		w := t.w
 		w.goAt = wrote
 		w.cause.sent = at
@@ -360,13 +380,13 @@ func (a *App) fireLocked(r *runtime, u *routerUnit, staged []*routeRun) (sent bo
 	a.mu.Unlock()
 	switch {
 	case !ok:
-		return true, errNoGo
+		return true, held, errNoGo
 	case x.Status == swp08.GoNothing:
-		return true, errors.New("the router had nothing staged to set (123 status 02)")
+		return true, held, errors.New("the router had nothing staged to set (123 status 02)")
 	case x.Status != swp08.GoSet:
-		return true, fmt.Errorf("the Go was answered with 123 status %02X", x.Status)
+		return true, held, fmt.Errorf("the Go was answered with 123 status %02X", x.Status)
 	}
-	return true, nil
+	return true, held, nil
 }
 
 // Caller holds u.fireMu, with fs as u.fire.

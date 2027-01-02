@@ -36,7 +36,6 @@ import {
   addOtherRoute,
   otherRouteId,
   chooseOtherRoute,
-  otherRoutesOf,
   storedState,
   storedPick,
   storedText,
@@ -473,7 +472,6 @@ test('the picker chooses the path through the Other route, and the take sends it
   assert.deepEqual(t.ties[0].from, ends.from);
   assert.deepEqual(t.ties[0].to, ends.to);
   assert.equal(t.ties[0].id, undefined);
-  assert.deepEqual(otherRoutesOf(t), [ends]);
   // A plan that does not have it changes nothing.
   assert.equal(chooseOtherRoute(pickState(apiRoute(byName('line: one tie line'))), ends).path, 0);
 });

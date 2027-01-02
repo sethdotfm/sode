@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -19,6 +20,83 @@ func holdLevel(a *App, uid string, dst, level int, on bool) {
 	defer a.mu.Unlock()
 	l := a.r().levelsOf(uid).byUI[level]
 	a.applyProtect(u, a.r(), swp08.Protect{Matrix: a.r().routerOf(uid).Matrix, Level: l.Wire, Dst: dst, Device: 77, Protected: on, Kind: swp08.KindProtect}, true)
+}
+
+// protectOn sets a Protect of another device on one level (UI) of dst of router at. It does this at the first message of
+// u that on picks. The Protect is in Sode's state before that message goes out.
+func protectOn(a *App, u, at *routerUnit, dst, level int, on func(m []byte) bool) {
+	send, done := u.sendMsg, false
+	u.sendMsg = func(m []byte, why swp08.Why) error { // runs under mu
+		if !done && on(m) {
+			done = true
+			r := a.r()
+			a.applyProtect(at, r, swp08.Protect{Matrix: r.routerOf(at.uid()).Matrix, Level: r.levelsOf(at.uid()).byUI[level].Wire, Dst: dst, Device: 77, Protected: true, Kind: swp08.KindProtect}, true)
+		}
+		return send(m, why)
+	}
+}
+
+// A Protect that comes after the guard and before the first byte refuses the route, as the guard does.
+func TestProtectBeforeTheFirstByteRefusesTheRoute(t *testing.T) {
+	a := newTestApp(t)
+	f := newFakeRouter(t, a)
+	f.seed(5, 1, 0, 1, 2)
+	r, u := a.r(), a.firstUnit()
+	var got routeResult
+	c := &caller{page: &client{ip: "10.0.0.1"}, result: func(x routeResult) { got = x }}
+	run := a.prepare(r, u, c, routeReq{ID: 1, Src: 7, Dst: 5, Levels: []int{1, 2, 3}, Router: u.uid()}, u.ext)
+	holdLevel(a, u.uid(), 5, 2, true)
+	n := f.sends()
+	a.sendAndWait(r, run)
+	if f.sends() != n {
+		t.Error("sent to a destination that Sode knew was Protected")
+	}
+	e, _ := a.hist.Get(*got.Entry)
+	if got.OK || e.OK || e.Err != "destination is protected on level 2" || !equalPrev(e.Prev, [][2]int{{1, 1}, {2, 1}, {3, 1}}) {
+		t.Errorf("result %+v, entry %+v", got, e)
+	}
+	leftovers(t, a)
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if len(u.ext.causes)+len(u.ext.late)+len(u.ext.lateRoute) != 0 {
+		t.Errorf("left behind: causes %v, late %v %v", u.ext.causes, u.ext.late, u.ext.lateRoute)
+	}
+}
+
+// A Protect after the first connect does not stop the route: its levels would end on two sources.
+func TestProtectAfterTheFirstByteLetsTheRouteGoOn(t *testing.T) {
+	a := newTestApp(t)
+	f := newFakeRouter(t, a)
+	f.seed(5, 1, 0, 1, 2)
+	protectOn(a, a.firstUnit(), a.firstUnit(), 5, 3, func(m []byte) bool { return m[0] == swp08.CmdExtConnect })
+	routeOne(t, a, 7, 5, 1, 2, 3)
+	if n := f.cmds(swp08.CmdExtConnect); n != 3 {
+		t.Errorf("%d connects, want 3", n)
+	}
+	leftovers(t, a)
+}
+
+// A Protect that comes while the first hop of a tie take goes out refuses the destination step, in the take and in its
+// Retry.
+func TestAPITieTakeProtectedDuringTheFirstHop(t *testing.T) {
+	a, fa, fb, key := tieApp(t, nil)
+	uidA := a.r().cfg.Routers[0].UID
+	log := connectLog(fa, fb)
+	protectOn(a, fa.u, fb.u, 2, 1, func(m []byte) bool { return m[0] == swp08.CmdExtConnect })
+	rec := apiPost(a, "/api/v1/takes", key, tieRoutes(uidA, [2]int{4, 2}), nil)
+	b := tieTakeAnswer(t, rec.Body)
+	if b.OK || !strings.Contains(b.Results[0].Error, "protected on level 1") {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	rec = apiPost(a, fmt.Sprintf("/api/v1/history/%d/retry", *b.Results[0].Entry), key, "", nil)
+	if b = tieTakeAnswer(t, rec.Body); b.OK || !strings.Contains(b.Results[0].Error, "protected on level 1") {
+		t.Errorf("retry: %d %s", rec.Code, rec.Body)
+	}
+	for _, s := range log() {
+		if strings.HasPrefix(s, "B ") {
+			t.Errorf("sent %s", s)
+		}
+	}
 }
 
 // The Confirms say what these tests prove (refusedGroups in web/protectrules.js). A route with one held level is refused on

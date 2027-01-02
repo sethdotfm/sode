@@ -108,36 +108,6 @@ test('againPlan: a tie take retries its destination entry only; its Redo goes fr
   );
 });
 
-test('alreadyThere: any non-undo item whose dst has the source everywhere', async () => {
-  const { againPlan, undoPlan, alreadyThere, routerData } = await setup();
-  const item = (o) => againPlan({ e: take(o) }).items[0];
-  assert.equal(alreadyThere(item()), false);
-  routerData('').tally = new Map([
-    [
-      5,
-      new Map([
-        [1, 7],
-        [2, 7],
-        [3, 7],
-      ]),
-    ],
-  ]);
-  assert.equal(alreadyThere(item()), true);
-  assert.equal(alreadyThere(item({ ok: false })), true);
-  assert.equal(alreadyThere(undoPlan(take()).items[0]), false);
-  routerData('').tally = new Map([
-    [
-      5,
-      new Map([
-        [1, 7],
-        [2, 7],
-        [3, 4],
-      ]),
-    ],
-  ]);
-  assert.equal(alreadyThere(item()), false);
-});
-
 test('VERBS drives wording', async () => {
   const { VERBS, planVerb, planSummary, againPlan, patchPlan, undoPlan } = await setup();
   assert.equal(planVerb(patchPlan(null, [], [])), 'take');

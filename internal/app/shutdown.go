@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"log"
 	"sort"
 	"strings"
 	"sync"
@@ -82,5 +83,35 @@ func (f *inflight) left() string {
 func (m *inMsg) finish() {
 	if m.done != nil {
 		m.done()
+	}
+}
+
+// lastWrites runs when the router links are cut. It puts in History what Sode still knows: the late answers that wait and the
+// External changes of each burst. late closes when lateWorker ends. A disk that does not answer can hold a write, so
+// Run goes on after limit.
+func (a *App) lastWrites(late <-chan struct{}, limit time.Duration) {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		<-late
+		for {
+			select {
+			case j := <-a.lateQ:
+				a.lateConfirm(j.u, j.id, j.uis)
+				continue
+			default:
+			}
+			break
+		}
+		for _, j := range a.lateJobs() {
+			a.lateConfirm(j.u, j.id, j.uis)
+		}
+		a.recordExt(true)
+		a.recordProtExt(true)
+	}()
+	select {
+	case <-done:
+	case <-time.After(limit):
+		log.Printf("shutdown: the disk did not take the last History entries in %v", limit)
 	}
 }

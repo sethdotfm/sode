@@ -484,6 +484,90 @@ func TestNativeProtected(t *testing.T) {
 	fireLeftovers(t, a)
 }
 
+// A take can wait for the fire lock for seconds. A Protect that comes in that time refuses its route, and the other
+// routes go in the salvo.
+func TestNativeProtectedWhileItWaits(t *testing.T) {
+	t.Parallel()
+	for _, held := range [][]int{{6}, {5, 6}, {5, 6, 7}} {
+		a, f := nativeApp(t, 3)
+		for _, d := range []int{5, 6, 7} {
+			f.seed(d, 1, 0, 1)
+		}
+		u := a.firstUnit()
+		a.lockFire(u, "another fire")
+		got := make(chan []logstore.Entry, 1)
+		go func() {
+			a.take(&client{ip: "10.0.0.1"}, []routeReq{{ID: 1, Src: 9, Dst: 5, Levels: []int{1, 2}}, {ID: 2, Src: 9, Dst: 6, Levels: []int{1, 2}}, {ID: 3, Src: 9, Dst: 7, Levels: []int{1, 2}}})
+			es, _ := a.hist.Page(-1, 3)
+			got <- es
+		}()
+		waitFor(t, "the three routes", func() bool { a.mu.Lock(); defer a.mu.Unlock(); return len(u.waiters) == 3 })
+		for _, d := range held {
+			holdLevel(a, u.uid(), d, 2, true)
+		}
+		a.unlockFire(u)
+		for _, e := range <-got {
+			if slices.Contains(held, e.Dst) {
+				if e.OK || e.Err != "destination is protected on level 2" || fakeTally(f, e.Dst) != 1 {
+					t.Errorf("held %v: entry %+v, source %d", held, e, fakeTally(f, e.Dst))
+				}
+			} else if !e.OK || fakeTally(f, e.Dst) != 9 {
+				t.Errorf("held %v: entry %+v", held, e)
+			}
+		}
+		want := "c" + strings.Repeat("s", 2*(3-len(held))) + "gc"
+		if len(held) == 3 {
+			want = "cc"
+		}
+		if seq := f.salvoSeq(); seq != want || f.cmds(swp08.CmdExtConnect) != 0 {
+			t.Errorf("held %v: salvo messages %q, want %q, and %d connects", held, seq, want, f.cmds(swp08.CmdExtConnect))
+		}
+		f.mu.Lock()
+		if n := len(f.salvo.staged[a.r().cfg.Routers[0].SalvoGroup]); n != 0 {
+			t.Errorf("held %v: %d crosspoints still staged", held, n)
+		}
+		f.mu.Unlock()
+		if !u.fireMu.TryLock() {
+			t.Errorf("held %v: the fire lock is still held", held)
+		}
+		fireLeftovers(t, a)
+	}
+}
+
+// The link refuses a stage, so no Go goes out and the routes go as connects. A Protect that came after the stages still
+// refuses its route, since a stage with no Go changed nothing.
+func TestNativeProtectedBeforeTheFallback(t *testing.T) {
+	t.Parallel()
+	a, f := nativeApp(t, 3)
+	f.seed(5, 1, 0)
+	f.seed(6, 1, 0)
+	u := a.firstUnit()
+	stages := 0
+	protectOn(a, u, u, 5, 1, func(m []byte) bool {
+		if m[0] == swp08.CmdConnectOnGo {
+			stages++
+		}
+		return stages == 2
+	})
+	send := u.sendMsg
+	u.sendMsg = func(m []byte, why swp08.Why) error {
+		err := send(m, why)
+		if stages == 2 && m[0] == swp08.CmdConnectOnGo {
+			return swp08.ErrDown
+		}
+		return err
+	}
+	for _, e := range takeOf(t, a, 9, []int{5, 6}, 1) {
+		if want := e.Dst == 6; e.OK != want || (fakeTally(f, e.Dst) == 9) != want {
+			t.Errorf("entry %+v, source %d", e, fakeTally(f, e.Dst))
+		}
+	}
+	if n := f.cmds(swp08.CmdExtConnect); n != 1 {
+		t.Errorf("%d connects, want 1 (destination 6)", n)
+	}
+	fireLeftovers(t, a)
+}
+
 func TestNativeSingleTake(t *testing.T) {
 	t.Parallel()
 	a, f := nativeApp(t, 3)

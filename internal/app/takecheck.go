@@ -69,6 +69,7 @@ func (a *App) checkRoutes(r *runtime, u *routerUnit, c *caller, items []routeReq
 	a.mu.Unlock()
 	unread := a.runCheck(r, u, ext, why, reads)
 	if len(unread) > 0 {
+		markUnread(items, unread)
 		parts := make([]string, len(unread))
 		for i, lr := range unread {
 			parts[i] = fmt.Sprintf("level %s (%d %s)", r.levelsOf(u.uid()).label(lr.ui), len(lr.dsts), plural(len(lr.dsts), "destination", "destinations"))
@@ -76,6 +77,22 @@ func (a *App) checkRoutes(r *runtime, u *routerUnit, c *caller, items []routeReq
 		log.Printf("take: %s: %d %s not read from the router: %s; using cached routes", a.routerName(u), len(items), plural(len(items), "route", "routes"), strings.Join(parts, ", "))
 	}
 	return ext, len(unread) == 0
+}
+
+// markUnread notes on each route the levels that got no answer, so its entry can say that Before was not read.
+func markUnread(items []routeReq, unread []levelRead) {
+	for i := range items {
+		it := &items[i]
+		it.Unread = nil
+		for _, lr := range unread {
+			if _, ok := slices.BinarySearch(lr.dsts, it.Dst); ok {
+				if it.Unread == nil {
+					it.Unread = map[int]bool{}
+				}
+				it.Unread[lr.wire] = true
+			}
+		}
+	}
 }
 
 // freshMu: router u reported this destination level within checkFresh. Caller holds mu.
@@ -93,10 +110,7 @@ func (u *routerUnit) planReadsMu(r *runtime, items []routeReq) []levelRead {
 	top := 0
 	for _, it := range items {
 		w, err := planRoute(r, u, it)
-		if err != nil || slices.ContainsFunc(w.levels, func(l *routeLevel) bool {
-			_, p := u.router.protect[w.dst][l.ui]
-			return p
-		}) {
+		if err != nil || len(u.heldMu(w.dst, uis(w.levels))) > 0 {
 			continue
 		}
 		for _, l := range w.levels {

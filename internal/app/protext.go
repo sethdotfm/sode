@@ -76,12 +76,15 @@ func (a *App) sodesProtChange(r *runtime, u *routerUnit, dst int, h protHold, se
 }
 
 // flushProtExt writes the burst of each router when it is quiet for extQuiet or has gone on for extMax.
-func (a *App) flushProtExt() {
+func (a *App) flushProtExt() { a.recordProtExt(false) }
+
+// recordProtExt writes the bursts that are over, or with last every burst.
+func (a *App) recordProtExt(last bool) {
 	var es []*logstore.Entry
 	a.mu.Lock()
 	now := time.Now()
 	for _, u := range a.units() {
-		es = append(es, protExtEntriesMu(u, now)...)
+		es = append(es, protExtEntriesMu(u, now, last)...)
 	}
 	a.mu.Unlock()
 	for _, e := range es {
@@ -90,9 +93,9 @@ func (a *App) flushProtExt() {
 }
 
 // The entries name router u. Caller holds mu.
-func protExtEntriesMu(u *routerUnit, now time.Time) []*logstore.Entry {
+func protExtEntriesMu(u *routerUnit, now time.Time, last bool) []*logstore.Entry {
 	rs := u.router
-	if len(rs.protExt) == 0 || (now.Sub(rs.protAt[1]) < extQuiet && now.Sub(rs.protAt[0]) < extMax) {
+	if len(rs.protExt) == 0 || (!last && now.Sub(rs.protAt[1]) < extQuiet && now.Sub(rs.protAt[0]) < extMax) {
 		return nil
 	}
 	var es []*logstore.Entry

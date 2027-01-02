@@ -11,14 +11,8 @@ import (
 
 const actorGuest = "guest" // a browser with nobody signed in
 
-// callerOf is who page c acts as for a take or a Protect, behind the main page lock. It is what actingMu gives. The
+// actingPage is who page c acts as for a take or a Protect, behind the main page lock. It is what actingMu gives. The
 // Rights come live from the config, so an edit applies at once. An API caller brings its own Actor and Rights (apiCtx).
-func (a *App) callerOf(c *client) (Actor, config.Rights) {
-	act := a.actingPage(c)
-	return act.Actor, act.rights
-}
-
-// actingPage: callerOf with the Role.
 func (a *App) actingPage(c *client) acting {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -83,6 +77,14 @@ func (a *App) undoMatches(it routeReq) bool {
 		}
 	}
 	return true
+}
+
+// retryMatches reports whether a route repeats a failed History entry: the same router, destination and source, with
+// each level inside the entry. The tag comes from the browser.
+func (a *App) retryMatches(it routeReq) bool {
+	e, ok := a.hist.Get(*it.Retry)
+	return ok && !e.OK && !e.Ext && e.Protect == "" && e.Dst == it.Dst && e.Src == it.Src && a.itemRouter(it) == e.Router &&
+		!slices.ContainsFunc(it.Levels, func(l int) bool { return !slices.Contains(e.Levels, l) })
 }
 
 // outsideRights returns why the first route that rights do not allow is refused, or "".
