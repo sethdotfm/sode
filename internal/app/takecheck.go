@@ -93,10 +93,7 @@ func (u *routerUnit) planReadsMu(r *runtime, items []routeReq) []levelRead {
 	top := 0
 	for _, it := range items {
 		w, err := planRoute(r, u, it)
-		if err != nil || slices.ContainsFunc(w.levels, func(l *routeLevel) bool {
-			_, p := u.router.protect[w.dst][l.ui]
-			return p
-		}) {
+		if err != nil || len(u.heldMu(w.dst, uis(w.levels))) > 0 {
 			continue
 		}
 		for _, l := range w.levels {

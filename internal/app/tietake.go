@@ -363,13 +363,7 @@ func (a *App) heldLevels(rt *runtime, req routeReq) []int {
 		return nil
 	}
 	uis, _ := rt.levelsOf(u.uid()).typed(req.Levels)
-	var held []int
-	for _, l := range uis {
-		if _, ok := u.router.protect[req.Dst][l]; ok {
-			held = append(held, l)
-		}
-	}
-	return held
+	return u.heldMu(req.Dst, uis)
 }
 
 // heldBy names who holds the levels of the destination of req. Caller holds mu.

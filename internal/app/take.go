@@ -311,15 +311,22 @@ func (a *App) guardPhase(w *waiter, e *logstore.Entry) (protected []int) {
 	defer a.mu.Unlock()
 	rs := w.u.router
 	e.SrcName, e.DstName = rs.srcNames[w.src], rs.dstNames[w.dst]
-	for _, l := range w.levels {
-		if _, ok := rs.protect[w.dst][l.ui]; ok {
-			protected = append(protected, l.ui)
-		}
-	}
-	if len(protected) > 0 {
+	if protected = w.u.heldMu(w.dst, uis(w.levels)); len(protected) > 0 {
 		cachePrev(w, e)
 	}
 	return protected
+}
+
+// heldMu gives the levels of destination dst, out of uis, that a Protect or a Router lock holds. Each check before a
+// send asks here, so they cannot differ. Caller holds mu.
+func (u *routerUnit) heldMu(dst int, uis []int) (held []int) {
+	on := u.router.protect[dst]
+	for _, l := range uis {
+		if _, ok := on[l]; ok {
+			held = append(held, l)
+		}
+	}
+	return held
 }
 
 // registerPhase takes Prev from the cache, which the check before take (takeAllowed) read from the router.
