@@ -48,9 +48,12 @@ func (a *App) onUnitState(u *routerUnit, s swp08.State, err error) {
 	a.logLink(u, s, err)
 	if (s == swp08.StateUp) != (u.status.Router == string(swp08.StateUp)) {
 		a.viaTouchRouter(u, a.r())
+		u.linkAt = time.Now()
 	}
 	if s == swp08.StateDown {
 		u.endWaits()
+		// The router can change while the link is down, so the check before take reads each route again.
+		clear(u.router.seenAt)
 	}
 	if s != swp08.StateUp && u.status.Router == string(swp08.StateUp) {
 		u.protAt = time.Now()

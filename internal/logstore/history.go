@@ -51,6 +51,7 @@ type Entry struct {
 	Found       bool     `json:"found,omitempty"`  // ext only: changed without a Connected; seen when Sode re-read the router
 	Late        []int    `json:"late,omitempty"`   // levels that were in Failed until the router confirmed them after the take gave up
 	Unsent      []int    `json:"unsent,omitempty"`
+	Unread      []int    `json:"unread,omitempty"` // levels whose Prev is the last source that Sode heard: the router did not answer the check before take
 	SendErr     string   `json:"sendErr,omitempty"`
 	Cut         bool     `json:"cut,omitempty"` // the router changed under the take, so its Failed levels only got no answer
 	// Panel and Instance name the panel page that made the take (panelNames). With a user's key they are the
@@ -167,6 +168,7 @@ func (e Entry) Clone() Entry {
 	e.Already = slices.Clone(e.Already)
 	e.Late = slices.Clone(e.Late)
 	e.Unsent = slices.Clone(e.Unsent)
+	e.Unread = slices.Clone(e.Unread)
 	e.Hops = slices.Clone(e.Hops)
 	e.ViaPrev = slices.Clone(e.ViaPrev)
 	e.Also = slices.Clone(e.Also)

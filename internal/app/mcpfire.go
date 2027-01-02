@@ -303,14 +303,10 @@ func (x *mcpRun) toolUndo(args map[string]any) (any, error) {
 	return a, nil
 }
 
-// undoParts is what an Undo of e puts back: a source for each level. Keep in step with planUndo.
+// undoParts is what an Undo of e puts back: a source for each level. Unlike planUndo, it keeps a level that the router no
+// longer has.
 func undoParts(e logstore.Entry) []feedPart {
-	stays := map[int]bool{}
-	if !e.OK {
-		for _, p := range e.Now {
-			stays[p[0]] = !slices.Contains(e.Late, p[0])
-		}
-	}
+	stays := untouchedLevels(e)
 	by := map[int][]int{}
 	for _, p := range e.Prev {
 		if p[1] >= 0 && !stays[p[0]] {

@@ -2,7 +2,7 @@
 
 import { el, S, on, routerData, isDefaultRouter } from './core.js';
 import { levelLabelOf, levelInputOf, levelTextOf, parseLevelsIn, levelsBoxShown } from './levels.js';
-import { levelColor, levelSlot, levelPicks } from './levelbox.js';
+import { levelColor, levelSlot } from './levelbox.js';
 
 export { levelColor, levelSlot };
 
@@ -76,5 +76,3 @@ export function levelBar(on, uid = '') {
   row.setAttribute('aria-label', sorted.length ? `Levels ${rt}${levelText(sorted, uid)}` : `No levels${rt ? ` on router ${routerData(uid).prefix}` : ''}`);
   return row;
 }
-
-export const pickButtons = (onToggle) => levelPicks(routerData('').levels, onToggle);

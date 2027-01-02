@@ -146,6 +146,7 @@ func TestReferenceNamesEveryConfigKey(t *testing.T) {
 	doc := docSection(t, readDoc(t, "reference.md"), "### Keys of config.yaml")
 	top := yamlKeys[config.Config]()
 	top["routers"] = true // MarshalYAML writes it
+	top["end"] = true     // Save writes it
 	for heading, code := range map[string]map[string]bool{
 		"#### Top level":                 top,
 		"#### Each entry of routers":     yamlKeys[config.Router](),

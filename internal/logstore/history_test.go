@@ -21,6 +21,9 @@ func TestHistoryBadLineHidesNothingOlder(t *testing.T) {
 	if err != nil || len(page) != 2 || page[1].Src != 1 {
 		t.Fatalf("page %+v err %v", page, err)
 	}
+	if d := h.Damaged(); len(d) != 1 || !strings.Contains(d[0], "1 damaged lines") {
+		t.Fatalf("damaged %q", d)
+	}
 }
 
 func TestHistoryPagingAndReopen(t *testing.T) {
@@ -49,6 +52,9 @@ func TestHistoryPagingAndReopen(t *testing.T) {
 	h2, err := OpenHistory(path)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if d := h2.Damaged(); len(d) != 1 || !strings.Contains(d[0], "the last entry") {
+		t.Fatalf("damaged %q", d)
 	}
 	if h2.Len() != 25 {
 		t.Fatalf("reopened len %d", h2.Len())

@@ -27,18 +27,9 @@ func (a *App) readHello() helloPage {
 	return helloPage{recent: recent, more: a.morePages(recent), gen: gen}
 }
 
-// The hello's routers list carries the settings, names, tally, levels, link and Protects of every router. Caller
-// holds mu.
-//
-// A hello replaces the History of a page. So when History changed after the read of p, p is read again here. An old p
-// takes the change away from the pages that got it, and a page that opens never gets it. History keeps its newest 64
-// entries in memory, also after a start. So this read under mu waits for the disk only for a Group that is longer.
-func (a *App) hello(p helloPage) []byte {
-	return a.helloBytes(a.freshHello(p))
-}
-
-// hellosMu gives the hello of each page: one form for an Administrator's, one for the others (historyaddr.go). Caller
-// holds mu until it has them all.
+// hellosMu gives the hello of each page: one form for an Administrator's, one for the others (historyaddr.go). Its
+// routers list carries the settings, names, tally, levels, link and Protects of every router. Caller holds mu until it
+// has them all.
 func (a *App) hellosMu(p helloPage) func(*client) []byte {
 	p = a.freshHello(p)
 	narrow := p
@@ -64,6 +55,9 @@ func (a *App) hellosMu(p helloPage) func(*client) []byte {
 	}
 }
 
+// A hello replaces the History of a page. So when History changed after the read of p, p is read again here. An old p
+// takes the change away from the pages that got it, and a page that opens never gets it. History keeps its newest 64
+// entries in memory, also after a start. So this read under mu waits for the disk only for a Group that is longer.
 func (a *App) freshHello(p helloPage) helloPage {
 	if p.gen != a.histGen.Load() {
 		p = a.readHello()
@@ -82,6 +76,9 @@ func (a *App) helloBytes(p helloPage) []byte {
 	}
 	if a.unsaved.N > 0 {
 		m.HistoryUnsaved = &a.unsaved
+	}
+	if a.logUnsaved.Err != "" {
+		m.LogUnsaved = &a.logUnsaved
 	}
 	m.BackupFailed = a.backupFailedMu(r.cfg)
 	b, err := json.Marshal(m)

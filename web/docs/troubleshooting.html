@@ -81,7 +81,8 @@
 <tr><td>"Destination protected"</td><td><a href="#protect">Protect</a></td></tr>
 <tr><td>"outside your rights"</td><td><a href="#rights">Rights</a></td></tr>
 <tr><td>A number pad covers the page</td><td><a href="#locked">Locked</a></td></tr>
-<tr><td>"History is not saved"</td><td><a href="#history">History</a></td></tr>
+<tr><td>"History is not saved", "Communication Log is not saved"</td><td><a href="#history">History</a></td></tr>
+<tr><td>"Settings are missing"</td><td><a href="#settings-gone">Settings are missing</a></td></tr>
 <tr><td>"Offline" on a panel</td><td><a href="#panel-offline">Panel</a></td></tr>
 <tr><td>No page at all</td><td><a href="#start">Sode does not start</a></td></tr>
 </tbody>
@@ -217,6 +218,15 @@
 <li>Make room on the disk, or correct the permissions of <code>/data</code>.</li>
 <li>Wait 10 seconds. Sode saves the entries that waited, and the banner goes.</li>
 </ol>
+<p>The same banner tells when Sode cannot write the Communication Log. Do the same steps. Rows about people and settings wait in memory. Router messages do not wait, and a row in the log then says how many are lost.</p>
+<h2 id="settings-gone">Settings are missing</h2>
+<p><strong>Cause.</strong> Sode was set up before, but <code>config.yaml</code> is gone, or it lost its users. Setup stays shut, so that a stranger cannot take control of Sode.</p>
+<ol>
+<li>Stop Sode, and go to the directory with <code>config.yaml</code>.</li>
+<li>Copy <code>config.yaml.prev</code> to <code>config.yaml</code>. It is the file before the last save.</li>
+<li>Start Sode again.</li>
+</ol>
+<p>To set up Sode again, or to restore a backup, set a <a href="setup.html#code">setup code</a> and start Sode.</p>
 <h2 id="not-saved">Not saved: SODE_CONFIG is not set</h2>
 <p><strong>Cause.</strong> Sode has no file for its settings. A restart loses settings and users.</p>
 <ol>
@@ -389,6 +399,7 @@
 <li><a href="#first-pin">A user has no PIN, and the page is locked</a></li>
 <li><a href="#no-administrator">No Administrator can sign in</a></li>
 <li><a href="#history">History is not saved</a></li>
+<li><a href="#settings-gone">Settings are missing</a></li>
 <li><a href="#not-saved">Not saved: SODE_CONFIG is not set</a></li>
 <li><a href="#save">A Settings save is refused or not complete</a></li>
 <li><a href="#start">Sode does not start</a></li>

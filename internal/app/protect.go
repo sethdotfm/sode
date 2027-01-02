@@ -323,18 +323,6 @@ func newProtGroup(n int) protGroup {
 
 func (g protGroup) mark(e *logstore.Entry) { e.Group, e.GroupN = g.id, g.n }
 
-// protectSet sets a Protect on every level of dst. A level the router does not confirm rolls back the levels that
-// were set. What the rollback cannot free stays in Sode's record and in the entry's Still.
-func (a *App) protectSet(c *client, dst int, undo *int) protectOutcome {
-	return a.protectMany(a.pageCaller(c), []protectDst{{Dst: dst, Undo: undo}}, true, nil)[0]
-}
-
-// protectClear frees Sode's Protect on dst. Another Sode user's Protect, or one with no record, needs an
-// Administrator: the caller's Role or the approver's.
-func (a *App) protectClear(c *client, dst int, undo *int, approver *config.User) protectOutcome {
-	return a.protectMany(a.pageCaller(c), []protectDst{{Dst: dst, Undo: undo}}, false, approver)[0]
-}
-
 // protRun is one destination of protectMany that passed every check, with its router and what the checks read.
 type protRun struct {
 	i         int

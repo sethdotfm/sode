@@ -224,8 +224,8 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 	}
 	setLevels(1, "1")
 	b.waitFor("the Levels box hides", `document.querySelector('.sode__box--levels').hidden && !document.getElementById('lvl').offsetParent`)
-	if b.eval(`(() => { const take = document.getElementById('patch').getBoundingClientRect(), dst = document.querySelector('.sode__box--add').getBoundingClientRect(); return take.left > dst.right && take.left - dst.right < 40; })()`) != true {
-		t.Fatal("with no Levels box, Take does not follow the + box")
+	if b.eval(`(() => { const take = document.getElementById('clear-all').getBoundingClientRect(), dst = document.querySelector('.sode__box--add').getBoundingClientRect(); return take.left > dst.right && take.left - dst.right < 40; })()`) != true {
+		t.Fatal("with no Levels box, Clear does not follow the + box")
 	}
 	waitNamesAndTally(t, a, ana)
 	b.eval(`document.getElementById('dst').focus(); true`)

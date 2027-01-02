@@ -1,7 +1,7 @@
 // Ctrl+Z and Ctrl+Shift+Z on Home (docs/agents/history.md, Step back): each Ctrl+Z undoes one take further back, and
 // Ctrl+Shift+Z redoes what Ctrl+Z undid. Only this browser's takes count: their keys are in `sessionStorage`, so a reload
 // keeps them and a new tab starts empty. backStep and forwardStep are pure, so Node tests them.
-import { undoIndex, undoRoot, takeMark } from './undone.js';
+import { undoIndex, undoRoot, takeMark, takeLevels } from './undone.js';
 import { isHop } from './tiehistoryrules.js';
 import { readTab, writeTab } from './store.js';
 
@@ -15,11 +15,19 @@ const REDO_MAX = 100;
 export const entryKey = (x) => `${x.id}@${x.time}`;
 const keyId = (key) => Number.parseInt(key, 10);
 
-// The same rule as the panel Undo cell (panelundo.go). An undo or a Protect set is never a step. A Retry of a failed undo
+// The same rule as the panel Undo cell (panelundo.go). test/undone_cases.json has the cases that hold the two in step. An undo or a Protect set is never a step. A Retry of a failed undo
 // is part of that undo (undoRoot), so it is no step too. A take that a later undo put back is passed over (goneOf). A
 // Free Protect counts, since its Undo sets the Protect again. A hop entry of a tie take is part of the route asked
 // for. The step is the destination entry. Its Undo never switches a tie line back (tieundo.js).
 const stepKind = (x, byId) => !x.ext && !isHop(x) && !undoRoot(x, byId) && x.protect !== 'set';
+
+// A level with no source before never goes back, so it does not keep a take as a step. Else each Ctrl+Z would undo that
+// take again.
+function nothingLeft(x, mark) {
+  if (!mark || mark.state === 'undone') return !!mark;
+  const can = (x.prev || []).filter(([u, s]) => s >= 0 && takeLevels(x).includes(u));
+  return can.length > 0 && can.every(([u]) => mark.levels.includes(u));
+}
 
 const triedIds = (hist) => new Set(hist.filter((x) => x.undo != null).map((x) => x.undo));
 
@@ -28,7 +36,7 @@ function goneOf(hist, redo) {
   const index = undoIndex(hist);
   const tried = triedIds(hist);
   const waiting = new Set(redo.flat().filter((key) => !tried.has(keyId(key))));
-  return (x) => waiting.has(entryKey(x)) || takeMark(x, index)?.state === 'undone';
+  return (x) => waiting.has(entryKey(x)) || nothingLeft(x, takeMark(x, index));
 }
 
 // The take that Ctrl+Z undoes: the newest one of own (keys) that is not gone. Its Group's other entries that are not

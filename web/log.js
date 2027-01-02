@@ -286,6 +286,8 @@ function dropRows(es) {
   }
 }
 
+on('logUnsaved', showCounts);
+
 function showCounts(m) {
   const n = m.lost || 0;
   const note = $('log-lost');

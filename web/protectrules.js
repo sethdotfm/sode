@@ -25,7 +25,7 @@ export function holdsOn(prot, by, dst, levels, device, me = '') {
   const groups = new Map();
   for (const u of hit) {
     const { dev, kind } = t.get(u);
-    const sode = kind === KIND_PROTECT && ((device > 0 && dev === device) || (rec && dev === rec.device));
+    const sode = kind === KIND_PROTECT && ((device > 0 && dev === device) || (rec?.device > 0 && dev === rec.device));
     const mine = sode && !!me && rec?.kind === BY_USER && rec.by === me;
     const h = {
       kind,

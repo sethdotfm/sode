@@ -74,6 +74,8 @@ type Uptime struct {
 	cap   int
 	began int64 // when this run started, until the first known state; then 0
 
+	damaged []string // what the open could not read
+
 	fileMu sync.Mutex // held for a whole write, before mu
 	stale  bool       // the last write failed; under fileMu
 }
@@ -90,7 +92,7 @@ func openUptimeCap(path string, now func() time.Time, capBytes int) (*Uptime, er
 	u := &Uptime{path: path, now: now, cap: capBytes}
 	t := now()
 	if path != "" {
-		if _, err := readLines("uptime", path, func(line []byte) bool {
+		_, damaged, err := readLines("uptime", path, func(line []byte) bool {
 			var l uptimeLine
 			if json.Unmarshal(line, &l) != nil || (l.S == "" && l.M == 0) {
 				return false
@@ -101,9 +103,11 @@ func openUptimeCap(path string, now func() time.Time, capBytes int) (*Uptime, er
 				u.mins = append(u.mins, UptimeMinute{l.M, l.Bad, l.Slow})
 			}
 			return true
-		}); err != nil {
+		})
+		if err != nil {
 			return nil, err
 		}
+		u.damaged = damaged
 	}
 	sort.SliceStable(u.trans, func(i, j int) bool { return u.trans[i].T < u.trans[j].T })
 	sort.SliceStable(u.mins, func(i, j int) bool { return u.mins[i].M < u.mins[j].M })
@@ -128,6 +132,9 @@ func openUptimeCap(path string, now func() time.Time, capBytes int) (*Uptime, er
 	}
 	return u, nil
 }
+
+// Damaged says what the open could not read, and where the file from before is.
+func (u *Uptime) Damaged() []string { return u.damaged }
 
 func alivePath(path string) string { return path + ".alive" }
 

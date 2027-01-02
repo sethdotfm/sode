@@ -108,14 +108,18 @@ func (l *SentLog) eventRoom(n int64) bool {
 	return true
 }
 
-// pruneEvents drops the rows past KeepAge, then what is over the cap with n more bytes, down to lowWater. Caller holds
+// pruneEvents drops the rows past KeepAge (agedOut), then what is over the cap with n more bytes, down to lowWater. Caller holds
 // mu or owns l.
 func (l *SentLog) pruneEvents(n int64) error {
 	s := l.ev
+	if len(s.offs) == 0 {
+		return nil
+	}
+	now := l.now()
 	keep := make([]bool, len(s.offs))
 	tier := make([]int8, len(s.offs))
-	cut := l.now().Add(-KeepAge)
-	size, drop, aged := s.size, 0, false
+	times := make([]time.Time, len(s.offs))
+	size, drop := s.size, 0
 	r := bufio.NewReader(io.NewSectionReader(s.f, 0, s.size))
 	for i := range s.offs {
 		b, err := r.ReadBytes('\n')
@@ -128,24 +132,19 @@ func (l *SentLog) pruneEvents(n int64) error {
 			Why    string    `json:"why"`
 			Result string    `json:"result"`
 		}
-		bad := json.Unmarshal(b, &e) != nil
-		// Only from the oldest end: a row from a time with a wrong clock stays with the rows beside it.
-		if !aged && (bad || e.Time.Before(cut)) {
-			size -= int64(len(b))
-			drop++
-			continue
+		if json.Unmarshal(b, &e) != nil && i > 0 {
+			e.Time = times[i-1]
 		}
-		aged = true
-		if size+n <= l.evCap { // no more rows can go but by age
-			if drop == 0 {
-				return nil
-			}
-			for ; i < len(keep); i++ {
-				keep[i] = true
-			}
-			break
+		if i == 0 && size+n <= l.evCap && !e.Time.Before(now.Add(-KeepAge)) && !e.Time.After(now) {
+			return nil // the oldest row is not old, and there is room
 		}
-		keep[i], tier[i] = true, dropTier(e.Kind, e.Why, e.Result)
+		keep[i], tier[i], times[i] = true, dropTier(e.Kind, e.Why, e.Result), e.Time
+	}
+	old, _ := agedOut(times, now, sureGap)
+	for i := range old {
+		keep[i] = false
+		size -= s.end(i) - s.offs[i]
+		drop++
 	}
 	if size+n > l.evCap {
 		low := l.evCap / 5 * 4

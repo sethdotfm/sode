@@ -65,6 +65,7 @@ func (a *App) refusedTry(c *client, by, why, user, note string, err error) {
 	}
 	f.n++
 	f.proxy = c.viaProxy
+	f.code = why == "setupClaim"
 	own := f.n <= triesLogged
 	if u, ok := a.r().cfg.FindUserByName(user); ok && !own && !slices.Contains(f.users, u.Name) {
 		f.users = append(f.users, u.Name)
@@ -91,6 +92,10 @@ func (a *App) signInRow(by, result, note string, err error, addr string, proxy b
 
 func (a *App) writeMoreTries(ip string, f *authFail) {
 	if n := f.n - triesLogged; n > 0 {
+		if f.code {
+			a.commandBy(ip, "setupClaim", "refused", fmt.Sprintf("%d more refused setup %s in a minute", n, plural(n, "code", "codes")), nil)
+			return
+		}
 		note := fmt.Sprintf("%d more refused sign-in %s in a minute", n, plural(n, "try", "tries"))
 		if len(f.users) > 0 {
 			note += ", for " + strings.Join(f.users, ", ")

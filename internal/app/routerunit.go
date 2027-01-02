@@ -35,6 +35,7 @@ type routerUnit struct {
 	checks   map[*tallyCheck]struct{}
 	linkSeen string
 	linkErr  string
+	linkAt   time.Time // since when the link is up, or not up. Guarded by App.mu.
 	// protAt: when the link last went down from up, the time of the last known Protect rows. Guarded by App.mu.
 	protAt time.Time
 	fire   *fireState
@@ -67,6 +68,7 @@ func newRouterUnit(r config.Router) *routerUnit {
 		router:       newRouterState(),
 		ext:          newExtTracker(),
 		status:       statusMsg{T: "status", Router: string(swp08.StateConnecting), Addr: r.Address, Never: true},
+		linkAt:       time.Now(),
 		waiters:      map[*waiter]struct{}{},
 		checks:       map[*tallyCheck]struct{}{},
 		checkTimeout: defaultCheckTimeout,

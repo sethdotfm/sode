@@ -168,8 +168,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [router, levels, levelNumbering, defaultLevels, routes]
+                required: [router, routerUp, routerSince, levels, levelNumbering, defaultLevels, routes]
                 properties:
+                  routerUp: { type: boolean, description: "The Router link is up. While it is not up, `routes` has the last routes that Sode heard, and they can be wrong now" }
+                  routerSince: { type: string, format: date-time, description: "Since when the Router link is up, or not up" }
                   router: { type: string, description: "The UID of the router. Rights `levels` and the level subset of a panel name these levels by it" }
                   levels:
                     type: array
@@ -3712,6 +3714,7 @@ components:
         now: { type: array, items: { type: array, items: { type: integer }, minItems: 2, maxItems: 2 }, description: "[UI level, src] the router reported for the failed levels afterwards, -1 = nothing routed; absent when it gave no answer" }
         already: { type: array, items: { type: integer }, description: Levels that were already on src }
         late: { type: array, items: { type: integer }, description: Levels that were failed until the router confirmed them after the take gave up }
+        unread: { type: array, items: { type: integer }, description: "Levels whose `prev` is the last source that Sode heard. The router did not answer the read before the take, so it is possible that `prev` is wrong" }
         unsent: { type: array, items: { type: integer }, description: Levels never sent. `sendErr` or `err` says why }
         sendErr: { type: string, description: Why a level was not sent }
         cut: { type: boolean, description: "The router changed under the take, so its failed levels just got no answer" }

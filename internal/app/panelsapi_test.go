@@ -310,3 +310,41 @@ func TestPanelWritesLeaveNoTempFiles(t *testing.T) {
 		t.Fatalf("folder holds %v", ents)
 	}
 }
+
+// A refused change to the panel of another person leaves a row with who and which panel. A refused read, and an id that
+// no panel has, leave none.
+func TestRefusedPanelChangeWritesARow(t *testing.T) {
+	a, _ := apiTestApp(t, nil)
+	setRole(t, a, "Ana", config.RoleTrusted)
+	defer startLog(t, a)()
+	ana, bo := userKey(t, a, "Ana"), userKey(t, a, "Bo")
+	shared := apiBody(t, apiSend(a, "POST", "/api/v1/panels", ana, `{"name":"Wall","share":{"mode":"everyone"}}`))["id"].(string)
+	private := apiBody(t, apiSend(a, "POST", "/api/v1/panels", ana, `{"name":"Desk"}`))["id"].(string)
+	for i, c := range []struct {
+		method, path, body, note string
+		code                     int
+	}{
+		{"DELETE", "/" + shared, "", "DELETE panel " + shared + " Wall", 403},
+		{"DELETE", "/" + private, "", "DELETE panel " + private + " Desk", 404},
+	} {
+		if rec := apiSend(a, c.method, "/api/v1/panels"+c.path, bo, c.body); rec.Code != c.code {
+			t.Fatalf("%s: %d %s", c.note, rec.Code, rec.Body)
+		}
+		if e := lastRow(t, a, "refused", i+1); e.By != "Bo (Desk Bo)" || e.Note != c.note || e.Result != "refused" {
+			t.Errorf("row %+v", e)
+		}
+	}
+	apiSend(a, "DELETE", "/api/v1/panels/p-typed", bo, "")
+	apiSend(a, "GET", "/api/v1/panels/"+private, bo, "")
+	a.commandBy("Ana", "marker", "ok", "", nil)
+	lastRow(t, a, "marker")
+	n := 0
+	for _, r := range logged(t, a) {
+		if r.Why == "refused" {
+			n++
+		}
+	}
+	if n != 2 {
+		t.Errorf("%d rows, want 2", n)
+	}
+}

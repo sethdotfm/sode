@@ -1,0 +1,25 @@
+{
+  "routers": ["a1a1a1a1", "b2b2b2b2"],
+  "cases": [
+    { "name": "no limit", "rights": {}, "route": { "router": "a1a1a1a1", "src": 5, "dst": 5, "levels": [1, 3] }, "refused": "" },
+    { "name": "a source in the list", "rights": { "sources": [{ "router": "a1a1a1a1", "n": 5 }] }, "route": { "router": "a1a1a1a1", "src": 5, "dst": 1, "levels": [1] }, "refused": "" },
+    { "name": "a source not in the list", "rights": { "sources": [{ "router": "a1a1a1a1", "n": 5 }] }, "route": { "router": "a1a1a1a1", "src": 4, "dst": 1, "levels": [1] }, "refused": "source" },
+    { "name": "the same source number on the other router", "rights": { "sources": [{ "router": "a1a1a1a1", "n": 5 }] }, "route": { "router": "b2b2b2b2", "src": 5, "dst": 1, "levels": [1] }, "refused": "source" },
+    { "name": "an empty list allows nothing", "rights": { "sources": [] }, "route": { "router": "a1a1a1a1", "src": 0, "dst": 1, "levels": [1] }, "refused": "source" },
+    { "name": "every source of one router", "rights": { "sources": [], "allSourcesOn": ["a1a1a1a1"] }, "route": { "router": "a1a1a1a1", "src": 9, "dst": 1, "levels": [1] }, "refused": "" },
+    { "name": "every source of the other router", "rights": { "sources": [], "allSourcesOn": ["a1a1a1a1"] }, "route": { "router": "b2b2b2b2", "src": 9, "dst": 1, "levels": [1] }, "refused": "source" },
+    { "name": "All by name with no list", "rights": { "allSourcesOn": ["a1a1a1a1"] }, "route": { "router": "b2b2b2b2", "src": 9, "dst": 1, "levels": [1] }, "refused": "source" },
+    { "name": "a destination in the list", "rights": { "dsts": [{ "router": "b2b2b2b2", "n": 2 }] }, "route": { "router": "b2b2b2b2", "src": 1, "dst": 2, "levels": [1] }, "refused": "" },
+    { "name": "the same destination number on the other router", "rights": { "dsts": [{ "router": "b2b2b2b2", "n": 2 }] }, "route": { "router": "a1a1a1a1", "src": 1, "dst": 2, "levels": [1] }, "refused": "destination" },
+    { "name": "every destination of one router, one of the other", "rights": { "dsts": [{ "router": "b2b2b2b2", "n": 2 }], "allDstsOn": ["a1a1a1a1"] }, "route": { "router": "b2b2b2b2", "src": 1, "dst": 3, "levels": [1] }, "refused": "destination" },
+    { "name": "a level in the list", "rights": { "levels": { "a1a1a1a1": [1, 2] } }, "route": { "router": "a1a1a1a1", "src": 1, "dst": 1, "levels": [1, 2] }, "refused": "" },
+    { "name": "one level of two is not in the list", "rights": { "levels": { "a1a1a1a1": [1, 2] } }, "route": { "router": "a1a1a1a1", "src": 1, "dst": 1, "levels": [1, 3] }, "refused": "level" },
+    { "name": "no levels on a router", "rights": { "levels": { "a1a1a1a1": [] } }, "route": { "router": "a1a1a1a1", "src": 1, "dst": 1, "levels": [1] }, "refused": "level" },
+    { "name": "a level limit on the other router", "rights": { "levels": { "a1a1a1a1": [1] } }, "route": { "router": "b2b2b2b2", "src": 1, "dst": 1, "levels": [3] }, "refused": "" },
+    { "name": "the destination is refused before the level and the source", "rights": { "sources": [], "dsts": [], "levels": { "a1a1a1a1": [] } }, "route": { "router": "a1a1a1a1", "src": 1, "dst": 1, "levels": [1] }, "refused": "destination" },
+    { "name": "the level is refused before the source", "rights": { "sources": [], "levels": { "a1a1a1a1": [] } }, "route": { "router": "a1a1a1a1", "src": 1, "dst": 1, "levels": [1] }, "refused": "level" },
+    { "name": "a preset in the list", "rights": { "presets": ["p1"] }, "route": { "router": "a1a1a1a1", "src": 1, "dst": 1, "levels": [1], "preset": "p1" }, "refused": "" },
+    { "name": "a preset not in the list", "rights": { "presets": ["p1"] }, "route": { "router": "a1a1a1a1", "src": 1, "dst": 1, "levels": [1], "preset": "p2" }, "refused": "preset" },
+    { "name": "a preset does not open a source", "rights": { "presets": ["p1"], "sources": [] }, "route": { "router": "a1a1a1a1", "src": 1, "dst": 1, "levels": [1], "preset": "p1" }, "refused": "source" }
+  ]
+}

@@ -35,6 +35,8 @@ type routeReq struct {
 	PresetID string `json:"-"`
 	// Stage: levels, by wire number, that go in a native group salvo (fire.go); other levels go as ordinary connects.
 	Stage map[int]bool `json:"-"`
+	// Unread: levels, by wire number, that the check before take got no answer for (checkRoutes).
+	Unread map[int]bool `json:"-"`
 	// Tie: this route is a hop of a tie take (tietake.go), with what its entry keeps.
 	Tie *tieMark `json:"-"`
 }
@@ -262,14 +264,18 @@ func uis(ls []*routeLevel) []int {
 	return out
 }
 
-// cachePrev fills e.Prev (what undo restores) from the cache and sets each level's same
+// cachePrev fills e.Prev (what undo restores) from the cache, with the levels that were not read (e.Unread). It sets each level's same
 // (already on src: no own key, tally-confirmed). Caller holds mu.
 func cachePrev(w *waiter, e *logstore.Entry) {
-	e.Prev = e.Prev[:0]
+	e.Prev, e.Unread = e.Prev[:0], nil
 	for _, l := range w.levels {
 		if p, ok := w.u.router.tally[w.dst][l.ui]; ok {
 			e.Prev = append(e.Prev, [2]int{l.ui, p})
 			l.same = p == w.src
+			// The router can answer after the check gave up and before this.
+			if l.unread && !w.u.freshMu(w.dst, l.ui) {
+				e.Unread = append(e.Unread, l.ui)
+			}
 		}
 	}
 }
@@ -280,18 +286,22 @@ func (a *App) planPhase(r *runtime, u *routerUnit, c *caller, req routeReq) (*wa
 		return nil, nil, err
 	}
 	w.why = a.whyOf(c, swp08.ReasonTake)
-	// The undo tag comes from the caller. Only a route that restores its entry is an Undo, so a tag on another
-	// route cannot mark that entry undone.
+	// The tags come from the caller. Only a route that restores its entry is an Undo, so a tag on another route
+	// cannot mark that entry undone. Nor can a Retry tag on another route mark a failed entry Resolved.
 	undo := req.Undo
 	if undo != nil && !a.undoMatches(req) {
 		undo = nil
 	}
+	retry := req.Retry
+	if retry != nil && req.Tie == nil && !a.retryMatches(req) { // the steps of a tie take get their tag here (planTieRetry)
+		retry = nil
+	}
 	if undo != nil {
 		w.why.Reason = swp08.ReasonUndo
-	} else if req.Retry != nil {
+	} else if retry != nil {
 		w.why.Reason = swp08.ReasonRetry
 	}
-	e := &logstore.Entry{Time: time.Now(), Client: c.who(), Src: req.Src, Dst: req.Dst, Levels: uis(w.levels), Undo: undo, Retry: req.Retry, Group: req.Group, GroupN: req.GroupN, Preset: req.Preset, PresetID: req.PresetID, Prev: [][2]int{}}
+	e := &logstore.Entry{Time: time.Now(), Client: c.who(), Src: req.Src, Dst: req.Dst, Levels: uis(w.levels), Undo: undo, Retry: retry, Group: req.Group, GroupN: req.GroupN, Preset: req.Preset, PresetID: req.PresetID, Prev: [][2]int{}}
 	e.Router = u.uid()
 	if m := req.Tie; m != nil {
 		e.Tie, e.Origin, e.Hops, e.ViaPrev = m.tie, m.origin, m.hops, m.viaPrev
@@ -311,15 +321,22 @@ func (a *App) guardPhase(w *waiter, e *logstore.Entry) (protected []int) {
 	defer a.mu.Unlock()
 	rs := w.u.router
 	e.SrcName, e.DstName = rs.srcNames[w.src], rs.dstNames[w.dst]
-	for _, l := range w.levels {
-		if _, ok := rs.protect[w.dst][l.ui]; ok {
-			protected = append(protected, l.ui)
-		}
-	}
-	if len(protected) > 0 {
+	if protected = w.u.heldMu(w.dst, uis(w.levels)); len(protected) > 0 {
 		cachePrev(w, e)
 	}
 	return protected
+}
+
+// heldMu gives the levels of destination dst, out of uis, that a Protect or a Router lock holds. Each check before a
+// send asks here, so they cannot differ. Caller holds mu.
+func (u *routerUnit) heldMu(dst int, uis []int) (held []int) {
+	on := u.router.protect[dst]
+	for _, l := range uis {
+		if _, ok := on[l]; ok {
+			held = append(held, l)
+		}
+	}
+	return held
 }
 
 // registerPhase takes Prev from the cache, which the check before take (takeAllowed) read from the router.
@@ -366,7 +383,37 @@ func (a *App) route(u *routerUnit, c *caller, req routeReq, ext *extTracker) {
 	if t == nil {
 		return
 	}
-	a.complete(r, t, a.sendRoute(r, t.w))
+	a.sendAndWait(r, t)
+}
+
+// sendAndWait sends a prepared route and waits for its answers, or refuses it when a Protect came after prepare.
+func (a *App) sendAndWait(r *runtime, t *routeRun) {
+	err := a.sendRoute(r, t.w)
+	var held heldError
+	if errors.As(err, &held) {
+		a.refuseRoute(r, t, held)
+		return
+	}
+	a.complete(r, t, err)
+}
+
+// heldError: these levels of the route are held, and no byte of the route went out.
+type heldError []int
+
+func (h heldError) Error() string { return "destination is protected" }
+
+// heldErr is the reason in the entry of a route that the guard refused, before or after its take registered.
+func heldErr(r *runtime, u *routerUnit, held []int) error {
+	return fmt.Errorf("destination is protected on %s", levelWords(r.levelsOf(u.uid()), held))
+}
+
+// refuseRoute ends a registered route that sent nothing, as if guardPhase had refused it. It leaves no waiter and no own
+// key, and nothing that a late answer or an External follow can find.
+func (a *App) refuseRoute(r *runtime, t *routeRun, held heldError) {
+	a.mu.Lock()
+	t.w.withdraw()
+	a.mu.Unlock()
+	a.finish(t.c, t.res, t.e, heldErr(r, t.w.u, held))
 }
 
 type routeRun struct {
@@ -388,10 +435,10 @@ func (a *App) prepare(r *runtime, u *routerUnit, c *caller, req routeReq, ext *e
 	}
 	w.ext = ext
 	for _, l := range w.levels {
-		l.native = req.Stage[l.wire]
+		l.native, l.unread = req.Stage[l.wire], req.Unread[l.wire]
 	}
 	if protected := a.guardPhase(w, e); len(protected) > 0 {
-		a.finish(c, res, e, fmt.Errorf("destination is protected on %s", levelWords(r.levelsOf(u.uid()), protected)))
+		a.finish(c, res, e, heldErr(r, u, protected))
 		return nil
 	}
 	if req.PutBack {
@@ -522,14 +569,17 @@ func planRoute(r *runtime, u *routerUnit, req routeReq) (*waiter, error) {
 
 // sendRoute: if the queue refuses partway, queued levels still switch, so the rest are
 // marked unsent. Levels already on src are interrogated after the connects; native levels
-// only interrogated.
+// only interrogated. A heldError means that nothing was sent.
 func (a *App) sendRoute(r *runtime, w *waiter) error {
 	var sendErr error
 	var last <-chan struct{}
 	connects := w.filter(func(l *routeLevel) bool { return !l.native })
 	for i, l := range connects {
-		done, err := a.sendTracked(w.u, w.ext, l.connect, w.why)
+		done, err := a.sendFor(w, l.connect)
 		if err != nil {
+			if held := (heldError)(nil); errors.As(err, &held) {
+				return err
+			}
 			sendErr = err
 			a.mu.Lock()
 			for _, u := range connects[i:] {
@@ -567,9 +617,30 @@ func (a *App) sendRoute(r *runtime, w *waiter) error {
 // retargeting, so an earlier send would land in the old session's queue. Holding mu across Send is fine (Send and
 // onTx never block or lock it).
 func (a *App) sendTracked(u *routerUnit, ext *extTracker, m []byte, why swp08.Why) (<-chan struct{}, error) {
-	why.Done = make(chan struct{})
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	return sendTrackedMu(u, ext, m, why)
+}
+
+// sendFor sends a connect or a stage of route w. Before the first one it looks again for a Protect, in the same hold
+// of mu as the send. A route can wait long after its guard, for the fire lock or for the other routes of a big take.
+// After its first byte a route goes on, since a stop would leave its levels on two sources.
+func (a *App) sendFor(w *waiter, m []byte) (<-chan struct{}, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if !w.begun && w.u.ext == w.ext {
+		if held := w.u.heldMu(w.dst, uis(w.levels)); len(held) > 0 {
+			return nil, heldError(held)
+		}
+	}
+	done, err := sendTrackedMu(w.u, w.ext, m, w.why)
+	w.begun = w.begun || err == nil
+	return done, err
+}
+
+// Caller holds mu.
+func sendTrackedMu(u *routerUnit, ext *extTracker, m []byte, why swp08.Why) (<-chan struct{}, error) {
+	why.Done = make(chan struct{})
 	if u.ext != ext {
 		return nil, errRouterChanged
 	}

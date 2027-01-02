@@ -63,8 +63,8 @@ const composerFitJS = `(() => {
 	const lvlBox = shown(q('#lvl')) ? '#lvl' : '#patch';
 	const mode = Math.abs(top('#src') - top('#dst')) >= tall ? 'stack' : top(lvlBox) - top('#src') >= tall ? 'two rows'
 		: shown(under) && r(under).width > r(q('.sode__box--src')).width + 1 ? 'band' : 'row';
-	const lines = { row: [['#src', '#flip', '#dst', '#dst-add', '#lvl', '#patch', '#clear-all']], band: [['#src', '#flip', '#dst', '#dst-add', '#lvl', '#patch', '#clear-all']],
-		'two rows': [['#src', '#flip', '#dst', '#dst-add'], ['#lvl', '#patch', '#clear-all']], stack: [['#dst', '#dst-add']] }[mode];
+	const lines = { row: [['#src', '#flip', '#dst', '#dst-add', '#lvl', '#clear-all', '#patch']], band: [['#src', '#flip', '#dst', '#dst-add', '#lvl', '#clear-all', '#patch']],
+		'two rows': [['#src', '#flip', '#dst', '#dst-add'], ['#lvl', '#clear-all', '#patch']], stack: [['#dst', '#dst-add']] }[mode];
 	for (const line of lines) for (const s of line) {
 		if (shown(q(s)) && Math.abs(top(s) - top(line[0])) > 0.5) out.push(mode + ': ' + s + ' top ' + top(s).toFixed(1) + ', ' + line[0] + ' top ' + top(line[0]).toFixed(1));
 	}

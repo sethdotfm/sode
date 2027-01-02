@@ -165,6 +165,8 @@ func TestChromeButtonsStayInPlacePanelAlerts(t *testing.T) {
 	p := openAlerts(t, url, "/panels")
 	lose(ids[0], "Desk")
 	p.waitFor("the toast", `!!document.querySelector('[data-panel-toast="lost"]')`)
+	// The lost screen gets a row in the panel's list, before or after the toast. It has its own buttons.
+	p.waitFor("the lost screen in the list", `/1 of 1 screen lost/.test(document.querySelector('.sode-ov').textContent)`)
 	p.guardOver()
 	p.pressHoldsStill("Clear for now on a toast", ".sode-ov", `[data-panel-toast] [data-panel-alarm="clear"]`, alertToasts+` === ''`)
 	b.check()

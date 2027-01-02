@@ -20,7 +20,7 @@ globalThis.WebSocket = class {
 globalThis.setInterval = () => 0;
 
 const { connect, boxSearch, routerNamed, routerOfText, queryRest, routerHints } = await import('../core.js');
-const { boxRouter, nextBoxRouter } = await import('../boxrouter.js');
+const { boxRouter, nextRouter, setBoxRouter } = await import('../boxrouter.js');
 
 const level = (ui) => ({ ui, wire: ui - 1, label: String(ui) });
 const router = (uid, prefix, srcs) => ({
@@ -137,10 +137,10 @@ test('every name match shows its prefix; a bare number is on the default router'
 test('each box keeps its default router for this browser; a new browser gets the first router', () => {
   store.clear();
   assert.deepEqual([boxRouter('src'), boxRouter('dst')], ['', '']);
-  nextBoxRouter('dst');
+  setBoxRouter('dst', nextRouter(boxRouter('dst')));
   assert.deepEqual([boxRouter('src'), boxRouter('dst')], ['', 'bbb']);
-  nextBoxRouter('dst');
-  nextBoxRouter('dst');
+  setBoxRouter('dst', nextRouter(boxRouter('dst')));
+  setBoxRouter('dst', nextRouter(boxRouter('dst')));
   assert.equal(boxRouter('dst'), '', 'after the last router, the first');
   store.set('sode-box-routers', JSON.stringify({ src: 'gone' }));
   assert.equal(boxRouter('src'), '', 'a router that is gone gives the first router');

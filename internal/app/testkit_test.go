@@ -397,3 +397,23 @@ func (a *App) takeResolved(pc *client, items []routeReq) bool {
 	c := a.pageCaller(pc)
 	return a.takeAllowed(c, a.routersOfTake(c, items))
 }
+
+// callerOf is who page c acts as, with no Role.
+func (a *App) callerOf(c *client) (Actor, config.Rights) {
+	act := a.actingPage(c)
+	return act.Actor, act.rights
+}
+
+// protectSet and protectClear are the page's Protect and Free Protect of one destination of the first router.
+func (a *App) protectSet(c *client, dst int, undo *int) protectOutcome {
+	return a.protectMany(a.pageCaller(c), []protectDst{{Dst: dst, Undo: undo}}, true, nil)[0]
+}
+
+func (a *App) protectClear(c *client, dst int, undo *int, approver *config.User) protectOutcome {
+	return a.protectMany(a.pageCaller(c), []protectDst{{Dst: dst, Undo: undo}}, false, approver)[0]
+}
+
+// hello is the hello of an Administrator's page. Caller holds mu.
+func (a *App) hello(p helloPage) []byte {
+	return a.helloBytes(a.freshHello(p))
+}

@@ -54,7 +54,7 @@ func (a *App) panelUndoTarget(cl *apiCtx, panelID string) *undoTarget {
 	}
 	v := a.view(cl)
 	rt := a.r()
-	undone := map[int]bool{}
+	undone := &undoneIndex{get: a.hist.Get, back: map[int]map[int]bool{}}
 	skip := "" // a Group already judged, so its other entries are passed over
 	before, seen := -1, 0
 	for seen < undoScan {
@@ -65,14 +65,10 @@ func (a *App) panelUndoTarget(cl *apiCtx, panelID string) *undoTarget {
 		for i := 0; i < len(page) && seen < undoScan; i++ { // newest first
 			e := page[i]
 			seen++
-			if e.Undo != nil {
-				// A failed or refused undo restored nothing, so its take stays the next to undo.
-				if e.OK {
-					undone[*e.Undo] = true
-				}
+			if undone.see(e) {
 				continue
 			}
-			if e.Ext || undone[e.ID] || e.PanelID != panelID || !madeByInstance(e, cl.Actor) || (e.Group != "" && e.Group == skip) {
+			if e.Ext || e.Protect != "" || undone.gone(e) || e.PanelID != panelID || !madeByInstance(e, cl.Actor) || (e.Group != "" && e.Group == skip) {
 				continue
 			}
 			take := []logstore.Entry{e}
@@ -87,7 +83,7 @@ func (a *App) panelUndoTarget(cl *apiCtx, panelID string) *undoTarget {
 					}
 				}
 				for _, g := range rest {
-					if g.Group == e.Group && !undone[g.ID] && g.Undo == nil {
+					if !undone.see(g) && g.Group == e.Group && g.Protect == "" && !undone.gone(g) {
 						take = append(take, g)
 					}
 				}

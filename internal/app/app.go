@@ -23,6 +23,16 @@ import (
 // (reconnectMu): new router and ext, waiters and checks fail (cutRoutes), status "connecting". All other state
 // stays; clients get a new hello, since the address is in it.
 // Fields from mu down to sessionsAt are guarded by mu, as are the fields of each router unit.
+//
+// Lock order, outermost first. A lock in one line is never taken while a lock in a later line is held.
+//   - the tie locks of a take (tielock.go)
+//   - cfgMu (one save at a time), protMu (one Protect at a time) or the fireMu of a router unit (one salvo at a time);
+//     no code holds two of them
+//   - mu
+//   - the locks inside a store or swp08.Client. They call nothing that takes mu while they hold one. A store with a
+//     fileMu takes it before its own mu.
+//
+// Nothing writes a file, waits for the router or calls a caller's result while it holds mu.
 type App struct {
 	followUps *followUps // guarded by cfgMu
 	damaged   []string   // the store files that New found damaged, for the start row
@@ -101,6 +111,7 @@ type App struct {
 	setup    setupHold // the browser that runs setup (setup.go). Under cfgMu.
 	// setupCode: with it set, a browser runs setup only after it sends it (SetSetupCode). setupCodes counts wrong ones.
 	setupCode  string
+	setupSeen  string // earlierInstall at the start, when config.yaml has no users
 	setupCodes *pinPool
 
 	gapHook  func() // test seam: runs between a take's finish and unregister
@@ -121,7 +132,10 @@ type App struct {
 
 	disk    config.WriteQueue // the saves of flush
 	unsaved historyUnsaved    // what the pages know of tellUnsaved. Guarded by App.mu.
-	backup  backupState       // schedbackup.go
+	// logUnsaved: what the pages know of logWriter.tell. Guarded by App.mu.
+	logUnsaved logUnsaved
+	logRetry   time.Duration // tests shorten it
+	backup     backupState   // schedbackup.go
 
 	histGen atomic.Int64 // counts the changes in History that the pages were told of (hello)
 
@@ -241,6 +255,7 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 		drainLimit: defaultDrainLimit,
 		now:        time.Now,
 		idleEvery:  defaultIdleEvery,
+		logRetry:   defaultLogRetry,
 		backup:     backupState{free: freeSpace},
 	}
 	a.stageSlot = make(chan struct{}, 1)
@@ -278,6 +293,10 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 		a.damaged = append(a.damaged, d.probs...)
 	}
 	a.damaged = append(a.damaged, sent.Damaged()...)
+	a.damaged = append(a.damaged, hist.Damaged()...)
+	if a.setupPendingCfg(cfg) {
+		a.setupSeen = earlierInstall(cfgPath, hist)
+	}
 	// From here on Sode can write the stores.
 	a.tokens.prune(cfg)
 	if !a.setupPendingCfg(cfg) { // before setup is done, the first save makes them
@@ -322,6 +341,10 @@ func (a *App) Run(ctx context.Context) {
 	if p := a.r().cfg.UnknownKeysProblem(); p != "" {
 		probs = append(probs, p)
 	}
+	if p := a.setupSeenProblem(); p != "" {
+		log.Printf("setup: %s", p)
+		probs = append(probs, p)
+	}
 	start.Err = strings.Join(probs, "; ") // Err files it under Problems
 	a.logEvent(start)
 	link, cut := context.WithCancel(context.WithoutCancel(ctx))
@@ -337,18 +360,22 @@ func (a *App) Run(ctx context.Context) {
 	go func() { defer wg.Done(); a.logSent(link) }()
 	wg.Add(1)
 	go func() { defer wg.Done(); a.tellDrops(link, time.Second, time.Minute) }()
+	late := make(chan struct{})
 	var stopAt time.Time
 	defer func() {
 		cut()
 		wg.Wait()
 		a.unitRuns.Wait()
-		// What the drain left of drainLimit, and a second at least. main waits a little longer than both.
-		a.hist.Flush(max(a.drainLimit-time.Since(stopAt), time.Second))
+		// What the drain left of drainLimit, and a second at least: half for the last entries, the rest for the disk.
+		// main waits a little longer than both.
+		end := time.Now().Add(max(a.drainLimit-time.Since(stopAt), time.Second))
+		a.lastWrites(late, time.Until(end)/2)
+		a.hist.Flush(time.Until(end))
 		for _, u := range a.units() {
 			u.up.Stop()
 		}
 	}()
-	go a.lateWorker(link)
+	go func() { defer close(late); a.lateWorker(link) }()
 	t := time.NewTicker(100 * time.Millisecond)
 	defer t.Stop()
 	stopping := ctx.Done()
@@ -445,9 +472,11 @@ func (a *App) SetUptime(up *logstore.Uptime) {
 	}
 	up.SetRouter(u.uid())
 	u.up, a.uptime = up, up
+	a.damaged = append(a.damaged, up.Damaged()...)
 	for _, v := range a.units() {
 		if v != u {
 			v.up = a.openUptime(v.uid())
+			a.damaged = append(a.damaged, v.up.Damaged()...)
 		}
 	}
 }
@@ -469,4 +498,5 @@ func (a *App) openUptime(uid string) *logstore.Uptime {
 func (a *App) SetSettingsSaves(l *logstore.SaveLog) {
 	l.Reanchor(a.sent.Next(), a.sent.Oldest())
 	a.saves = l
+	a.damaged = append(a.damaged, l.Damaged()...)
 }

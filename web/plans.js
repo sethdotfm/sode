@@ -554,21 +554,15 @@ export function changedSince(item) {
   );
 }
 
-// A non-undo item that changes nothing: dst already has the source on every level (the router
-// sends no reply).
-export function alreadyThere(item) {
-  if (item.undo) return false;
-  const t = routerData(routerOfItem(item.dst)).tally.get(item.dst.n);
-  return !!t && item.groups.length > 0 && item.groups.every((g) => g.levels.length > 0 && g.levels.every((u) => t.get(u) === g.src.n));
-}
-
 // The Undo confirm's notes on levels it leaves as they are, in the levels of the destination's router.
 export function undoNotes(item) {
   const uid = routerOfItem(item.dst);
   const lv = (l) => `Level${l.length === 1 ? '' : 's'} ${levelText(l, uid)}`;
+  const unread = (item.undo?.unread || []).filter((u) => item.groups.some((g) => g.levels.includes(u)));
   return [
     item.untouched?.length ? `${lv(item.untouched)}: the take did not change ${item.untouched.length === 1 ? 'it' : 'them'}, left as is.` : '',
     item.skipped?.length ? `${lv(item.skipped)}: nothing was routed before, left as is.` : '',
+    unread.length ? `${lv(unread)}: the source before is the last known one, not checked on the router.` : '',
   ].filter(Boolean);
 }
 

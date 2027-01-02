@@ -288,7 +288,7 @@ func (a *App) templateFor(w http.ResponseWriter, r *http.Request, cl *apiCtx, ne
 	if ok && validTemplateID(id) {
 		read, edit = a.templateReach(cl, t)
 	}
-	if refuseReach(w, read, edit, needEdit, "no template "+id+" that this key can use",
+	if a.refuseReach(w, r, cl, recordName("template", t.ID, t.Name), read, edit, needEdit, "no template "+id+" that this key can use",
 		"this template is use only for this key: only its owner or a Trusted user can delete it") {
 		return Template{}, false
 	}

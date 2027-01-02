@@ -350,3 +350,17 @@ func TestAPIWDeadlinePerRequest(t *testing.T) {
 		t.Fatal("a larger take must get a longer deadline")
 	}
 }
+
+// On a router with one level, any typed level is level 1. A take that changes nothing there is already, as on each router.
+func TestAPIAlreadyOnAOneLevelRouter(t *testing.T) {
+	a, f, key := takerApp(t, func(c *config.Config) { c.Routers[0].Levels = 1 })
+	f.seed(2, 4, 0)
+	rec := apiPost(a, "/api/v1/takes", key, `{"routes":[{"src":4,"dst":2,"levels":[1,2,3]}]}`, nil)
+	if rec.Code != 200 {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	r0 := apiBody(t, rec)["results"].([]any)[0].(map[string]any)
+	if r0["result"] != "already" {
+		t.Errorf("result %q, want already: %s", r0["result"], rec.Body.String())
+	}
+}

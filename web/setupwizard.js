@@ -60,6 +60,7 @@ let routerTimer = 0;
 let sheetPresets = []; // the hello's presets, kept: the hello after Finish has none
 let filled = {}; // the hello's setup, for the "Filled from" hints.
 // '' closed, 'claim' asked the server, 'run' this browser runs setup, 'wait' the wait page, 'code' asks the setup code.
+// 'shut': Sode was set up before, and its settings are gone (setup.go setupShut).
 let mode = '';
 // The setup code (SODE_SETUP_CODE), in memory only. Each setupClaim sends it, since a reconnect is a new connection.
 let code = '';
@@ -562,7 +563,7 @@ function openSode() {
 
 // The server gives setup to one browser (setup.go). A phone never asks for it.
 function claim(take = false) {
-  if (layout() === 'phone' || claiming) return;
+  if (layout() === 'phone' || claiming || mode === 'shut') return;
   if (S.setup?.code && !code) return toCode(mode === 'code' ? codeErr : '');
   claiming = ++seq;
   if (!wsSend({ t: 'setupClaim', id: claiming, ...(take ? { take: true } : {}), ...(code ? { code } : {}) })) claiming = 0;
@@ -627,7 +628,21 @@ function startWizard() {
   render();
 }
 
+function shutPage() {
+  $('setup-wait-title').textContent = 'Settings are missing';
+  setTopic(waitHelp, 'setupShut');
+  $('setup-wait-body').replaceChildren(
+    el('p', null, 'Sode was set up before, but config.yaml has no users now. So setup is shut, and nobody can take control of Sode here.'),
+    el(
+      'p',
+      null,
+      'On the server, stop Sode. Put config.yaml.prev or another good copy in the place of config.yaml, and start Sode. To restore a backup or to set up Sode again, start it with SODE_SETUP_CODE.',
+    ),
+  );
+}
+
 function waitPage() {
+  if (mode === 'shut') return shutPage();
   const phone = layout() === 'phone';
   if (mode === 'code' && !phone) return codePage();
   $('setup-wait-title').textContent = phone ? 'Sode is not set up yet' : 'Setup is running in another browser';
@@ -644,7 +659,7 @@ function waitPage() {
 
 function show() {
   const wizard = (mode === 'run' || mode === 'again') && layout() !== 'phone';
-  const wait = !wizard && (mode === 'wait' || mode === 'code' || layout() === 'phone');
+  const wait = !wizard && (['wait', 'code', 'shut'].includes(mode) || layout() === 'phone');
   $('setup-dialog').hidden = !wizard;
   $('setup-steps').hidden = !wizard;
   $('setup-wait').hidden = !wait;
@@ -700,7 +715,7 @@ on('hello', () => {
     if (!mode) {
       sheetPresets = S.setup.presets || [];
       // Desktop shows nothing until the claim answers, so the first browser never sees the wait page.
-      mode = layout() === 'phone' ? 'wait' : 'claim';
+      mode = S.setup.shut ? 'shut' : layout() === 'phone' ? 'wait' : 'claim';
       root.setAttribute('data-sode-setup', '');
       $('setup').hidden = false;
       show();

@@ -363,13 +363,7 @@ func (a *App) heldLevels(rt *runtime, req routeReq) []int {
 		return nil
 	}
 	uis, _ := rt.levelsOf(u.uid()).typed(req.Levels)
-	var held []int
-	for _, l := range uis {
-		if _, ok := u.router.protect[req.Dst][l]; ok {
-			held = append(held, l)
-		}
-	}
-	return held
+	return u.heldMu(req.Dst, uis)
 }
 
 // heldBy names who holds the levels of the destination of req. Caller holds mu.
@@ -403,7 +397,7 @@ func (t *tieTake) fillHops(a *App, s *tieStep) {
 			continue
 		}
 		h := &r.mark.hops[j]
-		h.Result, h.Entry = resultWord(hs.res, hs.got, hs.req.Levels), hs.res.Entry
+		h.Result, h.Entry = resultWord(a.r(), hs.req, hs.res, hs.got), hs.res.Entry
 		if h.Entry != nil {
 			if e, ok := a.hist.Get(*h.Entry); ok {
 				h.Prev = e.Prev
@@ -441,12 +435,12 @@ func (a *App) notSent(r *runtime, c *caller, req routeReq, why string) {
 }
 
 // out is the answer: one result for each route of the request, from the step of the destination asked for.
-func (t *tieTake) out(unread bool) apiTakeOut {
+func (t *tieTake) out(rt *runtime, unread bool) apiTakeOut {
 	out := apiTakeOut{OK: true, CheckSkipped: unread, Results: make([]apiRouteOut, len(t.routes))}
 	for i, r := range t.routes {
 		s := r.steps[len(r.steps)-1]
 		o := apiRouteOut{ID: i + 1, Src: r.in.src.N, Dst: r.in.dst.N, Levels: r.in.levels, OK: s.ok(), Already: s.res.Already, Error: s.res.Err,
-			Entry: s.res.Entry, Result: resultWord(s.res, s.got, s.req.Levels)}
+			Entry: s.res.Entry, Result: resultWord(rt, s.req, s.res, s.got)}
 		if !s.got {
 			o.Error = "no result"
 		}
@@ -463,8 +457,13 @@ func (t *tieTake) out(unread bool) apiTakeOut {
 	return out
 }
 
-// resultWord is the Result of one route: connected, already or failed.
-func resultWord(rr routeResult, got bool, levels []int) string {
+// resultWord is the Result of route it: connected, already or failed. On a router with one level, any typed level is
+// level 1, so the levels count as the router has them.
+func resultWord(rt *runtime, it routeReq, rr routeResult, got bool) string {
+	levels, err := rt.levelsOf(it.Router).typed(it.Levels)
+	if err != nil {
+		levels = it.Levels
+	}
 	switch {
 	case !got || !rr.OK:
 		return "failed"

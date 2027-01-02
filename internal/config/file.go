@@ -24,6 +24,9 @@ func Load(path string) (c Config, exists bool, err error) {
 	if err != nil {
 		return c, false, err
 	}
+	if cutOff(path, b) {
+		return c, true, fmt.Errorf("%s: %w", path, ErrCut)
+	}
 	if noKeys(b) {
 		return c, false, nil
 	}
@@ -79,6 +82,9 @@ func Parse(b []byte) (Config, error) {
 	if err := c.noRouterProblem(); err != nil {
 		return c, err
 	}
+	if delete(c.Extra, endKey); len(c.Extra) == 0 {
+		c.Extra = nil
+	}
 	c.Normalize()
 	c.dropUnknownAllOn()
 	return c, nil
@@ -92,17 +98,21 @@ func Save(path string, c Config) error {
 	if err != nil {
 		return err
 	}
-	if err := copyFile(path, path+".prev"); err != nil {
+	if err := keepPrev(path); err != nil {
 		log.Printf("config: keeping %s.prev: %v", path, err)
 	}
-	return AtomicWrite(path, []byte(header), b)
+	return AtomicWrite(path, []byte(header), b, []byte(endLine))
 }
 
 // BackupOnce keeps the file as it was before this release touched it, so a rollback can restore it.
-// The backup holds PIN hashes, so AtomicWrite's private mode matters.
+// The backup holds PIN hashes, so AtomicWrite's private mode matters. A cut file gets no backup: it would take the
+// place of the good one.
 func BackupOnce(path, label string) error {
 	dst := path + ".before-" + label
 	if _, err := os.Stat(dst); err == nil {
+		return nil
+	}
+	if b, err := os.ReadFile(path); err == nil && cutOff(path, b) {
 		return nil
 	}
 	return copyFile(path, dst)

@@ -54,13 +54,15 @@ type setupHello struct {
 	Env     map[string]string `json:"env,omitempty"`
 	// Code: Sode has a setup code, so the page asks for it before it claims setup. Never the code.
 	Code bool `json:"code,omitempty"`
+	// Shut: setupShut. The page says what to do, and no browser runs setup.
+	Shut bool `json:"shut,omitempty"`
 }
 
 func (a *App) setupHelloFor(cfg config.Config) *setupHello {
 	if !a.setupPendingCfg(cfg) {
 		return nil
 	}
-	h := &setupHello{Preset: "standard", Env: a.setupEnv(), Code: a.setupCode != ""}
+	h := &setupHello{Preset: "standard", Env: a.setupEnv(), Code: a.setupCode != "", Shut: a.setupShut()}
 	if p, _ := config.AccessPresetFromEnv(); p != nil && h.Env["preset"] != "" {
 		h.Preset = p.Key
 	}
@@ -113,9 +115,45 @@ var errSetupCode = setupCodeErr{"Sode was started with a setup code: enter it to
 // SetSetupCode: SODE_SETUP_CODE or -setup-code. Call it before Run. Empty leaves setup open to the first browser.
 func (a *App) SetSetupCode(code string) { a.setupCode = strings.TrimSpace(code) }
 
+//lint:ignore ST1005 the page shows it as is
+var errSetupShut = errors.New("Sode was set up before, and its settings are gone. Setup stays shut until the settings are back, or until Sode starts with a setup code")
+
+// earlierInstall tells what shows that this install was set up before, or "". An External change is no sign: the
+// Router step moves the live link, so History can have some before Finish.
+func earlierInstall(cfgPath string, hist *logstore.History) string {
+	if config.PrevHasUsers(cfgPath) {
+		return "config.yaml.prev has users"
+	}
+	if hist != nil {
+		es, _ := hist.Page(-1, historyMax)
+		if slices.ContainsFunc(es, func(e logstore.Entry) bool { return !e.Ext }) {
+			return "History has takes"
+		}
+	}
+	return ""
+}
+
+// setupShut: a lost or damaged config.yaml must not give the install to the first browser. A setup code proves the person.
+func (a *App) setupShut() bool { return a.setupSeen != "" && a.setupCode == "" }
+
+// setupSeenProblem is for the process log and the start row. "" when this is a new install or Sode is set up.
+func (a *App) setupSeenProblem() string {
+	if a.setupSeen == "" || !a.setupPending() {
+		return ""
+	}
+	p := "config.yaml has no users, but Sode was set up before: " + a.setupSeen
+	if a.setupShut() {
+		p += ". Setup is shut. Stop Sode and put config.yaml.prev or another good copy in the place of config.yaml. To restore a backup or to set up Sode again, set SODE_SETUP_CODE"
+	}
+	return p
+}
+
 // setupProveLocked: with a setup code, a connection runs setup only after it sends the code one time. Wrong codes
 // wait as wrong PINs do, so the code cannot be guessed at socket speed. Caller holds cfgMu.
 func (a *App) setupProveLocked(c *client, code string) error {
+	if a.setupShut() {
+		return errSetupShut
+	}
 	if a.setupCode == "" || c.setupProved {
 		return nil
 	}
@@ -133,6 +171,9 @@ func (a *App) setupProveLocked(c *client, code string) error {
 
 // setupMayLocked: nil when c runs setup. Caller holds cfgMu.
 func (a *App) setupMayLocked(c *client) error {
+	if a.setupShut() {
+		return errSetupShut
+	}
 	if a.setupCode != "" && !c.setupProved {
 		return errSetupCode
 	}
@@ -369,10 +410,13 @@ func (a *App) serveSetupFinish(c *client, m *inMsg) {
 
 func (a *App) serveSetupClaim(c *client, m *inMsg) {
 	err := a.setupClaim(c, m.TakeOver, m.SetupCode)
-	if m.TakeOver {
+	var codeErr setupCodeErr
+	switch {
+	case errors.As(err, &codeErr) && m.SetupCode != "":
+		a.refusedTry(c, c.who(), "setupClaim", "", "setup code", err)
+	case m.TakeOver:
 		a.command(c, "setupClaim", outcome(err), "take control", err)
 	}
-	var codeErr setupCodeErr
 	a.reply(c, struct {
 		opResult
 		Code bool `json:"code,omitempty"` // ask the setup code again
