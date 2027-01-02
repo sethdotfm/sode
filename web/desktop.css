@@ -158,7 +158,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
 .sode__entry > .sode__keyed {
   flex: 1 1 auto;
 }
-/* The one Clear sits next to Take, never under it: under Take it would cover the picks. So Take and Clear set the
+/* The one Clear sits before Take, as on each other page, and never under it: under Take it would cover the picks. So Take and Clear set the
    Levels group's least width. */
 .sode__takes {
   display: flex;

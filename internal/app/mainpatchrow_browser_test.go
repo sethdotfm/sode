@@ -73,12 +73,12 @@ func TestChromeMainPatchRow(t *testing.T) {
 	b.noClip("Last 0–10", `[data-last="lvl"] .sode__last-name`)
 
 	// The gaps of the row.
-	b.gapX("Levels to Take", "--bl-space-6", "#lvl", "#patch")
+	b.gapX("Levels to Clear", "--bl-space-6", "#lvl", "#clear-all")
 	b.gapX("Source to Destination", "calc(2 * var(--bl-space-6) + var(--sode-h-action))", "#src", "#dst")
 	b.gapX("+ to Levels", "calc(2 * var(--bl-space-6) + var(--sode-h-action))", "#dst-add", "#lvl")
 
 	// All levels is the kit's button at its own width, a word on each line, and ends no further out than Clear.
-	if x := b.boxes("#lvl-all", "#clear-all"); len(x) != 2 || x[0].Right > x[1].Right+layoutTol {
+	if x := b.boxes("#lvl-all", "#patch"); len(x) != 2 || x[0].Right > x[1].Right+layoutTol {
 		t.Errorf("All levels and Clear end at %v, want All levels to end at or before Clear", x)
 	}
 	b.noClip("No levels", "#lvl-all")
@@ -123,13 +123,13 @@ func TestChromeMainPatchRow(t *testing.T) {
 	b.waitFor("1100 px", `innerWidth === 1100`)
 	b.noClip("Last 0–10 at 1100 px", `[data-last="lvl"] .sode__last-name`)
 
-	// At 3840x2160 the Levels text box stops at 19rem (desktop.css: 18rem, or 9 picks and All levels), and Take keeps its gap.
+	// At 3840x2160 the Levels text box stops at 19rem (desktop.css: 18rem, or 9 picks and All levels), and Clear keeps its gap.
 	size(3840, 2160)
 	b.waitFor("3840 px", `innerWidth === 3840`)
 	if w, max := b.boxes("#lvl")[0], b.tokenPx(".sode__boxes", "19rem"); w.Right-w.Left > max+layoutTol {
 		t.Errorf("at 3840 px the Levels text box is %.1f px wide, want at most 19rem (%.1f px)", w.Right-w.Left, max)
 	}
-	b.gapX("Levels to Take at 3840 px", "--bl-space-6", "#lvl", "#patch")
+	b.gapX("Levels to Clear at 3840 px", "--bl-space-6", "#lvl", "#clear-all")
 
 	// Two routers leave the address empty. The status is in the kit's error chip, since router B is lost. It still ends
 	// at the end of the kit's app toolbar, which spans the window. A lost link keeps the status, so its rule stays too.

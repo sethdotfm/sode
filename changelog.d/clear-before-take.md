@@ -1,0 +1,1 @@
+- On Home, Clear is now before Take, as on each other page.
