@@ -21,26 +21,80 @@ func TestSaveLogKeepsRowsAcrossRestartAndDropsOld(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for i, by := range []string{"Ada", "Bo"} {
+	for i, by := range []string{"Ada", "Ana", "Bo", "Cy"} {
 		e := saveRow(by)
 		e.Time, e.Seq = c.t, int64(10*(i+1))
 		if err := l.Append(&e); err != nil {
 			t.Fatal(err)
 		}
-		c.add(200 * 24 * time.Hour)
+		c.add(100 * 24 * time.Hour)
 	}
-	// Ada's row is now 400 days old, Bo's 200.
+	// Ada's row is now 400 days old, Ana's 300.
 	l2, err := openSaveLog(path, c.now, keepBytes)
 	if err != nil {
 		t.Fatal(err)
 	}
 	rows := l2.Between(-1, 1<<62)
-	if len(rows) != 1 || rows[0].By != "Bo" || rows[0].Save == nil || rows[0].ID != 2 {
+	if len(rows) != 3 || rows[2].By != "Ana" || rows[2].Save == nil || rows[2].ID != 2 {
 		t.Fatalf("rows after 400 days = %+v", rows)
 	}
-	e := saveRow("Cy")
-	if err := l2.Append(&e); err != nil || e.ID != 3 {
+	if n := l2.TakeUnsure(); n != 1 {
+		t.Fatalf("%d rows went with a gap of 100 days between the saves, want 1", n)
+	}
+	e := saveRow("Di")
+	if err := l2.Append(&e); err != nil || e.ID != 5 {
 		t.Fatalf("next id = %d, %v", e.ID, err)
+	}
+}
+
+// A clock that is years ahead or in 1970 for one save takes out no row.
+func TestSaveLogOutlivesAClockJump(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings-saves.jsonl")
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	c := &clock{now}
+	for i, at := range []time.Time{now, now.Add(time.Hour), time.Unix(60, 0), now.Add(2 * time.Hour), now.Add(3 * KeepAge), now.Add(3 * time.Hour)} {
+		l, err := openSaveLog(path, c.now, keepBytes)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.t = at
+		e := saveRow("Ada")
+		e.Time, e.Seq = at, int64(i)
+		if err := l.Append(&e); err != nil {
+			t.Fatal(err)
+		}
+		if n := len(l.Between(-1, 100)); n != i+1 || l.TakeUnsure() != 0 {
+			t.Fatalf("%d of %d rows are left after the save at %v", n, i+1, at)
+		}
+	}
+}
+
+// A damaged line goes from the file, and a copy of the whole file stays and has a name for the start row.
+func TestSaveLogKeepsACopyOfADamagedFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings-saves.jsonl")
+	l, _ := OpenSaveLog(path)
+	for range 3 {
+		e := saveRow("Ada")
+		e.Time = time.Now()
+		if err := l.Append(&e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bad := strings.Replace(readFile(t, path), `"id":2`, `"id":\x00`, 1)
+	os.WriteFile(path, []byte(bad), 0o600)
+	l, err := OpenSaveLog(path)
+	if err != nil || len(l.Between(-1, 100)) != 2 {
+		t.Fatalf("%d rows, %v", len(l.Between(-1, 100)), err)
+	}
+	copies, _ := filepath.Glob(path + ".damaged-*")
+	if len(copies) != 1 || readFile(t, copies[0]) != bad {
+		t.Fatalf("copies %v", copies)
+	}
+	if d := l.Damaged(); len(d) != 1 || !strings.Contains(d[0], "1 damaged lines") || !strings.Contains(d[0], copies[0]) {
+		t.Fatalf("damaged %q", d)
+	}
+	if l, _ := OpenSaveLog(path); len(l.Damaged()) != 0 {
+		t.Fatalf("the next start says it again: %q", l.Damaged())
 	}
 }
 

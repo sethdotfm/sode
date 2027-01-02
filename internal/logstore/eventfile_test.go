@@ -161,14 +161,19 @@ func TestSentLogEventRowsStayAYear(t *testing.T) {
 	mustAppend(t, l, eventRow(c.t, "command", "first", "Ana"))
 	c.add(24 * time.Hour)
 	mustAppend(t, l, eventRow(c.t, "command", "second", "Ana"))
-	c.add(KeepAge - 25*time.Hour)
+	weeks := (KeepAge - 25*time.Hour) / (7 * 24 * time.Hour)
+	for range weeks {
+		c.add(7 * 24 * time.Hour)
+		mustAppend(t, l, eventRow(c.t, "command", "week", "Ana"))
+	}
+	c.add((KeepAge - 25*time.Hour) % (7 * 24 * time.Hour))
 	mustAppend(t, l, eventRow(c.t, "command", "third", "Ana"))
 	if countWhy(t, l, "first") != 1 {
 		t.Fatal("a row went before 365 days")
 	}
 	c.add(24*time.Hour + time.Minute) // the look comes at most a day late
 	mustAppend(t, l, eventRow(c.t, "command", "fourth", "Ana"))
-	if countWhy(t, l, "first") != 0 || countWhy(t, l, "second") != 1 || l.Total() != 3 {
+	if countWhy(t, l, "first") != 0 || countWhy(t, l, "second") != 1 || l.Total() != 3+int64(weeks) {
 		t.Fatalf("after 365 days: total %d", l.Total())
 	}
 	// Each append now has a row that is old, but the file is written again once a day, not for each.
@@ -180,9 +185,26 @@ func TestSentLogEventRowsStayAYear(t *testing.T) {
 	if l.ev.f != f {
 		t.Fatal("the file was written again in the same day")
 	}
+	// A long stop looks the same as a clock that jumped, so the rows stay. "second" is over 365 days now.
+	n := l.Total() - 1
 	c.add(2 * KeepAge)
-	if l := openTestLog(t, path, 1<<20, eventCap, c.now); l.Total() != 0 {
-		t.Fatalf("after a long stop: total %d", l.Total())
+	if l := openTestLog(t, path, 1<<20, eventCap, c.now); l.Total() != n {
+		t.Fatalf("after a long stop: total %d, want %d", l.Total(), n)
+	}
+}
+
+// A clock that jumps years ahead, and back, takes out no event row.
+func TestSentLogEventRowsOutliveAClockJump(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sent.jsonl")
+	c := &clock{time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
+	l := openTestLog(t, path, 1<<20, eventCap, c.now)
+	for _, d := range []time.Duration{0, 24 * time.Hour, 3 * KeepAge, 48 * time.Hour, -3 * KeepAge, 48 * time.Hour, -60 * KeepAge, 60 * KeepAge, 48 * time.Hour} {
+		c.add(d)
+		mustAppend(t, l, eventRow(c.t, "command", "userSignIn", "Ana"))
+		l = openTestLog(t, path, 1<<20, eventCap, c.now)
+	}
+	if l.Total() != 9 {
+		t.Fatalf("%d of 9 rows are left", l.Total())
 	}
 }
 

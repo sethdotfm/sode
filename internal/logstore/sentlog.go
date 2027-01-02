@@ -110,6 +110,41 @@ type SentLog struct {
 	mem      []Sent
 	total    atomic.Int64
 	damaged  []string
+	lostF    *os.File // lostPath; nil with no file
+	lost     int64    // what it said at the open
+}
+
+// lostPath holds the count of rows that are not in the files, so the next start can tell of them. It has one length and
+// is written in its place, so a full disk takes it.
+func lostPath(path string) string { return path + ".lost" }
+
+const lostForm = "%020d\n"
+
+func (l *SentLog) openLost() {
+	f, err := os.OpenFile(lostPath(l.path), os.O_RDWR|os.O_CREATE, logFileMode)
+	if err != nil {
+		log.Printf("sent log: %v", err)
+		return
+	}
+	l.lostF = f
+	b, _ := io.ReadAll(io.LimitReader(f, 64))
+	l.lost, _ = strconv.ParseInt(strings.TrimSpace(string(b)), 10, 64)
+	if len(b) == 0 {
+		if err := l.SetLost(0); err != nil {
+			log.Printf("sent log: %v", err)
+		}
+	}
+}
+
+// Lost is the count that an earlier run left.
+func (l *SentLog) Lost() int64 { return l.lost }
+
+func (l *SentLog) SetLost(n int64) error {
+	if l.lostF == nil {
+		return nil
+	}
+	_, err := l.lostF.WriteAt(fmt.Appendf(nil, lostForm, n), 0)
+	return err
 }
 
 func rotatedPath(path string) string {
@@ -159,6 +194,7 @@ func openSentLog(path string, capBytes, evCap int64, now func() time.Time) (*Sen
 		}
 	}
 	l.count()
+	l.openLost()
 	log.Printf("sent log: %s, next seq %d", path, l.next)
 	return l, nil
 }
