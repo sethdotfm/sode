@@ -107,6 +107,12 @@ test('the Undo confirm notes name levels of the destination router', () => {
   const it = undoPlan(bEntry({ ok: false, failed: [3], now: [[3, 4]] })).items[0];
   assert.deepEqual(it.untouched, [3]);
   assert.deepEqual(undoNotes(it), ['Level 2: the take did not change it, left as is.']);
+  const g = [{ levels: [1] }];
+  assert.deepEqual(
+    undoNotes({ dst: dstItem(2, '', 'bbb'), groups: g, undo: { unread: [1, 2] } }),
+    ['Level 0: the source before is the last known one, not checked on the router.'],
+    'only a level that the undo puts back',
+  );
   assert.deepEqual(undoNotes({ dst: dstItem(2, '', 'bbb'), untouched: [], skipped: [1, 2] }), ['Levels 0–1: nothing was routed before, left as is.']);
 });
 

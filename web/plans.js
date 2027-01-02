@@ -566,9 +566,11 @@ export function alreadyThere(item) {
 export function undoNotes(item) {
   const uid = routerOfItem(item.dst);
   const lv = (l) => `Level${l.length === 1 ? '' : 's'} ${levelText(l, uid)}`;
+  const unread = (item.undo?.unread || []).filter((u) => item.groups.some((g) => g.levels.includes(u)));
   return [
     item.untouched?.length ? `${lv(item.untouched)}: the take did not change ${item.untouched.length === 1 ? 'it' : 'them'}, left as is.` : '',
     item.skipped?.length ? `${lv(item.skipped)}: nothing was routed before, left as is.` : '',
+    unread.length ? `${lv(unread)}: the source before is the last known one, not checked on the router.` : '',
   ].filter(Boolean);
 }
 

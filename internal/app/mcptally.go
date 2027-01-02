@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/internal/logstore"
@@ -17,6 +18,8 @@ type mcpTally struct {
 		Label string `json:"label"`
 	} `json:"levels"`
 	DefaultLevels string        `json:"defaultLevels"`
+	RouterUp      bool          `json:"routerUp"`
+	RouterSince   time.Time     `json:"routerSince"`
 	Routes        []apiRouteRow `json:"routes"`
 }
 
@@ -47,6 +50,8 @@ type mcpDest struct {
 type mcpTallyRouter struct {
 	Router       string     `json:"router"`
 	Title        string     `json:"title"`
+	RouterUp     bool       `json:"routerUp"`
+	RouterSince  time.Time  `json:"routerSince"`
 	LevelRows    []mcpLevel `json:"levels"`
 	MoreLevels   int        `json:"moreLevels,omitempty"`
 	Total        int        `json:"total"`
@@ -118,6 +123,8 @@ func (x *mcpRun) pick(args map[string]any, key, kind string) (*mcpPick, error) {
 	return p, nil
 }
 
+const mcpLinkDown = "The link to a router is not up (routerUp false). Its routes are the last that Sode heard, and they can be wrong now. Tell the user."
+
 func (x *mcpRun) toolTally(args map[string]any) (any, error) {
 	dst, err := x.pick(args, "dst", mcpDestination)
 	if err != nil {
@@ -136,10 +143,14 @@ func (x *mcpRun) toolTally(args map[string]any) (any, error) {
 		return nil, err
 	}
 	blocks := []mcpTallyRouter{}
+	down := ""
 	for _, r := range list {
 		b, err := x.tallyOf(r, dst, src)
 		if err != nil {
 			return nil, err
+		}
+		if !b.RouterUp {
+			down = mcpLinkDown
 		}
 		if len(b.Destinations) > 0 || dst == nil && src == nil {
 			blocks = append(blocks, b)
@@ -186,6 +197,7 @@ func (x *mcpRun) toolTally(args map[string]any) (any, error) {
 	default:
 		out.Note = near
 	}
+	out.Note = joinText(down, out.Note)
 	return out, nil
 }
 
@@ -196,6 +208,7 @@ func (x *mcpRun) tallyOf(r apiRouter, dst, src *mcpPick) (mcpTallyRouter, error)
 	if err := x.get("/tally", url.Values{"router": {r.UID}}, &t); err != nil {
 		return b, err
 	}
+	b.RouterUp, b.RouterSince = t.RouterUp, t.RouterSince
 	for _, l := range t.Levels {
 		b.LevelRows = append(b.LevelRows, mcpLevel{l.Level, l.Label})
 	}
@@ -323,6 +336,7 @@ var mcpTallyTools = []mcpTool{{
 	Description: "The routes now. Send dst (words from a destination name) to see what feeds it. Send src to see where a source goes. " +
 		"dst_n and src_n are router numbers, and need router when there are two or more routers. " +
 		"Each destination has its routes, one for each source, with the levels that this source feeds. " +
+		"routerUp false means that the link to the router is not up since routerSince, so its routes can be old. " +
 		"src is on the router of the block. src null means nothing routed. " +
 		"An empty routes list means that Sode has no route that this key can see. " +
 		`"via" names the tie lines of a route that comes from another router, and origin is its first source. ` +

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -310,4 +311,38 @@ func TestMCPTallyMarksWhatFeedsATieLine(t *testing.T) {
 	if got := mcpDo(t, a, key, "sode_tally", map[string]any{"dst": "B MON 2"}); dig(got, "routers", 0, "destinations", 0, "feedsTieLines") != nil {
 		t.Fatalf("tally: %v", got)
 	}
+}
+
+// The routes that Sode heard last stay in the answer while the link is down, so the answer says that it is down.
+func TestTallySaysThatTheLinkIsDown(t *testing.T) {
+	a := panelsApp(t)
+	f := newFakeRouter(t, a)
+	a.onUnitState(f.u, swp08.StateUp, nil)
+	f.seed(2, 1, 0)
+	key := assistantKey(t, a, "Cy", nil)
+	rest := func() string { return apiSend(a, "GET", "/api/v1/tally", key, "").Body.String() }
+	tool := func() string {
+		s, isErr := toolText(t, mcpSend(t, a, key, "tools/call", map[string]any{"name": "sode_tally", "arguments": map[string]any{"dst_n": 2}}))
+		if isErr {
+			t.Errorf("sode_tally failed: %s", s)
+		}
+		return s
+	}
+	check := func(when string, up bool) {
+		t.Helper()
+		r, x := rest(), tool()
+		for _, s := range []string{r, x} {
+			if !strings.Contains(s, fmt.Sprintf(`"routerUp":%t`, up)) || !strings.Contains(s, `"routerSince":"2`) {
+				t.Errorf("%s: want routerUp %t and routerSince in %s", when, up, s)
+			}
+		}
+		if strings.Contains(x, mcpLinkDown) == up {
+			t.Errorf("%s: the note about the link: %s", when, x)
+		}
+	}
+	check("up", true)
+	f.drop(errors.New("no reply from router"))
+	check("down", false)
+	f.restore()
+	check("up again", true)
 }

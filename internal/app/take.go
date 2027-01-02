@@ -35,6 +35,8 @@ type routeReq struct {
 	PresetID string `json:"-"`
 	// Stage: levels, by wire number, that go in a native group salvo (fire.go); other levels go as ordinary connects.
 	Stage map[int]bool `json:"-"`
+	// Unread: levels, by wire number, that the check before take got no answer for (checkRoutes).
+	Unread map[int]bool `json:"-"`
 	// Tie: this route is a hop of a tie take (tietake.go), with what its entry keeps.
 	Tie *tieMark `json:"-"`
 }
@@ -262,14 +264,18 @@ func uis(ls []*routeLevel) []int {
 	return out
 }
 
-// cachePrev fills e.Prev (what undo restores) from the cache and sets each level's same
+// cachePrev fills e.Prev (what undo restores) from the cache, with the levels that were not read (e.Unread). It sets each level's same
 // (already on src: no own key, tally-confirmed). Caller holds mu.
 func cachePrev(w *waiter, e *logstore.Entry) {
-	e.Prev = e.Prev[:0]
+	e.Prev, e.Unread = e.Prev[:0], nil
 	for _, l := range w.levels {
 		if p, ok := w.u.router.tally[w.dst][l.ui]; ok {
 			e.Prev = append(e.Prev, [2]int{l.ui, p})
 			l.same = p == w.src
+			// The router can answer after the check gave up and before this.
+			if l.unread && !w.u.freshMu(w.dst, l.ui) {
+				e.Unread = append(e.Unread, l.ui)
+			}
 		}
 	}
 }
@@ -280,18 +286,22 @@ func (a *App) planPhase(r *runtime, u *routerUnit, c *caller, req routeReq) (*wa
 		return nil, nil, err
 	}
 	w.why = a.whyOf(c, swp08.ReasonTake)
-	// The undo tag comes from the caller. Only a route that restores its entry is an Undo, so a tag on another
-	// route cannot mark that entry undone.
+	// The tags come from the caller. Only a route that restores its entry is an Undo, so a tag on another route
+	// cannot mark that entry undone. Nor can a Retry tag on another route mark a failed entry Resolved.
 	undo := req.Undo
 	if undo != nil && !a.undoMatches(req) {
 		undo = nil
 	}
+	retry := req.Retry
+	if retry != nil && req.Tie == nil && !a.retryMatches(req) { // the steps of a tie take get their tag here (planTieRetry)
+		retry = nil
+	}
 	if undo != nil {
 		w.why.Reason = swp08.ReasonUndo
-	} else if req.Retry != nil {
+	} else if retry != nil {
 		w.why.Reason = swp08.ReasonRetry
 	}
-	e := &logstore.Entry{Time: time.Now(), Client: c.who(), Src: req.Src, Dst: req.Dst, Levels: uis(w.levels), Undo: undo, Retry: req.Retry, Group: req.Group, GroupN: req.GroupN, Preset: req.Preset, PresetID: req.PresetID, Prev: [][2]int{}}
+	e := &logstore.Entry{Time: time.Now(), Client: c.who(), Src: req.Src, Dst: req.Dst, Levels: uis(w.levels), Undo: undo, Retry: retry, Group: req.Group, GroupN: req.GroupN, Preset: req.Preset, PresetID: req.PresetID, Prev: [][2]int{}}
 	e.Router = u.uid()
 	if m := req.Tie; m != nil {
 		e.Tie, e.Origin, e.Hops, e.ViaPrev = m.tie, m.origin, m.hops, m.viaPrev
@@ -425,7 +435,7 @@ func (a *App) prepare(r *runtime, u *routerUnit, c *caller, req routeReq, ext *e
 	}
 	w.ext = ext
 	for _, l := range w.levels {
-		l.native = req.Stage[l.wire]
+		l.native, l.unread = req.Stage[l.wire], req.Unread[l.wire]
 	}
 	if protected := a.guardPhase(w, e); len(protected) > 0 {
 		a.finish(c, res, e, heldErr(r, u, protected))

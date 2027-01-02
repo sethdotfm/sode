@@ -181,9 +181,10 @@ func (a *App) tallySnapshot(u *routerUnit, v apiView) map[string]any {
 		levels = append(levels, apiLevel{l.UI, l.Label, l.Swatch, l.Color})
 	}
 	rc := r.routerOf(u.uid())
-	// router: the UID that Rights levels and the level subset of a panel name these levels by.
+	// router: the UID that Rights levels and the level subset of a panel name these levels by. routerUp and routerSince:
+	// while the link is not up, the routes are the last ones that Sode heard.
 	return map[string]any{
-		"router": a.rightsUID(r, u.uid()),
+		"router": a.rightsUID(r, u.uid()), "routerUp": u.status.Router == string(swp08.StateUp), "routerSince": u.linkAt,
 		"levels": levels, "levelNumbering": rc.LevelNumbering, "defaultLevels": rc.DefaultLevels,
 		"routes": routeRows(u.router.tally, v.on(u.uid()), a.newViaTrace(r)),
 	}
@@ -195,7 +196,8 @@ type tallyBody struct {
 	rs   *routerState // a router change replaces it
 	rt   *runtime     // levels and level numbering
 	gen  int
-	via  int // App.viaGen
+	via  int       // App.viaGen
+	link time.Time // routerUnit.linkAt
 	body []byte
 	tag  string
 }
@@ -214,8 +216,8 @@ func (a *App) apiTally(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 		return
 	}
 	a.mu.Lock()
-	key := tallyBody{rs: u.router, rt: a.r(), gen: u.router.tallyGen, via: a.viaGen}
-	if c := u.tallyCache; c.rs == key.rs && c.rt == key.rt && c.gen == key.gen && c.via == key.via && c.body != nil {
+	key := tallyBody{rs: u.router, rt: a.r(), gen: u.router.tallyGen, via: a.viaGen, link: u.linkAt}
+	if c := u.tallyCache; c.rs == key.rs && c.rt == key.rt && c.gen == key.gen && c.via == key.via && c.link.Equal(key.link) && c.body != nil {
 		a.mu.Unlock()
 		apiWriteTagged(w, r, c.body, c.tag)
 		return
@@ -229,7 +231,7 @@ func (a *App) apiTally(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	}
 	key.body, key.tag = body, etagOf(body)
 	a.mu.Lock()
-	if u.router == key.rs && a.r() == key.rt && u.router.tallyGen == key.gen && a.viaGen == key.via {
+	if u.router == key.rs && a.r() == key.rt && u.router.tallyGen == key.gen && a.viaGen == key.via && u.linkAt.Equal(key.link) {
 		u.tallyCache = key
 	}
 	a.mu.Unlock()

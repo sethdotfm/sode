@@ -125,6 +125,7 @@ func (v apiView) Entry(e logstore.Entry) (logstore.Entry, bool) {
 		e.Already = slices.DeleteFunc(e.Already, drop)
 		e.Late = slices.DeleteFunc(e.Late, drop)
 		e.Unsent = slices.DeleteFunc(e.Unsent, drop)
+		e.Unread = slices.DeleteFunc(e.Unread, drop)
 		e.Prev = slices.DeleteFunc(e.Prev, func(p [2]int) bool { return drop(p[0]) })
 		e.Now = slices.DeleteFunc(e.Now, func(p [2]int) bool { return drop(p[0]) })
 		if had > 0 && len(e.Levels) == 0 {

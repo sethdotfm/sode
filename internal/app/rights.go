@@ -85,6 +85,14 @@ func (a *App) undoMatches(it routeReq) bool {
 	return true
 }
 
+// retryMatches reports whether a route repeats a failed History entry: the same router, destination and source, with
+// each level inside the entry. The tag comes from the browser.
+func (a *App) retryMatches(it routeReq) bool {
+	e, ok := a.hist.Get(*it.Retry)
+	return ok && !e.OK && !e.Ext && e.Protect == "" && e.Dst == it.Dst && e.Src == it.Src && a.itemRouter(it) == e.Router &&
+		!slices.ContainsFunc(it.Levels, func(l int) bool { return !slices.Contains(e.Levels, l) })
+}
+
 // outsideRights returns why the first route that rights do not allow is refused, or "".
 // A matching undo skips the Before source (undoMatches). With hidden visibility a refusal
 // names the kind but never the number or preset, so it cannot teach a caller what exists.

@@ -28,6 +28,7 @@ type routeLevel struct {
 	turn     int  // the order that the takes registered in (ownership)
 	over     bool // the take ended
 	left     bool // leftSrc made a key, one time only: the connect gets one answer
+	unread   bool // the check before take got no answer for it
 	native   bool // staged in the take's group salvo (fire.go): confirmed by a Connected or a tally
 	seen     bool // the router reported some other route for the level...
 	now      int  // ...this src (-1 = nothing routed), the latest report

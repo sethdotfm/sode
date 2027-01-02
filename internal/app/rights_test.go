@@ -328,3 +328,32 @@ func TestUndoTagRecordedOnlyWhenItRestores(t *testing.T) {
 		t.Errorf("real Undo not recorded: %+v", es[0])
 	}
 }
+
+// The retry tag comes from the browser. On another route it would mark a failed entry Resolved.
+func TestRetryTagOnAnotherRouteIsDropped(t *testing.T) {
+	a := newTestApp(t)
+	f := newFakeRouter(t, a)
+	f.seed(5, 1, 0)
+	f.seed(6, 1, 0)
+	f.ignore[5] = true
+	failed := routeOne(t, a, 7, 5, 1)
+	if failed.OK {
+		t.Fatalf("set-up: %+v", failed)
+	}
+	id := failed.ID
+	a.takeResolved(&client{ip: "10.0.0.1"}, []routeReq{{ID: 2, Src: 9, Dst: 6, Levels: []int{1}, Retry: &id}})
+	es, _ := a.hist.Page(-1, 1)
+	e := es[0]
+	if e.Dst != 6 || !e.OK {
+		t.Fatalf("set-up: %+v", e)
+	}
+	if e.Retry != nil {
+		t.Errorf("entry #%d (source 10 to destination 7) is recorded as the retry of #%d (source 8 to destination 6)", e.ID, *e.Retry)
+	}
+	// The same route keeps its tag.
+	f.ignore[5] = false
+	a.takeResolved(&client{ip: "10.0.0.1"}, []routeReq{{ID: 3, Src: 7, Dst: 5, Levels: []int{1}, Retry: &id}})
+	if es, _ = a.hist.Page(-1, 1); es[0].Retry == nil || *es[0].Retry != id {
+		t.Errorf("the Retry of #%d has no tag: %+v", id, es[0])
+	}
+}
