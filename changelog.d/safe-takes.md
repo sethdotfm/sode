@@ -1,0 +1,1 @@
+- A Protect that arrives while a take waits now stops each route that Sode did not start to send. This is so for both fire modes, for takes on tie lines and for a Retry.

@@ -373,7 +373,37 @@ func (a *App) route(u *routerUnit, c *caller, req routeReq, ext *extTracker) {
 	if t == nil {
 		return
 	}
-	a.complete(r, t, a.sendRoute(r, t.w))
+	a.sendAndWait(r, t)
+}
+
+// sendAndWait sends a prepared route and waits for its answers, or refuses it when a Protect came after prepare.
+func (a *App) sendAndWait(r *runtime, t *routeRun) {
+	err := a.sendRoute(r, t.w)
+	var held heldError
+	if errors.As(err, &held) {
+		a.refuseRoute(r, t, held)
+		return
+	}
+	a.complete(r, t, err)
+}
+
+// heldError: these levels of the route are held, and no byte of the route went out.
+type heldError []int
+
+func (h heldError) Error() string { return "destination is protected" }
+
+// heldErr is the reason in the entry of a route that the guard refused, before or after its take registered.
+func heldErr(r *runtime, u *routerUnit, held []int) error {
+	return fmt.Errorf("destination is protected on %s", levelWords(r.levelsOf(u.uid()), held))
+}
+
+// refuseRoute ends a registered route that sent nothing, as if guardPhase had refused it: no waiter, no own key, and
+// nothing that a late answer or an External follow can find.
+func (a *App) refuseRoute(r *runtime, t *routeRun, held heldError) {
+	a.mu.Lock()
+	t.w.withdraw()
+	a.mu.Unlock()
+	a.finish(t.c, t.res, t.e, heldErr(r, t.w.u, held))
 }
 
 type routeRun struct {
@@ -398,7 +428,7 @@ func (a *App) prepare(r *runtime, u *routerUnit, c *caller, req routeReq, ext *e
 		l.native = req.Stage[l.wire]
 	}
 	if protected := a.guardPhase(w, e); len(protected) > 0 {
-		a.finish(c, res, e, fmt.Errorf("destination is protected on %s", levelWords(r.levelsOf(u.uid()), protected)))
+		a.finish(c, res, e, heldErr(r, u, protected))
 		return nil
 	}
 	if req.PutBack {
@@ -529,14 +559,17 @@ func planRoute(r *runtime, u *routerUnit, req routeReq) (*waiter, error) {
 
 // sendRoute: if the queue refuses partway, queued levels still switch, so the rest are
 // marked unsent. Levels already on src are interrogated after the connects; native levels
-// only interrogated.
+// only interrogated. A heldError means that nothing was sent.
 func (a *App) sendRoute(r *runtime, w *waiter) error {
 	var sendErr error
 	var last <-chan struct{}
 	connects := w.filter(func(l *routeLevel) bool { return !l.native })
 	for i, l := range connects {
-		done, err := a.sendTracked(w.u, w.ext, l.connect, w.why)
+		done, err := a.sendFor(w, l.connect)
 		if err != nil {
+			if held := (heldError)(nil); errors.As(err, &held) {
+				return err
+			}
 			sendErr = err
 			a.mu.Lock()
 			for _, u := range connects[i:] {
@@ -574,9 +607,30 @@ func (a *App) sendRoute(r *runtime, w *waiter) error {
 // retargeting, so an earlier send would land in the old session's queue. Holding mu across Send is fine (Send and
 // onTx never block or lock it).
 func (a *App) sendTracked(u *routerUnit, ext *extTracker, m []byte, why swp08.Why) (<-chan struct{}, error) {
-	why.Done = make(chan struct{})
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	return sendTrackedMu(u, ext, m, why)
+}
+
+// sendFor sends a connect or a stage of route w. Before the first one it looks again for a Protect, in the same hold
+// of mu as the send: a route can wait long after its guard, for the fire lock or for the other routes of a big take.
+// After its first byte a route goes on, since a stop would leave its levels on two sources.
+func (a *App) sendFor(w *waiter, m []byte) (<-chan struct{}, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if !w.begun && w.u.ext == w.ext {
+		if held := w.u.heldMu(w.dst, uis(w.levels)); len(held) > 0 {
+			return nil, heldError(held)
+		}
+	}
+	done, err := sendTrackedMu(w.u, w.ext, m, w.why)
+	w.begun = w.begun || err == nil
+	return done, err
+}
+
+// Caller holds mu.
+func sendTrackedMu(u *routerUnit, ext *extTracker, m []byte, why swp08.Why) (<-chan struct{}, error) {
+	why.Done = make(chan struct{})
 	if u.ext != ext {
 		return nil, errRouterChanged
 	}

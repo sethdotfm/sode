@@ -42,9 +42,11 @@ type waiter struct {
 	closed   bool
 	cause    *cause // for changes that follow this take
 	// ext: tracker of the router the take started on; a different u.ext means stale.
-	ext  *extTracker
-	cut  bool      // the router changed under the take
-	goAt time.Time // when a native salvo's Go set its staged levels (fire.go); zero if none
+	ext *extTracker
+	cut bool // the router changed under the take
+	// begun: a byte of the route that can change it went out, so a Protect does not stop it now (sendFor). Guarded by mu.
+	begun bool
+	goAt  time.Time // when a native salvo's Go set its staged levels (fire.go); zero if none
 }
 
 var errRouterChanged = errors.New("the router changed")
@@ -198,6 +200,19 @@ func (w *waiter) unregister(mu *sync.Mutex, id int) {
 			}
 		}
 	}
+}
+
+// withdraw takes out a route that registered and sent nothing. Caller holds mu.
+func (w *waiter) withdraw() {
+	delete(w.u.waiters, w)
+	w.cause.done = true
+	for _, l := range w.levels {
+		l.over = true
+		k := ownKey{w.dst, l.wire, w.src}
+		w.ext.drop(k, l)
+		w.ext.endSoon(k)
+	}
+	w.ext.causes = slices.DeleteFunc(w.ext.causes, func(c *cause) bool { return c == w.cause })
 }
 
 const (
