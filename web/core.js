@@ -76,7 +76,8 @@ export const S = {
   noAdministrator: false, // users and no Administrator: the page shows the recovery banner
   notSaved: false,
   backupFailed: null, // { at, why } after a scheduled backup that was not made (backupstatus.js)
-  historyUnsaved: null, // { n, err } while the History file does not take entries (historyunsaved.js)
+  historyUnsaved: null, // { n, err } while the History file does not take entries (historyunsaved.js).
+  logUnsaved: null, // The same for the Communication Log.
   setup: null, // setupwizard.js
   levelDefaults: [],
   wsState: 'connecting',
@@ -484,6 +485,7 @@ function handle(m) {
       S.noAdministrator = !!m.noAdministrator;
       S.notSaved = !!m.notSaved;
       S.historyUnsaved = m.historyUnsaved || null;
+      S.logUnsaved = m.logUnsaved || null;
       S.backupFailed = m.backupFailed || null;
       S.setup = m.setup || null;
       S.levelDefaults = m.levelDefaults || [];

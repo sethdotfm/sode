@@ -50,6 +50,7 @@ export const TOPICS = Object.freeze({
   setup: 'setup.html#wizard',
   setupRestore: 'setup.html#restore',
   setupCode: 'setup.html#code',
+  setupShut: 'troubleshooting.html#settings-gone',
   setupAgain: 'setup.html#again',
   // Something is wrong
   fixServer: 'troubleshooting.html#server',

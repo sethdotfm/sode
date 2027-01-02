@@ -101,6 +101,7 @@ type App struct {
 	setup    setupHold // the browser that runs setup (setup.go). Under cfgMu.
 	// setupCode: with it set, a browser runs setup only after it sends it (SetSetupCode). setupCodes counts wrong ones.
 	setupCode  string
+	setupSeen  string // earlierInstall at the start, when config.yaml has no users
 	setupCodes *pinPool
 
 	gapHook  func() // test seam: runs between a take's finish and unregister
@@ -121,7 +122,10 @@ type App struct {
 
 	disk    config.WriteQueue // the saves of flush
 	unsaved historyUnsaved    // what the pages know of tellUnsaved. Guarded by App.mu.
-	backup  backupState       // schedbackup.go
+	// logUnsaved: what the pages know of logWriter.tell. Guarded by App.mu.
+	logUnsaved logUnsaved
+	logRetry   time.Duration // tests shorten it
+	backup     backupState   // schedbackup.go
 
 	histGen atomic.Int64 // counts the changes in History that the pages were told of (hello)
 
@@ -241,6 +245,7 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 		drainLimit: defaultDrainLimit,
 		now:        time.Now,
 		idleEvery:  defaultIdleEvery,
+		logRetry:   defaultLogRetry,
 		backup:     backupState{free: freeSpace},
 	}
 	a.stageSlot = make(chan struct{}, 1)
@@ -278,6 +283,10 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 		a.damaged = append(a.damaged, d.probs...)
 	}
 	a.damaged = append(a.damaged, sent.Damaged()...)
+	a.damaged = append(a.damaged, hist.Damaged()...)
+	if a.setupPendingCfg(cfg) {
+		a.setupSeen = earlierInstall(cfgPath, hist)
+	}
 	// From here on Sode can write the stores.
 	a.tokens.prune(cfg)
 	if !a.setupPendingCfg(cfg) { // before setup is done, the first save makes them
@@ -320,6 +329,10 @@ func (a *App) Run(ctx context.Context) {
 	start.Note = "Sode " + BuildLabel() // which release made the rows after it
 	probs := slices.Clone(a.damaged)
 	if p := a.r().cfg.UnknownKeysProblem(); p != "" {
+		probs = append(probs, p)
+	}
+	if p := a.setupSeenProblem(); p != "" {
+		log.Printf("setup: %s", p)
 		probs = append(probs, p)
 	}
 	start.Err = strings.Join(probs, "; ") // Err files it under Problems
@@ -445,9 +458,11 @@ func (a *App) SetUptime(up *logstore.Uptime) {
 	}
 	up.SetRouter(u.uid())
 	u.up, a.uptime = up, up
+	a.damaged = append(a.damaged, up.Damaged()...)
 	for _, v := range a.units() {
 		if v != u {
 			v.up = a.openUptime(v.uid())
+			a.damaged = append(a.damaged, v.up.Damaged()...)
 		}
 	}
 }
@@ -469,4 +484,5 @@ func (a *App) openUptime(uid string) *logstore.Uptime {
 func (a *App) SetSettingsSaves(l *logstore.SaveLog) {
 	l.Reanchor(a.sent.Next(), a.sent.Oldest())
 	a.saves = l
+	a.damaged = append(a.damaged, l.Damaged()...)
 }
