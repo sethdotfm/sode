@@ -1,9 +1,9 @@
 # State
 
 run: 2
-phase: building
+phase: waits for the owner
 session: session_01EGyR6Mq3UnVmipbzDiQohn
-last step: 2027-01-02T01:11:55Z All safety fixes merged into integration/run2-cleanup, with docs/safety.md. CI runs; then one pull request for the owner
+last step: 2027-01-02T01:28:38Z Safety pull request opened, waits for the owner's merge
 heartbeat: 2027-01-02T01:24:47Z
 
 Approved: run 1 with its merge into main after the gate, then run 2 with no merge. Run 3 after the owner merged run 2.
