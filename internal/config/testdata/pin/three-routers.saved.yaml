@@ -103,3 +103,4 @@ newPanelActs: public
 requireHttps: false
 scheduledBackup: true
 backupKeep: 14
+end: true # Keep this as the last line. Sode uses it to see that the file is whole.
