@@ -1,9 +1,9 @@
 # State
 
 run: 2
-phase: waits for the owner's meter
+phase: building
 session: session_01EGyR6Mq3UnVmipbzDiQohn
-last step: 2027-01-02T00:28:44Z Owner's meter: 18%. New cap: 25% in total. Three questions are open
+last step: 2027-01-02T00:34:31Z Safety review and cleanup started on the owner's order
 heartbeat: 2026-12-31T15:55:12Z
 
 Approved: run 1 with its merge into main after the gate, then run 2 with no merge. Run 3 after the owner merged run 2.
@@ -30,3 +30,6 @@ The owner said: "This project has used 10% of my limit so far. I don't want to u
 - Owner, 2026-12-31, on the motion audit: "I think we target 1s animations. Too fast and it breaks the point." So a motion that shows a place or a change takes about 1 s, and no input waits for it. Hover, press and menu feedback stays quick.
 - Owner, 2027-01-01 (UTC), after run 2's report: "Merge and build edge". So PR 1140 was merged on the owner's order. Run 3 does not start before the owner gives a new meter reading.
 - Owner, 2027-01-02 (UTC): "Usage at 18 now. Let's limit future work today to 25 total." So the meter was 18% after run 2, and work stops at 25% in total. The owner reads this by text message: keep messages very short.
+- Owner, 2027-01-02, for a beta review with stakeholders on Monday: "I'd rather put the effort into reviews and code cleanup." "good bones and very very solid structure and safety over all else". "We need to prove that this tool is safe, reliable, never lies, always does what it's asked, logs everything, etc." The demo rehearsal is separate and not ours. So: R12 as a safety review, then R13 to R15 for structure. Cap 25% in total.
+- Owner's answers: whether a Guest can take after Sign out depends on the access level (as it is now, no change). Home gets Clear before Take. Tab on Home stays (Enter and Esc cover it).
+- Messages to the owner: text-message length, no suggestions at the end.
