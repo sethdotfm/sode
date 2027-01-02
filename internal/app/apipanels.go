@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
@@ -114,7 +115,7 @@ func hideUserNames(m map[string]any, cl *apiCtx) {
 func (a *App) panelFor(w http.ResponseWriter, r *http.Request, cl *apiCtx, needEdit bool) (Panel, bool) {
 	id := r.PathValue("id")
 	p, read, edit := a.reachPanel(cl, id)
-	if refuseReach(w, read, edit, needEdit, "no panel "+id+" that this key can use",
+	if a.refuseReach(w, r, cl, recordName("panel", p.ID, p.Name), read, edit, needEdit, "no panel "+id+" that this key can use",
 		"this panel is use only for this key: only its owner or a Trusted user can change it") {
 		return Panel{}, false
 	}
@@ -131,17 +132,29 @@ func (a *App) reachPanel(cl *apiCtx, id string) (p Panel, read, edit bool) {
 }
 
 // 404 for a record cl is not allowed to use, so the answer does not say that it exists. With needEdit, 403 not_owner
-// for one cl is allowed only to use. Returns true when it refused.
-func refuseReach(w http.ResponseWriter, read, edit, needEdit bool, noRead, noEdit string) bool {
-	switch {
-	case !read:
-		apiFail(w, http.StatusNotFound, "not_found", noRead)
-	case needEdit && !edit:
-		apiFail(w, http.StatusForbidden, "not_owner", noEdit)
-	default:
+// for one cl is allowed only to use. Returns true when it refused. name is for the row of a refused change. It is ""
+// for a record that does not exist, since that id is only what the caller typed.
+func (a *App) refuseReach(w http.ResponseWriter, r *http.Request, cl *apiCtx, name string, read, edit, needEdit bool, noRead, noEdit string) bool {
+	if read && (edit || !needEdit) {
 		return false
 	}
+	if name != "" && needEdit && r.Method != http.MethodGet && r.Method != http.MethodHead {
+		a.apiEvent(cl.Actor, "refused", "refused", r.Method+" "+name, errors.New("only its owner or a Trusted user can change it"))
+	}
+	if !read {
+		apiFail(w, http.StatusNotFound, "not_found", noRead)
+	} else {
+		apiFail(w, http.StatusForbidden, "not_owner", noEdit)
+	}
 	return true
+}
+
+// recordName is a stored record for a row, or "" when there is none.
+func recordName(kind, id, name string) string {
+	if id == "" {
+		return ""
+	}
+	return strings.TrimSpace(kind + " " + id + " " + name)
 }
 
 func readPanelBody(w http.ResponseWriter, r *http.Request, allowEmpty bool) (Panel, bool) {
@@ -209,7 +222,7 @@ func (a *App) apiPanelRead(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	// The refusal names the segment as sent, never the id a short name resolved to.
 	seg := r.PathValue("id")
 	p, read, edit := a.reachPanel(cl, a.panelIDOf(seg))
-	if refuseReach(w, read, edit, false, "no panel "+seg+" that this key can use", "") {
+	if a.refuseReach(w, r, cl, "", read, edit, false, "no panel "+seg+" that this key can use", "") {
 		return
 	}
 	out := a.panelOut(cl, p, edit)

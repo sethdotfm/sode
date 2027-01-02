@@ -49,7 +49,7 @@ func decodeBody(w http.ResponseWriter, r *http.Request, limit int64, what, hint 
 }
 
 // Refuses the whole request if any id is missing or not visible to cl (404), or use only (403). Duplicates are folded.
-func (a *App) editable(w http.ResponseWriter, cl *apiCtx, ids []string) ([]Panel, bool) {
+func (a *App) editable(w http.ResponseWriter, r *http.Request, cl *apiCtx, ids []string) ([]Panel, bool) {
 	var out []Panel
 	seen := map[string]bool{}
 	for _, id := range ids {
@@ -58,7 +58,7 @@ func (a *App) editable(w http.ResponseWriter, cl *apiCtx, ids []string) ([]Panel
 		}
 		seen[id] = true
 		p, read, edit := a.reachPanel(cl, id)
-		if refuseReach(w, read, edit, true, "no panel "+id+" that this key can use",
+		if a.refuseReach(w, r, cl, recordName("panel", p.ID, p.Name), read, edit, true, "no panel "+id+" that this key can use",
 			"panel "+id+" is use only for this key: only its owner or a Trusted user can change it") {
 			return nil, false
 		}
@@ -99,7 +99,7 @@ func (a *App) apiPanelPush(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 		apiFail(w, http.StatusBadRequest, "bad_request", "a panel cannot be pushed to itself")
 		return
 	}
-	targets, ok := a.editable(w, cl, in.Targets)
+	targets, ok := a.editable(w, r, cl, in.Targets)
 	if !ok {
 		return
 	}
@@ -232,16 +232,16 @@ func setOut(cfg config.Config, set PanelSet, change bool) map[string]any {
 const setEveryoneMsg = "only a Trusted user can save or change a checkpoint set for Everyone"
 
 // refuseSet answers as refuseReach does. A missing set is the zero PanelSet, which setReach gives to no one.
-func (a *App) refuseSet(w http.ResponseWriter, cl *apiCtx, id string, set PanelSet, needChange bool) bool {
+func (a *App) refuseSet(w http.ResponseWriter, r *http.Request, cl *apiCtx, id string, set PanelSet, needChange bool) bool {
 	use, change := a.setReach(cl, set)
-	return refuseReach(w, use, change, needChange, "no checkpoint set "+id+" that this key can use",
+	return a.refuseReach(w, r, cl, recordName("checkpoint set", set.ID, set.Name), use, change, needChange, "no checkpoint set "+id+" that this key can use",
 		"this checkpoint set is use only for this key: only its owner or a Trusted user can change it")
 }
 
 func (a *App) setFor(w http.ResponseWriter, r *http.Request, cl *apiCtx, needChange bool) (PanelSet, bool) {
 	id := r.PathValue("sid")
 	set, _ := a.panels.sets.Get(id)
-	return set, !a.refuseSet(w, cl, id, set, needChange)
+	return set, !a.refuseSet(w, r, cl, id, set, needChange)
 }
 
 func (a *App) apiSetList(w http.ResponseWriter, _ *http.Request, cl *apiCtx) {
@@ -305,7 +305,7 @@ func (a *App) apiSetCreate(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 			return
 		}
 	}
-	ps, ok := a.editable(w, cl, in.Panels)
+	ps, ok := a.editable(w, r, cl, in.Panels)
 	if !ok {
 		return
 	}
@@ -328,7 +328,7 @@ func (a *App) apiSetUpdate(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 		Name   *string  `json:"name"`
 		Panels []string `json:"panels"`
 	}
-	if !readJSON(w, r, &in) || a.refuseSet(w, cl, set.ID, set, true) {
+	if !readJSON(w, r, &in) || a.refuseSet(w, r, cl, set.ID, set, true) {
 		return
 	}
 	if in.Name != nil {
@@ -341,7 +341,7 @@ func (a *App) apiSetUpdate(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 			apiFail(w, http.StatusBadRequest, "bad_request", "a checkpoint set keeps at least one panel")
 			return
 		}
-		ps, ok := a.editable(w, cl, in.Panels)
+		ps, ok := a.editable(w, r, cl, in.Panels)
 		if !ok {
 			return
 		}
@@ -403,7 +403,7 @@ func (a *App) apiSetPush(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 			skipped = append(skipped, skippedOne{e.Panel, "the panel no longer exists"})
 		}
 	}
-	if _, ok := a.editable(w, cl, ids); !ok {
+	if _, ok := a.editable(w, r, cl, ids); !ok {
 		return
 	}
 	// Check every entry first, so a refused one leaves all panels as they were.
